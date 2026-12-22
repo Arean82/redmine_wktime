@@ -571,8 +571,8 @@ Please provide your rating at [https://www.redmine.org/plugins/wk-time](https://
   whole organization with
   clocked days for the first two employees, the HR Administrator (all 115 permissions) and
   Recruiter access roles with an assignment, a demo webhook, a pending timesheet request, a
-  pending attendance correction, one audit-log row and a branding logo (a small PNG built by
-  the task and stored the way the Branding page stores it, in the `hr_branding` plugin
+  pending attendance correction, one audit-log row and a branding logo (a navy tile with the letters RK, built pixel by pixel by
+  the task — a re-run refreshes it while a logo you uploaded is left alone — and stored the way the Branding page stores it, in the `hr_branding` plugin
   setting, so *Remove the logo* and the sidebar logo work on a fresh install; the logo is
   drawn in the sidebar brand while the plugin setting *Show the company logo on HR pages*
   (`wktime_show_logo`, Settings → General) is on, which is the default).

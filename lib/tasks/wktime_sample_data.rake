@@ -251,14 +251,68 @@ module WktimeSampleData
   def seed_branding(stats)
     current = (Setting.plugin_redmine_wktime || {})['hr_branding']
     current = {} unless current.is_a?(Hash)
-    return if current['logo_data'].present?
+    # A logo the customer uploaded is left alone; the demo logo this task wrote
+    # (demo-logo.png) is refreshed so an older install gets the current mark.
+    return if current['logo_data'].present? && current['logo_filename'] != 'demo-logo.png'
 
-    png = demo_logo_png(160, 40, 0x1f, 0x3a, 0x5f)
+    png = demo_brand_logo_png
     updated = current.merge('logo_filename' => 'demo-logo.png',
                             'logo_content_type' => 'image/png',
                             'logo_data' => Base64.strict_encode64(png))
     Setting.plugin_redmine_wktime = (Setting.plugin_redmine_wktime || {}).merge('hr_branding' => updated)
     stats[:branding_logo] += 1
+  end
+
+  # The letters of the demo mark on a 5 x 7 grid.
+  BRAND_GLYPHS = {
+    'R' => ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+    'K' => ['10001', '10010', '10100', '11000', '10100', '10010', '10001']
+  }.freeze
+
+  # The demo company logo: a navy tile carrying the letters RK, drawn pixel by
+  # pixel, so the sidebar brand shows a mark and not a flat block.
+  def demo_brand_logo_png
+    width = 64
+    height = 32
+    navy = [0x1f, 0x3a, 0x5f]
+    white = [0xff, 0xff, 0xff]
+    scale = 2
+    glyph_w = 5 * scale
+    glyph_h = 7 * scale
+    gap = 4
+    letters = BRAND_GLYPHS.keys
+    total_w = (letters.size * glyph_w) + ((letters.size - 1) * gap)
+    origin_x = (width - total_w) / 2
+    origin_y = (height - glyph_h) / 2
+
+    pixels = Array.new(height) { Array.new(width, navy) }
+    letters.each_with_index do |letter, index|
+      rows = BRAND_GLYPHS[letter]
+      left = origin_x + (index * (glyph_w + gap))
+      rows.each_with_index do |row, ry|
+        row.each_char.with_index do |bit, rx|
+          next unless bit == '1'
+          scale.times do |sy|
+            scale.times do |sx|
+              y = origin_y + (ry * scale) + sy
+              x = left + (rx * scale) + sx
+              pixels[y][x] = white if y < height && x < width
+            end
+          end
+        end
+      end
+    end
+
+    require 'zlib'
+    raw = pixels.map { |row| "\x00".b + row.flatten.pack('C*') }.join
+    chunk = lambda do |type, data|
+      [data.bytesize].pack('N') + type + data + [Zlib.crc32(type + data)].pack('N')
+    end
+    header = [width, height, 8, 2, 0, 0, 0].pack('NNCCCCC')
+    "\x89PNG\r\n\x1a\n".b +
+      chunk.call('IHDR', header) +
+      chunk.call('IDAT', Zlib::Deflate.deflate(raw)) +
+      chunk.call('IEND', ''.b)
   end
 
   def demo_logo_png(width, height, red, green, blue)
