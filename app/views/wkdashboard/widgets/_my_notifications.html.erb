@@ -1,5 +1,5 @@
 <% unread = @metrics.my_unread_announcements.order(:id => :desc).to_a %>
-<% waiting = @metrics.pending_leave_requests %>
+<% waiting = @metrics.my_pending_leave.count %>
 <ul class="rhr-dash-alerts">
   <% unread.first(5).each do |announcement| %>
     <li class="rhr-dash-alert rhr-dash-alert--info"><a href="<%= url_for(controller: 'wkannouncement', action: 'show', id: announcement.id) %>"><%= l(:label_wk_please_read_confirm, :title => announcement.title) %></a></li>

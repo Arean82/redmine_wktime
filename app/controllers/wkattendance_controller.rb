@@ -191,7 +191,11 @@ class WkattendanceController < WkbaseController
 			FROM users u
 			left join wk_attendances a  on u.id = a.user_id and #{getConvertDateStr('a.start_time')} = ? #{get_comp_condition('a')}
 			where u.id = ? #{get_comp_condition('u')} ORDER BY a.start_time"
-		@wkattnEntries = WkAttendance.find_by_sql([sqlQuery, params[:date].to_date, params[:user_id].to_i])
+		# An API read without a date asks for today; without a user, for the
+		# signed in user (the HTML page always sends both).
+		date = params[:date].present? ? params[:date].to_date : Date.current
+		user_id = params[:user_id].present? ? params[:user_id].to_i : User.current.id
+		@wkattnEntries = WkAttendance.find_by_sql([sqlQuery, date, user_id])
 		respond_to do |format|
 			format.html {
 				render :layout => !request.xhr?

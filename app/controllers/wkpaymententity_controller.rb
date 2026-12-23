@@ -17,6 +17,8 @@
 
 class WkpaymententityController < WkbillingController
 
+  accept_api_auth :index, :edit
+
 	include WkpaymentHelper
 	include WkbillingHelper
 	include WktimeHelper

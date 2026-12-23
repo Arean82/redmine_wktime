@@ -176,8 +176,9 @@ class WkDashboardMetrics
 
   # ---- HR operations ----
 
+  # Leave requests still waiting for a decision (submitted, not approved).
   def pending_leave_requests
-    WkLeaveReq.where(:status => 'N').count
+    WkLeaveReq.get_all.leaveReqStatus('S').pluck('wk_leave_reqs.id').size
   end
 
   def pending_corrections
@@ -228,12 +229,61 @@ class WkDashboardMetrics
     WkHrDocument.where(:expires_on => Date.current..(Date.current + days)).count
   end
 
-  def upcoming_holidays(limit = 5)
-    WkPublicHoliday.where('holiday_date >= ?', Date.current).order(:holiday_date).limit(limit).to_a
+  # A holiday row the dashboard cards print: the holiday, its description and
+  # the day it falls on next.
+  HolidayRow = Struct.new(:id, :description, :holiday_date)
+
+  # The holidays coming up in the next months. A repeating holiday takes its
+  # next occurrence, a closure is listed day by day, and the rows follow the
+  # calendar year (New Year, International Women's Day, Good Friday, Easter
+  # Monday, Christmas Day) the way the scrap's card lists them.
+  def upcoming_holidays(limit = 5, days = 120)
+    today = Date.current
+    last = today + days
+    rows = WkPublicHoliday.includes(:occurrences).to_a.flat_map do |holiday|
+      upcoming_holiday_dates(holiday, today, last).map do |date|
+        HolidayRow.new(holiday.id, holiday.description.to_s, date)
+      end
+    end
+    rows = rows.sort_by { |row| [row.holiday_date.month, row.holiday_date.day, row.holiday_date] }
+    limit.nil? ? rows : rows.first(limit)
+  end
+
+  def upcoming_holiday_dates(holiday, today, last)
+    occurrences = holiday.occurrences.to_a
+    if occurrences.any?
+      return occurrences.flat_map do |occurrence|
+        from = [occurrence.start_on.to_date, today].max
+        to = (occurrence.end_on || occurrence.start_on).to_date
+        next [] if to < today || from > last
+        (from..[to, last].min).to_a
+      end
+    end
+    date = next_holiday_date(holiday, today)
+    date.present? && date <= last ? [date] : []
+  end
+
+  def next_holiday_date(holiday, today)
+    case holiday.recurrence.to_s
+    when 'once'
+      holiday.holiday_date.present? && holiday.holiday_date >= today ? holiday.holiday_date : nil
+    when 'nth_weekday'
+      [today.year, today.year + 1].map do |year|
+        WkPublicHoliday.nth_weekday_date(year, holiday.month, holiday.which_week, holiday.weekday)
+      end.compact.detect { |date| date >= today }
+    else
+      return nil if holiday.holiday_date.nil?
+      month = holiday.month.presence || holiday.holiday_date.month
+      day = holiday.day_of_month.presence || holiday.holiday_date.day
+      date = Date.new(today.year, month, day)
+      date < today ? Date.new(today.year + 1, month, day) : date
+    end
+  rescue ArgumentError
+    nil
   end
 
   # Work anniversaries of the next days, as the dashboard events calendar
-  # shows them next to the holidays.
+  # shows them next to the holidays ("Sara Patel – 7 years").
   def upcoming_anniversary_rows(days = 30)
     from = Date.current
     to = from + days
@@ -246,7 +296,9 @@ class WkDashboardMetrics
       occurrence = Date.new(from.year, month, day)
       occurrence = Date.new(from.year + 1, month, day) if occurrence < from && Date.valid_date?(from.year + 1, month, day)
       next if occurrence < from || occurrence > to
-      { :name => wk.user&.name.to_s, :user_id => wk.user_id, :date => occurrence }
+      years = occurrence.year - join_on.year
+      name = years > 0 ? "#{wk.user&.name} – #{years} years" : wk.user&.name.to_s
+      { :name => name, :user_id => wk.user_id, :date => occurrence }
     end.sort_by { |row| row[:date] }
   end
 
@@ -336,7 +388,9 @@ class WkDashboardMetrics
                 :url => { :controller => 'wkexpense', :action => 'index', :id => claim.id },
                 :overdue => claim.created_at.present? && claim.created_at.to_date < today - 7 }
     end
-    WkLeaveReq.where(:status => 'N').order(:id).to_a.each do |leave|
+    # Leave requests have no status column: the status is the latest wkstatus
+    # row, so the waiting ones come from the leave status scope.
+    WkLeaveReq.where(:id => WkLeaveReq.get_all.leaveReqStatus('S').pluck('wk_leave_reqs.id')).order(:id).to_a.each do |leave|
       rows << { :title => "#{leave.user&.name} #{leave.start_date}..#{leave.end_date}", :kind => I18n.t(:label_wk_leave_request),
                 :url => { :controller => 'wkleaverequest', :action => 'approvals' },
                 :overdue => leave.start_date.present? && leave.start_date.to_date < today }
@@ -630,22 +684,66 @@ class WkDashboardMetrics
   end
 
   # [leave type, available, used] — the scraped Category / Available / Used.
+  # The available days are the entitlement less the days used and the days of
+  # requests still waiting for approval (the My leave page's "Available").
   def my_leave_balances
-    WkLeaveLedgerEntry.where(:user_id => User.current.id).includes(:leave_type).to_a
-                      .group_by(&:leave_type_id).map do |leave_type_id, entries|
-      entitled = entries.select { |e| e.entry_type == 'entitlement' }.sum { |e| e.days.to_f }
-      taken = entries.select { |e| e.entry_type == 'taken' }.sum { |e| e.days.to_f }
-      [entries.first.leave_type&.subject.to_s.presence || leave_type_fallback(leave_type_id),
-       (entitled - taken).round(2), taken.round(2)]
+    pending = pending_leave_days
+    entries = WkLeaveLedgerEntry.where(:user_id => User.current.id).includes(:leave_type).to_a
+    if entries.any?
+      return entries.group_by(&:leave_type_id).map do |leave_type_id, rows|
+        entitled = rows.select { |e| e.entry_type == 'entitlement' }.sum { |e| e.days.to_f }
+        taken = rows.select { |e| e.entry_type == 'taken' }.sum { |e| e.days.to_f }
+        [rows.first.leave_type&.subject.to_s.presence || leave_type_fallback(leave_type_id),
+         leave_days_number(entitled - taken - pending[leave_type_id].to_f), leave_days_number(taken)]
+      end
     end
+    # No ledger rows yet (a fresh or demo install keeps the balance on
+    # wk_user_leaves, the way the My leave page reads it): show those.
+    WkUserLeave.leaveCounts.to_a.map do |row|
+      [row.subject.to_s, leave_days_number(row.entitled.to_f - pending[row.issue_id].to_f),
+       leave_days_number(row.used.to_f)]
+    end
+  end
+
+  # Days of the signed in user's requests that are still waiting for approval,
+  # per leave type.
+  def pending_leave_days
+    totals = Hash.new(0.0)
+    WkLeaveReq.where(:user_id => User.current.id).to_a.each do |leave|
+      next unless leave.status.to_s == 'S'
+      next if leave.start_date.nil? || leave.end_date.nil?
+      totals[leave.leave_type_id] += (leave.end_date.to_date - leave.start_date.to_date).to_i + 1
+    end
+    totals
+  end
+
+  # Whole days print as "21", part days as "1.5".
+  def leave_days_number(value)
+    rounded = value.to_f.round(2)
+    rounded == rounded.to_i ? rounded.to_i : rounded
   end
 
   def leave_type_fallback(leave_type_id)
     I18n.t(:label_wk_leave_type_fallback, :id => leave_type_id)
   end
 
+  # Leave requests waiting for the signed in user's approval: the requests
+  # parked at a pending approval step they are a candidate of, plus the
+  # requests of their direct reports still in the submitted state.
   def my_pending_leave
-    WkLeaveReq.where(:user_id => User.current.id, :status => 'N')
+    step_ids = WkLeaveApproval.where(:state => 'pending').to_a
+                              .select { |a| a.candidate_ids.include?(User.current.id) }
+                              .map(&:leave_req_id)
+    report_ids = User.where(:parent_id => User.current.id).pluck(:id)
+    base = WkLeaveReq.get_all.leaveReqStatus('S')
+    step_ids = [0] if step_ids.empty?
+    base = if report_ids.any?
+             base.where('wk_leave_reqs.user_id IN (?) OR wk_leave_reqs.id IN (?)', report_ids, step_ids)
+           else
+             base.where(:id => step_ids)
+           end
+    ids = base.pluck('wk_leave_reqs.id')
+    WkLeaveReq.where(:id => ids).order(:start_date => :asc)
   end
 
   def my_attendance_month
@@ -662,7 +760,7 @@ class WkDashboardMetrics
   end
 
   def my_expected_hours_month
-    days = (Date.current.beginning_of_month..Date.current.end_of_month).count { |day| WkLeaveRule.working_date?(User.current.id, day) }
+    days = (Date.current.beginning_of_month..Date.current).count { |day| WkLeaveRule.working_date?(User.current.id, day) }
     (days * WkPlannerCapacity.hours_per_day(User.current.id, Date.current)).round(1)
   end
 
@@ -687,7 +785,7 @@ class WkDashboardMetrics
   # The scraped payslip rows: period, reference, download link.
   def my_payslip_rows(limit = 5)
     WkPayslip.where(:user_id => User.current.id).order(:issued_on => :desc, :id => :desc).limit(limit).to_a.map do |p|
-      { :period => p.period_name.to_s, :reference => p.reference.to_s, :id => p.id }
+      { :period => p.period_range_label, :reference => p.reference.to_s, :id => p.id }
     end
   end
 

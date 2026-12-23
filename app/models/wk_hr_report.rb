@@ -17,7 +17,18 @@ class WkHrReport
   end
 
   def self.all
-    @all ||= definitions
+    @all ||= begin
+      notes = WkHrReportNotes::NOTES
+      # Every report carries the description the reports hub and the "How the
+      # figures are calculated" block print (WkHrReportNotes, the scrapped
+      # text), and the list follows the scrapped reports index order.
+      list = definitions.map do |report|
+        text = notes[report.slug]
+        text.present? ? report.dup.tap { |r| r.note = text } : report
+      end
+      order = notes.keys
+      list.sort_by { |report| order.index(report.slug) || order.size }
+    end
   end
 
   def self.find(slug)
@@ -30,6 +41,16 @@ class WkHrReport
 
   def self.rows(report, ctx)
     report.builder.call(ctx) || []
+  end
+
+  # Which columns hold numbers (the scrap right-aligns them: "rhr-num"). A
+  # column counts as numeric when every non-blank cell of it parses as a number
+  # once a trailing percent sign is dropped.
+  def self.numeric_columns(rows, count)
+    (0...count).map do |index|
+      values = rows.map { |row| row.to_a[index] }.compact.map { |v| v.to_s.strip }.reject(&:empty?)
+      values.any? && values.all? { |v| numeric_value(v.end_with?('%') ? v[0..-2].strip : v) }
+    end
   end
 
   # Footer of a report table: numeric columns are summed (a percentage column
@@ -836,29 +857,6 @@ class WkHrReport
                       sel.state.to_s, sel.note.to_s]
                    end
                  }),
-      Report.new(slug: 'holiday_occurrences', title: 'Holiday occurrences per employee', category: 'Leave and holidays',
-                 filters: :period, columns: ['Employee', 'Date', 'Holiday', 'Source'],
-                 note: 'Resolved the same way leave day counting resolves them: calendar assignment, optional selections ' \
-                       'and per-employee overrides applied.',
-                 builder: ->(c) {
-                   rows = []
-                   employees(c).each do |u|
-                     dates = WkLeaveRule.public_holiday_dates(u.id, c[:from], c[:to]).sort
-                     overrides = WkHolidayOverride.between(c[:from], c[:to]).where(:user_id => u.id).index_by { |o| o.override_date.to_date }
-                     dates.each do |d|
-                       holiday = WkPublicHoliday.where(:holiday_date => d).order(:id).first
-                       source = if overrides.key?(d)
-                                  overrides[d].state == 'workday' ? 'override' : 'override'
-                                elsif holiday.present? && holiday.is_optional
-                                  'optional selection'
-                                else
-                                  'calendar'
-                                end
-                       rows << [u.name, d.to_s, holiday.present? ? holiday.description.to_s : '', source]
-                     end
-                   end
-                   rows
-                 }),
       Report.new(slug: 'holiday_changes', title: 'Holiday changes and history', category: 'Leave and holidays',
                  filters: :period, dims: [], columns: ['Date', 'Holiday', 'Changed on', 'Changed by'],
                  builder: ->(c) {
@@ -885,17 +883,6 @@ class WkHrReport
                    ]
                    counts.map { |label, n| [label, n, "#{total.zero? ? 0.0 : (n * 100.0 / total).round(1)} %"] }
                  }),
-      Report.new(slug: 'employee_qualifications', title: 'Employee qualifications', category: 'Workforce',
-                 filters: :as_of, columns: ['Employee', 'Qualification', 'Kind', 'Institution', 'Issued', 'Expires', 'Status'],
-                 builder: ->(c) {
-                   names = User.pluck(:id, :firstname, :lastname).map { |id, f, l| [id, "#{f} #{l}"] }.to_h
-                   WkEmployeeQualification.recent.map do |q|
-                     [names[q.user_id].to_s, q.name.to_s, q.kind.to_s, q.institution.to_s,
-                      q.issued_on.present? ? q.issued_on.to_s : '', q.expires_on.present? ? q.expires_on.to_s : '',
-                      q.status_label(c[:as_of])]
-                   end
-                 }),
-
       Report.new(slug: 'wf_workforce_utilization', title: 'Workforce utilization', category: 'Workforce planning',
                  filters: :period, dims: [:department, :location], columns: ['Employee', 'Employee number', 'Department', 'Capacity (h)', 'Leave (h)',
                                              'Allocated (h)', 'Logged (h)', 'Utilization', 'Status'],
@@ -1062,48 +1049,6 @@ class WkHrReport
                      [u.name, pct.round(1), from.to_s, to.to_s]
                    end.compact
                  }),
-      Report.new(slug: 'rp_resource_utilization', title: 'Resource planner utilization', category: 'Workforce planning',
-                 filters: :period, columns: ['Employee', 'Capacity (h)', 'Booked (h)', 'Remaining (h)',
-                                             'Utilization %', 'Status'],
-                 note: 'Booked hours come from the planner: manual bookings, approved leave, public holidays, '                        'training sessions and project allocations against the employee working calendar.',
-                 builder: ->(c) {
-                   filters = { :user_ids => employees(c).map(&:id) }
-                   WkPlannerCapacity.summary(c[:from], c[:to], filters)[:rows].map do |row|
-                     user = User.find_by(:id => row[:user_id])
-                     status = if row[:utilization] > 100.0
-                                'Overbooked'
-                              elsif row[:utilization] < 50.0
-                                'Underused'
-                              else
-                                'OK'
-                              end
-                     [user&.name.to_s, row[:available], row[:planned], row[:remaining],
-                      "#{row[:utilization]} %", status]
-                   end
-                 }),
-      Report.new(slug: 'rp_project_fill_rate', title: 'Resource planner project fill rate', category: 'Workforce planning',
-                 filters: :period, columns: ['Project', 'Employees', 'Booked (h)', 'Team capacity (h)', 'Fill rate'],
-                 note: 'Fill rate is the hours booked on the project divided by the capacity of the employees who ' \
-                       'booked on it in the period.',
-                 builder: ->(c) {
-                   from = c[:from].to_date
-                   to = c[:to].to_date
-                   filters = { :user_ids => employees(c).map(&:id) }
-                   list = WkPlannerCapacity.entries(from, to, filters).select { |e| e.project_id.present? }
-                   names = Project.where(:id => list.map(&:project_id).uniq).pluck(:id, :name).to_h
-                   grouped = {}
-                   list.each do |entry|
-                     row = (grouped[entry.project_id] ||= { :name => names[entry.project_id].to_s, :hours => 0.0,
-                                                            :users => [] })
-                     row[:hours] += (from..to).sum { |date| WkPlannerCapacity.hours_on(entry, date) }
-                     row[:users] << entry.user_id unless row[:users].include?(entry.user_id)
-                   end
-                   grouped.map do |_project_id, row|
-                     capacity = row[:users].sum { |uid| (from..to).sum { |date| WkPlannerCapacity.day_capacity(uid, date) } }
-                     fill = capacity.zero? ? 0.0 : (row[:hours] / capacity * 100.0).round(1)
-                     [row[:name], row[:users].size, row[:hours].round(2), capacity.round(2), "#{fill} %"]
-                   end.sort_by { |r| -r[2] }
-                 })
     ]
   end
 end

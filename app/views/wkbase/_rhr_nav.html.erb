@@ -7,9 +7,6 @@
       <% WktimeHrNav.items.each do |item| %>
       <li><a href="<%= item[:path] %>"><svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-<%= item[:icon] %>" /></svg><span><%= item[:label] %></span></a></li>
       <% end %>
-      <% WktimeHrNav.module_items.each do |item| %>
-      <li><a href="<%= url_for(item[:path]) %>"><svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-<%= item[:icon] %>" /></svg><span><%= item[:label] %></span></a></li>
-      <% end %>
     </ul>
   </nav>
 </div>

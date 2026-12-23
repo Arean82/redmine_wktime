@@ -495,6 +495,9 @@ get 'wkdashboard/recruitment', :to => 'wkdashboard#recruitment'
 get 'wkdashboard/widgets/:dashboard/:widget', :to => 'wkdashboard#widget'
 get 'wkdashboard/widgets/:dashboard/:widget/export', :to => 'wkdashboard#widget_export'
 get 'wkdashboard/admin', :to => 'wkdashboard#dashboard_admin'
+post 'wkdashboard/admin/dashboards', :to => 'wkdashboard#custom_dashboard_save'
+post 'wkdashboard/admin/dashboards/:key/delete', :to => 'wkdashboard#custom_dashboard_delete'
+get 'wkdashboard/view', :to => 'wkdashboard#custom_dashboard'
 post 'wkdashboard/admin', :to => 'wkdashboard#dashboard_admin_save'
 post 'wkdashboard/layout', :to => 'wkdashboard#layout_save'
 post 'wkdashboard/layout/reset', :to => 'wkdashboard#layout_reset'
@@ -754,6 +757,24 @@ get 'wkscheduling', :to => 'wkscheduling#index'
 get 'wkscheduling/edit', :to => 'wkscheduling#edit'
 
 post 'wkscheduling/update', :to => 'wkscheduling#update'
+
+# API and list screens of the accounting, contact, order and payment-entity
+# controllers (their .api.rsb templates had no route).
+get 'wkaccount', :to => 'wkaccount#index'
+get 'wkaccount/edit', :to => 'wkaccount#edit'
+get 'wkaccount/:id/edit', :to => 'wkaccount#edit'
+
+get 'wkcontact', :to => 'wkcontact#index'
+get 'wkcontact/edit', :to => 'wkcontact#edit'
+get 'wkcontact/:id/edit', :to => 'wkcontact#edit'
+
+get 'wkorderentity', :to => 'wkorderentity#index'
+get 'wkorderentity/edit', :to => 'wkorderentity#edit'
+get 'wkorderentity/:id/edit', :to => 'wkorderentity#edit'
+
+get 'wkpaymententity', :to => 'wkpaymententity#index'
+get 'wkpaymententity/edit', :to => 'wkpaymententity#edit'
+get 'wkpaymententity/:id/edit', :to => 'wkpaymententity#edit'
 
 # For HR Scheduling Shift
 

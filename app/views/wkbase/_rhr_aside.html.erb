@@ -1,6 +1,6 @@
 <%
   here = request.path.to_s.chomp('/')
-  entries = (WktimeHrNav.items + WktimeHrNav.module_items).map { |item| item.merge(:path => url_for(item[:path])) }
+  entries = WktimeHrNav.items.map { |item| item.merge(:path => url_for(item[:path])) }
   admin_entries = WktimeHrNav.admin_items.map { |item| item.merge(:path => url_for(item[:path])) }
 %>
 <aside class="rhr-sidebar">
@@ -27,7 +27,4 @@
       </ul>
     <% end %>
   </nav>
-  <% if !WktimeHrNav.top_layout? && respond_to?(:wk_ui_pair) && wk_ui_pair %>
-    <div class="rhr-uimode rhr-uimode--side"><%= render :partial => 'wkui/toggle' %></div>
-  <% end %>
 </aside>

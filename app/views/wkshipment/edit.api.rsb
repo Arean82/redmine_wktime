@@ -6,7 +6,8 @@ api.wk_shipment do
     api.related_to @shipment.parent_type
     api.related_parent @shipment.parent_id
     api.parent_name @shipment.parent&.name
-    api.supplier_invoice_id @shipment.supplier_invoice_id
+    api.supplier_invoice_id @shipment.invoice_id
+    api.invoice_id @shipment.invoice_id
     api.gl_transaction_id @shipment.gl_transaction_id
   end
   api.array :shipment_items do

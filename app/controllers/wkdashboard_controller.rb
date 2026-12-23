@@ -359,7 +359,7 @@ class WkdashboardController < WkbaseController
 	def widget
 		kind = params[:dashboard].to_s
 		key = params[:widget].to_s
-		unless WkDashboardLayout::WIDGETS.fetch(kind, []).include?(key) && can_view_role_dashboard?(kind)
+		unless WkDashboardLayout.widgets_for(kind).include?(key) && can_view_role_dashboard?(kind)
 			render_403
 			return
 		end
@@ -379,7 +379,7 @@ class WkdashboardController < WkbaseController
 	def widget_export
 		kind = params[:dashboard].to_s
 		key = params[:widget].to_s
-		unless WkDashboardLayout::WIDGETS.fetch(kind, []).include?(key) && can_view_role_dashboard?(kind)
+		unless WkDashboardLayout.widgets_for(kind).include?(key) && can_view_role_dashboard?(kind)
 			render_403
 			return
 		end
@@ -402,7 +402,9 @@ class WkdashboardController < WkbaseController
 			return
 		end
 		@roles = WkHrRole.order(:name).to_a
-		@dashboards = WkDashboardLayout::DASHBOARDS.map { |kind| [WkDashboardLayout::DASHBOARD_LABELS[kind], kind] }
+		@dashboards = WkDashboardLayout.kinds.map { |kind| [WkDashboardLayout.label_for(kind), kind] }
+		@custom_dashboards = WkDashboardLayout.custom_definitions
+		@widget_library = WkDashboardLayout::WIDGET_LIBRARY.map { |key| [WkDashboardWidgets.title(key).presence || key, key] }
 	end
 
 	# Saves the "opens first" choice of every access role on the admin page.
@@ -415,11 +417,49 @@ class WkdashboardController < WkbaseController
 			role = WkHrRole.find_by(:id => role_id.to_i)
 			next if role.nil?
 			value = kind.to_s
-			role.default_dashboard = WkDashboardLayout::DASHBOARDS.include?(value) ? value : nil
+			role.default_dashboard = WkDashboardLayout.kinds.include?(value) ? value : nil
 			role.save(:validate => false)
 		end
 		flash[:notice] = l(:notice_successful_update)
 		redirect_to :action => 'dashboard_admin'
+	end
+
+	# A dashboard an HR administrator builds here: a name and the widgets it
+	# starts with (stored in the plugin setting hr_dashboards).
+	def custom_dashboard_save
+		unless can_admin_dashboards?
+			render_403
+			return
+		end
+		label = params.dig(:dashboard, :label) || params[:label]
+		key = WkDashboardLayout.save_custom_dashboard(label, params[:widgets])
+		if key.nil?
+			flash[:error] = l(:label_wk_dashboard_name_required)
+		else
+			flash[:notice] = l(:notice_successful_update)
+		end
+		redirect_to :action => 'dashboard_admin'
+	end
+
+	def custom_dashboard_delete
+		unless can_admin_dashboards?
+			render_403
+			return
+		end
+		WkDashboardLayout.delete_custom_dashboard(params[:key])
+		flash[:notice] = l(:notice_successful_update)
+		redirect_to :action => 'dashboard_admin'
+	end
+
+	# Opens any dashboard of the catalogue, the built-in role dashboards and the
+	# ones an administrator created on the admin page.
+	def custom_dashboard
+		kind = params[:kind].to_s
+		unless WkDashboardLayout.kinds.include?(kind)
+			render_404
+			return
+		end
+		render_role_dashboard(kind)
 	end
 
 	# The dashboard engine posts the dragged layout here: the current user's own
@@ -427,7 +467,7 @@ class WkdashboardController < WkbaseController
 	def layout_save
 		kind = params[:dashboard].to_s
 		role = layout_role
-		if !WkDashboardLayout::DASHBOARDS.include?(kind) || role == :forbidden || !can_view_role_dashboard?(kind)
+		if !WkDashboardLayout.kinds.include?(kind) || role == :forbidden || !can_view_role_dashboard?(kind)
 			render_403
 			return
 		end
@@ -448,7 +488,7 @@ class WkdashboardController < WkbaseController
 		kind = params[:dashboard].to_s
 		key = params[:widget].to_s
 		role = layout_role
-		if !WkDashboardLayout::WIDGETS.fetch(kind, []).include?(key) || role == :forbidden || !can_view_role_dashboard?(kind)
+		if !WkDashboardLayout.widgets_for(kind).include?(key) || role == :forbidden || !can_view_role_dashboard?(kind)
 			render_403
 			return
 		end
@@ -463,7 +503,7 @@ class WkdashboardController < WkbaseController
 	def layout_reset
 		kind = params[:dashboard].to_s
 		role = layout_role
-		if !WkDashboardLayout::DASHBOARDS.include?(kind) || role == :forbidden || !can_view_role_dashboard?(kind)
+		if !WkDashboardLayout.kinds.include?(kind) || role == :forbidden || !can_view_role_dashboard?(kind)
 			render_403
 			return
 		end
@@ -477,7 +517,17 @@ class WkdashboardController < WkbaseController
 	# The dashboard an action of a kind renders; "employee" is served by
 	# my_dashboard.
 	def dashboard_action(kind)
+		return 'custom_dashboard' if WkDashboardLayout.custom_keys.include?(kind.to_s)
 		kind.to_s == 'employee' ? 'my_dashboard' : kind.to_s
+	end
+
+	# The URL hash of a dashboard, built-in or built on the admin page.
+	def dashboard_url_for(kind, extra = {})
+		kind = kind.to_s
+		base = WkDashboardLayout.custom_keys.include?(kind) ?
+			{ :controller => 'wkdashboard', :action => 'custom_dashboard', :kind => kind } :
+			{ :controller => 'wkdashboard', :action => dashboard_action(kind) }
+		base.merge(extra)
 	end
 
 	# The period, department and location filters and the metric object shared
@@ -516,7 +566,13 @@ class WkdashboardController < WkbaseController
 	end
 
 	def can_view_role_dashboard?(kind)
-		kind.to_s == 'employee' || kind.to_s == 'manager' || validateERPPermission('A_EMP')
+		kind = kind.to_s
+		return true if kind == 'employee' || kind == 'manager' || validateERPPermission('A_EMP')
+		# A dashboard an administrator built is open to the roles it is given to
+		# (the role's "Opens first") and to whoever administers dashboards.
+		WkDashboardLayout.custom_keys.include?(kind) &&
+			(can_admin_dashboards? ||
+			 WkHrRole.where(:default_dashboard => kind, :id => WkDashboardLayout.role_ids_for(User.current)).exists?)
 	end
 
 	def can_admin_dashboards?
@@ -531,10 +587,10 @@ class WkdashboardController < WkbaseController
 	end
 
 	def layout_dashboard_url(kind, role, edit = nil)
-		url_for(:controller => 'wkdashboard', :action => dashboard_action(kind),
-		        :role => role&.id, :edit => edit, :period => params[:period].presence, :from => params[:from].presence,
-		        :to => params[:to].presence, :department_id => params[:department_id].presence,
-		        :location_id => params[:location_id].presence)
+		url_for(dashboard_url_for(kind, :role => role&.id, :edit => edit, :period => params[:period].presence,
+		                          :from => params[:from].presence, :to => params[:to].presence,
+		                          :department_id => params[:department_id].presence,
+		                          :location_id => params[:location_id].presence))
 	end
 
 	# The five role dashboards share the period, department and location filters
@@ -552,7 +608,7 @@ class WkdashboardController < WkbaseController
 		end
 		WkDashboardFilter.store(User.current.id, kind, params.permit(:period, :from, :to, :department_id, :location_id).to_h)
 		flash[:notice] = l(:notice_successful_update)
-		redirect_to :action => dashboard_action(kind)
+		redirect_to dashboard_url_for(kind)
 	end
 
 	def render_role_dashboard(kind)

@@ -18,7 +18,7 @@
 %>
   <div class="rhr-topbar">
     <div>
-      <h1><%= titles[@dashboard] %></h1>
+      <h1><%= titles[@dashboard] || WkDashboardLayout.label_for(@dashboard) %></h1>
       <% if @role %>
         <p class="rhr-small rhr-muted"><%= l(:label_wk_default_layout_of, :name => @role.name) %></p>
       <% end %>
@@ -26,20 +26,20 @@
     <div class="rhr-actions">
       <nav class="rhr-dash-switcher" aria-label="Dashboards">
         <% role_dashboard_kinds.each do |kind| %>
-          <%= link_to WkDashboardLayout::DASHBOARD_LABELS[kind], { controller: 'wkdashboard', action: role_dashboard_action(kind) },
+          <%= link_to WkDashboardLayout.label_for(kind), role_dashboard_url(kind),
                       class: 'rhr-chip', 'aria-current': (@dashboard == kind ? 'true' : nil) %>
         <% end %>
       </nav>
-      <%= link_to url_for(controller: 'wkdashboard', action: @dashboard == 'employee' ? 'my_dashboard' : @dashboard, format: :csv, period: params[:period], from: params[:from], to: params[:to], department_id: params[:department_id], location_id: params[:location_id]),
+      <%= link_to url_for(role_dashboard_url(@dashboard, format: :csv, period: params[:period], from: params[:from], to: params[:to], department_id: params[:department_id], location_id: params[:location_id])),
                   class: 'rhr-btn', title: 'Export CSV' do %>
         <svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-download" /></svg><%= l(:label_wk_export_csv) %>
       <% end %>
       <% if @edit %>
-        <%= link_to l(:label_wk_dashboard_done), url_for(controller: 'wkdashboard', action: @dashboard_action, role: @role&.id), class: 'rhr-btn rhr-btn--primary' %>
+        <%= link_to l(:label_wk_dashboard_done), url_for(role_dashboard_url(@dashboard, role: @role&.id)), class: 'rhr-btn rhr-btn--primary' %>
         <%= button_to l(:label_wk_dashboard_reset_layout), { controller: 'wkdashboard', action: 'layout_reset', dashboard: @dashboard, role_id: @role&.id },
                       class: 'rhr-btn', form: { style: 'display:inline' } %>
       <% else %>
-        <%= link_to url_for(controller: 'wkdashboard', action: @dashboard_action, role: @role&.id, edit: '1'),
+        <%= link_to url_for(role_dashboard_url(@dashboard, role: @role&.id, edit: '1')),
                     class: 'rhr-btn', title: l(:label_wk_dashboard_customize) do %>
           <svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-edit" /></svg><%= l(:label_wk_dashboard_customize) %>
         <% end %>
@@ -68,7 +68,7 @@
   <% end %>
 
   <% if %w[executive finance hr_admin hr_operations workforce manager performance recruitment].include?(@dashboard) %>
-    <%= form_tag({ controller: 'wkdashboard', action: @dashboard == 'employee' ? 'my_dashboard' : @dashboard },
+    <%= form_tag(role_dashboard_url(@dashboard),
                  :method => :get, :class => 'rhr-dash-filters', :role => 'search',
                  'aria-label' => l(:label_wk_dashboard_filters)) do %>
         <div class="rhr-field"><label for="dash_period"><%= l(:label_wk_period) %></label>
@@ -109,7 +109,7 @@
                          :formaction => url_for(:controller => 'wkdashboard', :action => 'filters_save', :dashboard => @dashboard),
                          :formmethod => 'post', :name => nil) %>
           <%= hidden_field_tag 'authenticity_token', form_authenticity_token %>
-          <%= link_to l(:button_wk_clear), { controller: 'wkdashboard', action: @dashboard }, class: 'rhr-btn rhr-btn--ghost' %>
+          <%= link_to l(:button_wk_clear), role_dashboard_url(@dashboard), class: 'rhr-btn rhr-btn--ghost' %>
         </div>
     <% end %>
   <% end %>
@@ -118,7 +118,13 @@
        data-layout-url="<%= url_for(controller: 'wkdashboard', action: 'layout_save', dashboard: @dashboard, role_id: @role&.id, period: params[:period].presence, from: params[:from].presence, to: params[:to].presence, department_id: params[:department_id].presence, location_id: params[:location_id].presence, employment_status: params[:employment_status].presence, currency: params[:currency].presence, payroll_period_id: params[:payroll_period_id].presence, position_id: params[:position_id].presence, employment_type: params[:employment_type].presence, legal_entity_id: params[:legal_entity_id].presence) %>"
        data-edit="<%= @edit ? '1' : '0' %>">
     <div class="rhr-visually-hidden" aria-live="polite" data-rhr-dash-live></div>
-  <% if @dashboard == 'executive' %>
+  <% if WkDashboardLayout.custom_keys.include?(@dashboard) %>
+    <div class="rhr-dash-grid" data-rhr-dash-grid>
+      <% WkDashboardLayout.widgets_for(@dashboard).each do |widget_key| %>
+        <%= render partial: 'wkdashboard/dash_card', locals: { key: widget_key, dashboard: @dashboard } %>
+      <% end %>
+    </div>
+  <% elsif @dashboard == 'executive' %>
     <div class="rhr-dash-grid" data-rhr-dash-grid>
       <%= render partial: 'wkdashboard/dash_card', locals: { key: 'exec_workforce_total', dashboard: @dashboard } %>
       <%= render partial: 'wkdashboard/dash_card', locals: { key: 'exec_turnover', dashboard: @dashboard } %>

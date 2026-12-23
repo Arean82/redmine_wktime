@@ -1,4 +1,4 @@
-<% events = @metrics.upcoming_holidays(8).map { |h| { :date => h.holiday_date.to_date, :title => h.description, :kind => 'holiday', :id => h.id } } %>
+<% events = @metrics.upcoming_holidays(nil, 30).map { |h| { :date => h.holiday_date.to_date, :title => h.description, :kind => 'holiday', :id => h.id } } %>
 <% events += @metrics.upcoming_anniversary_rows(30).map { |a| { :date => a[:date], :title => a[:name], :kind => 'anniversary', :id => a[:user_id] } } %>
 <% events = events.sort_by { |e| e[:date] }.first(8) %>
 <% if events.empty? %>

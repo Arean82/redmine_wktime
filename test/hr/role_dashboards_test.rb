@@ -31,7 +31,7 @@ class RoleDashboardsTest < WktimePagesTestCase
     get '/wkdashboard/hr_admin'
     assert_response :success
     assert_includes response.body, 'Pending approvals'
-    assert_includes response.body, 'Leave requests'
+    assert_includes response.body, 'Leave overview'
     assert_includes response.body, 'Onboarding and offboarding'
     get '/wkdashboard/hr_operations'
     assert_response :success
@@ -165,12 +165,14 @@ class RoleDashboardsTest < WktimePagesTestCase
     assert_operator baseline, :>, 1
   end
 
-  test 'legal entities are managed on the org master data screen' do
-    get '/wkorg/legal_entities'
+  test 'legal entities are managed on the payroll admin screen' do
+    get '/wkpayrolladmin/entities'
     assert_response :success
     assert_includes response.body, 'Legal entities'
-    post '/wkorg/legal_entities', :params => { :entry => { :name => 'Demo GmbH', :active => '1' } }
+    post '/wkpayrolladmin/entities', :params => { :entity => { :name => 'Demo GmbH', :code => 'DEMO',
+                                                             :status => 'active',
+                                                             :reference_pattern => WkPayslipEntity::DEFAULT_REFERENCE_PATTERN } }
     assert_response :redirect
-    assert_equal 'Demo GmbH', WkCrmEnumeration.find_by(:enum_type => 'LE', :name => 'Demo GmbH').name
+    assert_equal 'Demo GmbH', WkPayslipEntity.find_by(:name => 'Demo GmbH').name
   end
 end

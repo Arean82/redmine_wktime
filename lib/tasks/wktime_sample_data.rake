@@ -6,7 +6,14 @@
 require 'base64'
 
 module WktimeSampleData
+  # The demo tenant's head: the profile card reads "Chief Executive Officer ·
+  # Northwind Labs".
+  HEAD_POSITION = 'Chief Executive Officer'
+  HEAD_LEGAL_ENTITY = 'Northwind Labs'
   POSITIONS = ['Software Engineer', 'Senior Engineer', 'Team Lead', 'QA Engineer', 'HR Executive'].freeze
+  # Joining dates of the five demo seats, by seat.
+  DEMO_JOIN_DATES = [Date.new(2018, 3, 1), Date.new(2020, 1, 13), Date.new(2019, 6, 3),
+                     Date.new(2021, 9, 20), Date.new(2022, 4, 11)].freeze
   JOB_GRADES = ['G1 - Junior', 'G2 - Mid', 'G3 - Senior', 'G4 - Principal'].freeze
   COST_CENTERS = ['CC-100 Engineering', 'CC-200 Operations', 'CC-300 HR'].freeze
   DEPARTMENTS = ['Engineering', 'Operations', 'Human Resources'].freeze
@@ -79,15 +86,24 @@ module WktimeSampleData
   }.freeze
 
   PUBLIC_HOLIDAYS = [
-    { month: 1, day: 1, name: "New Year's Day", optional: false, code: 'PUBLIC' },
+    { month: 1, day: 1, name: "New Year’s Day", optional: false, code: 'PUBLIC' },
+    { month: 3, day: 8, name: "International Women’s Day", optional: false, code: 'REGIONAL' },
     { month: 5, day: 1, name: 'Labour Day', optional: false, code: 'PUBLIC' },
-    { month: 12, day: 14, name: 'Cultural observance day', optional: true, code: 'RESTRICTED' },
-    { month: 12, day: 25, name: 'Christmas Day', optional: false, code: 'PUBLIC' }
+    { month: 10, day: 3, name: 'German Unity Day', optional: false, code: 'NATIONAL' },
+    { month: 12, day: 25, name: 'Christmas Day', optional: false, code: 'PUBLIC' },
+    { month: 12, day: 26, name: 'Second Day of Christmas', optional: false, code: 'PUBLIC' }
+  ].freeze
+  # Holidays that follow Easter, so their date changes every year: one dated
+  # occurrence per year.
+  EASTER_HOLIDAYS = [
+    { name: 'Good Friday', offset: -2, code: 'PUBLIC' },
+    { name: 'Easter Monday', offset: 1, code: 'PUBLIC' },
+    { name: 'Ascension Day', offset: 39, code: 'PUBLIC' }
   ].freeze
   # A multi-day closure seeded as one holiday with an occurrence across its
   # dates, so the month grid draws the span bands.
   HOLIDAY_OCCURRENCES = [
-    { month: 12, day: 28, end_month: 12, end_day: 31, name: 'Year-end office closure', code: 'CLOSURE' }
+    { month: 12, day: 28, end_month: 12, end_day: 31, name: 'Year-end office closure', code: 'COMPANY' }
   ].freeze
   HOLIDAY_GROUPS = [
     { name: 'Office staff', code: 'OFFICE', description: 'Standard office employees (demo).' },
@@ -95,31 +111,49 @@ module WktimeSampleData
   ].freeze
   HOLIDAY_CATEGORIES = [
     { name: 'Public holiday', code: 'PUBLIC', color: 'blue' },
+    { name: 'National holiday', code: 'NATIONAL', color: 'violet' },
+    { name: 'Regional holiday', code: 'REGIONAL', color: 'teal' },
     { name: 'Company holiday', code: 'COMPANY', color: 'slate' },
-    { name: 'Restricted holiday', code: 'RESTRICTED', color: 'orange' },
-    { name: 'Office closure', code: 'CLOSURE', color: 'slate' }
+    { name: 'Optional holiday', code: 'OPTIONAL', color: 'orange' },
+    { name: 'Restricted holiday', code: 'RESTRICTED', color: 'orange' }
   ].freeze
+  # The announcements of the demo tenant, oldest first, with the publish time
+  # the scrap lists (the dashboard takes the newest four).
   ANNOUNCEMENTS = [
-    { title: 'Welcome to the ERPmine demo', body: 'This workspace is seeded with ERPmine demo data.',
-      audience_kind: 'all', status: 'published', requires_acknowledgement: true },
+    { title: 'Engineering offsite in Lisbon', body: 'The engineering team meets in Lisbon for the annual offsite.',
+      audience_kind: 'all', status: 'published', requires_acknowledgement: false,
+      publish_at: [2026, 11, 3, 13, 23] },
     { title: 'Updated remote work policy', body: 'The remote work policy has been updated for this year.',
-      audience_kind: 'all', status: 'published', requires_acknowledgement: true },
-    { title: 'Office closed for maintenance', body: 'The office will be closed on Saturday morning.',
-      audience_kind: 'all', status: 'draft', requires_acknowledgement: false }
+      audience_kind: 'all', status: 'published', requires_acknowledgement: true,
+      publish_at: [2026, 11, 3, 14, 23] },
+    { title: 'Important: Monthly Payroll Processing Schedule – December 2026',
+      body: 'Payroll for December 2026 is processed on the monthly schedule.',
+      audience_kind: 'all', status: 'published', requires_acknowledgement: false,
+      publish_at: [2026, 11, 26, 21, 0] },
+    { title: 'test Announcement', body: 'A test announcement.',
+      audience_kind: 'all', status: 'published', requires_acknowledgement: false,
+      publish_at: [2026, 11, 28, 13, 11] },
+    { title: 'Important: Monthly Payroll Processing Schedule – December 2026',
+      body: 'Please read and confirm the December 2026 payroll processing schedule.',
+      audience_kind: 'all', status: 'published', requires_acknowledgement: true,
+      publish_at: [2026, 12, 2, 11, 55] }
   ].freeze
+  # Titles the demo tenant no longer announces; the seeder clears them.
+  LEGACY_ANNOUNCEMENTS = ['Welcome to the ERPmine demo', 'Office closed for maintenance'].freeze
   HR_DOCUMENT_CATEGORIES = [
     { name: 'Employment contract', code: 'CONTRACT', confidentiality: 'confidential' },
     { name: 'Identity proof', code: 'ID', confidentiality: 'restricted' },
     { name: 'Training certificate', code: 'TRAINING', confidentiality: 'normal' }
   ].freeze
+  # One employment contract per employee of the demo tenant (the scrap's
+  # documents page lists three, none of them on the signed in user).
   HR_DOCUMENTS = [
     { title: 'Employment contract', category: 'Employment contract', expires_in_days: nil,
-      confidentiality: 'confidential', requires_acknowledgement: true },
-    { title: 'Identity proof', category: 'Identity proof', expires_in_days: 20,
-      confidentiality: 'restricted', requires_acknowledgement: false },
-    { title: 'Security training certificate', category: 'Training certificate', expires_in_days: 200,
-      confidentiality: 'normal', requires_acknowledgement: false }
+      confidentiality: 'confidential', requires_acknowledgement: true }
   ].freeze
+  # Titles of the identity and training documents earlier demo bundles wrote;
+  # the demo tenant keeps contracts only.
+  LEGACY_DOCUMENT_TITLES = ['Identity proof', 'Security training certificate'].freeze
   RECRUITMENT_STAGES = [
     { name: 'Applied', code: 'APPLIED', kind: 'screening' },
     { name: 'Screening', code: 'SCREEN', kind: 'screening' },
@@ -182,11 +216,15 @@ module WktimeSampleData
   # Leave types of the demo tenant: name, short code, monthly accrual hours and
   # the opening balance each demo user starts with.
   LEAVE_TYPES = [
-    { name: 'Casual Leave', code: 'CL', accrual: 0, opening: 6, colour: 'teal' },
+    { name: 'Casual Leave', code: 'CL', accrual: 0, opening: 0, colour: 'teal' },
     { name: 'Annual leave', code: 'ANNUAL', accrual: 16, opening: 25, colour: 'blue' },
-    { name: 'Sick leave', code: 'SICK', accrual: 8, opening: 10, colour: 'red' },
+    { name: 'Sick leave', code: 'SICK', accrual: 0, opening: 0, colour: 'red' },
     { name: 'Unpaid leave', code: 'UNPAID', accrual: 0, opening: 0, colour: 'slate' }
   ].freeze
+  # The payslips the demo tenant issued to its head, by how many months back
+  # the period is: the scrap's "My payslips" list.
+  DEMO_PAYSLIP_REFERENCES = { 4 => 'RKDE-202608-000001', 3 => 'RKDE-202609-000015',
+                              2 => 'RKDE-202610-000029' }.freeze
   # Checklist templates behind the Onboarding templates page: the pipe
   # separated task lines are in WkOnboardingTemplate::TASK_FIELDS order.
   ONBOARDING_TEMPLATES = [
@@ -223,12 +261,18 @@ module WktimeSampleData
 
     stats = Hash.new(0)
     users = User.active.order(:id).limit(5).to_a
+    if users.size < 2
+      warn("ERPmine demo data: #{users.size} active user(s) found in the #{Rails.env} database. " \
+           'The per-employee rows (documents, onboarding checklists, leave requests, performance ' \
+           'goals) are attached to the other seats and were skipped; create the employees and re-run.')
+    end
 
     seed_user_details(users, stats)
     departments = seed_enumerations('DP', DEPARTMENTS, stats)
-    positions = seed_enumerations('PS', POSITIONS, stats)
+    positions = seed_enumerations('PS', [HEAD_POSITION] + POSITIONS, stats)
     grades = seed_enumerations('JG', JOB_GRADES, stats)
     centers = seed_enumerations('CC', COST_CENTERS, stats)
+    seed_enumerations('LE', [HEAD_LEGAL_ENTITY], stats)
     assign_org_fields(users, departments, positions, grades, centers, stats)
     courses = seed_courses(stats)
     assign_courses(users, courses, stats)
@@ -237,9 +281,9 @@ module WktimeSampleData
     seed_hr_operations(users, departments, positions, stats)
     seed_workforce(users, stats)
     seed_expense_claims(users, stats)
+    seed_reporting_line(users, stats)
     seed_leave(users, stats)
     seed_onboarding_templates(stats)
-    seed_reporting_line(users, stats)
     seed_performance(users, stats)
     seed_branding(stats)
 
@@ -349,7 +393,10 @@ module WktimeSampleData
   def seed_user_details(users, stats)
     users.each_with_index do |user, idx|
       eu = user.wk_user || WkUser.new(user_id: user.id)
-      eu.join_date ||= Date.today - (365 * (idx + 1))
+      # The demo joining dates: the employee in the second seat joined seven
+      # years ago on 13 January, which is the work anniversary the scrap's
+      # Upcoming events card shows; the others are spread over the year.
+      eu.join_date = DEMO_JOIN_DATES[idx] || (Date.today - (365 * (idx + 1)))
       eu.birth_date ||= Date.new(1990 + (idx % 5), (idx % 12) + 1, 15)
       eu.billing_rate ||= 50 + (idx * 15)
       eu.billing_currency ||= '$'
@@ -397,6 +444,18 @@ module WktimeSampleData
       if eu.cost_center_id.blank? && centers.any?
         eu.cost_center_id = centers[idx % centers.size].id
         changed = true
+      end
+      if idx.zero?
+        head_position = positions.detect { |position| position.name == HEAD_POSITION }
+        head_entity = WkCrmEnumeration.find_by(:enum_type => 'LE', :name => HEAD_LEGAL_ENTITY)
+        if head_position.present? && eu.position_id != head_position.id
+          eu.position_id = head_position.id
+          changed = true
+        end
+        if head_entity.present? && eu.legal_entity_id != head_entity.id
+          eu.legal_entity_id = head_entity.id
+          changed = true
+        end
       end
 
       next unless changed
@@ -703,20 +762,73 @@ module WktimeSampleData
     end
   end
 
+  # The Gregorian Easter Sunday of a year, the anchor of the holidays that
+  # move every year.
+  def easter_sunday(year)
+    a = year % 19
+    b = year / 100
+    c = year % 100
+    d = b / 4
+    e = b % 4
+    f = (b + 8) / 25
+    g = (b - f + 1) / 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c / 4
+    k = c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) / 451
+    month = (h + l - 7 * m + 114) / 31
+    day = ((h + l - 7 * m + 114) % 31) + 1
+    Date.new(year, month, day)
+  end
+
   def seed_holiday_data(users, stats)
     location_id = WkLocation.default_id || WkLocation.first&.id
     year = Date.current.year
     categories = seed_holiday_categories(stats)
     PUBLIC_HOLIDAYS.each do |attrs|
       date = Date.new(year, attrs[:month], attrs[:day])
-      holiday = WkPublicHoliday.find_or_initialize_by(:holiday_date => date, :description => attrs[:name])
-      next unless holiday.new_record?
-      holiday.location_id = location_id
-      holiday.is_optional = attrs[:optional]
-      holiday.category_id = categories[attrs[:code]]&.id
-      holiday.created_by_user_id = User.current&.id
-      holiday.save!
-      stats[:public_holidays] += 1
+      holiday = WkPublicHoliday.find_or_initialize_by(:holiday_date => date, :location_id => location_id)
+      if holiday.new_record?
+        holiday.description = attrs[:name]
+        holiday.is_optional = attrs[:optional]
+        holiday.recurrence = 'fixed_date'
+        holiday.month = attrs[:month]
+        holiday.day_of_month = attrs[:day]
+        holiday.category_id = categories[attrs[:code]]&.id
+        holiday.created_by_user_id = User.current&.id
+        holiday.save!
+        stats[:public_holidays] += 1
+      elsif holiday.description != attrs[:name]
+        # A name written by an earlier demo bundle (a straight apostrophe).
+        holiday.update_columns(:description => attrs[:name])
+      end
+    end
+
+    [year, year + 1].each do |holiday_year|
+      EASTER_HOLIDAYS.each do |attrs|
+        date = easter_sunday(holiday_year) + attrs[:offset]
+        holiday = WkPublicHoliday.find_or_initialize_by(:description => attrs[:name], :recurrence => 'per_year')
+        if holiday.new_record?
+          holiday.holiday_date = date
+          holiday.location_id = location_id
+          holiday.is_optional = false
+          holiday.month = date.month
+          holiday.day_of_month = date.day
+          holiday.category_id = categories[attrs[:code]]&.id
+          holiday.created_by_user_id = User.current&.id
+          holiday.save!
+          stats[:public_holidays] += 1
+        end
+        occurrence = WkHolidayOccurrence.find_or_initialize_by(:holiday_id => holiday.id, :year => holiday_year)
+        next unless occurrence.new_record?
+        occurrence.start_on = date
+        occurrence.end_on = date
+        occurrence.name = attrs[:name]
+        occurrence.status = 'active'
+        occurrence.save!
+        stats[:holiday_occurrences] += 1
+      end
     end
 
     HOLIDAY_OCCURRENCES.each do |attrs|
@@ -726,6 +838,7 @@ module WktimeSampleData
       if holiday.new_record?
         holiday.location_id = location_id
         holiday.is_optional = false
+        holiday.recurrence = 'per_year'
         holiday.category_id = categories[attrs[:code]]&.id
         holiday.created_by_user_id = User.current&.id
         holiday.save!
@@ -803,14 +916,28 @@ module WktimeSampleData
   end
 
   def seed_announcements(users, stats)
+    # Rows written by earlier demo bundles: the notification card lists every
+    # announcement that still needs an acknowledgement, so a stale demo row
+    # would sit next to the ones the demo tenant has.
+    expected = ANNOUNCEMENTS.map { |attrs| [attrs[:title], attrs[:publish_at]] }
+    demo_titles = expected.map(&:first).uniq + LEGACY_ANNOUNCEMENTS
+    WkAnnouncement.where(:title => demo_titles).to_a.each do |existing|
+      stamp = existing.publish_at.present? ? [existing.publish_at.year, existing.publish_at.month,
+                                              existing.publish_at.day, existing.publish_at.hour,
+                                              existing.publish_at.min] : nil
+      next if expected.include?([existing.title, stamp])
+      existing.destroy
+    end
+
     ANNOUNCEMENTS.each do |attrs|
-      announcement = WkAnnouncement.find_or_initialize_by(:title => attrs[:title])
+      published_at = attrs[:publish_at].present? ? Time.zone.local(*attrs[:publish_at]) : nil
+      announcement = WkAnnouncement.find_or_initialize_by(:title => attrs[:title], :publish_at => published_at)
       next unless announcement.new_record?
       announcement.body = attrs[:body]
       announcement.audience_kind = attrs[:audience_kind]
       announcement.status = attrs[:status]
       announcement.publish_mode = 'now'
-      announcement.publish_at = attrs[:status] == 'published' ? Time.current : nil
+      announcement.publish_at = attrs[:status] == 'published' ? (published_at || Time.current) : nil
       announcement.requires_acknowledgement = attrs[:requires_acknowledgement]
       announcement.send_email = false
       announcement.created_by_user_id = User.current&.id
@@ -843,7 +970,15 @@ module WktimeSampleData
       map[attrs[:name]] = category
     end
 
-    users.first(3).each do |user|
+    # Documents written by earlier demo bundles: the contract goes on the
+    # employees, never on the signed in user (the scrap's My documents card is
+    # empty and the documents list shows three contracts).
+    WkHrDocument.where(:title => LEGACY_DOCUMENT_TITLES).destroy_all
+    holders = users.drop(1).first(3)
+    WkHrDocument.where(:title => HR_DOCUMENTS.map { |attrs| attrs[:title] })
+                 .where.not(:user_id => holders.map(&:id)).destroy_all
+
+    holders.each do |user|
       HR_DOCUMENTS.each do |attrs|
         category = categories[attrs[:category]]
         document = WkHrDocument.find_or_initialize_by(:user_id => user.id, :title => attrs[:title])
@@ -865,13 +1000,27 @@ module WktimeSampleData
   def seed_performance(users, stats)
     return if users.empty?
 
-    cycle = WkPerformanceCycle.find_or_initialize_by(:name => "FY #{Date.current.year} review")
+    half_start = Date.current.beginning_of_year + 6.months
+    cycle = WkPerformanceCycle.find_or_initialize_by(:name => "H2 #{Date.current.year} review")
     if cycle.new_record?
-      cycle.starts_on = Date.current.beginning_of_year
+      cycle.starts_on = half_start
       cycle.ends_on = Date.current.end_of_year
-      cycle.status = 'calibration'
+      cycle.kind = 'half_yearly'
+      cycle.status = 'active'
       cycle.save!
       stats[:performance_cycles] += 1
+    end
+
+    # The signed in user's own self review, so the dashboard's My appraisals
+    # card shows the cycle and the stage the scrap lists.
+    self_review = WkPerformanceReview.find_or_initialize_by(:cycle_id => cycle.id,
+                                                            :employee_id => users.first.id, :kind => 'self')
+    if self_review.new_record?
+      self_review.reviewer_id = users.first.id
+      self_review.status = 'draft'
+      self_review.due_on = cycle.ends_on ? cycle.ends_on - 30 : (Date.current + 14)
+      self_review.save!
+      stats[:performance_reviews] += 1
     end
 
     users.drop(1).first(3).each_with_index do |user, idx|
@@ -1064,7 +1213,17 @@ module WktimeSampleData
       stats[:attendance_policy_assignments] += 1
     end
 
-    users.first(2).each do |user|
+    # The signed in user has no punch this month (the scrap's "0 h of …
+    # expected this month"); the team members do. Punches earlier demo runs
+    # wrote for them are cleared so an already seeded install shows the same.
+    demo_hours = [8.5, 9.0]
+    WkAttendance.where(:user_id => users.first.id).to_a.each do |punch|
+      next unless punch.start_time.present? && punch.start_time.hour == 9 && demo_hours.include?(punch.hours.to_f)
+      punch.destroy
+      stats[:attendance_cleanup] += 1
+    end
+
+    users.drop(1).first(2).each do |user|
       [[Date.current, 9, 17.5], [Date.current - 1, 9, 18]].each do |day, from_hour, to_hour|
         start_at = Time.zone.local(day.year, day.month, day.day, from_hour, 0)
         next if WkAttendance.exists?(:user_id => user.id, :start_time => start_at)
@@ -1140,12 +1299,12 @@ module WktimeSampleData
       stats[:payroll_groups] += 1
     end
 
-    entity = WkPayslipEntity.find_or_initialize_by(:code => 'DEMO')
+    entity = WkPayslipEntity.find_or_initialize_by(:code => 'RKDE')
     if entity.new_record?
-      entity.name = 'Demo Company'
-      entity.legal_name = 'Demo Company Private Limited'
-      entity.country_code = 'IN'
-      entity.default_currency = 'INR'
+      entity.name = 'RedmineKit Demo GmbH'
+      entity.legal_name = 'RedmineKit Demo GmbH'
+      entity.country_code = 'DE'
+      entity.default_currency = 'EUR'
       entity.reference_pattern = WkPayslipEntity::DEFAULT_REFERENCE_PATTERN
       entity.fiscal_year_start_month = 4
       entity.status = 'active'
@@ -1229,10 +1388,13 @@ module WktimeSampleData
   def seed_payroll_periods(users, components, stats)
     current = Date.current
     periods = [
-      # An earlier period nobody locked, so the timeline shows the
-      # "Ended - not locked" warning like the scrap page.
-      [(current - 2.months).beginning_of_month, (current - 2.months).end_of_month, 'open'],
-      [(current - 1.month).beginning_of_month, (current - 1.month).end_of_month, 'closed'],
+      # The three locked periods the demo payslips belong to, then a period
+      # nobody locked (the timeline's "Ended - not locked" warning) and the
+      # open one.
+      [(current - 4.months).beginning_of_month, (current - 4.months).end_of_month, 'closed'],
+      [(current - 3.months).beginning_of_month, (current - 3.months).end_of_month, 'closed'],
+      [(current - 2.months).beginning_of_month, (current - 2.months).end_of_month, 'closed'],
+      [(current - 1.month).beginning_of_month, (current - 1.month).end_of_month, 'open'],
       [current.beginning_of_month, current.end_of_month, 'open']
     ]
     periods.each_with_index do |(starts_on, ends_on, status), pidx|
@@ -1269,10 +1431,12 @@ module WktimeSampleData
         payslip.gross = gross
         payslip.deductions = tax
         payslip.net = net
-        payslip.status = idx == 1 ? 'issued' : 'paid'
+        payslip.status = 'issued'
         payslip.issued_on = ends_on
         payslip.currency = 'INR'
         payslip.calculated_at = ends_on
+        months_ago = (current.year * 12 + current.month) - (starts_on.year * 12 + starts_on.month)
+        payslip.reference = DEMO_PAYSLIP_REFERENCES[months_ago] if idx.zero?
         payslip.save!
         stats[:payslips] += 1
 
@@ -1289,7 +1453,7 @@ module WktimeSampleData
           stats[:payslip_lines] += 1
         end
 
-        if idx == 2 && payslip.revision.to_i <= 1 && !WkPayslip.exists?(:revision_of_id => payslip.root_payslip_id)
+        if pidx == 2 && idx == 2 && payslip.revision.to_i <= 1 && !WkPayslip.exists?(:revision_of_id => payslip.root_payslip_id)
           payslip.assign_reference!
           payslip.update(:sha256 => payslip.content_digest)
           payslip.reissue!
@@ -1313,7 +1477,7 @@ module WktimeSampleData
         end
       end
       if demo_slips.none? { |s| s.revision_of_id.present? }
-        candidate = demo_slips.detect { |s| s.revision_of_id.nil? && s.revision.to_i <= 1 }
+        candidate = demo_slips.detect { |s| s.revision_of_id.nil? && s.revision.to_i <= 1 && s.user_id != users.first.id }
         if candidate
           candidate.assign_reference!
           candidate.update(:sha256 => candidate.content_digest)
@@ -1408,14 +1572,16 @@ module WktimeSampleData
   # supervisor chain and direct reports.
   def seed_reporting_line(users, stats)
     return if users.size < 2
-    manager = users[1]
+    manager = users.first
     users.each_with_index do |user, index|
       next if user.id == manager.id
       next if User.where(:id => user.id).where.not(:parent_id => nil).exists?
-      parent_id = index.zero? ? manager.id : users.first.id
-      user.update_column(:parent_id, parent_id)
+      user.update_column(:parent_id, manager.id)
       stats[:reporting_lines] += 1
     end
+    # The head of the demo tenant sits at the top: the scrap's profile card
+    # shows "Manager: —".
+    manager.update_column(:parent_id, nil) if manager.parent_id.present?
   end
 
   def seed_onboarding_templates(stats)
@@ -1473,64 +1639,33 @@ module WktimeSampleData
 
     annual = (issues.detect { |_issue, attrs| attrs[:code] == 'ANNUAL' } || issues.first).first
     sick = (issues.detect { |_issue, attrs| attrs[:code] == 'SICK' } || issues.first).first
-    pending = WkLeaveReq.find_or_initialize_by(:user_id => users.first.id, :leave_type_id => sick.id,
-                                               :start_date => (Date.current + 7).beginning_of_day)
-    if pending.new_record?
-      pending.end_date = (Date.current + 9).end_of_day
-      pending.save!
-      pending.wkstatus.create!(:status_for_type => 'WkLeaveReq', :status => 'S',
+
+    # The demo tenant's leave requests are written by this task, so an earlier
+    # run's rows are cleared before the demo set goes in (the scrap's "My
+    # leave" and dashboard lists two waiting requests for the signed in user
+    # and one report's request waiting for their approval).
+    WkLeaveReq.where(:user_id => users.map(&:id)).destroy_all
+
+    week_start = Date.current.beginning_of_week
+    [[annual.id, week_start, week_start + 2], [annual.id, Date.current - 35, Date.current - 35]].each do |leave_type_id, from, to|
+      request = WkLeaveReq.new(:user_id => users.first.id, :leave_type_id => leave_type_id,
+                               :start_date => from.beginning_of_day, :end_date => to.end_of_day)
+      request.save!
+      request.wkstatus.create!(:status_for_type => 'WkLeaveReq', :status => 'S',
                                :status_date => Time.current, :status_by_id => users.first.id)
       stats[:leave_requests] += 1
     end
 
-    approved = WkLeaveReq.find_or_initialize_by(:user_id => users.first.id, :leave_type_id => annual.id,
-                                                :start_date => (Date.current - 20).beginning_of_day)
-    if approved.new_record?
-      approved.end_date = (Date.current - 20).end_of_day
-      approved.save!
-      approved.wkstatus.create!(:status_for_type => 'WkLeaveReq', :status => 'A',
-                                :status_date => Time.current, :status_by_id => users.first.id)
-      stats[:leave_requests] += 1
-    end
-
-    flow = seed_leave_flow(users.first, stats)
-    # The engine deletes and recreates the approval rows of a request, which
-    # would orphan the seeded decision on a second run, so it only runs when
-    # the request has no approval rows yet.
-    if flow.present? && !WkLeaveApproval.where(:leave_req_id => pending.id).exists?
-      WkLeaveApprovalEngine.start(pending)
-    end
-    if flow.present? && !WkLeaveApproval.where(:leave_req_id => approved.id).exists?
-      WkLeaveApprovalEngine.start(approved)
-    end
-    open_step = WkLeaveApproval.where(:leave_req_id => pending.id).first
-    open_step.update_columns(:created_at => 3.days.ago) if open_step.present?
-    if approved.present?
-      approval = WkLeaveApproval.where(:leave_req_id => approved.id).first
-      if approval.present? && approval.approver_user_id.present?
-        approval.update(:state => 'approved', :decided_at => Time.current)
-        decision = WkLeaveApprovalDecision.find_or_initialize_by(:approval_id => approval.id,
-                                                                :user_id => approval.approver_user_id)
-        if decision.new_record?
-          decision.decision = 'A'
-          decision.decided_at = Time.current
-          decision.save!
-          stats[:leave_decisions] += 1
-        end
-      end
-    end
-
     return if users.size < 2
-    unpaid = issues.last.first
-    report = WkLeaveReq.find_or_initialize_by(:user_id => users[1].id, :leave_type_id => unpaid.id,
-                                              :start_date => (Date.current + 2).beginning_of_day)
-    if report.new_record?
-      report.end_date = (Date.current + 2).end_of_day
-      report.save!
-      report.wkstatus.create!(:status_for_type => 'WkLeaveReq', :status => 'S',
-                              :status_date => Time.current, :status_by_id => users[1].id)
-      stats[:leave_requests] += 1
-    end
+    flow = seed_leave_flow(users.first, stats)
+    overdue_day = (Date.current - 34).beginning_of_day
+    overdue = WkLeaveReq.new(:user_id => users[1].id, :leave_type_id => sick.id,
+                             :start_date => overdue_day, :end_date => overdue_day.end_of_day)
+    overdue.save!
+    overdue.wkstatus.create!(:status_for_type => 'WkLeaveReq', :status => 'S',
+                             :status_date => Time.current, :status_by_id => users[1].id)
+    stats[:leave_requests] += 1
+    WkLeaveApprovalEngine.start(overdue) if flow.present?
   end
 
   # One single step flow that routes a demo request to the employee's manager,
@@ -1567,8 +1702,14 @@ module WktimeSampleData
         entries = []
       end
     end
-    return if entries.any? { |entry| entry.to_s.split('|').first.to_i == issue_id.to_i }
-    entries << "#{issue_id}|#{attrs[:accrual]}|0|1|#{attrs[:code]}|1"
+    entry = "#{issue_id}|#{attrs[:accrual]}|0|1|#{attrs[:code]}|1"
+    existing = entries.index { |row| row.to_s.split('|').first.to_i == issue_id.to_i }
+    if existing.nil?
+      entries << entry
+    else
+      return if entries[existing].to_s == entry
+      entries[existing] = entry
+    end
     setting.value = entries.to_json
     setting.save
   end

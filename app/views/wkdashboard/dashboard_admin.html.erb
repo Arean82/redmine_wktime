@@ -46,3 +46,56 @@
       </div>
     <% end %>
   </section>
+
+  <section class="rhr-card" aria-labelledby="rhr-dash-custom">
+    <h2 id="rhr-dash-custom"><%= l(:label_wk_custom_dashboards) %></h2>
+    <p class="rhr-small rhr-muted"><%= l(:label_wk_custom_dashboards_hint) %></p>
+    <% if @custom_dashboards.any? %>
+      <div class="rhr-table-wrap">
+        <table class="rhr-table">
+          <caption class="rhr-visually-hidden"><%= l(:label_wk_custom_dashboards) %></caption>
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_dashboard_name) %></th>
+              <th scope="col"><%= l(:label_wk_dashboard_widgets) %></th>
+              <th scope="col"><span class="rhr-visually-hidden"><%= l(:label_wk_actions) %></span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @custom_dashboards.each do |entry| %>
+              <tr>
+                <th scope="row"><%= link_to entry['label'], role_dashboard_url(entry['key'], :role => nil) %></th>
+                <td><%= entry['widgets'].map { |key| WkDashboardWidgets.title(key).presence || key }.join(', ') %></td>
+                <td class="rhr-num">
+                  <%= link_to entry['label'], role_dashboard_url(entry['key'], :edit => '1'), class: 'rhr-btn rhr-btn--sm rhr-btn--ghost' %>
+                  <%= button_to({ controller: 'wkdashboard', action: 'custom_dashboard_delete', key: entry['key'] },
+                                method: :post, class: 'button_to', form: { class: 'button_to' },
+                                data: { confirm: l(:text_are_you_sure) }) do %>
+                    <button class="rhr-btn rhr-btn--sm rhr-btn--ghost" type="submit" aria-label="<%= l(:label_wk_dashboard_delete) %>"><%= wk_icon(:trash) %></button>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+    <%= form_tag({ controller: 'wkdashboard', action: 'custom_dashboard_save' }, :method => :post, :class => 'rhr-form') do %>
+      <div class="rhr-field">
+        <label for="dash_label"><%= l(:label_wk_dashboard_name) %></label>
+        <input type="text" name="dashboard[label]" id="dash_label" required="required" maxlength="80" />
+      </div>
+      <fieldset class="rhr-field">
+        <legend><%= l(:label_wk_dashboard_widgets) %></legend>
+        <% @widget_library.each do |label, key| %>
+          <label class="rhr-check" for="dash_w_<%= key %>">
+            <input type="checkbox" name="widgets[]" value="<%= key %>" id="dash_w_<%= key %>" />
+            <span><%= label %></span>
+          </label>
+        <% end %>
+      </fieldset>
+      <div class="rhr-form-actions">
+        <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:label_wk_new_dashboard) %></button>
+      </div>
+    <% end %>
+  </section>

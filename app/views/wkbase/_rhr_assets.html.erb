@@ -24,6 +24,9 @@
 <%= javascript_include_tag 'rhr/rhr_holidays', :plugin => 'redmine_wktime' %>
 <%= javascript_include_tag 'rhr/rhr_recruitment', :plugin => 'redmine_wktime' %>
 <%= javascript_include_tag 'rhr/rhr_workforce', :plugin => 'redmine_wktime' %>
+<% if respond_to?(:wk_ui_pair) && wk_ui_pair && !WktimeHrNav.top_layout? %>
+<template id="rhr-uimode-source"><%= render :partial => 'wkui/toggle' %></template>
+<% end %>
 <script>
   // The HR app shell (sidebar + main.rhr-main) is rendered by layouts/rhr_app.
   // What is left for the browser: legacy views that carry no .rhr-topbar get
@@ -72,6 +75,12 @@
       actions = document.createElement('div');
       actions.className = 'rhr-actions';
       topbar.appendChild(actions);
+    }
+    // Modern / Legacy switch of the paired screens, at the head of the topbar
+    // actions so it is in view without scrolling the sidebar.
+    var uiSwitch = document.getElementById('rhr-uimode-source');
+    if (uiSwitch && !actions.querySelector('.rhr-uimode')) {
+      actions.insertBefore(uiSwitch.content.cloneNode(true), actions.firstChild);
     }
     if (actions.querySelector('.rhr-theme-toggle')) return;
 

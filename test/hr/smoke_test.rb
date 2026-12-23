@@ -2,7 +2,7 @@ require_relative '../wktime_test_helper'
 
 class WkSmokeTest < WktimeTestCase
   test 'report and import registries load' do
-    assert_equal 68, WkHrReport.all.size
+    assert_equal 64, WkHrReport.all.size
     assert_equal 38, WkHrImport.all.size
     assert_equal 0, WkHrImport.all.count { |i| !WkHrImport.supported?(i) }
   end

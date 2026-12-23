@@ -1,7 +1,7 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <% latest = @payslips.first %>
 <% status_tone = { 'paid' => 'success', 'issued' => 'success', 'draft' => 'neutral', 'superseded' => 'warning', 'withdrawn' => 'neutral' } %>
-<% period_text = lambda { |p| p.period_name.to_s } %>
+<% period_text = lambda { |p| p.period_range_label } %>
 <div class="rhr-topbar">
   <div>
     <h1><%= l(:label_wk_my_payslips) %></h1>

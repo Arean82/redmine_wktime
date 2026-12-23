@@ -17,7 +17,8 @@ module WktimeHrLegacy
     '/wkhrimport' => '/wk_attendances/new',
     '/wkpayroll' => '/wkpayroll/usrsettingsindex',
     '/wkuser/directory' => '/wkuser',
-    '/wkleaverequest/calendar' => '/wkleaverequest/calendar_legacy'
+    '/wkleaverequest/calendar' => '/wkleaverequest/calendar_legacy',
+    '/wkhrreport' => '/wkreport'
   }.freeze
 
   # ERPmine's classic screens are parameter driven: leave accruals and the

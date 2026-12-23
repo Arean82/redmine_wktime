@@ -100,13 +100,34 @@ module WkdashboardHelper
   def rhr_hidden_cards(dashboard)
     keys = @layout_visible_keys
     return [] if keys.nil?
-    (WkDashboardLayout::WIDGETS[dashboard.to_s] || []) - keys
+    WkDashboardLayout.widgets_for(dashboard) - keys
   end
 
-  # The role dashboards the current user may open, in the switcher order.
+  # The dashboards the current user may open, in the switcher order: the built-in
+  # role dashboards and the ones an administrator built on the admin page.
   def role_dashboard_kinds
-    WkDashboardLayout::DASHBOARDS.select do |kind|
+    builtin = WkDashboardLayout::DASHBOARDS.select do |kind|
       kind == 'employee' || kind == 'manager' || validateERPPermission('A_EMP')
+    end
+    builtin + WkDashboardLayout.custom_keys.select { |kind| dashboard_allowed?(kind) }
+  end
+
+  # A dashboard built on the admin page is open to whoever administers
+  # dashboards and to the HR roles it is given to ("Opens first").
+  def dashboard_allowed?(kind)
+    return true if User.current.admin? || validateERPPermission('ADM_ERP')
+    role_ids = WkDashboardLayout.role_ids_for(User.current)
+    role_ids.any? && WkHrRole.where(:id => role_ids, :default_dashboard => kind.to_s).exists?
+  end
+
+  # The link of a dashboard: the built-in ones have their own action, a dashboard
+  # built on the admin page opens through custom_dashboard.
+  def role_dashboard_url(kind, extra = {})
+    kind = kind.to_s
+    if WkDashboardLayout.custom_keys.include?(kind)
+      { controller: 'wkdashboard', action: 'custom_dashboard', kind: kind }.merge(extra)
+    else
+      { controller: 'wkdashboard', action: role_dashboard_action(kind) }.merge(extra)
     end
   end
 

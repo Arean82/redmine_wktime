@@ -6,8 +6,7 @@ class WkhrreportController < WkbaseController
   before_action :check_report_perm
 
   def index
-    @groups = WkHrReport.grouped
-    @report_count = WkHrReport.all.size
+    @reports = WkHrReport.all
   end
 
   def show

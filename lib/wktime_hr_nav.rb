@@ -70,14 +70,7 @@ module WktimeHrNav
     { :label => 'Webhooks', :path => '/wkwebhooks', :icon => 'link', :admin => true, :gate => :hr_admin },
     { :label => 'Audit log', :path => '/wkaudit', :icon => 'history', :admin => true, :gate => :hr_admin },
     { :label => 'Dashboards', :path => '/wkdashboard/admin', :icon => 'layout', :admin => true, :gate => :dashboard_admin },
-    { :label => 'Branding', :path => '/wkbranding', :icon => 'palette', :admin => true, :gate => :hr_admin },
-    { :label => 'Leave', :path => '/wkattendance', :icon => 'calendar', :gate => :attendance },
-    { :label => 'Leave Request', :path => '/wkleaverequest', :icon => 'file', :gate => :attendance },
-    { :label => 'Clock', :path => '/wkattendance/clockindex', :icon => 'timer', :gate => :attendance },
-    { :label => 'Scheduling', :path => '/wkscheduling', :icon => 'calendar-grid', :gate => :shift_scheduling },
-    { :label => 'Skills', :path => '/wkskill', :icon => 'graduation', :gate => :skill },
-    { :label => 'Referrals', :path => '/wkreferrals', :icon => 'user-plus', :gate => :referrals },
-    { :label => 'Devices', :path => '/wkdevices', :icon => 'shield', :gate => :device }
+    { :label => 'Branding', :path => '/wkbranding', :icon => 'palette', :admin => true, :gate => :hr_admin }
   ].freeze
 
   # The employee-facing entries: everything above the Administration section.
@@ -133,33 +126,6 @@ module WktimeHrNav
     when :expense_admin then helper.validateERPPermission('A_EMP') || helper.validateERPPermission('M_BILL')
     when :comp_admin then helper.validateERPPermission('A_EMP') || helper.validateERPPermission('A_ATTEND') || helper.validateERPPermission('M_BILL')
     else true
-    end
-  end
-
-  # Icon per wktime_menu item (the top layout's module strip), so the sidebar
-  # shows the same entries with the same gating.
-  MODULE_ICONS = {
-    'wkdashboard' => 'layout',
-    'wktime' => 'clock',
-    'wkattendance' => 'people',
-    'wklead' => 'briefcase',
-    'wkinvoice' => 'receipt',
-    'wkgltransaction' => 'banknote',
-    'wkrfq' => 'file',
-    'wkproduct' => 'file-stack',
-    'wksurvey' => 'clipboard',
-    'wkreport' => 'chart',
-    'wkcrmenumeration' => 'sliders'
-  }.freeze
-
-  # The ERPmine module entries of wktime_menu, in the same order and with the
-  # same permission/module gating the top layout's module strip renders.
-  def self.module_items
-    Redmine::MenuManager.items(:wktime_menu).children.filter_map do |item|
-      next unless item.allowed?(User.current, nil)
-
-      { :label => item.caption(nil), :path => item.url,
-        :icon => MODULE_ICONS[item.name.to_s] || 'layout' }
     end
   end
 end

@@ -2368,8 +2368,11 @@ private
 
 	def set_loggable_projects
 		if api_request? && params[:user_id].blank?
+			# The API filter may carry the user as wk_time[user][id]; without it
+			# the request is about the signed in user (Redmine's own API default).
 			teName = getTEName()
-			u_id = params[:"wk_#{teName}"][:user][:id]
+			u_id = params.dig(:"wk_#{teName}", :user, :id)
+			u_id = User.current.id if u_id.blank?
 		else
 			u_id = params[:user_id]
 		end

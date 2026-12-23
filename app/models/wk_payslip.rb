@@ -12,6 +12,13 @@ class WkPayslip < ApplicationRecord
     calculated_at.present?
   end
 
+  # The pay period as the scrap prints it: "10/01/2026 – 10/31/2026".
+  def period_range_label
+    period = WkPayrollPeriod.find_by(:name => period_name)
+    return period_name.to_s unless period.present? && period.starts_on.present? && period.ends_on.present?
+    "#{period.starts_on.strftime('%m/%d/%Y')} – #{period.ends_on.strftime('%m/%d/%Y')}"
+  end
+
   # Gross and deductions are the sums of the earning and deduction lines, so a
   # manual line changes the totals too.
   def recalculate_totals!

@@ -20,6 +20,7 @@ class WkaccountController < WkcrmController
 	include WkaccountprojectHelper
 	include WksalesquoteHelper
     before_action :require_login
+  accept_api_auth :index, :edit
 
 	def index
 		sort_init "updated_at", "desc"

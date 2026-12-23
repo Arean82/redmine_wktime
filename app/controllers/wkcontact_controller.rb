@@ -17,6 +17,8 @@
 
 class WkcontactController < WkcrmController
 
+  accept_api_auth :index, :edit
+
   include WkaccountprojectHelper
 	include WksalesquoteHelper
 

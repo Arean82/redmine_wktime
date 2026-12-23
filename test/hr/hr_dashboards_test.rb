@@ -25,6 +25,20 @@ class HrDashboardsPagesTest < WktimePagesTestCase
     assert_includes response.body, '/wkrecruitment/requisitions'
   end
 
+  test 'the My dashboard lays its cards out in the scrap widths' do
+    get '/wkdashboard/employee_dashboard'
+    assert_response :success
+    body = response.body
+    { 'legacy_my_profile' => [4, 3], 'my_leave_balance' => [8, 6], 'legacy_leave_approvals' => [6, 3],
+      'apply_leave' => [3, 3], 'my_attendance' => [3, 3], 'my_documents' => [6, 3] }.each do |key, width|
+      start = body.index(%(id="rhr-card-#{key}"))
+      assert_not_nil start, "#{key} card is missing"
+      seg = body[start...(body.index('</section>', start) || body.length)]
+      assert_includes seg, %(data-size="#{width[0]}"), "#{key} desktop width"
+      assert_includes seg, %(data-tablet="#{width[1]}"), "#{key} tablet width"
+    end
+  end
+
   test 'the hub lists the performance and recruitment tabs' do
     get '/wkdashboard/hr_hub'
     assert_response :success

@@ -17,6 +17,8 @@
 
 class WkorderentityController < WkbillingController
 
+  accept_api_auth :index, :edit
+
 	include WktimeHelper
 	include WkinvoiceHelper
 	include WkbillingHelper

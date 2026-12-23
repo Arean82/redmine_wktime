@@ -3,6 +3,13 @@ require 'rake'
 load File.expand_path('../../lib/tasks/wktime_sample_data.rake', __dir__)
 
 class HrSampleDataTest < WktimeTestCase
+  setup do
+    # WktimeTestCase signs in with one admin account. The per-employee demo rows
+    # (documents, onboarding checklists, leave requests, performance goals) sit on
+    # the other seats, so the demo employees the task expects are created here.
+    ['demo_seat_one', 'demo_seat_two', 'demo_seat_three'].each { |login| create_test_user(login, false) }
+  end
+
   def counts
     {
       :public_holidays => WkPublicHoliday.count, :holiday_groups => WkHolidayGroup.count,
