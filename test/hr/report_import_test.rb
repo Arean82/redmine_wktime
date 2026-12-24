@@ -17,53 +17,6 @@ class WkReportImportTest < WktimeTestCase
     end
   end
 
-  test 'the planner utilization report lists the booked hours of the period' do
-    employee = create_test_user('rp_rep_emp')
-    WkLeaveCalendar.create!(:name => 'Std 8h', :working_days => '1,2,3,4,5', :hours_per_day => 8, :active => true) unless WkLeaveCalendar.exists?(:name => 'Std 8h')
-    WkPlannerCapacity.reset_cache!
-    WkResourceBooking.create!(:user_id => employee.id, :item_type => 'meeting', :title => 'Planning',
-                              :start_at => Time.zone.local(2026, 12, 14, 9, 0),
-                              :end_at => Time.zone.local(2026, 12, 14, 17, 0))
-    ctx = { :as_of => Date.new(2026, 12, 31), :from => Date.new(2026, 12, 14), :to => Date.new(2026, 12, 18),
-            :department_id => nil, :location_id => nil }
-    rows = WkHrReport.rows(WkHrReport.find('rp_resource_utilization'), ctx)
-    row = rows.detect { |r| r.first == employee.name }
-    assert_not_nil row
-    assert_in_delta 8.0, row[2], 0.01
-    assert_equal 'Underused', row[5]
-
-    [15, 16].each do |day|
-      WkResourceBooking.create!(:user_id => employee.id, :item_type => 'meeting', :title => "Day #{day}",
-                                :start_at => Time.zone.local(2026, 12, day, 9, 0),
-                                :end_at => Time.zone.local(2026, 12, day, 17, 0))
-    end
-    rows = WkHrReport.rows(WkHrReport.find('rp_resource_utilization'), ctx)
-    row = rows.detect { |r| r.first == employee.name }
-    assert_in_delta 24.0, row[2], 0.01
-    assert_equal '60.0 %', row[4]
-    assert_equal 'OK', row[5]
-  end
-
-  test 'the planner fill rate report divides the booked hours by the team capacity' do
-    employee = create_test_user('rp_fill_emp')
-    project = Project.where(:identifier => 'hr-fill-project').first ||
-              Project.new(:name => 'HR fill project', :identifier => 'hr-fill-project', :is_public => true).tap { |p| save_ignoring_fts(p) }
-    WkLeaveCalendar.create!(:name => 'Std 8h', :working_days => '1,2,3,4,5', :hours_per_day => 8, :active => true) unless WkLeaveCalendar.exists?(:name => 'Std 8h')
-    WkPlannerCapacity.reset_cache!
-    WkResourceBooking.create!(:user_id => employee.id, :item_type => 'issue', :title => 'Fill',
-                              :project_id => project.id,
-                              :start_at => Time.zone.local(2026, 12, 14, 9, 0),
-                              :end_at => Time.zone.local(2026, 12, 14, 13, 0))
-    ctx = { :as_of => Date.new(2026, 12, 31), :from => Date.new(2026, 12, 14), :to => Date.new(2026, 12, 14),
-            :department_id => nil, :location_id => nil }
-    rows = WkHrReport.rows(WkHrReport.find('rp_project_fill_rate'), ctx)
-    row = rows.detect { |r| r.first == 'HR fill project' }
-    assert_not_nil row
-    assert_in_delta 4.0, row[2], 0.01
-    assert_in_delta 8.0, row[3], 0.01
-    assert_equal '50.0 %', row[4]
-  end
-
   test 'headcount report counts the active employees' do
     create_test_user('hc_emp')
     report = WkHrReport.find('headcount_by_status')

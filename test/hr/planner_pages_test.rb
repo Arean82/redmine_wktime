@@ -100,8 +100,8 @@ class WkPlannerPagesTest < WktimePagesTestCase
   test 'the capacity page has a cross link to every planner screen' do
     get '/wkplanner/capacity', :params => { :date => '2026-12-18' }
     assert_response :success
-    %w[/resource_planner/capacity /resource_planner/forecast /resource_planner/balancing
-       /resource_planner/dashboards].each do |path|
+    %w[/planner/capacity /planner/forecast /planner/balancing
+       /planner/dashboards].each do |path|
       assert_includes response.body, "href=\"#{path}"
     end
   end

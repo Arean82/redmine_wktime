@@ -27,7 +27,7 @@ class WkplannerController < WkbaseController
     load_planner
     respond_to do |format|
       format.html
-      format.csv { send_planner_csv(grid_csv, "resource_planner_#{@from}_#{@to}") }
+      format.csv { send_planner_csv(grid_csv, "planner_#{@from}_#{@to}") }
       format.json { render :json => planner_grid_json }
     end
   end
@@ -344,7 +344,7 @@ class WkplannerController < WkbaseController
   end
 
   def leave_create
-    attrs = params[:resource_planner_leave_request]
+    attrs = params[:planner_leave_request]
     attrs = attrs.respond_to?(:to_unsafe_h) ? attrs.to_unsafe_h : {}
     entry = WkLeaveReq.new(:user_id => User.current.id,
                            :leave_type_id => attrs['leave_type'].presence,
@@ -402,15 +402,25 @@ class WkplannerController < WkbaseController
       }
       return
     end
-    scrap = params[:resource_planner_item].is_a?(ActionController::Parameters) ? params[:resource_planner_item].to_unsafe_h : {}
+    scrap = planner_item_payload
     if request.delete?
       booking = WkResourceBooking.find_by(:id => params[:id].presence || scrap[:id])
       if booking.nil? || !can_book_for?(booking.user)
         render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
         return
       end
-      booking.destroy
-      render :json => { :status => 'deleted', :id => booking.id }
+      scope = params[:scope].to_s
+      deleted = [booking.id]
+      if %w[series future].include?(scope) && booking.series_id.present?
+        series = WkResourceBooking.where(:series_id => booking.series_id)
+        series = series.where('start_at >= ?', booking.start_at) if scope == 'future'
+        ids = series.pluck(:id)
+        series.destroy_all
+        deleted = ids
+      else
+        booking.destroy
+      end
+      render :json => { :status => 'deleted', :id => booking.id, :deleted_ids => deleted }
       return
     end
     booking = WkResourceBooking.find_by(:id => params[:id].presence || scrap[:id]) || (scrap[:id].present? ? nil : WkResourceBooking.new)
@@ -435,7 +445,17 @@ class WkplannerController < WkbaseController
       booking.title = Issue.where(:id => booking.issue_id).pluck(:subject).first.to_s
     end
     booking.created_by_user_id ||= User.current.id
+
+    conflicts = booking.valid? ? WkPlannerCapacity.conflicts_for(booking) : []
+    override = params[:override_conflict].presence || scrap[:override_conflict]
+    if conflicts.any? && override.to_s != '1'
+      render :json => { :error => l(:label_wk_planner_conflict), :conflicts => conflicts },
+             :status => :conflict
+      return
+    end
+
     if booking.save
+      create_recurring_bookings(booking) if request.post? && params[:recurrence].present?
       render :json => booking_json(booking), :status => (request.patch? || request.put? ? :ok : :created)
     else
       render :json => { :errors => booking.errors.full_messages }, :status => :unprocessable_entity
@@ -506,8 +526,23 @@ class WkplannerController < WkbaseController
     { :by_user => by_user, :daily => daily }
   end
 
+  # The item payload the planner JS posts.
+  def planner_item_payload
+    value = params[:planner_item]
+    value.is_a?(ActionController::Parameters) ? value.to_unsafe_h : {}
+  end
+
+  # The hours logged against the issue of a planner item in the visible range.
+  def entry_spent_hours(entry)
+    return 0.0 if entry.issue_id.blank?
+    @spent_cache ||= TimeEntry.where(:issue_id => @entries.map(&:issue_id).compact.uniq,
+                                     :user_id => @users.map(&:id),
+                                     :spent_on => @from..@to).group(:issue_id).sum(:hours)
+    @spent_cache[entry.issue_id].to_f.round(2)
+  end
+
   def planner_items_json
-    @entries.map do |entry|
+    @entries.reject { |entry| entry.item_type.to_s == 'allocation' }.map do |entry|
       all_day = entry.start_at.present? && entry.end_at.present? &&
                 entry.start_at.to_time == entry.start_at.to_date.beginning_of_day &&
                 entry.end_at.to_time == entry.end_at.to_date.end_of_day
@@ -517,6 +552,7 @@ class WkplannerController < WkbaseController
         :project_name => @projects.find { |project| project.id == entry.project_id }&.name,
         :issue_id => entry.issue_id, :all_day => all_day,
         :start => entry.start_at&.iso8601, :end => entry.end_at&.iso8601,
+        :spent_hours => entry_spent_hours(entry),
         :url => (entry.issue_id.present? ? "/issues/#{entry.issue_id}" : nil) }
     end
   end
@@ -787,7 +823,7 @@ class WkplannerController < WkbaseController
     created = []
     rows.drop(1).each do |row|
       next unless planner_day_has_room?(booking.user_id, row[:date], ((row[:end_at] - row[:start_at]) / 3600.0))
-      copy = WkResourceBooking.new(booking.attributes.except('id', 'created_at', 'updated_at'))
+      copy = WkResourceBooking.new(booking.attributes.except('id', 'created_at', 'updated_at', 'series_id'))
       copy.start_at = row[:start_at]
       copy.end_at = row[:end_at]
       next unless copy.valid?
@@ -822,6 +858,8 @@ class WkplannerController < WkbaseController
 
     offset = booking.start_at - booking.start_at.beginning_of_day
     duration = booking.end_at - booking.start_at
+    series_id = booking.id
+    booking.update_column(:series_id, series_id) if booking.series_id.blank? && booking.id.present?
     created = []
     date = start_date
     guard = 0
@@ -843,8 +881,9 @@ class WkplannerController < WkbaseController
       next if skip_weekends && date.cwday >= 6
       next if skip_holidays && WkLeaveRule.public_holiday_dates(booking.user_id, date, date).any?
 
-      copy = WkResourceBooking.new(booking.attributes.except('id', 'created_at', 'updated_at'))
+      copy = WkResourceBooking.new(booking.attributes.except('id', 'created_at', 'updated_at', 'series_id'))
       copy.start_at = date.in_time_zone + offset
+      copy.series_id = series_id
       copy.end_at = copy.start_at + duration
       next unless copy.valid?
       next unless planner_day_has_room?(booking.user_id, date, (duration / 3600.0))
@@ -973,6 +1012,13 @@ class WkplannerController < WkbaseController
       end
     end
     @from, @to = period_for(@view, @date)
+    # The scrap JS asks for an explicit range (start/end, ISO datetimes).
+    js_from = parse_date(params[:start])
+    js_to = parse_date(params[:end])
+    if js_from.present? && js_to.present? && js_to >= js_from
+      @from = js_from
+      @to = js_to
+    end
     @dates = (@from..@to).to_a
     @prev_date = shift_date(@view, @date, -1)
     @next_date = shift_date(@view, @date, 1)
@@ -982,8 +1028,9 @@ class WkplannerController < WkbaseController
     @group_id = params[:group_id].presence
     @item_type = params[:item_type].presence
     @q = params[:q].presence
-    @date_from = parse_date(params[:start])
-    @date_to = parse_date(params[:due])
+    # The scrap JS filter names; the older start/due names are still accepted.
+    @date_from = parse_date(params[:date_start]) || parse_date(params[:due])
+    @date_to = parse_date(params[:date_end])
 
     @projects = Project.active.order(:name).to_a
     @groups = Group.order(:lastname).to_a
@@ -1073,7 +1120,7 @@ class WkplannerController < WkbaseController
         else
           entries = @entries.select { |e| e.user_id == user.id && date >= e.start_at.to_date && date <= e.end_at.to_date }
           booked = entries.sum { |e| WkPlannerCapacity.hours_on(e, date) }.round(2)
-          chips = entries.map do |e|
+          chips = entries.reject { |e| e.item_type.to_s == 'allocation' }.map do |e|
             chip = chip_for(e, date)
             chip[:conflict] = entries.any? { |other| chip_overlaps?(e, other, date) }
             chip

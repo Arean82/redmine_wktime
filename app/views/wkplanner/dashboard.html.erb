@@ -1,5 +1,5 @@
 <%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'resource_planner', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'planner', :plugin => "redmine_wktime" %>
 <style>
   .rp-dash { max-width: 1240px; }
   .rp-dash-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -123,9 +123,9 @@
         <div class="rp-widget-head">
           <span class="rp-widget-title"><%= l("label_wk_planner_widget_#{key}") %></span>
           <span class="rp-widget-tools">
-            <%= form_tag("/resource_planner/dashboard/widgets/#{index}/move?direction=up", :method => :post, :class => 'rp-inline') do %><%= submit_tag "↑", :title => l(:label_wk_planner_move_up) %><% end %>
-            <%= form_tag("/resource_planner/dashboard/widgets/#{index}/move?direction=down", :method => :post, :class => 'rp-inline') do %><%= submit_tag "↓", :title => l(:label_wk_planner_move_down) %><% end %>
-            <%= form_tag("/resource_planner/dashboard/widgets/#{index}", :method => :delete, :class => 'rp-inline') do %><%= submit_tag "×", :title => l(:label_wk_planner_remove_widget) %><% end %>
+            <%= form_tag("/planner/dashboard/widgets/#{index}/move?direction=up", :method => :post, :class => 'rp-inline') do %><%= submit_tag "↑", :title => l(:label_wk_planner_move_up) %><% end %>
+            <%= form_tag("/planner/dashboard/widgets/#{index}/move?direction=down", :method => :post, :class => 'rp-inline') do %><%= submit_tag "↓", :title => l(:label_wk_planner_move_down) %><% end %>
+            <%= form_tag("/planner/dashboard/widgets/#{index}", :method => :delete, :class => 'rp-inline') do %><%= submit_tag "×", :title => l(:label_wk_planner_remove_widget) %><% end %>
           </span>
         </div>
         <div class="rp-widget-body">

@@ -1,14 +1,14 @@
 <%
   here = request.path.to_s.chomp('/')
   sections = [
-    ['/resource_planner', ['/resource_planner', '/wkplanner'], :label_wk_resource_planner],
-    ['/resource_planner/capacity', ['/resource_planner/capacity', '/resource_planner/forecast', '/resource_planner/balancing', '/wkplanner/capacity', '/wkplanner/forecast', '/wkplanner/balancing'], :label_wk_planner_capacity],
-    ['/resource_planner/leave', ['/resource_planner/leave', '/resource_planner/leave/new', '/resource_planner/leave/approvals', '/wkleaverequest/my_leave'], :label_wk_planner_leave],
-    ['/resource_planner/dashboards', ['/resource_planner/dashboards', '/wkplanner/dashboards', '/wkplanner/dashboard'],
+    ['/planner', ['/planner', '/wkplanner'], :label_wk_resource_planner_nav],
+    ['/planner/capacity', ['/planner/capacity', '/planner/forecast', '/planner/balancing', '/wkplanner/capacity', '/wkplanner/forecast', '/wkplanner/balancing'], :label_wk_planner_capacity],
+    ['/planner/leave', ['/planner/leave', '/planner/leave/new', '/planner/leave/approvals', '/wkleaverequest/my_leave'], :label_wk_planner_leave],
+    ['/planner/dashboards', ['/planner/dashboards', '/wkplanner/dashboards', '/wkplanner/dashboard'],
      :label_wk_planner_dashboard]
   ]
 %>
-<nav class="rp-section-nav" aria-label="<%= l(:label_wk_resource_planner) %>">
+<nav class="rp-section-nav" aria-label="<%= l(:label_wk_resource_planner_nav) %>">
   <% sections.each do |path, aliases, label| %>
     <% active = aliases.include?(here) %>
     <%= link_to l(label), path, :class => "rp-section-link #{'active' if active}",

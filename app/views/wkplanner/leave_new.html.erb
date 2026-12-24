@@ -97,29 +97,29 @@
 
   <%= form_tag({ controller: 'wkplanner', action: 'leave_create' }, :method => :post, :class => 'rp-lv-form') do %>
     <div class="rp-lv-field">
-      <label for="resource_planner_leave_request_leave_type"><%= l(:label_wk_type) %></label>
-      <%= select_tag 'resource_planner_leave_request[leave_type]',
+      <label for="planner_leave_request_leave_type"><%= l(:label_wk_type) %></label>
+      <%= select_tag 'planner_leave_request[leave_type]',
             options_for_select(@leave_types, @leave_type_id),
-            :id => 'resource_planner_leave_request_leave_type' %>
+            :id => 'planner_leave_request_leave_type' %>
     </div>
 
     <div class="rp-lv-row">
       <div class="rp-lv-field">
-        <label for="resource_planner_leave_request_start_date"><%= l(:label_wk_start_date) %></label>
-        <%= date_field_tag 'resource_planner_leave_request[start_date]', @start_date,
-              :id => 'resource_planner_leave_request_start_date' %>
+        <label for="planner_leave_request_start_date"><%= l(:label_wk_start_date) %></label>
+        <%= date_field_tag 'planner_leave_request[start_date]', @start_date,
+              :id => 'planner_leave_request_start_date' %>
       </div>
       <div class="rp-lv-field">
-        <label for="resource_planner_leave_request_end_date"><%= l(:label_wk_due_date) %></label>
-        <%= date_field_tag 'resource_planner_leave_request[end_date]', @end_date,
-              :id => 'resource_planner_leave_request_end_date' %>
+        <label for="planner_leave_request_end_date"><%= l(:label_wk_due_date) %></label>
+        <%= date_field_tag 'planner_leave_request[end_date]', @end_date,
+              :id => 'planner_leave_request_end_date' %>
       </div>
     </div>
 
     <div class="rp-lv-field">
-      <label for="resource_planner_leave_request_reason"><%= l(:label_wk_reason) %></label>
-      <%= text_area_tag 'resource_planner_leave_request[reason]', @reason,
-            :rows => 3, :id => 'resource_planner_leave_request_reason' %>
+      <label for="planner_leave_request_reason"><%= l(:label_wk_reason) %></label>
+      <%= text_area_tag 'planner_leave_request[reason]', @reason,
+            :rows => 3, :id => 'planner_leave_request_reason' %>
     </div>
 
     <div>

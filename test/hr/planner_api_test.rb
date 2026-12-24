@@ -107,17 +107,58 @@ class PlannerApiTest < WktimePagesTestCase
   end
 
   test 'the scrap JS item endpoint creates and deletes a booking' do
-    api_post '/resource_planner/items',
-             { :resource_planner_item => { :item_type => 'meeting', :title => 'Scrap JS item',
+    api_post '/planner/items',
+             { :planner_item => { :item_type => 'meeting', :title => 'Scrap JS item',
                                            :user_id => @admin.id, :start_datetime => '2026-12-23T09:00',
                                            :end_datetime => '2026-12-23T10:00', :description => 'probe' } }
     assert_response :created
     booking = WkResourceBooking.order(:id).last
     assert_equal 'Scrap JS item', booking.title
     assert_equal 9, booking.start_at.hour
-    delete "/resource_planner/items/#{booking.id}", :headers => { 'X-Redmine-API-Key' => @admin.api_key }
+    delete "/planner/items/#{booking.id}", :headers => { 'X-Redmine-API-Key' => @admin.api_key }
     assert_response :success
     assert_not WkResourceBooking.exists?(booking.id)
+  end
+
+  test 'the scrap JS item endpoint refuses an overlapping booking with 409 unless overriding' do
+    WkResourceBooking.create!(:item_type => 'meeting', :title => 'Existing', :user_id => @admin.id,
+                              :start_at => Time.zone.local(2026, 12, 18, 9, 0),
+                              :end_at => Time.zone.local(2026, 12, 18, 12, 0),
+                              :created_by_user_id => @admin.id)
+    payload = { :planner_item => { :item_type => 'meeting', :title => 'Clash', :user_id => @admin.id,
+                                             :start_datetime => '2026-12-18T10:00',
+                                             :end_datetime => '2026-12-18T11:00' } }
+    api_post '/planner/items', payload
+    assert_response :conflict
+    assert JSON.parse(response.body)['conflicts'].any?
+
+    payload[:planner_item][:override_conflict] = '1'
+    api_post '/planner/items', payload
+    assert_response :created
+  end
+
+  test 'deleting a recurring booking with scope=series removes the whole series' do
+    api_post '/planner/items',
+             { :planner_item => { :item_type => 'meeting', :title => 'Weekly sync',
+                                           :user_id => @admin.id,
+                                           :start_datetime => '2026-12-14T09:00',
+                                           :end_datetime => '2026-12-14T10:00' },
+               :recurrence => { :frequency => 'daily', :interval => 1, :count => 3 } }
+    assert_response :created
+    assert_equal 3, WkResourceBooking.where(:title => 'Weekly sync').count
+    first = WkResourceBooking.where(:title => 'Weekly sync').order(:start_at).first
+    assert first.series_id.present?
+    delete "/planner/items/#{first.id}?scope=series",
+           :headers => { 'X-Redmine-API-Key' => @admin.api_key }
+    assert_response :success
+    assert_equal 0, WkResourceBooking.where(:title => 'Weekly sync').count
+  end
+
+  test 'the items payload carries spent hours per issue' do
+    api_get '/planner/items', :start => '2026-12-21', :end => '2026-12-27', :view => 'week'
+    assert_response :success
+    items = JSON.parse(response.body)['items']
+    assert items.all? { |item| item.key?('spent_hours') }
   end
 
   test 'the scrap JS item endpoint moves a booking with PATCH' do
@@ -125,8 +166,8 @@ class PlannerApiTest < WktimePagesTestCase
                                         :start_at => Time.zone.local(2026, 12, 21, 9, 0),
                                         :end_at => Time.zone.local(2026, 12, 21, 10, 0),
                                         :created_by_user_id => @admin.id)
-    patch "/resource_planner/items/#{booking.id}",
-          :params => { :resource_planner_item => { :start_datetime => '2026-12-22T09:00',
+    patch "/planner/items/#{booking.id}",
+          :params => { :planner_item => { :start_datetime => '2026-12-22T09:00',
                                                     :end_datetime => '2026-12-22T11:00',
                                                     :user_id => @admin.id } }.to_json,
           :headers => { 'X-Redmine-API-Key' => @admin.api_key, 'Content-Type' => 'application/json' }
@@ -167,12 +208,12 @@ class PlannerApiTest < WktimePagesTestCase
     leave_type = create_leave_type_issue('Vacation')
     monday = Date.current + 7
     monday += 1 until monday.cwday == 1
-    api_get '/resource_planner/leave/new.json'
+    api_get '/planner/leave/new.json'
     assert_response :success
     assert JSON.parse(response.body)['leave_types'].is_a?(Array)
 
-    api_post '/resource_planner/leave.json',
-             :resource_planner_leave_request => { :leave_type => leave_type.id,
+    api_post '/planner/leave.json',
+             :planner_leave_request => { :leave_type => leave_type.id,
                                                   :start_date => monday.to_s,
                                                   :end_date => (monday + 1).to_s,
                                                   :reason => 'Family event' }
@@ -181,15 +222,15 @@ class PlannerApiTest < WktimePagesTestCase
     assert_equal 'S', created['status']
     assert_equal 2, created['days']
 
-    api_get '/resource_planner/leave.json'
+    api_get '/planner/leave.json'
     assert_response :success
     assert JSON.parse(response.body)['leave_requests'].any? { |r| r['id'] == created['id'] }
 
-    api_get '/resource_planner/leave/approvals.json'
+    api_get '/planner/leave/approvals.json'
     assert_response :success
     assert JSON.parse(response.body)['leave_requests'].any? { |r| r['id'] == created['id'] }
 
-    api_post "/resource_planner/leave/#{created['id']}/approve.json", :comments => 'Approved'
+    api_post "/planner/leave/#{created['id']}/approve.json", :comments => 'Approved'
     assert_response :success
     assert_equal 'A', WkLeaveReq.find(created['id']).status
   end

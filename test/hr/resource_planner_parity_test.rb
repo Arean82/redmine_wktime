@@ -20,7 +20,7 @@ class ResourcePlannerParityTest < WktimePagesTestCase
       get path
       assert_response :success, "#{path} answered #{response.status}"
       assert_includes response.body, 'rp-section-nav'
-      assert_includes response.body, 'href="/resource_planner/leave"'
+      assert_includes response.body, 'href="/planner/leave"'
       headings = response.body.scan(%r{<h1[^>]*>(.*?)</h1>}m).flatten.map { |h| h.gsub(/<[^>]+>/, '').gsub(/\s+/, ' ').strip }
       page_h1 = headings.reject { |h| h == 'Redmine' }.first
       assert_nil page_h1, "#{path} has no h1 in the scrap, got #{page_h1.inspect}"
@@ -63,20 +63,20 @@ class ResourcePlannerParityTest < WktimePagesTestCase
   end
 
   test 'the scrap resource_planner URLs answer' do
-    { '/resource_planner' => 'Planner', '/resource_planner/capacity' => 'Capacity Planning',
-      '/resource_planner/forecast' => 'Forecast', '/resource_planner/balancing' => 'Balancing',
-      '/resource_planner/dashboards' => 'Dashboard', '/wkplanner/dashboards' => 'Dashboard' }.each do |path, title|
+    { '/planner' => 'Planner', '/planner/capacity' => 'Capacity Planning',
+      '/planner/forecast' => 'Forecast', '/planner/balancing' => 'Balancing',
+      '/planner/dashboards' => 'Dashboard', '/wkplanner/dashboards' => 'Dashboard' }.each do |path, title|
       get path
       assert_response :success, "#{path} answered #{response.status}"
       assert_includes response.body, 'rp-section-nav'
       assert_includes response.body, title
     end
-    get '/resource_planner/leave/new'
+    get '/planner/leave/new'
     assert_response :success
     assert_includes response.body, 'Request Leave'
-    get '/resource_planner/leave/approvals'
+    get '/planner/leave/approvals'
     assert_response :success
-    get '/resource_planner/leave'
+    get '/planner/leave'
     assert_response :success
   end
 
@@ -122,24 +122,24 @@ class ResourcePlannerParityTest < WktimePagesTestCase
   end
 
   test 'the planner leave screens carry the scrap headings and controls' do
-    get '/resource_planner/leave'
+    get '/planner/leave'
     assert_response :success
     assert_includes response.body, 'Leave Approvals'
     assert_includes response.body, 'Request Leave'
-    assert_includes response.body, 'href="/resource_planner/leave/approvals"'
-    assert_includes response.body, 'href="/resource_planner/leave/new"'
+    assert_includes response.body, 'href="/planner/leave/approvals"'
+    assert_includes response.body, 'href="/planner/leave/new"'
 
-    get '/resource_planner/leave/new'
+    get '/planner/leave/new'
     assert_response :success
     assert_includes response.body, 'Request Leave'
     assert_includes response.body, 'Back'
-    assert_includes response.body, 'resource_planner_leave_request[leave_type]'
-    assert_includes response.body, 'resource_planner_leave_request[start_date]'
-    assert_includes response.body, 'resource_planner_leave_request[end_date]'
-    assert_includes response.body, 'resource_planner_leave_request[reason]'
+    assert_includes response.body, 'planner_leave_request[leave_type]'
+    assert_includes response.body, 'planner_leave_request[start_date]'
+    assert_includes response.body, 'planner_leave_request[end_date]'
+    assert_includes response.body, 'planner_leave_request[reason]'
     assert_includes response.body, 'Submit request'
 
-    get '/resource_planner/leave/approvals'
+    get '/planner/leave/approvals'
     assert_response :success
     assert_includes response.body, 'Leave Approvals'
     assert_includes response.body, 'My Leave'
@@ -153,8 +153,8 @@ class ResourcePlannerParityTest < WktimePagesTestCase
     employee = create_test_user('rp_leave_emp', false)
     employee.parent_id = @admin.id
     employee.save(:validate => false)
-    post '/resource_planner/leave', :params => {
-      :resource_planner_leave_request => {
+    post '/planner/leave', :params => {
+      :planner_leave_request => {
         :leave_type => leave_type.id, :start_date => (Date.current + 10).to_s,
         :end_date => (Date.current + 11).to_s, :reason => 'Family event'
       }
@@ -164,19 +164,19 @@ class ResourcePlannerParityTest < WktimePagesTestCase
     assert_equal 'S', entry.status
     assert_equal 'Family event', entry.leave_reasons
 
-    get '/resource_planner/leave'
+    get '/planner/leave'
     assert_response :success
     assert_includes response.body, 'Annual leave'
     assert_includes response.body, 'Family event'
     assert_includes response.body, entry.start_date.to_date.strftime('%m/%d/%Y')
 
-    get '/resource_planner/leave/approvals'
+    get '/planner/leave/approvals'
     assert_response :success
     assert_includes response.body, entry.user.name
     assert_includes response.body, 'Approve'
     assert_includes response.body, 'Reject'
 
-    post "/resource_planner/leave/#{entry.id}/approve", :params => { :comments => 'Approved' }
+    post "/planner/leave/#{entry.id}/approve", :params => { :comments => 'Approved' }
     assert_response :redirect
     assert_equal 'A', entry.reload.status
     assert_equal 'Approved', entry.reviewer_comment
@@ -204,14 +204,14 @@ class ResourcePlannerParityTest < WktimePagesTestCase
     WkLeaveApprovalEngine.start(entry)
 
     # First step only: the request stays submitted and the next step opens.
-    post "/resource_planner/leave/#{entry.id}/approve", :params => { :comments => 'Step one' }
+    post "/planner/leave/#{entry.id}/approve", :params => { :comments => 'Step one' }
     assert_response :redirect
     assert_equal 'S', entry.reload.status
     second_step = WkLeaveApproval.where(:leave_req_id => entry.id, :position => 2).first
     assert_equal 'pending', second_step.state
 
     sign_in(second)
-    post "/resource_planner/leave/#{entry.id}/approve", :params => { :comments => 'Step two' }
+    post "/planner/leave/#{entry.id}/approve", :params => { :comments => 'Step two' }
     assert_response :redirect
     assert_equal 'A', entry.reload.status
   end
@@ -234,7 +234,7 @@ class ResourcePlannerParityTest < WktimePagesTestCase
     WkLeaveApprovalEngine.start(entry)
 
     sign_in(outsider)
-    post "/resource_planner/leave/#{entry.id}/approve", :params => { :comments => 'Not mine' }
+    post "/planner/leave/#{entry.id}/approve", :params => { :comments => 'Not mine' }
     assert_response :redirect
     assert_equal 'S', entry.reload.status
   end
@@ -254,7 +254,7 @@ class ResourcePlannerParityTest < WktimePagesTestCase
     request.save(:validate => false)
     request.wkstatus.create!(:status_for_type => 'WkLeaveReq', :status => 'S',
                              :status_date => Time.current, :status_by_id => employee.id)
-    get '/resource_planner/leave/approvals'
+    get '/planner/leave/approvals'
     assert_response :success
     assert_includes response.body, 'rp-lv-clash'
     assert_includes response.body, 'rp-lv-danger'
@@ -268,9 +268,9 @@ class ResourcePlannerParityTest < WktimePagesTestCase
     end
     WkSetting.where(:name => 'leave_settings').delete_all
     WkSetting.create!(:name => 'leave_settings', :value => entries.to_json)
-    get '/resource_planner/leave/new'
+    get '/planner/leave/new'
     assert_response :success
-    select = response.body[/<select[^>]*resource_planner_leave_request\[leave_type\].*?<\/select>/m].to_s
+    select = response.body[/<select[^>]*planner_leave_request\[leave_type\].*?<\/select>/m].to_s
     labels = select.scan(/>([^<>]+)<\/option>/).flatten.map(&:strip).reject(&:empty?)
     assert_equal ['Vacation', 'Sick', 'Personal', 'Unpaid', 'Other'], labels
   end

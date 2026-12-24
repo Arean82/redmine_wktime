@@ -25,6 +25,8 @@ class LowItemsTest < WktimePagesTestCase
   end
 
   test 'the employee dashboard cards carry data attributes instead of inline handlers' do
+    @admin.preference[:wk_ui_mode] = 'legacy'
+    @admin.preference.save!
     get '/wkdashboard/employee_dashboard'
     assert_response :success
     assert_includes response.body, 'class="emp-box blue"'

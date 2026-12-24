@@ -358,6 +358,13 @@ page loads the scrap's own `assets/javascripts/resource_planner.js` (its `data-i
 `data-create-url` pointed at `GET|POST /resource_planner/items` and `GET /resource_planner/issues`), together with the
 bootstrap JSON tags (`rp-i18n-json` = the scrap's `rp_js_*` strings, `rp-holidays-json`, `rp-users-json`,
 `rp-projects-json`, `rp-colors-json`, `rp-text-colors-json`, `rp-auth-json`, `rp-weekend-days-json`).
+The scrap JS payload carries `items`, `users`, `workload`, `spent` and `settings` in the shapes the script
+reads; each item carries `spent_hours` (logged hours on its issue inside the range) for the hover card.
+`POST /resource_planner/items` answers **409** with `{conflicts: […]}` unless `override_conflict=1` (the scrap's
+conflict dialog), creates the recurrence series when the payload carries `recurrence`, and a recurring series
+shares one `series_id` (migration `20261224000001_planner_booking_series_id`) so `DELETE …/items/:id?scope=future|series`
+removes this and later occurrences or the whole series. The endpoint reads the scrap JS filter parameter names
+(`start`/`end` range, `date_start`/`date_end`, `project_id`, `user_id`, `group_id`, `item_type`, `q`).
 Bookings can repeat (daily · weekly · monthly with interval, occurrences, weekdays, until, skip weekends / holidays —
 `create_recurring_bookings`) and a multi-day booking can carry one start/end time per day (`daily[YYYY-MM-DD][start|end]`
 — `daily_rows` / `create_daily_bookings`). The Leave entry opens the planner's own leave

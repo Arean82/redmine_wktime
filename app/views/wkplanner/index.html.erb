@@ -1,7 +1,7 @@
 <%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'resource_planner', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'planner', :plugin => "redmine_wktime" %>
 
-<div class="resource-planner" id="resource-planner-app" data-items-url="/resource_planner/items" data-issues-url="/resource_planner/issues" data-create-url="/resource_planner/items" data-default-view="<%= @view %>" data-daily-capacity="<%= WkPlannerCapacity::DEFAULT_HOURS_PER_DAY %>" data-project-id="<%= @project_id %>" data-current-user-id="<%= User.current.id %>" data-can-manage="<%= @can_edit_bookings ? 1 : 0 %>" data-landing-view="board" data-tree-default-collapsed="0" style="--rp-holiday-color: <%= WkPlannerCapacity::TYPE_COLORS['holiday'] %>;">
+<div class="resource-planner" id="resource-planner-app" data-items-url="/planner/items" data-issues-url="/planner/issues" data-create-url="/planner/items" data-default-view="<%= @view %>" data-daily-capacity="<%= WkPlannerCapacity::DEFAULT_HOURS_PER_DAY %>" data-project-id="<%= @project_id %>" data-current-user-id="<%= User.current.id %>" data-can-manage="<%= @can_edit_bookings ? 1 : 0 %>" data-landing-view="board" data-tree-default-collapsed="0" style="--rp-holiday-color: <%= WkPlannerCapacity::TYPE_COLORS['holiday'] %>;">
 
   <%= render partial: 'wkplanner/section_nav' %>
 
