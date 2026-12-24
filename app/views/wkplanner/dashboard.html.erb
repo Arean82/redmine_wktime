@@ -80,6 +80,16 @@
     <h2>
       <%= l(:label_wk_planner_dashboard) %>
     </h2>
+    <%= form_tag({ controller: 'wkplanner', action: 'landing_save' }, :method => :post, :class => 'rp-dash-toolbar') do %>
+      <label for="rp-landing"><%= l(:label_wk_planner_landing) %></label>
+      <%= select_tag 'landing',
+            options_for_select([[l(:label_wk_planner_landing_dashboard), 'dashboard'],
+                                [l(:label_wk_planner_landing_planner), 'planner'],
+                                [l(:label_wk_planner_landing_capacity), 'capacity'],
+                                [l(:label_wk_planner_landing_leave), 'leave']], planner_landing_key),
+            :id => 'rp-landing' %>
+      <button type="submit" class="rp-dash-btn ghost"><%= l(:button_apply) %></button>
+    <% end %>
   </div>
 
   <%= form_tag({ controller: 'wkplanner', action: 'dashboard' }, :method => :get, :class => 'rp-filters rp-dash-filters') do %>

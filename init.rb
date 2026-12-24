@@ -311,11 +311,11 @@ Redmine::Plugin.register :redmine_wktime do
 	# Resource Planner in the top menu, the way the planner scrap's own
 	# Redmine carries it (Home · My page · Projects · Resource Planner), or in
 	# the administration menu, per the UI preferences setting wktime_planner_menu.
-	menu :top_menu, :wk_resource_planner, { :controller => 'wkplanner', :action => 'index' },
+	menu :top_menu, :wk_resource_planner, { :controller => 'wkplanner', :action => 'landing' },
 	 :caption => :label_wk_resource_planner, :icon => 'time',
 	 :if => Proc.new { Object.new.extend(WktimeHelper).showPlannerMenu('top') }
 
-	menu :admin_menu, :wk_resource_planner_admin, { :controller => 'wkplanner', :action => 'index' },
+	menu :admin_menu, :wk_resource_planner_admin, { :controller => 'wkplanner', :action => 'landing' },
 	 :caption => :label_wk_resource_planner, :icon => 'time',
 	 :if => Proc.new { Object.new.extend(WktimeHelper).showPlannerMenu('admin') }
 
@@ -381,4 +381,17 @@ Rails.configuration.to_prepare do
   unless ApplicationHelper.included_modules.include?(WkIconsHelper)
     ApplicationHelper.send(:include, WkIconsHelper)
   end
+  require_relative 'lib/wk_planner_cascade_guard'
+  unless Issue.ancestors.include?(WkPlannerCascadeGuard::IssuePatch)
+    Issue.send(:prepend, WkPlannerCascadeGuard::IssuePatch)
+  end
+end
+
+# The planner cascade guard has to be in place before the first planner write
+# runs, in every environment (the to_prepare block above only runs on a code
+# reload), so it is prepended at plugin load as well; the guard itself checks
+# for a double prepend through Issue.ancestors.
+require_relative 'lib/wk_planner_cascade_guard'
+unless Issue.ancestors.include?(WkPlannerCascadeGuard::IssuePatch)
+  Issue.send(:prepend, WkPlannerCascadeGuard::IssuePatch)
 end

@@ -1,0 +1,77 @@
+<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'planner', :plugin => "redmine_wktime" %>
+<%= render :partial => 'wkplanner/report_styles' %>
+
+<div class="rp-cap">
+  <%= render partial: 'wkplanner/section_nav' %>
+  <div class="rp-cap-head">
+    <h2><%= l(:label_wk_planner_issues_chart) %>
+      <span class="rp-cap-muted">&middot; <%= @from.strftime('%m/%d/%Y') %> &ndash; <%= @to.strftime('%m/%d/%Y') %></span></h2>
+    <%= render partial: 'wkplanner/capacity_tabs', locals: { active: 'issues_chart', filters: @link_params,
+          start_date: @from, end_date: @to } %>
+  </div>
+
+  <%= form_tag({ controller: 'wkplanner', action: 'issues_chart' }, :method => :get, :class => 'rp-cap-filters') do %>
+    <label><%= l(:label_project) %>
+      <%= rp_searchable_select 'project_id', @projects.map { |p| [p.name, p.id] }, @project_id, :id => 'rp-cap-filter-project' %>
+    </label>
+    <label><%= l(:label_group) %>
+      <%= rp_searchable_select 'group_id', @groups.map { |g| [g.name, g.id] }, @group_id, :id => 'rp-cap-filter-group' %>
+    </label>
+    <label><%= l(:field_user) %>
+      <%= rp_searchable_select 'user_id', @users.map { |u| [u.name, u.id] }, @user_id, :id => 'rp-cap-filter-user' %>
+    </label>
+    <label><%= l(:label_wk_planner_start_date) %>
+      <%= date_field_tag 'start', @from, :id => nil %>
+    </label>
+    <label><%= l(:label_wk_planner_due_date) %>
+      <%= date_field_tag 'end', @to, :id => nil %>
+    </label>
+    <button type="submit" class="rp-cap-apply"><%= l(:button_apply) %></button>
+  <% end %>
+
+  <div class="rp-cap-cards">
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_planned) %></div>
+      <div class="val"><%= WkPlannerCapacity.short_hours(@load[:total]) %> h</div>
+      <div class="sub"><%= l(:label_wk_planner_issue_count, :count => @load[:issues]) %></div></div>
+    <div class="rp-cap-card"><div class="lbl"><%= l(:field_estimated_hours) %></div>
+      <div class="val"><%= WkPlannerCapacity.short_hours(@load[:estimated]) %> h</div></div>
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_over_estimate) %></div>
+      <div class="val"><%= @rows.count { |row| row[:over] } %></div>
+      <div class="sub"><%= l(:label_wk_planner_issue_count, :count => @load[:issues]) %></div></div>
+  </div>
+
+  <% if @rows.any? %>
+    <table class="rp-cap-table">
+      <thead>
+        <tr>
+          <th scope="col"><%= l(:label_issue) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_planned) %></th>
+          <th scope="col" class="num"><%= l(:field_estimated_hours) %></th>
+          <th scope="col"><%= l(:label_wk_planner_load) %></th>
+          <th scope="col" class="num"><%= l(:field_user) %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @rows.each do |row| %>
+          <% width = @load[:max] > 0 ? (row[:booked].to_f / @load[:max] * 100.0).round(1) : 0 %>
+          <tr>
+            <td><%= link_to "##{row[:issue_id]} #{row[:subject]}", "/issues/#{row[:issue_id]}" %></td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(row[:booked]) %> h</td>
+            <td class="num"><%= row[:estimated] > 0 ? "#{WkPlannerCapacity.short_hours(row[:estimated])} h" : '&mdash;'.html_safe %></td>
+            <td>
+              <span class="rp-cap-bar rp-cap-bar-wide" title="<%= WkPlannerCapacity.short_hours(row[:booked]) %> h<%= row[:estimate_percent] ? " &middot; #{row[:estimate_percent]}% of the estimate" : '' %>">
+                <span class="rp-cap-bar-fill rp-cap-<%= row[:over] ? 'over' : 'free' %>" style="width: <%= [width, 100].min %>%;"></span>
+                <span class="rp-cap-bar-label"><%= WkPlannerCapacity.short_hours(row[:booked]) %> h</span>
+              </span>
+              <% if row[:over] %><span class="rp-cap-badge"><%= row[:estimate_percent] %>%</span><% end %>
+            </td>
+            <td class="num"><%= row[:users] %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <div class="rp-cap-empty"><%= l(:label_wk_planner_issues_empty) %></div>
+  <% end %>
+</div>

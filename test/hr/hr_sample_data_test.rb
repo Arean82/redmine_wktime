@@ -53,6 +53,46 @@ class HrSampleDataTest < WktimeTestCase
     week = WkResourceBooking.where(:start_at => monday.beginning_of_day..(monday + 6).end_of_day).to_a
     assert week.any?, 'no planner booking was seeded for the current week'
     assert week.any? { |b| b.item_type == 'meeting' }
+    assert week.any? { |b| b.booking_type == 'percent' && b.booking_value.to_f == 50.0 },
+           'no percent booking was seeded'
+    assert week.any? { |b| b.booking_type == 'hours' && b.booking_value.to_f == 2.0 },
+           'no hours per day booking was seeded'
+    # The work issues hang off the first active project; without a project in the
+    # database the task skips them, so they are only asserted when one exists.
+    if Project.active.exists?
+      assert week.any? { |b| b.issue_id.present? && b.project_id.present? },
+             'no planner booking carries a project issue'
+      assert week.any? { |b| b.issue_id.nil? && b.project_id.nil? && b.title == 'Unassigned placeholder' },
+             'no ghost booking was seeded'
+    end
+    views = WkPlannerQuery.where(:name => WktimeSampleData::PLANNER_VIEWS.map { |view| view[:name] }).to_a
+    assert_equal 2, views.size
+    assert views.any? { |view| view.is_public }
+    tasks = WkPlanTask.where(:name => WktimeSampleData::PLANNER_PLAN_TASK_NAMES).to_a
+    assert_equal 2, tasks.size
+    groups = WkPlanGroup.where(:name => WktimeSampleData::PLANNER_PLAN_GROUP_NAMES).to_a
+    assert_equal 2, groups.size
+    assert tasks.any? { |task| task.plan_group_id.present? }, 'no plan task was put in a group'
+    assert week.any? { |b| b.pinned? }, 'no planner booking was pinned'
+    if Project.active.exists?
+      assert week.any? { |b| b.plan_task_id.present? }, 'no planner booking points at a plan task'
+    end
+    requests = WkPlannerRequest.where(:title => WktimeSampleData::PLANNER_REQUEST_TITLE).to_a
+    assert_equal 1, requests.size
+    assert_equal 'S', requests.first.status
+    # The Gantt demo hangs off a project and its work issues; without one the
+    # task skips it, so the baseline and the link are only asserted when a
+    # project exists.
+    if Project.active.exists?
+      baselines = WkGanttBaseline.where(:label => WktimeSampleData::PLANNER_GANTT_BASELINE).to_a
+      assert baselines.any?, 'no gantt baseline was captured'
+      links = IssueRelation.where(:relation_type => IssueRelation::TYPE_PRECEDES,
+                                  :delay => WktimeSampleData::PLANNER_GANTT_DELAY).to_a
+      assert links.any?, 'no gantt dependency link was seeded'
+      calendar = WkPlannerProjectCalendar.for_project(Project.active.order(:id).first.id)
+      assert_not_nil calendar, 'no project calendar was seeded'
+      assert_includes calendar.recurring_holidays, '12-25'
+    end
     # The leave queue hangs off leave type issues; without any issue in the test
     # database the task skips those rows, so the count is only asserted when the
     # database has a leave type to point at.

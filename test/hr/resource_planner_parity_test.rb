@@ -14,7 +14,7 @@ class ResourcePlannerParityTest < WktimePagesTestCase
   end
 
   test 'the planner pages carry the scrap section nav and the scrap page titles' do
-    { '/wkplanner' => nil, '/wkplanner/capacity' => 'Capacity Planning',
+    { '/wkplanner/grid' => nil, '/wkplanner/capacity' => 'Capacity Planning',
       '/wkplanner/forecast' => 'Forecast', '/wkplanner/balancing' => 'Balancing',
       '/wkplanner/dashboard' => 'Dashboard' }.each do |path, title|
       get path
@@ -40,7 +40,7 @@ class ResourcePlannerParityTest < WktimePagesTestCase
   end
 
   test 'the planner index offers New Booking and the start and due date filters' do
-    get '/wkplanner'
+    get '/wkplanner/grid'
     assert_response :success
     assert_includes response.body, 'New Booking'
     assert_includes response.body, 'id="rp-filter-date-start"'
@@ -63,7 +63,7 @@ class ResourcePlannerParityTest < WktimePagesTestCase
   end
 
   test 'the scrap resource_planner URLs answer' do
-    { '/planner' => 'Planner', '/planner/capacity' => 'Capacity Planning',
+    { '/planner/grid' => 'Planner', '/planner/capacity' => 'Capacity Planning',
       '/planner/forecast' => 'Forecast', '/planner/balancing' => 'Balancing',
       '/planner/dashboards' => 'Dashboard', '/wkplanner/dashboards' => 'Dashboard' }.each do |path, title|
       get path
@@ -114,7 +114,7 @@ class ResourcePlannerParityTest < WktimePagesTestCase
   end
 
   test 'no page renders a generator stub heading' do
-    %w[/wkplanner /wkplanner/capacity /wkuser/directory /wkleaverequest/approvals].each do |path|
+    %w[/wkplanner/grid /wkplanner/capacity /wkuser/directory /wkleaverequest/approvals].each do |path|
       get path
       assert_response :success
       assert_not_includes response.body, 'Controller#index'

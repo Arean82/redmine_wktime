@@ -231,13 +231,56 @@ module WktimeSampleData
   # week (day offset from the Monday of the current week, hours, kind and title)
   # and the requests waiting in Leave Approvals, as the scrap lists them.
   PLANNER_BOOKINGS = [
-    { :day => 0, :from => 15, :to => 18, :item_type => 'issue', :title => '#16 - Dark mode polish' },
+    { :day => 0, :from => 15, :to => 18, :item_type => 'issue', :title => '#16 - Dark mode polish',
+      :issue => 'Dark mode polish' },
     { :day => 1, :from => 9, :to => 10, :item_type => 'meeting', :title => 'Sprint planning' },
-    { :day => 2, :from => 14, :to => 22, :item_type => 'issue', :title => '#25 - Macro library clean-up' },
-    { :day => 3, :from => 14, :to => 22, :item_type => 'issue', :title => '#38 - Warehouse schema' },
-    { :day => 4, :from => 20, :to => 22, :item_type => 'meeting', :title => 'Sprint review and demo' }
+    { :day => 2, :from => 14, :to => 22, :item_type => 'issue', :title => '#25 - Macro library clean-up',
+      :issue => 'Macro library clean-up' },
+    { :day => 3, :from => 14, :to => 22, :item_type => 'issue', :title => '#38 - Warehouse schema',
+      :issue => 'Warehouse schema' },
+    { :day => 4, :from => 20, :to => 22, :item_type => 'meeting', :title => 'Sprint review and demo' },
+    # A booking stored as a share of the day and one as hours per day, the two
+    # booking values the planner form offers besides a clock range.
+    { :day => 1, :from => 13, :to => 17, :item_type => 'support', :title => 'Support rota (half day)',
+      :booking_type => 'percent', :booking_value => 50 },
+    { :day => 3, :from => 9, :to => 17, :item_type => 'training', :title => 'Course reading (2 h a day)',
+      :booking_type => 'hours', :booking_value => 2 },
+    # A ghost booking: neither an issue nor a project, the placeholder the Ghost
+    # Bookings report lists.
+    { :day => 2, :from => 9, :to => 11, :item_type => 'other', :title => 'Unassigned placeholder',
+      :ghost => true }
+  ].freeze
+  # The saved planner view the demo offers next to the grid: a public filter set
+  # over the demo week.
+  PLANNER_VIEWS = [
+    { :name => 'This week - issues', :public => true, :view => 'week', :scope => 'all',
+      :metric => 'availability', :filters => { 'item_type' => 'issue' } },
+    { :name => 'This week - my bookings', :public => false, :view => 'week', :scope => 'me',
+      :metric => 'availability', :filters => {} }
   ].freeze
   PLANNER_BOOKING_TITLES = PLANNER_BOOKINGS.map { |b| b[:title] }.freeze
+  # The plan tasks the demo planner organises the week around; a booking that
+  # carries the matching issue is linked to its task.
+  PLANNER_PLAN_TASKS = [
+    { :name => 'Sprint 12 delivery', :issue => 'Dark mode polish' },
+    { :name => 'Warehouse migration', :issue => 'Warehouse schema' }
+  ].freeze
+  PLANNER_PLAN_TASK_NAMES = PLANNER_PLAN_TASKS.map { |task| task[:name] }.freeze
+  # The demo plan groups, each holding one of the demo plan tasks.
+  PLANNER_PLAN_GROUPS = [
+    { :name => 'Delivery', :task => 'Sprint 12 delivery' },
+    { :name => 'Infrastructure', :task => 'Warehouse migration' }
+  ].freeze
+  PLANNER_PLAN_GROUP_NAMES = PLANNER_PLAN_GROUPS.map { |group| group[:name] }.freeze
+  # The booking the demo pins, so balancing leaves it alone.
+  PLANNER_PINNED_TITLE = 'Sprint review and demo'.freeze
+  PLANNER_REQUEST_TITLE = 'Customer warehouse review'.freeze
+  # The Gantt demo: the work issues chained by a precedes link, the delay in
+  # calendar days the relation stores and the baseline label.
+  PLANNER_GANTT_CHAIN = ['Dark mode polish', 'Warehouse schema'].freeze
+  PLANNER_GANTT_DELAY = 0
+  PLANNER_GANTT_STEP = 2
+  PLANNER_GANTT_BASELINE = 'Demo baseline'.freeze
   PLANNER_LEAVE_QUEUE = [
     { :seat => 1, :type => 'Personal', :from => Date.new(2026, 11, 13), :to => Date.new(2026, 11, 13),
       :reason => 'School event.' },
@@ -1605,19 +1648,40 @@ module WktimeSampleData
 
     WkResourceBooking.where(:user_id => users.map(&:id), :title => PLANNER_BOOKING_TITLES).delete_all
     monday = Date.current.beginning_of_week
+    project = Project.active.order(:id).first
+    issues = seed_planner_issues(project, stats)
     users.each_with_index do |user, seat|
       PLANNER_BOOKINGS.each_with_index do |booking, index|
         next if seat.odd? && index == PLANNER_BOOKINGS.size - 1
         day = monday + booking[:day]
+        issue = booking[:issue].present? ? issues[booking[:issue]] : nil
+        ghost = booking[:ghost].to_s == 'true'
         row = WkResourceBooking.new(:user_id => user.id, :item_type => booking[:item_type],
                                     :title => booking[:title],
                                     :start_at => Time.zone.local(day.year, day.month, day.day, booking[:from], 0),
                                     :end_at => Time.zone.local(day.year, day.month, day.day, booking[:to], 0),
+                                    :booking_type => booking[:booking_type],
+                                    :booking_value => booking[:booking_value],
+                                    :project_id => ghost ? nil : project&.id,
+                                    :issue_id => issue&.id,
                                     :created_by_user_id => user.id)
         next unless row.valid?
         row.save!
         stats[:planner_bookings] += 1
       end
+    end
+
+    seed_planner_phase3(users, stats, project, issues)
+    seed_planner_gantt(users, stats, project, issues)
+
+    # The saved views sit on the first seat, which is the planner of the demo.
+    owner = users.first
+    WkPlannerQuery.where(:user_id => owner.id, :name => PLANNER_VIEWS.map { |view| view[:name] }).delete_all
+    PLANNER_VIEWS.each do |view|
+      WkPlannerQuery.create!(:name => view[:name], :user_id => owner.id, :is_public => view[:public],
+                             :view => view[:view], :scope => view[:scope], :metric => view[:metric],
+                             :filters => view[:filters].to_json)
+      stats[:planner_views] += 1
     end
 
     return if users.size < 2
@@ -1634,6 +1698,128 @@ module WktimeSampleData
       request.wkstatus.create!(:status_for_type => 'WkLeaveReq', :status => 'S',
                                :status_date => Time.current, :status_by_id => user.id)
       stats[:planner_leave_requests] += 1
+    end
+  end
+
+  # Plan tasks, the pinned booking and a pending booking request: the three
+  # things the Phase 3 planner screens (Plan Tasks, Requests, pin and levelling)
+  # need to carry rows.
+  def seed_planner_phase3(users, stats, project, issues)
+    owner = users.first
+    WkPlanTask.where(:name => PLANNER_PLAN_TASK_NAMES).delete_all
+    PLANNER_PLAN_TASKS.each do |attrs|
+      task = WkPlanTask.new(:name => attrs[:name], :project_id => project&.id, :owner_id => owner.id,
+                            :created_by_id => owner.id)
+      next unless task.valid?
+      task.save!
+      stats[:planner_plan_tasks] += 1
+      issue = issues[attrs[:issue]]
+      next if issue.nil?
+      WkResourceBooking.where(:user_id => users.map(&:id), :issue_id => issue.id)
+                       .update_all(:plan_task_id => task.id)
+    end
+
+    pinned = WkResourceBooking.where(:user_id => users.map(&:id), :title => PLANNER_PINNED_TITLE)
+    pinned.update_all(:pinned => true)
+    stats[:planner_pinned_bookings] += pinned.count
+
+    WkPlanGroup.where(:name => PLANNER_PLAN_GROUP_NAMES).delete_all
+    PLANNER_PLAN_GROUPS.each_with_index do |attrs, index|
+      group = WkPlanGroup.new(:name => attrs[:name], :project_id => project&.id,
+                              :owner_id => owner.id, :position => index + 1,
+                              :created_by_id => owner.id)
+      next unless group.valid?
+      group.save!
+      stats[:planner_plan_groups] += 1
+      task = WkPlanTask.find_by(:name => attrs[:task])
+      task.update(:plan_group_id => group.id) if task.present?
+    end
+
+
+    return if users.size < 2
+    requester = users[1]
+    WkPlannerRequest.where(:requester_id => requester.id, :title => PLANNER_REQUEST_TITLE).delete_all
+    day = Date.current.beginning_of_week + 2
+    request = WkPlannerRequest.new(:title => PLANNER_REQUEST_TITLE, :requester_id => requester.id,
+                                   :user_id => requester.id, :item_type => 'meeting',
+                                   :project_id => project&.id,
+                                   :start_at => Time.zone.local(day.year, day.month, day.day, 11, 0),
+                                   :end_at => Time.zone.local(day.year, day.month, day.day, 12, 0),
+                                   :note => 'Customer review of the warehouse cut-over.',
+                                   :status => 'S')
+    return unless request.valid?
+    request.save!
+    stats[:planner_requests] += 1
+  end
+
+  # The Gantt scheduling demo: the work issues chained by a precedes link with a
+  # working-day delay, and a baseline snapshot so the drift table has rows.
+  def seed_planner_gantt(users, stats, project, issues)
+    return if project.nil?
+    planner = users.first
+    monday = Date.current.beginning_of_week
+    # the demo work issues carry no dates of their own: the Gantt gives the
+    # chained pair a span (the successor the working day after the predecessor)
+    PLANNER_GANTT_CHAIN.each_with_index do |name, index|
+      issue = issues[name]
+      next if issue.nil? || (issue.start_date.present? && issue.due_date.present?)
+      start = monday + (index * PLANNER_GANTT_STEP)
+      Issue.where(:id => issue.id).update_all(:start_date => start, :due_date => start + 1)
+      issue.reload
+    end
+    first = issues[PLANNER_GANTT_CHAIN[0]]
+    second = issues[PLANNER_GANTT_CHAIN[1]]
+    if first.present? && second.present? && first.id != second.id
+      relation = IssueRelation.where(:issue_from_id => first.id, :issue_to_id => second.id).first
+      if relation.nil?
+        relation = IssueRelation.new(:issue_from_id => first.id, :issue_to_id => second.id,
+                                     :relation_type => IssueRelation::TYPE_PRECEDES,
+                                     :delay => PLANNER_GANTT_DELAY)
+        relation.save(:validate => false)
+        stats[:planner_gantt_links] += 1
+      end
+    end
+
+    previous_user = User.current
+    User.current = planner if planner.present?
+    rows = WkPlannerGantt.rows(project.id)
+    return if rows.empty?
+    unless WkGanttBaseline.exists?(:project_id => project.id)
+      WkGanttBaseline.capture(rows, project.id, planner, PLANNER_GANTT_BASELINE)
+    end
+    stats[:planner_gantt_baselines] += 1 if WkGanttBaseline.exists?(:project_id => project.id)
+
+    if WkPlannerProjectCalendar.for_project(project.id).nil?
+      calendar = WkPlannerProjectCalendar.new(:project_id => project.id)
+      calendar.non_working_weekdays = []
+      calendar.recurring_holidays = ['12-25']
+      calendar.green_light_max = 4
+      calendar.green_normal_max = 6
+      calendar.green_ceiling = 8
+      calendar.updated_by_id = planner&.id
+      calendar.save
+      stats[:planner_project_calendars] += 1
+    end
+    User.current = previous_user
+  end
+
+  # The work issues the planner demo books against (one per issue booking), so
+  # the Issues Chart has rows and the bookings carry an issue. They live in the
+  # first active project; an issue of that subject is reused when there is one.
+  def seed_planner_issues(project, stats)
+    names = PLANNER_BOOKINGS.map { |booking| booking[:issue] }.compact.uniq
+    tracker = project&.trackers&.order(:id)&.first || Tracker.order(:id).first
+    return {} if project.nil? || tracker.nil?
+    names.each_with_object({}) do |name, out|
+      issue = Issue.where(:subject => name).order(:id).first
+      if issue.nil?
+        issue = Issue.new(:project => project, :tracker => tracker, :author => User.current,
+                          :subject => name, :status => IssueStatus.order(:id).first,
+                          :priority => IssuePriority.order(:id).first)
+        issue.save(:validate => false)
+        stats[:planner_issues] += 1
+      end
+      out[name] = issue if issue&.id.present?
     end
   end
 
@@ -1950,6 +2136,15 @@ module WktimeSampleData
     puts "  workforce allocations     : #{stats[:workforce_allocations]}"
     puts "  planner bookings          : #{stats[:planner_bookings]}"
     puts "  planner leave queue       : #{stats[:planner_leave_requests]}"
+    puts "  planner saved views       : #{stats[:planner_views]}"
+    puts "  planner work issues       : #{stats[:planner_issues]}"
+    puts "  planner plan tasks        : #{stats[:planner_plan_tasks]}"
+    puts "  planner plan groups       : #{stats[:planner_plan_groups]}"
+    puts "  planner pinned bookings   : #{stats[:planner_pinned_bookings]}"
+    puts "  planner booking requests  : #{stats[:planner_requests]}"
+    puts "  planner gantt links       : #{stats[:planner_gantt_links]}"
+    puts "  planner gantt baselines   : #{stats[:planner_gantt_baselines]}"
+    puts "  planner project calendars : #{stats[:planner_project_calendars]}"
     puts "  expense claims            : #{stats[:expense_claims]} (#{stats[:expense_claim_lines]} lines)"
     puts "  expense policy            : #{stats[:expense_policies]} (#{stats[:expense_policy_rules]} rules)"
     puts "  leave types               : #{stats[:leave_types]} (#{stats[:leave_type_settings]} settings)"

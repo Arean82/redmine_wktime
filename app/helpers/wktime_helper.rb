@@ -1159,6 +1159,33 @@ end
 			validateERPPermission('A_ATTEND') || validateERPPermission('V_REPORT')
 	end
 
+	# The planner panel of the issue page: the working-day duration, the duration
+	# check, the float and the critical flag of the issue on its project's Gantt,
+	# its soonest start and its dependency links (both ways) with the working-day
+	# delay of each. Nil when the issue has no dates or is not on the Gantt.
+	def planner_issue_panel(issue)
+		return nil if issue.nil? || issue.start_date.blank? || issue.due_date.blank?
+		rows = WkPlannerGantt.rows(issue.project_id, :leaf_only => '0', :include_closed => '1')
+		row = rows.detect { |entry| entry.id == issue.id }
+		return nil if row.nil?
+		edges = WkPlannerGantt.relations(rows)
+		schedule = WkPlannerGantt.schedule(rows, edges)
+		task = (schedule[:tasks] || []).detect { |entry| entry[:id] == issue.id }
+		soonest = WkPlannerGantt.soonest_start(rows, edges)[issue.id]
+		links = edges.select { |edge| edge[:from_id] == issue.id || edge[:to_id] == issue.id }
+		             .map do |edge|
+		other = edge[:from_id] == issue.id ? edge[:to_id] : edge[:from_id]
+		{ :id => edge[:id], :type => edge[:type], :other_id => other,
+		  :delay_working_days => edge[:delay_working_days],
+		  :violated => edge[:from_id] == issue.id ? edge[:violated] : false }
+		end
+		{ :duration => WkPlannerGantt.duration_days(row),
+		  :verdict => WkPlannerGantt.duration_verdict(row),
+		  :critical => task.present? ? task[:critical] : false,
+		  :float => task.present? ? task[:float_days] : nil,
+		  :soonest => soonest, :links => links }
+	end
+
 	# The Resource Planner is open to anybody who may book or report on HR time.
 	def showResourcePlanner
 		canUseResourcePlanner

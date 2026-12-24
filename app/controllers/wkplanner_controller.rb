@@ -7,6 +7,12 @@ class WkplannerController < WkbaseController
   VIEWS = %w[day week month].freeze
   SCOPES = %w[all me].freeze
   METRICS = %w[availability spent].freeze
+  # The pages the planner's entry URL can open on. Dashboard is the default.
+  LANDINGS = %w[dashboard planner capacity leave].freeze
+  # The task list sort keys of the Gantt.
+  GANTT_SORTS = %w[start due done subject].freeze
+  # The tabs of the Gantt screen.
+  GANTT_TABS = %w[timeline workload dependencies baseline].freeze
 
   before_action :require_login
   before_action :check_planner_perm
@@ -17,11 +23,863 @@ class WkplannerController < WkbaseController
 
   # The planner answers JSON as well: the grid, the capacity, forecast,
   # balancing and dashboard figures, and the booking and leave write calls.
-  accept_api_auth :index, :capacity, :forecast, :balancing, :dashboard,
-                  :planner_items, :planner_issues,
+  accept_api_auth :landing, :landing_save, :gantt, :gantt_capacity,
+                  :users_chart, :task_chart,
+                  :gantt_relation_save, :gantt_baseline, :gantt_reschedule,
+                  :gantt_issue_add, :gantt_drag, :gantt_issue_move,
+                  :gantt_issue_status, :planner_calendar,
+                  :allocations, :issues_chart, :utilization, :ghosts,
+                  :planner_requests, :planner_request_decide, :plan_tasks, :plan_task_toggle,
+                  :plan_groups, :plan_group_toggle, :plan_task_detail,
+                  :gantt_issue_pin, :gantt_subtask_add, :gantt_relation_delete, :gantt_issue_delete,
+                  :gantt_issue_duration, :gantt_issue_dates, :gantt_relation_create,
+                  :balancing_stretch,
+                  :index, :capacity, :forecast, :balancing, :dashboard,
+                  :planner_items, :planner_item_split, :planner_issues,
+                  :planner_queries, :planner_query_destroy,
                   :booking_save, :booking_destroy,
                   :widget_add, :widget_remove, :widget_move,
                   :leave, :leave_approvals, :leave_new, :leave_create, :leave_approve, :leave_reject
+
+  # The planner entry URL (/planner, /wkplanner) opens the landing page: the
+  # Dashboard unless the user picked another one (or the plugin setting does).
+  def landing
+    redirect_to planner_landing_path
+  end
+
+  # Stores the landing page the planner opens on for the current user.
+  def landing_save
+    key = params[:landing].to_s
+    key = 'dashboard' unless LANDINGS.include?(key)
+    pref = User.current.pref
+    pref[:wk_planner_landing] = key
+    pref.save
+    return render(:json => { :landing => key, :path => planner_landing_path(key) }) if api_request?
+    redirect_to planner_landing_path(key)
+  end
+
+  # Gantt: the issue timeline of the selected project with the workload pane
+  # (planned hours by assignee, actual hours by the user who logged them) and
+  # the scheduling side: the dependency graph, the critical path, the baseline
+  # drift, the delayed issues and the resource graph strip.
+  def gantt
+    @project_id = params[:project_id].presence
+    @user_id = params[:user_id].presence
+    @leaf_only = params[:leaf_only].to_s != '0'
+    @include_closed = params[:include_closed].to_s == '1'
+    @show_actual = params[:actual].to_s != '0'
+    @zoom = %w[day week month].include?(params[:zoom].to_s) ? params[:zoom].to_s : 'week'
+    @color_by_status = params[:color].to_s == 'status'
+    @pane_mode = params[:pane].to_s == 'heatmap' ? 'heatmap' : 'histogram'
+    @tab = GANTT_TABS.include?(params[:tab].to_s) ? params[:tab].to_s : 'timeline'
+    @sort = GANTT_SORTS.include?(params[:sort].to_s) ? params[:sort].to_s : 'start'
+    @critical = gantt_flag(:critical, 'critical_path')
+    @show_delays = params[:delays].to_s != '0'
+    @show_baseline = params[:baseline].to_s != '0'
+    @show_resource_graph = params[:resource_graph].to_s != '0'
+    @silent_mail = gantt_flag(:silent, 'mail_silencer')
+    @projects = Project.active.order(:name).to_a
+    @project_name = @project_id.present? ? @projects.detect { |project| project.id == @project_id.to_i }&.name : nil
+    @users = visible_planner_users
+    @user_names = @users.map { |user| [user.id, user.name] }.to_h
+    @rows = WkPlannerGantt.sort_rows(WkPlannerGantt.rows(@project_id, :user_id => @user_id,
+                                                                     :leaf_only => @leaf_only,
+                                                                     :include_closed => @include_closed), @sort)
+    @from, @to = gantt_range
+    @workload = WkPlannerGantt.workload(@rows, @from, @to, planner_capacity_thresholds)
+    @legend = WkPlannerGantt.status_legend(@rows)
+    @versions = WkPlannerGantt.version_markers(@rows, @from, @to)
+    @relations = WkPlannerGantt.relations(@rows)
+    @cycle = !WkPlannerGantt.cycle_free?(@relations)
+    @critical_path = WkPlannerGantt.critical_path(@rows, @relations)
+    @soonest = WkPlannerGantt.soonest_start(@rows, @relations)
+    @drift = WkGanttBaseline.drift(@rows, WkGanttBaseline.latest(@project_id))
+    @baseline_label = @drift.values.map { |entry| entry[:label] }.compact.first
+    @delayed = WkPlannerGantt.delayed_issues(@rows)
+    @delayed_projects = WkPlannerGantt.delayed_projects(@rows)
+    @progress = WkPlannerGantt.project_progress(@rows)
+    @resource_graph = WkPlannerGantt.resource_graph(@rows, @from, @to, planner_capacity_thresholds)
+    @calendar = WkPlannerProjectCalendar.for_project(@project_id)
+    @calendar_thresholds = @calendar.nil? ? nil : @calendar.thresholds
+    @pinned_ids = WkPlannerIssuePin.pinned_ids(@project_id)
+    fixed = @rows.select { |row| @pinned_ids.include?(row.id) && row.start_date.present? }
+                 .to_h { |row| [row.id, row.start_date.to_date] }
+    @schedule = WkPlannerGantt.schedule(@rows, @relations, nil, fixed)
+    @verdicts = @rows.to_h do |row|
+      [row.id, WkPlannerGantt.duration_verdict(row, WkPlannerGantt::DEFAULT_THRESHOLD, gantt_tolerance)]
+    end
+    respond_to do |format|
+      format.html
+      format.json { render :json => gantt_json }
+    end
+  end
+
+  # The dependency link of the Gantt: the delay of a precedes link in working
+  # days. The successor is moved to its new earliest start (the way Redmine
+  # moves it when a relation is saved); silent=1 leaves the mail alone.
+  def gantt_relation_save
+    link = IssueRelation.find_by(:id => params[:id])
+    if link.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    unless User.current.allowed_to?(:edit_issues, link.issue_from.project)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    working = params[:delay_working_days].to_i
+    working = 0 if working < 0
+    due = link.issue_from.due_date || link.issue_from.start_date
+    link.delay = WkPlannerGantt.calendar_delay_for(link.issue_to.assigned_to_id || link.issue_from.assigned_to_id,
+                                                   due, working)
+    link.issue_to.notify = false if params[:silent].to_s == '1'
+    unless link.save
+      render :json => { :errors => link.errors.full_messages }, :status => :unprocessable_entity
+      return
+    end
+    rows = gantt_rows(params[:project_id])
+    edge = WkPlannerGantt.relations(rows).detect { |entry| entry[:id] == link.id }
+    respond_to do |format|
+      format.json { render :json => { :relation => edge.nil? ? nil : gantt_relation_json(edge),
+                                      :successor => gantt_issue_dates_json(link.issue_to.reload) } }
+      format.html { redirect_to gantt_back_path }
+    end
+  end
+
+  # The baseline snapshot of the Gantt: captures the current dates, estimate and
+  # progress of the rows, so the timeline can show the signed drift.
+  def gantt_baseline
+    rows = gantt_rows(params[:project_id])
+    if rows.empty?
+      render :json => { :error => l(:label_wk_planner_gantt_no_issues) }, :status => :unprocessable_entity
+      return
+    end
+    unless gantt_can_edit?(rows)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    captured = WkGanttBaseline.capture(rows, params[:project_id].presence, User.current, params[:label])
+    drift = WkGanttBaseline.drift(rows, captured.to_h { |row| [row.issue_id, row] })
+    respond_to do |format|
+      format.json { render :json => { :count => captured.size,
+                                      :captured_at => captured.first.captured_at,
+                                      :label => captured.first.label, :baseline => drift } }
+      format.html { redirect_to gantt_back_path }
+    end
+  end
+
+  # Reschedules the project: every issue that breaks a dependency (a predecessor
+  # finishing too late for its successor) is moved to its soonest start, the
+  # working-day delay of the link included. Only the dates move.
+  def gantt_reschedule
+    rows = gantt_rows(params[:project_id])
+    edges = WkPlannerGantt.relations(rows)
+    soonest = WkPlannerGantt.soonest_start(rows, edges)
+    silent = params[:silent].to_s == '1'
+    moved = []
+    rows.each do |row|
+      target = soonest[row.id]
+      next if target.nil? || target <= row.start_date.to_date
+      issue = Issue.find_by(:id => row.id)
+      next if issue.nil?
+      next unless User.current.allowed_to?(:edit_issues, issue.project)
+      span = (issue.due_date.to_date - issue.start_date.to_date).to_i
+      issue.init_journal(User.current)
+      issue.notify = false if silent
+      issue.start_date = target
+      issue.due_date = target + span
+      next unless issue.save(:validate => false)
+      moved << { :id => issue.id, :from => row.start_date, :to => target, :due => issue.due_date }
+    end
+    respond_to do |format|
+      format.json { render :json => { :moved => moved, :count => moved.size, :silent => silent } }
+      format.html { redirect_to gantt_back_path }
+    end
+  end
+
+  # The inline add-task of the Gantt: a new issue of the project with the dates
+  # typed into the task list.
+  def gantt_issue_add
+    project = Project.find_by(:id => params[:project_id])
+    if project.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    unless User.current.allowed_to?(:add_issues, project)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    tracker = Tracker.find_by(:id => params[:tracker_id]) || project.trackers.order(:id).first
+    issue = Issue.new(:project => project, :tracker => tracker, :author => User.current,
+                      :subject => params[:subject].to_s.strip,
+                      :status => IssueStatus.where(:is_closed => false).order(:id).first,
+                      :priority => IssuePriority.where(:is_default => true).first || IssuePriority.order(:id).first,
+                      :start_date => parse_date(params[:start_date]),
+                      :due_date => parse_date(params[:due_date]),
+                      :assigned_to_id => params[:assigned_to_id].presence,
+                      :estimated_hours => params[:estimated_hours].presence)
+    unless issue.valid?
+      render :json => { :errors => issue.errors.full_messages }, :status => :unprocessable_entity
+      return
+    end
+    issue.save
+    rows = gantt_rows(project.id)
+    row = rows.detect { |entry| entry.id == issue.id }
+    respond_to do |format|
+      format.json do
+        render :json => { :id => issue.id, :subject => issue.subject,
+                          :row => row.nil? ? nil : gantt_row_json(row) }, :status => :created
+      end
+      format.html { redirect_to gantt_back_path }
+    end
+  end
+
+  # Moving one issue of the Gantt with the cascade: the issue keeps its working-day
+  # duration from the new start, every successor that would start before its
+  # earliest start (the project calendar of the predecessor plus the link delay)
+  # is pushed too. Redmine's own cascade is suppressed while the planner writes
+  # the dates, so the calendar-aware dates stand.
+  def gantt_issue_move
+    project_id = params[:project_id].presence
+    rows = gantt_rows(project_id)
+    row = rows.detect { |entry| entry.id == params[:id].to_i }
+    if row.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    issue = Issue.find_by(:id => row.id)
+    unless issue.present? && User.current.allowed_to?(:edit_issues, issue.project)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    start_date = parse_date(params[:start_date]) ||
+                 (row.start_date.present? && row.start_date.to_date + params[:days].to_i)
+    if start_date.nil?
+      render :json => { :errors => [l(:label_wk_planner_gantt_start_date_missing)] },
+             :status => :unprocessable_entity
+      return
+    end
+    edges = WkPlannerGantt.relations(rows)
+    pinned = WkPlannerIssuePin.pinned_ids(project_id)
+    plan = WkPlannerGantt.cascade_updates(rows, edges, row.id, start_date, pinned)
+    updated = plan[:updated]
+    conflicts = plan[:pin_conflicts]
+    silent = params[:silent].to_s == '1' || gantt_setting('mail_silencer')
+    moved = apply_planner_dates(updated, silent)
+    WkPlannerAudit.record('issue_moved', :project_id => project_id, :issue_id => row.id,
+                                          :from => row.start_date, :to => start_date,
+                                          :moved => moved.size, :pin_conflicts => conflicts.size)
+    WkPlannerAudit.record('pin_cascade_conflict', :project_id => project_id, :issue_id => row.id,
+                                                   :conflicts => conflicts.size) if conflicts.any?
+    respond_to do |format|
+      format.json do
+        render :json => { :moved => moved, :count => moved.size, :silent => silent,
+                          :pin_conflicts => conflicts.map { |conflict|
+                            { :predecessor => conflict[:predecessor],
+                              :pinned_task => conflict[:pinned_task],
+                              :required_date => conflict[:required_date],
+                              :pinned_date => conflict[:pinned_date] }
+                          } }
+      end
+      format.html do
+        redirect_to(params[:return_to].to_s == 'issue' ? "/issues/#{row.id}" : gantt_back_path)
+      end
+    end
+  end
+
+  # Pins or unpins an issue of the Gantt: a pinned issue is held at its saved
+  # dates by the cascade, its successors move around it.
+  def gantt_issue_pin
+    issue = Issue.find_by(:id => params[:id])
+    if issue.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    unless User.current.allowed_to?(:edit_issues, issue.project)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    pinned = WkPlannerIssuePin.toggle(issue, User.current)
+    WkPlannerAudit.record('issue_pin_toggled', :project_id => issue.project_id, :issue_id => issue.id,
+                                               :pinned => pinned)
+    respond_to do |format|
+      format.json { render :json => { :id => issue.id, :pinned => pinned } }
+      format.html { redirect_to gantt_back_path }
+    end
+  end
+
+  # The quick-add subtask of the Gantt: a child of the source issue that
+  # inherits the source's dates (so the parent envelope keeps its span) and, as
+  # a best effort, blocks the parent. The project comes from the loaded source
+  # issue, never from the request.
+  def gantt_subtask_add
+    source = Issue.visible(User.current).find_by(:id => params[:id])
+    if source.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    project = source.project
+    unless User.current.allowed_to?(:add_issues, project)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    subject = params[:subject].to_s.strip
+    if subject.empty?
+      render :json => { :errors => [l(:label_wk_planner_gantt_subtask_subject)] },
+             :status => :unprocessable_entity
+      return
+    end
+    tracker = project.trackers.order(:id).first
+    if tracker.nil?
+      render :json => { :errors => [l(:label_wk_planner_gantt_no_tracker)] }, :status => :unprocessable_entity
+      return
+    end
+    child = Issue.new(:project => project, :tracker => tracker, :author => User.current,
+                      :subject => subject, :parent_id => source.id,
+                      :start_date => source.start_date, :due_date => source.due_date,
+                      :status => IssueStatus.where(:is_closed => false).order(:id).first,
+                      :priority => IssuePriority.where(:is_default => true).first || IssuePriority.order(:id).first)
+    unless child.valid?
+      render :json => { :errors => child.errors.full_messages }, :status => :unprocessable_entity
+      return
+    end
+    child.save
+    relation_added = add_subtask_blocks_relation(child, source)
+    WkPlannerAudit.record('subtask_added', :parent_issue_id => source.id, :issue_id => child.id,
+                                           :blocks_relation_added => relation_added)
+    respond_to do |format|
+      format.json do
+        render :json => { :id => child.id, :subject => child.subject, :parent_issue_id => source.id,
+                          :blocks_relation_added => relation_added }, :status => :created
+      end
+      format.html { redirect_to gantt_back_path }
+    end
+  end
+
+  # Removes a dependency link of the Gantt. A scheduling link (precedes/follows)
+  # frees its successor: the successor (and the successors behind it) move back
+  # to the earliest day the remaining predecessors allow. A closure link
+  # (blocks/blocked) is removed only - no issue is touched.
+  def gantt_relation_delete
+    link = IssueRelation.find_by(:id => params[:id])
+    if link.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    project = link.issue_from.project
+    unless User.current.allowed_to?(:manage_issue_relations, project)
+      render :json => { :error => l(:notice_not_unauthorized) }, :status => :forbidden
+      return
+    end
+    kind = link.relation_type.to_s
+    scheduling = kind == IssueRelation::TYPE_PRECEDES || kind == IssueRelation::TYPE_FOLLOWS
+    successor_id = kind == IssueRelation::TYPE_PRECEDES ? link.issue_to_id : link.issue_from_id
+    link.destroy
+    freed = scheduling ? gantt_free_successor(project.id, successor_id) : []
+    WkPlannerAudit.record('relation_deleted', :project_id => project.id, :relation_id => params[:id],
+                                              :relation_type => kind, :freed => freed.size)
+    respond_to do |format|
+      format.json do
+        render :json => { :deleted => true, :relation_id => params[:id].to_i,
+                          :relation_type => kind, :freed => freed, :count => freed.size }
+      end
+      format.html { redirect_to gantt_back_path }
+    end
+  end
+
+  # Deletes a task of the Gantt. Only a pristine issue (no children, no journal
+  # besides its creation one) may go, so a task with history is refused.
+  def gantt_issue_delete
+    issue = Issue.visible(User.current).find_by(:id => params[:id])
+    if issue.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    unless User.current.allowed_to?(:edit_issues, issue.project)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    children = Issue.where(:parent_id => issue.id).count
+    journals = Journal.where(:journalized_type => 'Issue', :journalized_id => issue.id).count
+    if children > 0 || journals > 1
+      render :json => { :error => l(:label_wk_planner_gantt_task_not_pristine),
+                        :children => children, :journals => journals }, :status => :conflict
+      return
+    end
+    issue_id = issue.id
+    issue.destroy
+    WkPlannerIssuePin.unpin(issue_id)
+    WkPlannerAudit.record('task_deleted', :issue_id => issue_id)
+    respond_to do |format|
+      format.json { render :json => { :deleted => true, :id => issue_id } }
+      format.html { redirect_to gantt_back_path }
+    end
+  end
+
+  # After a scheduling link is added, the successor is moved to the earliest
+  # start the link allows on the project calendar (the working-day delay of the
+  # picker included); the pins are respected, the successors behind it follow.
+  def gantt_push_successor_of(relation, delay_working_days, silent)
+    predecessor = relation.relation_type.to_s == IssueRelation::TYPE_PRECEDES ? relation.issue_from : relation.issue_to
+    successor = relation.relation_type.to_s == IssueRelation::TYPE_PRECEDES ? relation.issue_to : relation.issue_from
+    return [] if predecessor.nil? || successor.nil?
+    due = predecessor.due_date || predecessor.start_date
+    return [] if due.blank?
+    rows = gantt_rows(successor.project_id)
+    row = rows.detect { |entry| entry.id == successor.id }
+    return [] if row.nil? || row.start_date.blank?
+    user_id = successor.assigned_to_id || predecessor.assigned_to_id
+    earliest = WkPlannerGantt.earliest_start(user_id, due, delay_working_days.to_i, successor.project_id)
+    return [] if earliest.nil?
+    edges = WkPlannerGantt.relations(rows)
+    plan = WkPlannerGantt.cascade_updates(rows, edges, row.id, earliest,
+                                          WkPlannerIssuePin.pinned_ids(successor.project_id))
+    apply_planner_dates(plan[:updated], silent)
+  end
+
+  def gantt_relation_edge(relation)
+    rows = gantt_rows(relation.issue_from.project_id)
+    edge = WkPlannerGantt.relations(rows).detect { |entry| entry[:id] == relation.id }
+    edge.nil? ? { :id => relation.id, :from_id => relation.issue_from_id,
+                  :to_id => relation.issue_to_id, :type => relation.relation_type.to_s,
+                  :kind => %w[precedes follows].include?(relation.relation_type.to_s) ? 'scheduling' : 'blocking' }
+              : gantt_relation_json(edge)
+  end
+
+  # The best-effort blocks relation of a quick-add subtask: the child blocks the
+  # parent. Needs the relation permission; a failure never undoes the child.
+  def add_subtask_blocks_relation(child, parent)
+    return false unless User.current.allowed_to?(:manage_issue_relations, parent.project)
+    relation = IssueRelation.new(:issue_from => child, :issue_to => parent,
+                                 :relation_type => IssueRelation::TYPE_BLOCKS)
+    return false unless relation.valid?
+    relation.save
+    true
+  rescue StandardError
+    false
+  end
+
+  # The successor a removed scheduling link left free: its earliest start is now
+  # the latest of its remaining predecessors' earliest starts (or its old start
+  # when none is left, so nothing is pulled earlier than the plan had it). Only
+  # a successor that moved LATER than that is moved back, together with the
+  # successors behind it.
+  def gantt_free_successor(project_id, successor_id)
+    rows = gantt_rows(project_id)
+    row = rows.detect { |entry| entry.id == successor_id }
+    return [] if row.nil? || row.start_date.blank?
+    edges = WkPlannerGantt.relations(rows)
+    constraints = edges.select { |edge| edge[:kind] == 'scheduling' && edge[:to_id] == row.id }.map do |edge|
+      predecessor = rows.detect { |entry| entry.id == edge[:from_id] }
+      next nil if predecessor.nil? || predecessor.due_date.blank?
+      WkPlannerGantt.earliest_start(row.assigned_to_id, predecessor.due_date,
+                                    edge[:delay_working_days], row.project_id)
+    end.compact
+    return [] if constraints.empty?
+    earliest = constraints.max
+    return [] if row.start_date.to_date <= earliest
+    plan = WkPlannerGantt.cascade_updates(rows, edges, row.id, earliest,
+                                          WkPlannerIssuePin.pinned_ids(project_id))
+    apply_planner_dates(plan[:updated], true)
+  end
+
+  # Resizes a Gantt bar: only the due date moves (the start and the estimate
+  # stay), the successors that would start too early follow through the cascade.
+  # This is the write of the canvas edge drag and of Shift+Arrow on a bar.
+  def gantt_issue_duration
+    project_id = params[:project_id].presence
+    rows = gantt_rows(project_id)
+    row = rows.detect { |entry| entry.id == params[:id].to_i }
+    if row.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    issue = Issue.find_by(:id => row.id)
+    unless issue.present? && User.current.allowed_to?(:edit_issues, issue.project)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    new_due = parse_date(params[:due_date]) ||
+              (row.due_date.present? && row.due_date.to_date + params[:days].to_i)
+    if new_due.nil? || row.start_date.blank?
+      render :json => { :errors => [l(:label_wk_planner_gantt_due_date_missing)] },
+             :status => :unprocessable_entity
+      return
+    end
+    if new_due.to_date < row.start_date.to_date
+      render :json => { :errors => [l(:label_wk_planner_gantt_due_before_start)] },
+             :status => :unprocessable_entity
+      return
+    end
+    edges = WkPlannerGantt.relations(rows)
+    pinned = WkPlannerIssuePin.pinned_ids(project_id)
+    plan = WkPlannerGantt.cascade_updates(rows, edges, row.id, row.start_date, pinned, new_due)
+    updated = plan[:updated]
+    conflicts = plan[:pin_conflicts]
+    silent = params[:silent].to_s == '1' || gantt_setting('mail_silencer')
+    moved = apply_planner_dates(updated, silent)
+    WkPlannerAudit.record('duration_changed', :project_id => project_id, :issue_id => row.id,
+                                             :from => row.due_date, :to => new_due,
+                                             :moved => moved.size)
+    WkPlannerAudit.record('pin_cascade_conflict', :project_id => project_id, :issue_id => row.id,
+                                                   :conflicts => conflicts.size) if conflicts.any?
+    respond_to do |format|
+      format.json do
+        render :json => { :moved => moved, :count => moved.size, :silent => silent,
+                          :due_date => new_due,
+                          :end_date_delta_days => (new_due.to_date - row.due_date.to_date).to_i,
+                          :pin_conflicts => conflicts.map { |conflict|
+                            { :predecessor => conflict[:predecessor],
+                              :pinned_task => conflict[:pinned_task],
+                              :required_date => conflict[:required_date],
+                              :pinned_date => conflict[:pinned_date] }
+                          } }
+      end
+      format.html do
+        redirect_to(params[:return_to].to_s == 'issue' ? "/issues/#{row.id}" : gantt_back_path)
+      end
+    end
+  end
+
+  # Sets both dates of an issue (the date form of the issue page panel): the
+  # start and the due date move together, the successors follow through the
+  # cascade.
+  def gantt_issue_dates
+    project_id = params[:project_id].presence
+    rows = params[:project_id].present? ? gantt_rows(project_id) : WkPlannerGantt.rows(nil, :leaf_only => '0', :include_closed => '1')
+    row = rows.detect { |entry| entry.id == params[:id].to_i }
+    if row.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    issue = Issue.find_by(:id => row.id)
+    unless issue.present? && User.current.allowed_to?(:edit_issues, issue.project)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    start_date = parse_date(params[:start_date]) || row.start_date
+    due_date = parse_date(params[:due_date]) || row.due_date
+    if start_date.nil? || due_date.nil? || due_date.to_date < start_date.to_date
+      render :json => { :errors => [l(:label_wk_planner_gantt_due_before_start)] },
+             :status => :unprocessable_entity
+      return
+    end
+    edges = WkPlannerGantt.relations(rows)
+    pinned = WkPlannerIssuePin.pinned_ids(row.project_id)
+    plan = WkPlannerGantt.cascade_updates(rows, edges, row.id, start_date, pinned, due_date)
+    moved = apply_planner_dates(plan[:updated], params[:silent].to_s == '1')
+    WkPlannerAudit.record('dates_changed', :project_id => row.project_id, :issue_id => row.id,
+                                          :start => start_date, :due => due_date, :moved => moved.size)
+    respond_to do |format|
+      format.json { render :json => { :moved => moved, :count => moved.size,
+                                      :start_date => start_date, :due_date => due_date } }
+      format.html do
+        redirect_to(params[:return_to].to_s == 'issue' ? "/issues/#{row.id}" : gantt_back_path)
+      end
+    end
+  end
+
+  # Adds a dependency link from the Gantt picker: a precedes/follows link drives
+  # the dates (the successor moves to the earliest start the link allows, on the
+  # project calendar, the pins respected), a blocks/blocked link only warns.
+  def gantt_relation_create
+    from_issue = Issue.visible(User.current).find_by(:id => params[:from_id])
+    to_issue = Issue.visible(User.current).find_by(:id => params[:to_id])
+    if from_issue.nil? || to_issue.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    if from_issue.id == to_issue.id
+      render :json => { :errors => [l(:label_wk_planner_gantt_relation_same_issue)] },
+             :status => :unprocessable_entity
+      return
+    end
+    unless User.current.allowed_to?(:manage_issue_relations, from_issue.project) &&
+           User.current.allowed_to?(:manage_issue_relations, to_issue.project)
+      render :json => { :error => l(:notice_not_unauthorized) }, :status => :forbidden
+      return
+    end
+    type = %w[precedes follows blocks blocked].include?(params[:relation_type].to_s) ?
+           params[:relation_type].to_s : 'precedes'
+    scheduler = type == 'precedes' || type == 'follows'
+    delay_working = params[:delay_working_days].to_i
+    delay_working = 0 if delay_working < 0
+    relation = IssueRelation.new(:issue_from => from_issue, :issue_to => to_issue,
+                                 :relation_type => type)
+    if scheduler
+      predecessor = type == 'precedes' ? from_issue : to_issue
+      successor = type == 'precedes' ? to_issue : from_issue
+      project_id = successor.project_id
+      rows = gantt_rows(project_id)
+      row = rows.detect { |entry| entry.id == successor.id }
+      due = predecessor.due_date || predecessor.start_date
+      if row.present? && due.present?
+        working = WkPlannerGantt.delay_working_days(successor.assigned_to_id || predecessor.assigned_to_id,
+                                                    due, 0, project_id)
+        relation.issue_from = predecessor
+        relation.issue_to = successor
+        # the relation stores a calendar delay; the earliest start is computed in
+        # working days on the calendar of the successor's project
+        relation.delay = 0
+      end
+    end
+    unless relation.valid?
+      render :json => { :errors => relation.errors.full_messages }, :status => :unprocessable_entity
+      return
+    end
+    relation.save
+    moved = []
+    if scheduler
+      moved = gantt_push_successor_of(relation, delay_working, params[:silent].to_s == '1')
+    end
+    WkPlannerAudit.record('relation_added', :relation_id => relation.id, :relation_type => type,
+                                            :from_id => from_issue.id, :to_id => to_issue.id,
+                                            :delay_working_days => delay_working, :moved => moved.size)
+    respond_to do |format|
+      format.json do
+        edge = gantt_relation_edge(relation)
+        render :json => { :relation => edge, :moved => moved, :count => moved.size },
+               :status => :created
+      end
+      format.html { redirect_to gantt_back_path }
+    end
+  end
+
+  # The inline status + note of a Gantt bar: the issue moves to the status and a
+  # journal note is written (no mail with silent=1).
+  def gantt_issue_status
+    issue = Issue.find_by(:id => params[:id])
+    if issue.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    unless User.current.allowed_to?(:edit_issues, issue.project)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    status = IssueStatus.find_by(:id => params[:status_id])
+    note = params[:note].to_s.strip
+    if status.nil? && note.empty?
+      render :json => { :errors => [l(:label_wk_planner_gantt_status_or_note)] },
+             :status => :unprocessable_entity
+      return
+    end
+    journal = issue.init_journal(User.current, note.presence)
+    issue.status = status if status.present?
+    issue.notify = false if params[:silent].to_s == '1'
+    unless issue.save
+      render :json => { :errors => issue.errors.full_messages }, :status => :unprocessable_entity
+      return
+    end
+    WkPlannerAudit.record('status_noted', :issue_id => issue.id, :status_id => status&.id,
+                                         :status => issue.status&.name, :noted => note.present?)
+    respond_to do |format|
+      format.json do
+        render :json => { :id => issue.id, :status_id => issue.status_id,
+                          :status => issue.status&.name, :journal_id => journal&.id,
+                          :note => note }
+      end
+      format.html { redirect_to gantt_back_path }
+    end
+  end
+
+  # The per-project working calendar of the Gantt and the three heatmap
+  # thresholds: the days the project does not work (ISO 1=Monday .. 7=Sunday),
+  # its holidays and its recurring month-day holidays ("MM-DD"). GET answers the
+  # calendar (JSON) or the editor page; POST saves it; DELETE makes the project
+  # inherit the global (employee) calendar again.
+  def planner_calendar
+    @projects = Project.active.order(:name).to_a
+    @project_id = params[:project_id].presence
+    if request.get?
+      @calendar = WkPlannerProjectCalendar.for_project(@project_id)
+      respond_to do |format|
+        format.html { render :planner_calendar }
+        format.json { render :json => planner_calendar_json(@project_id, @calendar) }
+      end
+      return
+    end
+    unless planner_calendar_allowed?(@project_id)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    if request.delete?
+      row = WkPlannerProjectCalendar.for_project(@project_id)
+      row&.destroy
+      WkPlannerGantt.reset_project_calendars!
+      WkPlannerAudit.record('calendar_inherited', :project_id => @project_id)
+      respond_to do |format|
+        format.json { render :json => planner_calendar_json(@project_id, nil) }
+        format.html { redirect_to planner_calendar_path(@project_id) }
+      end
+      return
+    end
+
+    attrs = planner_calendar_params
+    invalid = attrs[:recurring_holidays].reject { |rule| WkPlannerProjectCalendar.valid_month_day?(rule) }
+    if invalid.any?
+      render :json => { :errors => [format(l(:label_wk_planner_calendar_invalid_rule), :rule => invalid.join(', '))] },
+             :status => :unprocessable_entity
+      return
+    end
+    row = WkPlannerProjectCalendar.for_project(@project_id) ||
+          WkPlannerProjectCalendar.new(:project_id => @project_id.to_i)
+    row.non_working_weekdays = attrs[:non_working_weekdays]
+    row.holidays = attrs[:holidays]
+    row.recurring_holidays = attrs[:recurring_holidays]
+    row.green_light_max = attrs[:green_light_max]
+    row.green_normal_max = attrs[:green_normal_max]
+    row.green_ceiling = attrs[:green_ceiling]
+    row.updated_by_id = User.current.id
+    unless row.save
+      render :json => { :errors => row.errors.full_messages }, :status => :unprocessable_entity
+      return
+    end
+    WkPlannerGantt.reset_project_calendars!
+    WkPlannerAudit.record('calendar_saved', :project_id => @project_id,
+                                            :weekdays => row.non_working_weekdays.size,
+                                            :holidays => row.holidays.size,
+                                            :recurring => row.recurring_holidays.size)
+    respond_to do |format|
+      format.json { render :json => planner_calendar_json(@project_id, row) }
+      format.html { redirect_to planner_calendar_path(@project_id) }
+    end
+  end
+
+  def planner_calendar_json(project_id, row)
+    base = { :project_id => project_id.to_s }
+    return base.merge(:inherited => true, :non_working_weekdays => [], :holidays => [],
+                      :recurring_holidays => [], :thresholds => {}) if row.nil?
+    base.merge(:inherited => false, :non_working_weekdays => row.non_working_weekdays,
+               :holidays => row.holidays.map(&:to_s), :recurring_holidays => row.recurring_holidays,
+               :thresholds => row.thresholds)
+  end
+  helper_method :planner_calendar_json
+
+  # The calendar editor params: the weekday checkboxes, the two text areas (one
+  # date or rule per line) and the three thresholds.
+  def planner_calendar_params
+    source = params[:calendar].respond_to?(:to_unsafe_h) ? params[:calendar].to_unsafe_h : {}
+    source = params.to_unsafe_h if source.empty?
+    weekdays = Array(source[:non_working_weekdays] || source['non_working_weekdays'])
+               .reject { |value| value.to_s.strip.empty? }.map { |value| value.to_i }
+    holidays = split_calendar_lines(source[:holidays] || source['holidays'])
+    recurring = split_calendar_lines(source[:recurring_holidays] || source['recurring_holidays'])
+                .map { |rule| normalise_month_day(rule) }
+    { :non_working_weekdays => weekdays, :holidays => holidays, :recurring_holidays => recurring.compact,
+      :green_light_max => calendar_int(source[:green_light_max] || source['green_light_max']),
+      :green_normal_max => calendar_int(source[:green_normal_max] || source['green_normal_max']),
+      :green_ceiling => calendar_int(source[:green_ceiling] || source['green_ceiling']) }
+  end
+
+  def split_calendar_lines(value)
+    list = value.is_a?(Array) ? value : value.to_s.split("
+")
+    list.map { |entry| entry.to_s.strip }.reject(&:empty?)
+  end
+
+  # "3-5" / "03-05" both become "03-05"; a malformed rule is kept as is so the
+  # validation reports it.
+  def normalise_month_day(text)
+    month, day = WkPlannerProjectCalendar.split_month_day(text.to_s.strip)
+    return text.to_s if month.nil? || day.nil?
+    format('%02d-%02d', month, day)
+  end
+
+  def calendar_int(value)
+    text = value.to_s.strip
+    return nil if text.empty?
+    number = text.to_i
+    number > 0 ? number : nil
+  end
+
+  # Editing the calendar of a project needs the planner-manage privilege.
+  def planner_calendar_allowed?(project_id)
+    return false unless canManagePlannerBookings
+    project_id.present? && Project.active.exists?(:id => project_id.to_i)
+  end
+
+  # Applies the calendar-aware dates of a move: one journal per issue, the
+  # planner suppresses Redmine's own cascade while it writes, so the dates stay
+  # the ones the planner computed.
+  def apply_planner_dates(updated, silent)
+    moved = []
+    ids = updated.keys
+    WkPlannerCascadeGuard.with_suppressed(ids) do
+      updated.each do |issue_id, dates|
+        issue = Issue.find_by(:id => issue_id)
+        next if issue.nil?
+        next unless User.current.allowed_to?(:edit_issues, issue.project)
+        from = issue.start_date
+        issue.init_journal(User.current)
+        issue.notify = false if silent
+        issue.start_date = dates[:start]
+        issue.due_date = dates[:due]
+        next unless issue.save(:validate => false)
+        moved << { :id => issue.id, :from => from, :to => issue.start_date, :due => issue.due_date }
+      end
+    end
+    moved
+  end
+
+  # Dragging a project row of the Gantt: every issue of the project moves by the
+  # same number of calendar days. silent=1 (or the plugin setting) keeps the
+  # mail of the moved issues quiet.
+  def gantt_drag
+    project = Project.find_by(:id => params[:project_id])
+    if project.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    unless User.current.allowed_to?(:edit_issues, project)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    days = params[:days].to_i
+    if days.zero?
+      render :json => { :moved => [], :count => 0, :days => 0 }, :status => :ok
+      return
+    end
+    silent = params[:silent].to_s == '1' || gantt_setting('mail_silencer')
+    moved = []
+    WkPlannerGantt.rows(project.id, :leaf_only => '0', :include_closed => '1').each do |row|
+      issue = Issue.find_by(:id => row.id)
+      next if issue.nil? || issue.start_date.blank? || issue.due_date.blank?
+      issue.init_journal(User.current)
+      issue.notify = false if silent
+      issue.start_date = issue.start_date.to_date + days
+      issue.due_date = issue.due_date.to_date + days
+      next unless issue.save(:validate => false)
+      moved << { :id => issue.id, :start => issue.start_date, :due => issue.due_date }
+    end
+    respond_to do |format|
+      format.json { render :json => { :moved => moved, :count => moved.size, :days => days, :silent => silent } }
+      format.html { redirect_to gantt_back_path }
+    end
+  end
+
+  # The per-assignee daily capacity of the workload pane, stored in the user's
+  # preferences: "capacities[<user_id>]" in hours; a blank value removes it.
+  def gantt_capacity
+    capacities = planner_capacity_thresholds
+    given = params[:capacities]
+    given = given.to_unsafe_h if given.respond_to?(:to_unsafe_h)
+    (given.respond_to?(:to_h) ? given.to_h : {}).each do |user_id, hours|
+      text = hours.to_s.strip
+      if text.empty? || text.to_f <= 0
+        capacities.delete(user_id.to_s)
+      else
+        capacities[user_id.to_s] = text.to_f.round(2)
+      end
+    end
+    pref = User.current.pref
+    pref[:wk_gantt_capacity] = capacities
+    pref.save
+    return render(:json => { :capacities => capacities }) if api_request?
+    redirect_to action: 'gantt', project_id: params[:project_id].presence,
+                                user_id: params[:user_id].presence,
+                                zoom: params[:zoom].presence, pane: params[:pane].presence
+  end
 
   def index
     load_planner
@@ -44,13 +902,18 @@ class WkplannerController < WkbaseController
         render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
       else
         flash[:error] = l(:notice_not_authorized)
-        redirect_to action: 'index'
+        redirect_to '/planner/grid'
       end
       return
     end
     booking = params[:id].present? ? WkResourceBooking.find_by(:id => params[:id]) : WkResourceBooking.new
     if booking.nil? || (params[:id].present? && !can_book_for?(booking.user))
       render_403
+      return
+    end
+    if booking.persisted? && booking.locked_for?
+      flash[:error] = l(:error_wk_planner_booking_locked)
+      redirect_to planner_grid_path
       return
     end
     apply_booking_attrs(booking, attrs, target_user)
@@ -80,7 +943,7 @@ class WkplannerController < WkbaseController
       if api_request?
         render :json => booking_json(booking).merge(:series => series.map { |b| booking_json(b) }), :status => :created
       else
-        redirect_to planner_index_params.merge(:date => booking.start_at.to_date.to_s)
+        redirect_to planner_grid_path(:date => booking.start_at.to_date.to_s)
       end
     else
       @conflict_booking = booking
@@ -139,19 +1002,89 @@ class WkplannerController < WkbaseController
   end
 
   # Balancing: advisory suggestions for the overbooked people of the range.
+  # level mode reassigns or delays, smooth mode only reassigns; a day nothing can
+  # be proposed for is listed with its reason.
   def balancing
     @from, @to = range_bounds
     load_scope
-    @suggestions = WkPlannerCapacity.balancing_suggestions(@from, @to, @filters)
+    @mode = params[:mode].to_s == 'smooth' ? 'smooth' : 'level'
+    plan = WkPlannerCapacity.balancing_plan(@from, @to, @filters, @mode)
+    @suggestions = plan[:suggestions]
+    @unresolved = plan[:unresolved]
     @can_apply = canManagePlannerBookings
+    gantt_rows = WkPlannerGantt.rows(@project_id, :user_id => @user_id, :leaf_only => '0',
+                                                  :include_closed => '0')
+    @stretch = WkPlannerGantt.stretch_proposals(gantt_rows, @from, @to,
+                                                WkPlannerGantt::DEFAULT_THRESHOLD, @mode)
     respond_to do |format|
       format.html
       format.csv { send_planner_csv(balancing_csv, "balancing_#{@from}_#{@to}") }
       format.json do
-        render :json => { :from => @from, :to => @to, :can_apply => @can_apply,
+        render :json => { :from => @from, :to => @to, :mode => @mode, :can_apply => @can_apply,
                           :suggestions => @suggestions.map { |s|
                             s.merge(:employee => @user_names[s[:user_id]].to_s)
+                          },
+                          :unresolved => @unresolved.map { |u|
+                            u.merge(:employee => @user_names[u[:user_id]].to_s)
+                          },
+                          :stretch => (@stretch || []).map { |entry|
+                            entry.merge(:employee => @user_names[entry[:user_id]].to_s)
                           } }
+      end
+    end
+  end
+
+  # Applies a stretch proposal of the leveling screen: the issue keeps its start
+  # and its estimate and its due date moves out by the working days the stretch
+  # asks for (the estimate then spreads over more days); the successors that
+  # would start too early follow through the cascade. Smoothing holds the end
+  # date, so a stretch is refused in smooth mode.
+  def balancing_stretch
+    issue = Issue.visible(User.current).find_by(:id => params[:issue_id])
+    if issue.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    unless User.current.allowed_to?(:edit_issues, issue.project)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    mode = params[:mode].to_s == 'smooth' ? 'smooth' : 'level'
+    if mode == 'smooth'
+      render :json => { :error => l(:label_wk_planner_stretch_withheld) }, :status => :unprocessable_entity
+      return
+    end
+    rows = gantt_rows(issue.project_id)
+    row = rows.detect { |entry| entry.id == issue.id }
+    if row.nil? || row.start_date.blank? || row.due_date.blank?
+      render :json => { :error => l(:label_wk_planner_gantt_no_issues) }, :status => :unprocessable_entity
+      return
+    end
+    capacity = WkPlannerGantt::DEFAULT_THRESHOLD
+    span = WkPlannerGantt.duration_days(row)
+    ceil_days = (row.estimated_hours.to_f / capacity).ceil
+    added = ceil_days - span
+    if added <= 0
+      render :json => { :error => l(:label_wk_planner_stretch_not_needed) }, :status => :unprocessable_entity
+      return
+    end
+    new_due = WkPlannerGantt.add_working_days(row.assigned_to_id, row.due_date.to_date, added, row.project_id)
+    edges = WkPlannerGantt.relations(rows)
+    plan = WkPlannerGantt.cascade_updates(rows, edges, row.id, row.start_date, [], new_due)
+    moved = apply_planner_dates(plan[:updated], params[:silent].to_s == '1')
+    WkPlannerAudit.record('stretch_applied', :project_id => issue.project_id, :issue_id => issue.id,
+                                            :stretch_days => added, :due => new_due, :moved => moved.size)
+    respond_to do |format|
+      format.json do
+        render :json => { :issue_id => issue.id, :stretch_days => added,
+                          :end_date_delta_days => (new_due - row.due_date.to_date).to_i,
+                          :moved => moved, :count => moved.size }
+      end
+      format.html do
+        redirect_to action: 'balancing', start: params[:start].presence, end: params[:end].presence,
+                                    project_id: params[:project_id].presence,
+                                    group_id: params[:group_id].presence,
+                                    user_id: params[:user_id].presence, mode: params[:mode].presence
       end
     end
   end
@@ -162,6 +1095,13 @@ class WkplannerController < WkbaseController
     booking = WkResourceBooking.find_by(:id => params[:booking_id])
     if booking.nil? || !can_book_for?(booking.user)
       render_403
+      return
+    end
+    if booking.pinned?
+      flash[:error] = l(:error_wk_planner_booking_pinned)
+      redirect_to action: 'balancing', start: params[:start].presence, end: params[:end].presence,
+                                  project_id: params[:project_id].presence, group_id: params[:group_id].presence,
+                                  user_id: params[:user_id].presence, mode: params[:mode].presence
       return
     end
     kind = params[:kind].to_s
@@ -202,6 +1142,335 @@ class WkplannerController < WkbaseController
     redirect_to action: 'balancing', start: params[:start].presence, end: params[:end].presence,
                                 project_id: params[:project_id].presence, group_id: params[:group_id].presence,
                                 user_id: params[:user_id].presence
+  end
+
+  # Allocation table: the hours each employee books on each project of the range,
+  # one column per project (bookings with a project and the workforce
+  # allocations, which are project entries of their own).
+  def allocations
+    @from, @to = range_bounds
+    load_scope
+    @table = WkPlannerCapacity.allocation_table(@from, @to, @filters)
+    @rows = @table[:rows].map { |row| row.merge(:user => @user_names[row[:user_id]]) }
+    respond_to do |format|
+      format.html
+      format.csv { send_planner_csv(allocations_csv, "allocations_#{@from}_#{@to}") }
+      format.json do
+        render :json => { :from => @from, :to => @to, :projects => @table[:projects],
+                          :rows => @rows.map { |row| row.except(:user) },
+                          :columns_total => @table[:columns_total], :total => @table[:total] }
+      end
+    end
+  end
+
+  # Issue chart: the hours the range books per issue, against the issue estimate.
+  def issues_chart
+    @from, @to = range_bounds
+    load_scope
+    @load = WkPlannerCapacity.issue_load(@from, @to, @filters)
+    @rows = @load[:rows].map do |row|
+      row.merge(:subject => row[:subject].to_s, :estimate_percent =>
+        (row[:estimated] > 0 ? (row[:booked] / row[:estimated] * 100.0).round(1) : nil))
+    end
+    respond_to do |format|
+      format.html
+      format.csv { send_planner_csv(issues_chart_csv, "issues_chart_#{@from}_#{@to}") }
+      format.json do
+        render :json => { :from => @from, :to => @to, :issues => @load[:issues],
+                          :total => @load[:total], :estimated => @load[:estimated],
+                          :max => @load[:max], :rows => @rows }
+      end
+    end
+  end
+
+  # Utilization report: the utilisation of each calendar week of the range, per
+  # employee, plus the range total.
+  def utilization
+    @from, @to = range_bounds
+    load_scope
+    @report = WkPlannerCapacity.utilization_report(@from, @to, @filters)
+    @rows = @report[:rows].map { |row| row.merge(:user => @user_names[row[:user_id]]) }
+    respond_to do |format|
+      format.html
+      format.csv { send_planner_csv(utilization_csv, "utilization_#{@from}_#{@to}") }
+      format.json do
+        render :json => { :from => @from, :to => @to,
+                          :columns => @report[:columns], :rows => @rows.map { |row| row.except(:user) },
+                          :available => @report[:available], :planned => @report[:planned],
+                          :utilization => @report[:utilization], :users => @report[:users] }
+      end
+    end
+  end
+
+  # User load chart: the booked hours of every employee day by day, the capacity
+  # of their working days, the peak and the days over the capacity.
+  def users_chart
+    @from, @to = range_bounds
+    load_scope
+    @chart = WkPlannerCapacity.user_load_chart(@from, @to, @filters)
+    @rows = @chart[:rows].map { |row| row.merge(:user => @user_names[row[:user_id]]) }
+    respond_to do |format|
+      format.html
+      format.csv { send_planner_csv(users_chart_csv, "users_chart_#{@from}_#{@to}") }
+      format.json do
+        render :json => { :from => @from, :to => @to, :days => @chart[:days].map(&:to_s),
+                          :rows => @rows.map { |row| row.except(:user) },
+                          :max => @chart[:max], :booked => @chart[:booked],
+                          :capacity => @chart[:capacity], :users => @chart[:users] }
+      end
+    end
+  end
+
+  # Task load chart: the booked hours per plan task of the range (per issue when
+  # the booking carries no plan task, else unassigned).
+  def task_chart
+    @from, @to = range_bounds
+    load_scope
+    @chart = WkPlannerCapacity.task_load_report(@from, @to, @filters)
+    @rows = @chart[:rows]
+    respond_to do |format|
+      format.html
+      format.csv { send_planner_csv(task_chart_csv, "task_chart_#{@from}_#{@to}") }
+      format.json do
+        render :json => { :from => @from, :to => @to, :rows => @rows,
+                          :count => @chart[:count], :total => @chart[:total], :max => @chart[:max] }
+      end
+    end
+  end
+
+  # Ghost bookings: the placeholders of the range — bookings with neither an
+  # issue nor a project.
+  def ghosts
+    @from, @to = range_bounds
+    load_scope
+    @ghosts = WkPlannerCapacity.ghost_bookings(@from, @to, @filters)
+    @rows = @ghosts[:rows].map { |row| row.merge(:user => @user_names[row[:user_id]]) }
+    respond_to do |format|
+      format.html
+      format.csv { send_planner_csv(ghosts_csv, "ghost_bookings_#{@from}_#{@to}") }
+      format.json do
+        render :json => { :from => @from, :to => @to, :count => @ghosts[:count],
+                          :total => @ghosts[:total], :rows => @rows.map { |row| row.except(:user) } }
+      end
+    end
+  end
+
+  # Booking requests: the caller's own (as requester or as the employee) and, for
+  # a planner manager, the pending ones to approve or reject.
+  def planner_requests
+    if request.get?
+      mine = WkPlannerRequest.ordered.where(:requester_id => User.current.id)
+                             .or(WkPlannerRequest.ordered.where(:user_id => User.current.id)).to_a
+      approvals = canManagePlannerBookings ? WkPlannerRequest.ordered.pending.to_a : []
+      @requests = mine
+      @approvals = approvals
+      @users = visible_planner_users
+      @projects = Project.active.order(:name).to_a
+      respond_to do |format|
+        format.html { render :requests }
+        format.json do
+          render :json => { :requests => @requests.map { |r| planner_request_json(r) },
+                            :approvals => @approvals.map { |r| planner_request_json(r) } }
+        end
+      end
+      return
+    end
+
+    attrs = params[:planner_request].is_a?(ActionController::Parameters) ? params[:planner_request].to_unsafe_h : {}
+    attrs = planner_request_params if attrs.empty?
+    row = WkPlannerRequest.new(:requester_id => User.current.id, :status => 'S')
+    row.title = attrs[:title].to_s.strip
+    row.user_id = attrs[:user_id].presence || User.current.id
+    row.item_type = WkResourceBooking::ITEM_TYPES.include?(attrs[:item_type].to_s) ? attrs[:item_type].to_s : 'meeting'
+    row.project_id = attrs[:project_id].presence
+    row.issue_id = attrs[:issue_id].presence
+    row.start_at = parse_time(attrs[:start_datetime] || attrs[:start_at])
+    row.end_at = parse_time(attrs[:end_datetime] || attrs[:end_at])
+    row.note = attrs[:note]
+    if row.title.empty? && row.issue_id.present?
+      row.title = Issue.where(:id => row.issue_id).pluck(:subject).first.to_s
+    end
+    unless row.valid?
+      render :json => { :errors => row.errors.full_messages }, :status => :unprocessable_entity
+      return
+    end
+    row.save
+    respond_to do |format|
+      format.json { render :json => planner_request_json(row), :status => :created }
+      format.html { redirect_to action: 'planner_requests' }
+    end
+  end
+
+  # Approves or rejects a booking request. Approving creates the booking (the
+  # conflict check applies) and locks it: only a planner manager may change it.
+  def planner_request_decide
+    row = WkPlannerRequest.find_by(:id => params[:id])
+    if row.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    unless canManagePlannerBookings || row.user.parent_id == User.current.id
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    if row.pending? && params[:decision].to_s == 'approve'
+      booking = WkResourceBooking.new(:user_id => row.user_id, :item_type => row.item_type,
+                                      :title => row.title, :project_id => row.project_id,
+                                      :issue_id => row.issue_id, :start_at => row.start_at,
+                                      :end_at => row.end_at, :note => row.note,
+                                      :created_by_user_id => row.requester_id, :request_id => row.id)
+      conflicts = booking.valid? ? WkPlannerCapacity.conflicts_for(booking) : []
+      override = params[:override_conflict].presence || (params[:planner_request] || {})[:override_conflict]
+      if conflicts.any? && override.to_s != '1'
+        render :json => { :error => l(:label_wk_planner_conflict), :conflicts => conflicts }, :status => :conflict
+        return
+      end
+      if booking.save
+        row.update(:status => 'A', :approver_id => User.current.id, :decided_at => Time.current,
+                   :decision_note => params[:comments].to_s.presence)
+        notify_planner_booking_change(booking)
+      else
+        render :json => { :errors => booking.errors.full_messages }, :status => :unprocessable_entity
+        return
+      end
+    elsif row.pending?
+      row.update(:status => 'R', :approver_id => User.current.id, :decided_at => Time.current,
+                 :decision_note => params[:comments].to_s.presence)
+    end
+    respond_to do |format|
+      format.json { render :json => planner_request_json(row.reload) }
+      format.html { redirect_to action: 'planner_requests' }
+    end
+  end
+
+  # Plan tasks: the named work items a planner booking can point at.
+  def plan_tasks
+    if request.get?
+      @tasks = WkPlanTask.ordered.to_a
+      @groups = WkPlanGroup.ordered.to_a
+      @ungrouped = @tasks.select { |task| task.plan_group_id.nil? }
+      @projects = Project.active.order(:name).to_a
+      @users = visible_planner_users
+      respond_to do |format|
+        format.html { render :plan_tasks }
+        format.json { render :json => { :tasks => @tasks.map { |task| plan_task_json(task) } } }
+      end
+      return
+    end
+    attrs = params[:plan_task].is_a?(ActionController::Parameters) ? params[:plan_task].to_unsafe_h : {}
+    if attrs.empty?
+      attrs = { :name => params[:name], :project_id => params[:project_id], :owner_id => params[:owner_id],
+                :plan_group_id => params[:plan_group_id] }
+    end
+    task = WkPlanTask.new(:name => attrs[:name].to_s.strip,
+                          :project_id => attrs[:project_id].presence,
+                          :owner_id => attrs[:owner_id].presence,
+                          :plan_group_id => attrs[:plan_group_id].presence,
+                          :created_by_id => User.current.id)
+    unless task.valid?
+      render :json => { :errors => task.errors.full_messages }, :status => :unprocessable_entity
+      return
+    end
+    task.save
+    respond_to do |format|
+      format.json { render :json => plan_task_json(task), :status => :created }
+      format.html { redirect_to action: 'plan_tasks' }
+    end
+  end
+
+  # Plan groups: the named groups the plan tasks are organised in.
+  def plan_groups
+    if request.get?
+      @groups = WkPlanGroup.ordered.to_a
+      @projects = Project.active.order(:name).to_a
+      @users = visible_planner_users
+      respond_to do |format|
+        format.html { redirect_to action: 'plan_tasks' }
+        format.json { render :json => { :groups => @groups.map { |group| plan_group_json(group) } } }
+      end
+      return
+    end
+    attrs = params[:plan_group].is_a?(ActionController::Parameters) ? params[:plan_group].to_unsafe_h : {}
+    if attrs.empty?
+      attrs = { :name => params[:name], :project_id => params[:project_id],
+                :owner_id => params[:owner_id], :position => params[:position] }
+    end
+    group = WkPlanGroup.new(:name => attrs[:name].to_s.strip,
+                            :project_id => attrs[:project_id].presence,
+                            :owner_id => attrs[:owner_id].presence,
+                            :position => attrs[:position].to_i > 0 ? attrs[:position].to_i : 1,
+                            :created_by_id => User.current.id)
+    unless group.valid?
+      render :json => { :errors => group.errors.full_messages }, :status => :unprocessable_entity
+      return
+    end
+    group.save
+    WkPlannerAudit.record('plan_group_created', :project_id => group.project_id, :group_id => group.id)
+    respond_to do |format|
+      format.json { render :json => plan_group_json(group), :status => :created }
+      format.html { redirect_to action: 'plan_tasks' }
+    end
+  end
+
+  # Opens or closes a plan group.
+  def plan_group_toggle
+    group = WkPlanGroup.find_by(:id => params[:id])
+    if group.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    group.update(:is_open => !group.is_open)
+    respond_to do |format|
+      format.json { render :json => plan_group_json(group) }
+      format.html { redirect_to action: 'plan_tasks' }
+    end
+  end
+
+  # The details of one plan task: the bookings that point at it, the requests
+  # behind them and the hours booked per employee.
+  def plan_task_detail
+    task = WkPlanTask.find_by(:id => params[:id])
+    if task.nil?
+      respond_to do |format|
+        format.html { redirect_to action: 'plan_tasks' }
+        format.json { render :json => { :error => l(:notice_not_found) }, :status => :not_found }
+      end
+      return
+    end
+    @task = task
+    @bookings = task.bookings.sort_by { |booking| [booking.start_at.to_s, booking.id] }
+    request_ids = @bookings.map(&:request_id).compact.uniq
+    @requests = request_ids.any? ? WkPlannerRequest.where(:id => request_ids).order(:id).to_a : []
+    @by_user = @bookings.group_by(&:user_id).map do |user_id, list|
+      user = User.find_by(:id => user_id)
+      { :user_id => user_id, :name => user.nil? ? '' : user.name,
+        :hours => list.sum { |booking| booking.total_hours }.round(2), :bookings => list.size }
+    end.sort_by { |entry| [-entry[:hours], entry[:name]] }
+    @total_hours = @bookings.sum { |booking| booking.total_hours }.round(2)
+    respond_to do |format|
+      format.html { render :plan_task_detail }
+      format.json do
+        render :json => plan_task_json(task).merge(
+          :bookings => @bookings.map { |booking| booking_json(booking) },
+          :requests => @requests.map { |request| planner_request_json(request) },
+          :by_user => @by_user, :total_hours => @total_hours
+        )
+      end
+    end
+  end
+
+  # Opens or closes a plan task.
+  def plan_task_toggle
+    task = WkPlanTask.find_by(:id => params[:id])
+    if task.nil?
+      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      return
+    end
+    task.update(:is_open => !task.is_open)
+    respond_to do |format|
+      format.json { render :json => plan_task_json(task) }
+      format.html { redirect_to action: 'plan_tasks' }
+    end
   end
 
   # Dashboard: the widgets the current user has chosen (or the defaults).
@@ -292,7 +1561,7 @@ class WkplannerController < WkbaseController
     if api_request?
       render :json => { :status => 'deleted', :id => booking.id }
     else
-      redirect_to planner_index_params
+      redirect_to planner_grid_path
     end
   end
 
@@ -409,6 +1678,10 @@ class WkplannerController < WkbaseController
         render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
         return
       end
+      if booking.locked_for?
+        render :json => { :errors => [l(:error_wk_planner_booking_locked)] }, :status => :unprocessable_entity
+        return
+      end
       scope = params[:scope].to_s
       deleted = [booking.id]
       if %w[series future].include?(scope) && booking.series_id.present?
@@ -428,6 +1701,10 @@ class WkplannerController < WkbaseController
       render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
       return
     end
+    if booking.persisted? && booking.locked_for?
+      render :json => { :errors => [l(:error_wk_planner_booking_locked)] }, :status => :unprocessable_entity
+      return
+    end
     target = User.find_by(:id => scrap[:user_id].presence || User.current.id)
     if target.nil? || !can_book_for?(target)
       render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
@@ -441,6 +1718,18 @@ class WkplannerController < WkbaseController
     booking.note = scrap[:description] if scrap.key?(:description)
     booking.start_at = parse_time(scrap[:start_datetime]) if scrap[:start_datetime].present?
     booking.end_at = parse_time(scrap[:end_datetime]) if scrap[:end_datetime].present?
+    if scrap.key?(:booking_type) || scrap.key?(:booking_value)
+      booking.booking_type = scrap[:booking_type].presence
+      booking.booking_value = scrap[:booking_value].presence
+    end
+    booking.notify = scrap[:notify].to_s != '0' if scrap.key?(:notify)
+    booking.pinned = scrap[:pinned].to_s == '1' || scrap[:pinned] == true if scrap.key?(:pinned)
+    booking.plan_task_id = scrap[:plan_task_id].presence if scrap.key?(:plan_task_id)
+    if booking.persisted? && booking.pinned? && booking_changed_time_or_user?(booking) &&
+       scrap[:unpin].to_s != '1'
+      render :json => { :errors => [l(:error_wk_planner_booking_pinned)] }, :status => :unprocessable_entity
+      return
+    end
     if booking.title.to_s.empty? && booking.issue_id.present?
       booking.title = Issue.where(:id => booking.issue_id).pluck(:subject).first.to_s
     end
@@ -456,10 +1745,92 @@ class WkplannerController < WkbaseController
 
     if booking.save
       create_recurring_bookings(booking) if request.post? && params[:recurrence].present?
+      notify_planner_booking_change(booking)
       render :json => booking_json(booking), :status => (request.patch? || request.put? ? :ok : :created)
     else
       render :json => { :errors => booking.errors.full_messages }, :status => :unprocessable_entity
     end
+  end
+
+  # Splits a booking at a date and time: this booking keeps [start, at] and a new
+  # booking takes [at, end]. Both halves stay on the same employee, project and
+  # issue; a value stored per day is shared out between the two halves of the day.
+  def planner_item_split
+    booking = WkResourceBooking.find_by(:id => params[:id])
+    if booking.nil? || !can_book_for?(booking.user)
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    at = parse_time(params[:at])
+    if at.nil? || booking.start_at.blank? || booking.end_at.blank? ||
+       at <= booking.start_at || at >= booking.end_at
+      render :json => { :errors => [l(:error_wk_planner_split_at)] }, :status => :unprocessable_entity
+      return
+    end
+    original_end = booking.end_at
+    second = WkResourceBooking.new(booking.attributes.except('id', 'created_at', 'updated_at'))
+    second.start_at = at
+    second.end_at = original_end
+    second.created_by_user_id ||= User.current.id
+    booking.end_at = at
+    same_day = at.to_date == booking.start_at.to_date && original_end.to_date == booking.start_at.to_date
+    if booking.booking_type.present? && same_day
+      half = (booking.booking_value.to_f / 2.0).round(2)
+      booking.booking_value = half
+      second.booking_value = half
+    end
+    if booking.invalid? || second.invalid?
+      render :json => { :errors => booking.errors.full_messages + second.errors.full_messages },
+             :status => :unprocessable_entity
+      return
+    end
+    booking.save
+    second.save
+    notify_planner_booking_change(booking)
+    render :json => { :booking => booking_json(booking), :created => booking_json(second) }, :status => :created
+  end
+
+  # Saved planner views: the filter, view and metric set of the grid, stored per
+  # user. A public view is offered to everybody who may manage the planner.
+  def planner_queries
+    if request.get?
+      render :json => { :queries => planner_queries_json }
+      return
+    end
+    attrs = params[:planner_query].is_a?(ActionController::Parameters) ? params[:planner_query].to_unsafe_h : {}
+    if attrs.empty?
+      attrs = { 'name' => params[:name], 'is_public' => params[:is_public],
+                'view' => params[:view], 'scope' => params[:scope], 'metric' => params[:metric],
+                'filters' => params[:filters] }
+    end
+    query = WkPlannerQuery.new(:user_id => User.current.id)
+    query.name = attrs['name'].to_s.strip
+    query.is_public = attrs['is_public'].to_s == '1' || attrs['is_public'] == true
+    query.view = attrs['view'].to_s.presence
+    query.scope = attrs['scope'].to_s.presence
+    query.metric = attrs['metric'].to_s.presence
+    query.filters = planner_query_filters(attrs['filters'])
+    unless query.valid?
+      render :json => { :errors => query.errors.full_messages }, :status => :unprocessable_entity
+      return
+    end
+    if query.is_public && !canManagePlannerBookings
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    query.save
+    render :json => planner_query_json(query), :status => :created
+  end
+
+  # Deletes a saved view. Only its owner may delete it.
+  def planner_query_destroy
+    query = WkPlannerQuery.find_by(:id => params[:id])
+    if query.nil? || query.user_id != User.current.id
+      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      return
+    end
+    query.destroy
+    render :json => { :status => 'deleted', :id => query.id }
   end
 
   def planner_issues
@@ -532,6 +1903,25 @@ class WkplannerController < WkbaseController
     value.is_a?(ActionController::Parameters) ? value.to_unsafe_h : {}
   end
 
+  # "50%" or "4 h" for a booking stored as a share of the day or as hours per
+  # day; nil for a time based booking.
+  def booking_value_label(entry)
+    type = entry.extra[:booking_type].to_s
+    return nil if type.empty?
+    value = short_hours(entry.extra[:booking_value].to_f)
+    type == 'percent' ? "#{value}%" : "#{value} h"
+  end
+
+  # Hours the entry books inside the visible range (the stored value for a
+  # booking kept as a share of the day or as hours per day).
+  def entry_planned_hours(entry)
+    return 0.0 if entry.start_at.blank? || entry.end_at.blank?
+    from = [entry.start_at.to_date, @from].max
+    to = [entry.end_at.to_date, @to].min
+    return 0.0 if to < from
+    (from..to).sum { |date| WkPlannerCapacity.hours_on(entry, date) }.round(2)
+  end
+
   # The hours logged against the issue of a planner item in the visible range.
   def entry_spent_hours(entry)
     return 0.0 if entry.issue_id.blank?
@@ -553,6 +1943,12 @@ class WkplannerController < WkbaseController
         :issue_id => entry.issue_id, :all_day => all_day,
         :start => entry.start_at&.iso8601, :end => entry.end_at&.iso8601,
         :spent_hours => entry_spent_hours(entry),
+        :booking_type => entry.extra[:booking_type],
+        :booking_value => entry.extra[:booking_value],
+        :ghost => WkPlannerCapacity.ghost_entry?(entry),
+        :pinned => entry.extra[:pinned] == true,
+        :plan_task_id => entry.extra[:plan_task_id],
+        :planned_hours => entry_planned_hours(entry),
         :url => (entry.issue_id.present? ? "/issues/#{entry.issue_id}" : nil) }
     end
   end
@@ -768,6 +2164,97 @@ class WkplannerController < WkbaseController
     { :headers => headers, :data => data }
   end
 
+  # One row per employee with the hours booked on each project, plus the total.
+  def allocations_csv
+    headers = { :employee => l(:label_employee) }
+    @table[:projects].each_with_index { |project, index| headers["p#{index}"] = project[:name] }
+    headers[:total] = l(:label_total)
+    data = @rows.map do |row|
+      line = { :employee => row[:user].to_s }
+      @table[:projects].each_with_index do |project, index|
+        line["p#{index}"] = row[:cells][project[:project_id]].to_f
+      end
+      line[:total] = row[:total]
+      line
+    end
+    { :headers => headers, :data => data }
+  end
+
+  # One row per issue with the booked hours against the estimate.
+  def issues_chart_csv
+    headers = { :issue => l(:label_issue), :subject => l(:field_subject),
+                :booked => l(:label_wk_planner_planned), :estimated => l(:field_estimated_hours),
+                :users => l(:field_user) }
+    data = @rows.map do |row|
+      { :issue => "##{row[:issue_id]}", :subject => row[:subject], :booked => row[:booked],
+        :estimated => row[:estimated], :users => row[:users] }
+    end
+    { :headers => headers, :data => data }
+  end
+
+  # One row per employee with the utilisation of each calendar week of the range.
+  def users_chart_csv
+    headers = { :employee => l(:label_employee) }
+    @chart[:days].each_with_index { |date, index| headers["d#{index}"] = date.to_s }
+    headers[:capacity] = l(:label_wk_planner_capacity)
+    headers[:booked] = l(:label_wk_planner_planned)
+    headers[:peak] = l(:label_wk_planner_gantt_peak, :hours => '').strip
+    headers[:overloaded_days] = l(:label_wk_planner_shortage_days)
+    headers[:utilization] = l(:label_wk_planner_utilization)
+    data = @rows.map do |row|
+      line = { :employee => row[:user].to_s }
+      row[:hours].each_with_index { |hours, index| line["d#{index}"] = hours }
+      line[:capacity] = row[:capacity]
+      line[:booked] = row[:booked]
+      line[:peak] = row[:peak]
+      line[:overloaded_days] = row[:overloaded_days]
+      line[:utilization] = row[:utilization]
+      line
+    end
+    { :headers => headers, :data => data }
+  end
+
+  def task_chart_csv
+    headers = { :task => l(:label_wk_planner_plan_task_name), :kind => l(:label_wk_planner_plan_group),
+                :bookings => l(:label_wk_planner_plan_task_bookings), :people => l(:label_wk_planner_people),
+                :hours => l(:label_wk_planner_planned) }
+    data = @rows.map do |row|
+      { :task => row[:name].presence || l(:label_wk_planner_plan_task_unassigned),
+        :kind => row[:kind], :bookings => row[:bookings], :people => row[:people], :hours => row[:hours] }
+    end
+    { :headers => headers, :data => data }
+  end
+
+  def utilization_csv
+    headers = { :employee => l(:label_employee) }
+    @report[:columns].each_with_index { |column, index| headers["w#{index}"] = column[:label] }
+    headers[:available] = l(:label_wk_planner_available)
+    headers[:planned] = l(:label_wk_planner_planned)
+    headers[:utilization] = l(:label_wk_planner_utilization)
+    data = @rows.map do |row|
+      line = { :employee => row[:user].to_s }
+      row[:cells].each_with_index { |cell, index| line["w#{index}"] = cell[:utilization] }
+      line[:available] = row[:available]
+      line[:planned] = row[:planned]
+      line[:utilization] = row[:utilization]
+      line
+    end
+    { :headers => headers, :data => data }
+  end
+
+  # One row per ghost booking with the hours it books.
+  def ghosts_csv
+    headers = { :user => l(:field_user), :title => l(:field_wk_document_title),
+                :item_type => l(:label_wk_planner_item_type), :start_at => l(:label_wk_start_date),
+                :end_at => l(:label_wk_due_date), :hours => l(:field_hours) }
+    data = @rows.map do |row|
+      { :user => row[:user].to_s, :title => row[:title].to_s,
+        :item_type => l("label_wk_planner_type_#{row[:item_type]}"),
+        :start_at => row[:start_at], :end_at => row[:end_at], :hours => row[:hours] }
+    end
+    { :headers => headers, :data => data }
+  end
+
   # One row per employee with the numbers behind the dashboard widgets.
   def dashboard_csv
     headers = { :employee => l(:label_employee), :available => l(:label_wk_planner_available),
@@ -911,12 +2398,353 @@ class WkplannerController < WkbaseController
   def booking_json(booking)
     { :id => booking.id, :user_id => booking.user_id, :item_type => booking.item_type,
       :title => booking.title, :issue_id => booking.issue_id, :project_id => booking.project_id,
-      :start_at => booking.start_at, :end_at => booking.end_at }
+      :start_at => booking.start_at, :end_at => booking.end_at,
+      :booking_type => booking.booking_type, :booking_value => booking.booking_value,
+      :pinned => booking.pinned, :plan_task_id => booking.plan_task_id,
+      :notify => booking.notify, :warnings => booking.warnings }
+  end
+
+  # Mails a booking out when it is new or was moved to another time or person.
+  def notify_planner_booking_change(booking)
+    return unless booking.notify
+    created = booking.previously_new_record?
+    return unless created || booking.saved_change_to_start_at? ||
+                  booking.saved_change_to_end_at? || booking.saved_change_to_user_id?
+    WkMailer.planner_booking_notification(booking, created ? 'created' : 'updated',
+                                          User.current).deliver_now
+  rescue StandardError => e
+    Rails.logger.warn "Planner booking notification failed: #{e.class}: #{e.message}"
+  end
+
+  # The stored filter set of a saved view: only the grid keys are kept.
+  def planner_query_filters(value)
+    raw = value.respond_to?(:to_unsafe_h) ? value.to_unsafe_h : value
+    raw = raw.to_h if raw.respond_to?(:to_h)
+    (raw.is_a?(Hash) ? raw : {}).stringify_keys.slice(*WkPlannerQuery::FILTER_KEYS).reject { |_, v| v.to_s.empty? }.to_json
+  end
+
+  def planner_query_json(query)
+    { :id => query.id, :name => query.name, :user_id => query.user_id, :is_public => query.is_public,
+      :view => query.view, :scope => query.scope, :metric => query.metric,
+      :filters => query.filter_hash, :url => planner_query_url(query) }
+  end
+
+  def planner_queries_json
+    WkPlannerQuery.visible_to(User.current).ordered.map { |query| planner_query_json(query) }
+  end
+
+  # The planner URL that applies a saved view.
+  def planner_query_url(query)
+    pairs = query.filter_hash.merge('view' => query.view, 'scope' => query.scope,
+                                    'metric' => query.metric).reject { |_, value| value.to_s.empty? }
+    text = pairs.to_query
+    text.empty? ? '/planner/grid' : "/planner/grid?#{text}"
+  end
+  helper_method :planner_query_url
+
+  # The landing page of the current user: the personal choice, else the plugin
+  # setting, else the Dashboard.
+  def planner_landing_key
+    choice = User.current.pref[:wk_planner_landing].to_s
+    choice = ((Setting.plugin_redmine_wktime || {})['wktime_planner_landing'] || 'dashboard').to_s if choice.empty?
+    LANDINGS.include?(choice) ? choice : 'dashboard'
+  end
+  helper_method :planner_landing_key
+
+  # The range of the Gantt: an explicit start/end, else the span of its issues,
+  # else the current month.
+  def gantt_range
+    from = parse_date(params[:start])
+    to = parse_date(params[:end])
+    if from.present? && to.present? && to >= from
+      return [from, to]
+    end
+    starts = @rows.map { |row| row.start_date }.compact
+    dues = @rows.map { |row| row.due_date }.compact
+    return [starts.min.to_date, dues.max.to_date] if starts.any? && dues.any?
+    today = Date.current
+    [today.beginning_of_month, today.end_of_month]
+  end
+
+  # The booking request fields posted at the top level by the request form.
+  def planner_request_params
+    { :title => params[:title], :user_id => params[:user_id], :item_type => params[:item_type],
+      :project_id => params[:project_id], :issue_id => params[:issue_id],
+      :start_datetime => params[:start_datetime], :end_datetime => params[:end_datetime],
+      :note => params[:note] }
+  end
+
+  def planner_request_json(row)
+    { :id => row.id, :title => row.title, :status => row.status, :status_label => row.status_label,
+      :requester_id => row.requester_id, :requester => row.requester&.name.to_s,
+      :user_id => row.user_id, :user => row.user&.name.to_s, :item_type => row.item_type,
+      :project_id => row.project_id, :issue_id => row.issue_id,
+      :start_at => row.start_at, :end_at => row.end_at, :note => row.note,
+      :approver_id => row.approver_id, :decided_at => row.decided_at,
+      :decision_note => row.decision_note }
+  end
+  helper_method :planner_request_json
+
+  def plan_task_json(task)
+    group = task.plan_group_id.present? ? task.plan_group : nil
+    { :id => task.id, :name => task.name, :project_id => task.project_id,
+      :owner_id => task.owner_id, :is_open => task.is_open,
+      :plan_group_id => task.plan_group_id,
+      :plan_group => group.nil? ? nil : group.name,
+      :booked_hours => task.bookings.sum { |booking| booking.total_hours }.round(2) }
+  end
+
+  def plan_group_json(group)
+    { :id => group.id, :name => group.name, :project_id => group.project_id,
+      :owner_id => group.owner_id, :position => group.position, :is_open => group.is_open,
+      :task_count => group.tasks.size, :open_task_count => group.open_task_count,
+      :booked_hours => group.booked_hours }
+  end
+  helper_method :plan_task_json
+
+  # True when the pending changes move the booking in time or to another person.
+  def booking_changed_time_or_user?(booking)
+    booking.will_save_change_to_start_at? || booking.will_save_change_to_end_at? ||
+      booking.will_save_change_to_user_id?
+  end
+
+  # The per-assignee daily capacity overrides of the workload pane (user id =>
+  # hours), stored in the user's preferences.
+  def planner_capacity_thresholds
+    stored = User.current.pref[:wk_gantt_capacity]
+    stored.is_a?(Hash) ? stored.stringify_keys : {}
+  end
+
+  def gantt_json
+    { :from => @from, :to => @to, :zoom => @zoom, :pane => @pane_mode,
+      :show_actual => @show_actual, :color_by_status => @color_by_status,
+      :sort => @sort, :critical => @critical, :show_delays => @show_delays,
+      :show_baseline => @show_baseline, :resource_graph_enabled => @show_resource_graph,
+      :silent_mail => @silent_mail,
+      :rows => @rows.map { |row| gantt_row_json(row) },
+      :workload => @workload, :legend => @legend, :versions => @versions,
+      :relations => @relations.map { |edge| gantt_relation_json(edge) },
+      :cycle => @cycle, :critical_path => gantt_critical_json,
+      :schedule => gantt_schedule_json,
+      :pinned_ids => (@pinned_ids || []),
+      :calendar => gantt_calendar_json,
+      :banding => gantt_banding_json,
+      :delayed => @delayed, :delayed_projects => @delayed_projects,
+      :progress => @progress, :resource_graph => @resource_graph,
+      :threshold => WkPlannerGantt::DEFAULT_THRESHOLD,
+      :users => @users.map { |user| { :id => user.id, :name => user.name } } }
+  end
+
+  helper_method :gantt_json
+
+  # The heatmap band of a day's load under the selected project's thresholds
+  # (light/normal/near/over mapped to the pane's cell classes), or nil when the
+  # project set no thresholds (the pane falls back to the per-person capacity).
+  HEATMAP_BANDS = { 'light' => 'free', 'normal' => 'busy', 'near' => 'near',
+                    'over' => 'over' }.freeze
+
+  def project_heatmap_band(hours)
+    return nil if @calendar.nil? || !@calendar.thresholds?
+    band = @calendar.load_band(hours)
+    band.nil? ? nil : HEATMAP_BANDS[band]
+  end
+  helper_method :project_heatmap_band
+
+  # The duration tolerance (hours) of the duration check: the explicit request
+  # value, else the plugin setting, else nil (a round divergence counts).
+  def gantt_tolerance
+    raw = params[:tolerance].presence || (Setting.plugin_redmine_wktime || {})['wktime_gantt_duration_tolerance'].presence
+    value = raw.to_f
+    raw.present? && value > 0 ? value : nil
+  end
+
+  def gantt_schedule_json
+    schedule = @schedule || {}
+    { :anchor => schedule[:anchor], :end_date => schedule[:end_date],
+      :cycle => schedule[:cycle] == true, :unscheduled => schedule[:unscheduled] || [],
+      :critical_ids => schedule[:critical_ids] || [],
+      :tasks => (schedule[:tasks] || []).map do |task|
+        { :id => task[:id], :subject => task[:subject], :early_start => task[:early_start],
+          :early_finish => task[:early_finish], :late_start => task[:late_start],
+          :late_finish => task[:late_finish], :duration_days => task[:duration_days],
+          :float_days => task[:float_days], :critical => task[:critical] }
+      end }
+  end
+
+  def gantt_banding_json
+    bands = (@calendar.present? && @calendar.thresholds?) ? @calendar.thresholds : nil
+    { :source => bands.nil? ? 'capacity' : 'project',
+      :thresholds => bands,
+      :default_capacity => WkPlannerGantt::DEFAULT_THRESHOLD }
+  end
+
+  def gantt_calendar_json
+    row = @calendar
+    return nil if row.nil?
+    { :project_id => row.project_id, :non_working_weekdays => row.non_working_weekdays,
+      :holidays => row.holidays.map(&:to_s), :recurring_holidays => row.recurring_holidays,
+      :green_light_max => row.green_light_max, :green_normal_max => row.green_normal_max,
+      :green_ceiling => row.green_ceiling }
+  end
+
+  def gantt_critical_json
+    { :critical_ids => @critical_path[:critical_ids], :length_days => @critical_path[:length_days],
+      :cycle => @critical_path[:cycle],
+      :issues => @critical_path[:issues].map do |entry|
+        { :id => entry[:id], :earliest_start => entry[:earliest_start],
+          :earliest_finish => entry[:earliest_finish], :latest_start => entry[:latest_start],
+          :latest_finish => entry[:latest_finish], :duration_days => entry[:duration_days],
+          :float_days => entry[:float_days], :critical => entry[:critical] }
+      end }
+  end
+
+  def gantt_relation_json(edge)
+    { :id => edge[:id], :from_id => edge[:from_id], :to_id => edge[:to_id],
+      :type => edge[:type], :kind => edge[:kind], :delay => edge[:delay],
+      :delay_working_days => edge[:delay_working_days], :earliest_start => edge[:earliest_start],
+      :violated => edge[:violated] }
+  end
+
+  def gantt_issue_dates_json(issue)
+    { :id => issue.id, :start => issue.start_date, :due => issue.due_date }
+  end
+
+  def gantt_row_json(row)
+    colors = @legend.to_a
+    status_color = colors.detect { |entry| entry[:status_id] == row.status_id }&.fetch(:color)
+    drift = (@drift || {})[row.id] || {}
+    critical = (@critical_path || {})[:issues].to_a.detect { |entry| entry[:id] == row.id }
+    { :id => row.id, :subject => row.subject,
+      :start => row.start_date, :due => row.due_date,
+      :assigned_to_id => row.assigned_to_id,
+      :assigned_to => (@user_names || {})[row.assigned_to_id].to_s,
+      :status_id => row.status_id, :status => row.status_name,
+      :status_color => status_color,
+      :done_ratio => row.done_ratio, :estimated_hours => row.estimated_hours,
+      :version_id => row.version_id, :version => row.version_name,
+      :project_id => row.project_id, :project => row.project_name,
+      :delayed => @delayed.to_a.include?(row.id),
+      :critical => critical.present? ? critical[:critical] : false,
+      :float_days => critical.present? ? critical[:float_days] : nil,
+      :soonest_start => (@soonest || {})[row.id],
+      :pinned => (@pinned_ids || []).include?(row.id),
+      :notes => gantt_row_notes(row.id),
+      :duration_check => (@verdicts || {})[row.id] || WkPlannerGantt.duration_verdict(row),
+      :baseline => { :start => drift[:start_date], :due => drift[:due_date],
+                     :start_drift_days => drift[:start_drift_days],
+                     :due_drift_days => drift[:due_drift_days],
+                     :estimate_drift => drift[:estimate_drift],
+                     :done_drift => drift[:done_drift] },
+      :url => "/issues/#{row.id}" }
+  end
+
+  # The last journal notes of an issue, newest first, for the notes drawer of
+  # the Gantt (the hover/focus read of a task).
+  def gantt_row_notes(issue_id, limit = 3)
+    journals = Journal.where(:journalized_type => 'Issue', :journalized_id => issue_id)
+                      .where.not(:notes => [nil, '']).order(:created_on => :desc, :id => :desc)
+                      .limit(limit).to_a
+    return [] if journals.empty?
+    authors = User.where(:id => journals.map(&:user_id).uniq).pluck(:id, :firstname, :lastname)
+                  .to_h { |id, first, last| [id, "#{first} #{last}".strip] }
+    journals.map do |journal|
+      { :id => journal.id, :author => authors[journal.user_id].to_s,
+        :created_on => journal.created_on, :notes => journal.notes.to_s }
+    end
+  end
+
+  # The rows the Gantt write calls work on: the rows of the selected project
+  # (or of the whole scope when no project is named).
+  def gantt_rows(project_id)
+    WkPlannerGantt.rows(project_id.presence, :leaf_only => '0', :include_closed => '1')
+  end
+
+  # True when the current user may edit at least one of the issues of the rows.
+  def gantt_can_edit?(rows)
+    ids = rows.map(&:id)
+    return false if ids.empty?
+    project_ids = Issue.where(:id => ids).distinct.pluck(:project_id)
+    Project.where(:id => project_ids).any? { |project| User.current.allowed_to?(:edit_issues, project) }
+  end
+
+  # The Gantt screen with the filters of the current request kept: where a write
+  # call lands back after saving.
+  def gantt_back_path
+    query = { :tab => params[:tab].presence,
+              :project_id => params[:project_id].presence, :user_id => params[:user_id].presence,
+              :start => params[:start].presence, :end => params[:end].presence,
+              :zoom => params[:zoom].presence, :pane => params[:pane].presence,
+              :sort => params[:sort].presence }.compact
+    query.empty? ? '/planner/gantt' : "/planner/gantt?#{query.to_query}"
+  end
+
+  # The URL of the per-project calendar editor.
+  def planner_calendar_path(project_id = nil, tab = nil)
+    query = { :project_id => project_id.presence, :tab => tab.presence }.compact
+    query.empty? ? '/planner/calendar' : "/planner/calendar?#{query.to_query}"
+  end
+  helper_method :planner_calendar_path
+
+  # The Gantt screen of a project (the way back from the calendar editor).
+  def planner_calendar_gantt_path(project_id = nil)
+    project_id.present? ? "/planner/gantt?project_id=#{project_id}" : '/planner/gantt'
+  end
+  helper_method :planner_calendar_gantt_path
+
+  # The URL of one Gantt tab with the scope and the switches of the screen kept,
+  # so a tab switch does not drop the project, the range or the toggles.
+  def gantt_tab_path(key)
+    query = { :tab => key,
+              :project_id => @project_id, :user_id => @user_id,
+              :start => @from.to_s, :end => @to.to_s,
+              :zoom => @zoom, :pane => @pane_mode,
+              :leaf_only => (@leaf_only ? '1' : '0'),
+              :include_closed => (@include_closed ? '1' : nil),
+              :actual => (@show_actual ? '1' : '0'),
+              :color => (@color_by_status ? 'status' : nil),
+              :sort => @sort,
+              :critical => (@critical ? '1' : '0'),
+              :delays => (@show_delays ? '1' : '0'),
+              :baseline => (@show_baseline ? '1' : '0'),
+              :resource_graph => (@show_resource_graph ? '1' : '0'),
+              :silent => (@silent_mail ? '1' : '0') }.compact
+    "/planner/gantt?#{query.to_query}"
+  end
+  helper_method :gantt_tab_path
+
+  # A flag of the Gantt that falls back to its plugin setting when the request
+  # does not carry it.
+  def gantt_flag(key, setting_key)
+    return params[key].to_s == '1' || params[key].to_s == 'true' if params.key?(key)
+    gantt_setting(setting_key)
+  end
+
+  # A Gantt plugin setting (UI preferences): wktime_gantt_<key>.
+  def gantt_setting(key)
+    value = (Setting.plugin_redmine_wktime || {})["wktime_gantt_#{key}"]
+    value.to_s == '1'
+  end
+
+  def planner_landing_path(key = nil)
+    case key.to_s.presence || planner_landing_key
+    when 'planner' then '/planner/grid'
+    when 'capacity' then '/planner/capacity'
+    when 'leave' then '/planner/leave'
+    else '/planner/dashboards'
+    end
+  end
+  helper_method :planner_landing_path
+
+  # The grid URL with the filters of the request kept, so a save or a delete
+  # lands back on the same grid view.
+  def planner_grid_path(extra = {})
+    query = planner_index_params.merge(extra).compact.to_query
+    query.empty? ? '/planner/grid' : "/planner/grid?#{query}"
   end
 
   # Keeps the grid filters when a booking is saved or deleted.
   def planner_index_params
-    { :action => 'index', :date => params[:date].presence, :view => params[:view].presence,
+    { :date => params[:date].presence, :view => params[:view].presence,
       :scope => params[:scope].presence, :metric => params[:metric].presence,
       :project_id => params[:project_id].presence, :user_id => params[:user_id].presence,
       :group_id => params[:group_id].presence, :item_type => params[:item_type].presence,
@@ -1072,6 +2900,7 @@ class WkplannerController < WkbaseController
     )
     @conflicts ||= []
     @booking_errors ||= []
+    @saved_queries = WkPlannerQuery.visible_to(User.current).ordered.to_a
   end
 
   def planner_users
@@ -1169,6 +2998,7 @@ class WkplannerController < WkbaseController
           lanes[date] += 1
           items << { :title => chip[:title], :time => chip[:time], :item_type => chip[:item_type],
                      :booking_id => chip[:booking_id], :conflict => chip[:conflict],
+                     :ghost => chip[:ghost], :pinned => chip[:pinned],
                      :left => index * cell_px + 3,
                      :right => (@dates.size - index - 1) * cell_px + 3,
                      :top => 22 + lane * 48 }
@@ -1199,14 +3029,16 @@ class WkplannerController < WkbaseController
   end
 
   def chip_for(entry, date)
-    time = nil
-    if %w[meeting support issue training other].include?(entry.item_type)
+    time = booking_value_label(entry)
+    if time.nil? && %w[meeting support issue training other].include?(entry.item_type)
       from = [entry.start_at, date.beginning_of_day].max
       to = [entry.end_at, date.end_of_day].min
       time = "#{from.strftime('%I:%M %p')}–#{to.strftime('%I:%M %p')}" if to > from
     end
     { :title => entry.title.to_s, :time => time, :item_type => entry.item_type,
       :key => entry.key, :user_id => entry.user_id,
+      :ghost => WkPlannerCapacity.ghost_entry?(entry),
+      :pinned => entry.extra[:pinned] == true,
       :booking_id => (entry.source == 'booking' ? entry.reference_id : nil) }
   end
 
@@ -1223,6 +3055,10 @@ class WkplannerController < WkbaseController
     attrs[:note] = params[:description] if params[:description].present?
     attrs[:start_at] = params[:start_datetime] if params[:start_datetime].present?
     attrs[:end_at] = params[:end_datetime] if params[:end_datetime].present?
+    attrs[:booking_type] = params[:booking_type] if params.key?(:booking_type)
+    attrs[:booking_value] = params[:booking_value] if params.key?(:booking_value)
+    attrs[:pinned] = params[:pinned] if params.key?(:pinned)
+    attrs[:plan_task_id] = params[:plan_task_id] if params.key?(:plan_task_id)
     attrs
   end
 
@@ -1238,6 +3074,13 @@ class WkplannerController < WkbaseController
     booking.start_at = parse_time(attrs[:start_at])
     booking.end_at = parse_time(attrs[:end_at])
     booking.note = attrs[:note]
+    if attrs.key?(:booking_type) || attrs.key?(:booking_value)
+      booking.booking_type = attrs[:booking_type].presence
+      booking.booking_value = attrs[:booking_value].presence
+    end
+    booking.pinned = attrs[:pinned].to_s == '1' || attrs[:pinned] == true if attrs.key?(:pinned)
+    booking.plan_task_id = attrs[:plan_task_id].presence if attrs.key?(:plan_task_id)
+    booking.notify = attrs[:notify].to_s != '0' if attrs.key?(:notify)
     booking.created_by_user_id ||= User.current.id
   end
 

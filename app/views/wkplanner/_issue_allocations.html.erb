@@ -1,0 +1,61 @@
+<% wktime_helper = Object.new.extend(WktimeHelper)
+   if wktime_helper.canUseResourcePlanner && @issue.present? %>
+  <% bookings = WkResourceBooking.where(:issue_id => @issue.id).to_a %>
+  <p id="wk-planner-issue-allocations">
+    <%= l(:label_wk_planner_issue_allocated,
+          :hours => WkPlannerCapacity.short_hours(bookings.sum(&:total_hours)),
+          :count => bookings.size) %>
+  </p>
+  <% planner = wktime_helper.planner_issue_panel(@issue) %>
+  <% if planner.present? %>
+    <div id="wk-planner-issue-panel" class="wk-planner-issue-panel">
+      <p>
+        <strong><%= l(:label_wk_planner_schedule) %>:</strong>
+        <%= @issue.start_date %> &ndash; <%= @issue.due_date %>
+        (<%= l(:label_wk_planner_duration_days, :count => planner[:duration]) %>)
+        <% if planner[:verdict][:reason].to_s == 'diverged' %>
+          <span class="wk-planner-flag wk-planner-flag-diverged"><%= l(:label_wk_planner_gantt_duration_diverged) %></span>
+        <% end %>
+      </p>
+      <% if planner[:critical] %>
+        <p><span class="wk-planner-flag wk-planner-flag-critical"><%= l(:label_wk_planner_gantt_critical) %></span>
+          <%= l(:label_wk_planner_float_days, :count => planner[:float].to_i) %></p>
+      <% end %>
+      <% if planner[:soonest].present? && planner[:soonest] > @issue.start_date.to_date %>
+        <p><strong><%= l(:label_wk_planner_gantt_soonest_start) %>:</strong> <%= planner[:soonest].strftime('%m/%d/%Y') %>
+          <%= form_tag("/planner/gantt/issues/#{@issue.id}/move", :method => :post, :class => 'wk-planner-inline') do %>
+            <%= hidden_field_tag 'project_id', @issue.project_id %>
+            <%= hidden_field_tag 'start_date', planner[:soonest].to_s %>
+            <%= hidden_field_tag 'silent', '1' %>
+            <%= hidden_field_tag 'return_to', 'issue' %>
+            <button type="submit" class="wk-planner-inline-btn"><%= l(:label_wk_planner_move_to_soonest) %></button>
+          <% end %>
+        </p>
+      <% end %>
+      <% if planner[:links].any? %>
+        <ul class="wk-planner-links">
+          <% planner[:links].each do |link| %>
+            <li data-relation-id="<%= link[:id] %>">
+              <%= link[:type] == 'blocks' ? l(:label_wk_planner_gantt_link_blocking) : l(:label_wk_planner_gantt_link_scheduling) %>
+              #<%= link[:other_id] %>
+              (<%= l(:label_wk_planner_gantt_delay_working_days) %>: <%= link[:delay_working_days] %>)
+              <% if link[:violated] %>
+                <span class="wk-planner-flag wk-planner-flag-diverged"><%= l(:label_wk_planner_gantt_link_violated) %></span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+      <p>
+        <%= form_tag("/planner/gantt/issues/#{@issue.id}/dates", :method => :post, :class => 'wk-planner-inline') do %>
+          <%= hidden_field_tag 'project_id', @issue.project_id %>
+          <%= hidden_field_tag 'return_to', 'issue' %>
+          <%= date_field_tag 'start_date', @issue.start_date %>
+          <%= date_field_tag 'due_date', @issue.due_date %>
+          <button type="submit" class="wk-planner-inline-btn"><%= l(:label_wk_planner_save_dates) %></button>
+        <% end %>
+      </p>
+      <p><%= link_to l(:label_wk_planner_open_in_gantt), "/planner/gantt?project_id=#{@issue.project_id}&tab=timeline" %></p>
+    </div>
+  <% end %>
+<% end %>

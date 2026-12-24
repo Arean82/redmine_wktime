@@ -1,0 +1,89 @@
+<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'planner', :plugin => "redmine_wktime" %>
+<%= render :partial => 'wkplanner/report_styles' %>
+
+<div class="rp-cap">
+  <%= render partial: 'wkplanner/section_nav' %>
+  <div class="rp-cap-head">
+    <h2><%= l(:label_wk_planner_utilization_report) %>
+      <span class="rp-cap-muted">&middot; <%= @from.strftime('%m/%d/%Y') %> &ndash; <%= @to.strftime('%m/%d/%Y') %></span></h2>
+    <%= render partial: 'wkplanner/capacity_tabs', locals: { active: 'utilization', filters: @link_params,
+          start_date: @from, end_date: @to } %>
+  </div>
+
+  <%= form_tag({ controller: 'wkplanner', action: 'utilization' }, :method => :get, :class => 'rp-cap-filters') do %>
+    <label><%= l(:label_project) %>
+      <%= rp_searchable_select 'project_id', @projects.map { |p| [p.name, p.id] }, @project_id, :id => 'rp-cap-filter-project' %>
+    </label>
+    <label><%= l(:label_group) %>
+      <%= rp_searchable_select 'group_id', @groups.map { |g| [g.name, g.id] }, @group_id, :id => 'rp-cap-filter-group' %>
+    </label>
+    <label><%= l(:field_user) %>
+      <%= rp_searchable_select 'user_id', @users.map { |u| [u.name, u.id] }, @user_id, :id => 'rp-cap-filter-user' %>
+    </label>
+    <label><%= l(:label_wk_planner_start_date) %>
+      <%= date_field_tag 'start', @from, :id => nil %>
+    </label>
+    <label><%= l(:label_wk_planner_due_date) %>
+      <%= date_field_tag 'end', @to, :id => nil %>
+    </label>
+    <button type="submit" class="rp-cap-apply"><%= l(:button_apply) %></button>
+  <% end %>
+
+  <p class="rp-cap-muted" style="margin:0 0 12px; font-size:12px;"><%= l(:label_wk_planner_utilization_note) %></p>
+
+  <div class="rp-cap-cards">
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_available) %></div>
+      <div class="val"><%= WkPlannerCapacity.short_hours(@report[:available]) %> h</div></div>
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_planned) %></div>
+      <div class="val"><%= WkPlannerCapacity.short_hours(@report[:planned]) %> h</div></div>
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_utilization) %></div>
+      <div class="val"><span class="rp-cap-util rp-cap-<%= WkPlannerCapacity.capacity_band(@report[:utilization]) %>"><%= @report[:utilization] %>%</span></div>
+      <div class="sub"><%= l(:label_wk_planner_user_count, :count => @report[:users]) %></div></div>
+  </div>
+
+  <div class="rp-cap-legend">
+    <span><span class="dot" style="background:#37a06e"></span><%= l(:label_wk_planner_band_available) %></span>
+    <span><span class="dot" style="background:#d7a220"></span><%= l(:label_wk_planner_band_busy_range) %></span>
+    <span><span class="dot" style="background:#e8792b"></span><%= l(:label_wk_planner_band_near_capacity) %></span>
+    <span><span class="dot" style="background:#d1483b"></span><%= l(:label_wk_planner_band_overbooked_range) %></span>
+  </div>
+
+  <% if @rows.any? %>
+    <table class="rp-cap-table">
+      <thead>
+        <tr>
+          <th scope="col"><%= l(:label_user) %></th>
+          <% @report[:columns].each do |column| %>
+            <th scope="col" class="num" title="<%= column[:start].strftime('%m/%d/%Y') %> &ndash; <%= column[:end].strftime('%m/%d/%Y') %>"><%= column[:label] %></th>
+          <% end %>
+          <th scope="col"><%= l(:label_wk_planner_utilization) %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @rows.each do |row| %>
+          <tr>
+            <td><%= row[:user] %></td>
+            <% row[:cells].each do |cell| %>
+              <td class="num">
+                <% if cell[:utilization].nil? %>
+                  &mdash;
+                <% else %>
+                  <span class="rp-cap-util rp-cap-<%= cell[:band] %>" title="<%= WkPlannerCapacity.short_hours(cell[:planned]) %> h / <%= WkPlannerCapacity.short_hours(cell[:available]) %> h"><%= cell[:utilization] %>%</span>
+                <% end %>
+              </td>
+            <% end %>
+            <td>
+              <span class="rp-cap-bar" title="<%= row[:utilization] %>% &middot; <%= WkPlannerCapacity.short_hours(row[:planned]) %> h / <%= WkPlannerCapacity.short_hours(row[:available]) %> h">
+                <span class="rp-cap-bar-fill rp-cap-<%= row[:band] %>" style="width: <%= [row[:utilization].to_f, 100].min.round(1) %>%;"></span>
+                <span class="rp-cap-bar-label"><%= row[:utilization].round(0) %>%</span>
+              </span>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <div class="rp-cap-empty"><%= l(:label_wk_planner_no_data) %></div>
+  <% end %>
+</div>

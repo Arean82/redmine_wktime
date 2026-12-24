@@ -125,6 +125,24 @@ include Redmine::I18n
 		mail :from => Setting.mail_from, :to => user.mail, :subject => subject, :body => body
 	end
 
+	# The planner mails a booking to the employee it is for, and copies the
+	# planner who made it when that is somebody else.
+	def planner_booking_notification(booking, event, actor)
+		return if booking.user.blank? || booking.user.mails.blank?
+		set_language_if_valid(booking.user.language) if booking.user.language.present?
+		subject = "#{l(:label_wk_planner_booking_mail_subject)}: #{booking.title}"
+		body = "#{l("label_wk_planner_booking_mail_#{event}")}\n\n"
+		body += "#{l(:field_wk_document_title)}: #{booking.title}\n"
+		body += "#{l(:label_wk_planner_item_type)}: #{booking.item_type}\n"
+		body += "#{l(:label_wk_start_date)}: #{booking.start_at}\n"
+		body += "#{l(:label_wk_due_date)}: #{booking.end_at}\n"
+		body += "#{l(:field_hours)}: #{WkPlannerCapacity.short_hours(booking.total_hours)}\n"
+		body += "#{l(:label_by)}: #{actor.name}\n" if actor.present?
+		body += "#{l(:field_wk_description)}: #{booking.note}\n" if booking.note.present?
+		cc = booking.created_by.present? && booking.created_by.id != booking.user_id ? booking.created_by.mails : nil
+		mail :from => Setting.mail_from, :to => booking.user.mails, :cc => cc, :subject => subject, :body => body
+	end
+
 	def send_verification_code(email, code)
 		subject = l(:label_payment_verification_code)
 		body = l(:text_verification_code_body, code: code)

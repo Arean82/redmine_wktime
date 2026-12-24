@@ -97,9 +97,9 @@
   <table class="rp-cap-table">
     <thead>
       <tr>
-        <th><%= l(:label_user) %></th>
-        <% @months.each do |year, month| %><th><%= l(:label_wk_planner_month_header, :month => Date.new(year.to_i, month.to_i, 1).strftime('%b %Y')) %></th><% end %>
-        <th class="num"><%= l(:label_wk_planner_shortage_days_90) %></th>
+        <th scope="col"><%= l(:label_user) %></th>
+        <% @months.each do |year, month| %><th scope="col"><%= l(:label_wk_planner_month_header, :month => Date.new(year.to_i, month.to_i, 1).strftime('%b %Y')) %></th><% end %>
+        <th scope="col" class="num"><%= l(:label_wk_planner_shortage_days_90) %></th>
       </tr>
     </thead>
     <tbody>

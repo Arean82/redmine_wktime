@@ -82,13 +82,21 @@
 
   <p class="rp-cap-muted" style="margin:0 0 12px; font-size:12px;"><%= l(:label_wk_planner_balancing_note) %></p>
 
+  <div class="rp-cap-tabs" id="rp-balancing-modes" style="margin-bottom:10px;">
+    <% { 'level' => :label_wk_planner_balancing_level, 'smooth' => :label_wk_planner_balancing_smooth }.each do |mode, label| %>
+      <%= link_to l(label), { controller: 'wkplanner', action: 'balancing', start: @from.to_s, end: @to.to_s,
+                              project_id: @project_id, group_id: @group_id, user_id: @user_id, mode: mode },
+                  :class => "rp-cap-tab #{'active' if @mode == mode}" %>
+    <% end %>
+  </div>
+
   <table class="rp-cap-table">
     <thead>
       <tr>
-        <th><%= l(:label_wk_planner_suggestion) %></th>
-        <th><%= l(:label_wk_planner_start_date) %></th>
-        <th class="num"><%= l(:label_wk_planner_planned) %></th>
-        <th></th>
+        <th scope="col"><%= l(:label_wk_planner_suggestion) %></th>
+        <th scope="col"><%= l(:label_wk_planner_start_date) %></th>
+        <th scope="col" class="num"><%= l(:label_wk_planner_planned) %></th>
+        <th scope="col"></th>
       </tr>
     </thead>
     <tbody>
@@ -124,5 +132,85 @@
     </table>
   <% if @suggestions.empty? %>
     <div class="rp-cap-empty"><%= l(:label_wk_planner_balancing_empty) %></div>
+  <% end %>
+
+  <% if @unresolved.any? %>
+    <h3><%= l(:label_wk_planner_balancing_unresolved) %></h3>
+    <table class="rp-cap-table" id="rp-balancing-unresolved">
+      <thead>
+        <tr>
+          <th scope="col"><%= l(:label_employee) %></th>
+          <th scope="col"><%= l(:label_wk_planner_start_date) %></th>
+          <th scope="col"><%= l(:label_wk_planner_planned) %></th>
+          <th scope="col"><%= l(:label_wk_planner_balancing_reason) %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @unresolved.each do |row| %>
+          <tr>
+            <td><%= @user_names[row[:user_id]] %></td>
+            <td><%= row[:date].strftime('%m/%d/%Y') %></td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(row[:hours]) %> h</td>
+            <td>
+              <% case row[:reason] %>
+              <% when :pinned %>
+                <%= l(:error_wk_planner_only_pinned, :date => row[:date].strftime('%m/%d/%Y')) %>
+              <% when :no_colleague %>
+                <%= l(:error_wk_planner_no_colleague, :hours => WkPlannerCapacity.short_hours(row[:hours]), :date => row[:date].strftime('%m/%d/%Y')) %>
+              <% else %>
+                <%= l(:error_wk_planner_no_free_day, :hours => WkPlannerCapacity.short_hours(row[:hours])) %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+
+  <% if @stretch.present? %>
+    <h3 style="margin-top:16px;"><%= l(:label_wk_planner_stretch) %></h3>
+    <table class="rp-cap-table" id="rp-balancing-stretch">
+      <thead>
+        <tr>
+          <th scope="col"><%= l(:label_employee) %></th>
+          <th scope="col"><%= l(:label_wk_planner_gantt_issue) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_stretch_days) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_stretch_delta) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_stretch_before) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_stretch_after) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_stretch_residual) %></th>
+          <th scope="col"><%= l(:field_status) %></th>
+          <th scope="col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @stretch.each do |row| %>
+          <tr data-issue-id="<%= row[:issue_id] %>">
+            <td><%= @user_names[row[:user_id]] %></td>
+            <td>#<%= row[:issue_id] %> <%= row[:subject] %></td>
+            <td class="num"><%= l(:label_wk_planner_stretch_days_count, :count => row[:stretch_days]) %></td>
+            <td class="num"><%= row[:end_date_delta_days] %></td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(row[:per_day_before]) %> h</td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(row[:per_day_after]) %> h</td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(row[:residual_over_hours]) %> h</td>
+            <td>
+              <span class="rp-cap-badge rp-cap-badge-ghost"><%= row[:kind] == 'stretch_withheld' ? l(:label_wk_planner_stretch_withheld) : l(:label_wk_planner_stretch_offer) %></span>
+            </td>
+            <td>
+              <% if row[:kind] == 'stretch' && @can_apply %>
+                <%= form_tag({ controller: 'wkplanner', action: 'balancing_stretch' }, :method => :post, :class => 'rp-inline') do %>
+                  <%= hidden_field_tag 'issue_id', row[:issue_id] %>
+                  <%= hidden_field_tag 'mode', @mode %>
+                  <%= hidden_field_tag 'project_id', @project_id %>
+                  <%= hidden_field_tag 'start', @from.to_s %>
+                  <%= hidden_field_tag 'end', @to.to_s %>
+                  <button type="submit" class="rp-cap-tab"><%= l(:label_wk_planner_stretch_apply) %></button>
+                <% end %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
   <% end %>
 </div>

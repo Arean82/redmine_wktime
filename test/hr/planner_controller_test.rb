@@ -53,7 +53,7 @@ class WkPlannerControllerTest < WktimeTestCase
                                            :start_at => Time.zone.local(2026, 12, 14, 9, 0),
                                            :end_at => Time.zone.local(2026, 12, 14, 10, 30), :extra => {})
     chip = @controller.send(:chip_for, entry, Date.new(2026, 12, 14))
-    assert_equal '09:00–10:30', chip[:time]
+    assert_equal '09:00 AM–10:30 AM', chip[:time]
     assert_equal 1, chip[:booking_id]
 
     allocation = WkPlannerCapacity::Entries.new(:key => 'allocation:2', :item_type => 'allocation', :title => 'Project',
@@ -68,6 +68,6 @@ class WkPlannerControllerTest < WktimeTestCase
       row.name = 'ADMIN RESOURCE PLANNER PRIVILEGE'
       row.modules = 'HR'
     end
-    assert_equal 'Admin Resource Planner Privilege', I18n.t(perm.name)
+    assert_equal 'Admin Planner Privilege', I18n.t(perm.name)
   end
 end

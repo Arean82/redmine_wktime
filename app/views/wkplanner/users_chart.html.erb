@@ -1,0 +1,91 @@
+<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'planner', :plugin => "redmine_wktime" %>
+<%= render :partial => 'wkplanner/report_styles' %>
+
+<style>
+  .rp-users-bars { display: inline-flex; align-items: flex-end; gap: 1px; }
+  .rp-users-bar { display: inline-block; width: 9px; background: #0d6e6e; }
+  .rp-users-bar-over { background: #c62828; }
+  .rp-users-bar-off { background: #e2e8f0; }
+</style>
+<div class="rp-cap" id="rp-users-chart">
+  <%= render partial: 'wkplanner/section_nav' %>
+  <div class="rp-cap-head">
+    <h2><%= l(:label_wk_planner_users_chart) %>
+      <span class="rp-cap-muted">&middot; <%= @from.strftime('%m/%d/%Y') %> &ndash; <%= @to.strftime('%m/%d/%Y') %></span></h2>
+    <%= render partial: 'wkplanner/capacity_tabs', locals: { active: 'users_chart', filters: @link_params,
+          start_date: @from, end_date: @to } %>
+  </div>
+
+  <%= form_tag({ controller: 'wkplanner', action: 'users_chart' }, :method => :get, :class => 'rp-cap-filters') do %>
+    <label><%= l(:label_project) %>
+      <%= rp_searchable_select 'project_id', @projects.map { |p| [p.name, p.id] }, @project_id, :id => 'rp-cap-filter-project' %>
+    </label>
+    <label><%= l(:label_group) %>
+      <%= rp_searchable_select 'group_id', @groups.map { |g| [g.name, g.id] }, @group_id, :id => 'rp-cap-filter-group' %>
+    </label>
+    <label><%= l(:field_user) %>
+      <%= rp_searchable_select 'user_id', @users.map { |u| [u.name, u.id] }, @user_id, :id => 'rp-cap-filter-user' %>
+    </label>
+    <label><%= l(:label_wk_planner_start_date) %>
+      <%= date_field_tag 'start', @from, :id => nil %>
+    </label>
+    <label><%= l(:label_wk_planner_due_date) %>
+      <%= date_field_tag 'end', @to, :id => nil %>
+    </label>
+    <button type="submit" class="rp-cap-apply"><%= l(:button_apply) %></button>
+  <% end %>
+
+  <div class="rp-cap-cards">
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_planned) %></div>
+      <div class="val"><%= WkPlannerCapacity.short_hours(@chart[:booked]) %> h</div></div>
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_capacity) %></div>
+      <div class="val"><%= WkPlannerCapacity.short_hours(@chart[:capacity]) %> h</div></div>
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_employee) %></div>
+      <div class="val"><%= @chart[:users] %></div></div>
+  </div>
+
+  <% if @rows.any? %>
+    <table class="rp-cap-table" id="rp-users-chart-table">
+      <thead>
+        <tr>
+          <th scope="col"><%= l(:field_user) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_capacity) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_planned) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_peak) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_shortage_days) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_utilization) %></th>
+          <th scope="col"><%= l(:label_wk_planner_load) %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @chart[:days].each_with_index do |date, index| %>
+          <%# the day columns are the bars of each employee row below %>
+        <% end %>
+        <% @rows.each do |row| %>
+          <tr data-user-id="<%= row[:user_id] %>">
+            <td><%= row[:user] %></td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(row[:capacity]) %> h</td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(row[:booked]) %> h</td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(row[:peak]) %> h</td>
+            <td class="num"><%= row[:overloaded_days].to_i > 0 ? row[:overloaded_days] : '&mdash;'.html_safe %></td>
+            <td class="num"><%= row[:utilization].nil? ? '&mdash;'.html_safe : "#{row[:utilization]}%" %></td>
+            <td>
+              <span class="rp-users-bars">
+                <% row[:hours].each_with_index do |hours, index| %>
+                  <% capacity = row[:capacities][index].to_f %>
+                  <% height = @chart[:max].to_f.zero? ? 0 : (hours.to_f / @chart[:max].to_f * 26).round %>
+                  <span class="rp-users-bar <%= capacity > 0 && hours.to_f > capacity + 0.001 ? 'rp-users-bar-over' : (hours.to_f <= 0 ? 'rp-users-bar-off' : '') %>"
+                        style="height: <%= [height, 2].max %>px;"
+                        title="<%= @chart[:days][index].strftime('%d %b') %>: <%= WkPlannerCapacity.short_hours(hours.to_f) %> h / <%= WkPlannerCapacity.short_hours(capacity) %> h"></span>
+                <% end %>
+              </span>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <div class="rp-cap-empty"><%= l(:label_wk_planner_no_data) %></div>
+  <% end %>
+</div>

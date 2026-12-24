@@ -1,0 +1,130 @@
+<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'planner', :plugin => "redmine_wktime" %>
+<%= render :partial => 'wkplanner/report_styles' %>
+
+<style>
+  .rp-plan-group { border: 1px solid #e2e9f3; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; background: #fbfdff; }
+  .rp-plan-group-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .rp-plan-group-head h3 { margin: 0; font-size: 14px; }
+  .rp-plan-group-meta { color: #66768a; font-size: 12px; }
+</style>
+<div class="rp-cap">
+  <%= render partial: 'wkplanner/section_nav' %>
+  <div class="rp-cap-head">
+    <h2><%= l(:label_wk_planner_plan_tasks) %></h2>
+  </div>
+
+  <% if @groups.any? %>
+    <div id="rp-plan-groups">
+      <% @groups.each do |group| %>
+        <div class="rp-plan-group" data-group-id="<%= group.id %>">
+          <div class="rp-plan-group-head">
+            <h3><%= group.name %>
+              <span class="rp-cap-badge <%= group.is_open ? '' : 'rp-cap-badge-ghost' %>"><%= group.is_open ? l(:label_wk_planner_plan_task_open) : l(:label_wk_planner_plan_task_closed) %></span>
+            </h3>
+            <span class="rp-plan-group-meta"><%= l(:label_project) %>: <%= group.project&.name.presence || l(:label_wk_planner_none) %>
+              &middot; <%= l(:label_wk_planner_plan_group_tasks, :count => group.tasks.size) %>
+              &middot; <%= WkPlannerCapacity.short_hours(group.booked_hours) %> h</span>
+            <%= form_tag("/planner/plan_groups/#{group.id}/toggle", :method => :post, :class => 'rp-inline') do %>
+              <button type="submit" class="rp-cap-tab"><%= l(:label_wk_planner_plan_task_toggle) %></button>
+            <% end %>
+          </div>
+          <% if group.tasks.any? %>
+            <table class="rp-cap-table" id="rp-plan-group-tasks-<%= group.id %>">
+              <thead>
+                <tr>
+                  <th scope="col"><%= l(:label_wk_planner_plan_task_name) %></th>
+                  <th scope="col"><%= l(:field_user) %></th>
+                  <th scope="col" class="num"><%= l(:label_wk_planner_planned) %></th>
+                  <th scope="col"><%= l(:field_status) %></th>
+                  <th scope="col"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% group.tasks.each do |task| %>
+                  <tr data-task-id="<%= task.id %>">
+                    <td><a href="/planner/plan_tasks/<%= task.id %>"><%= task.name %></a></td>
+                    <td><%= task.owner&.name %></td>
+                    <td class="num"><%= WkPlannerCapacity.short_hours(task.bookings.sum { |booking| booking.total_hours }) %> h</td>
+                    <td><span class="rp-cap-badge <%= task.is_open ? '' : 'rp-cap-badge-ghost' %>"><%= task.is_open ? l(:label_wk_planner_plan_task_open) : l(:label_wk_planner_plan_task_closed) %></span></td>
+                    <td>
+                      <%= form_tag("/planner/plan_tasks/#{task.id}/toggle", :method => :post, :class => 'rp-inline') do %>
+                        <button type="submit" class="rp-cap-tab"><%= l(:label_wk_planner_plan_task_toggle) %></button>
+                      <% end %>
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          <% else %>
+            <div class="rp-cap-empty"><%= l(:label_wk_planner_plan_group_empty) %></div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @ungrouped.any? %>
+    <table class="rp-cap-table" id="rp-plan-tasks">
+      <thead>
+        <tr>
+          <th scope="col"><%= l(:label_wk_planner_plan_task_name) %></th>
+          <th scope="col"><%= l(:label_project) %></th>
+          <th scope="col"><%= l(:field_user) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_planned) %></th>
+          <th scope="col"><%= l(:field_status) %></th>
+          <th scope="col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @ungrouped.each do |task| %>
+          <tr data-task-id="<%= task.id %>">
+            <td><a href="/planner/plan_tasks/<%= task.id %>"><%= task.name %></a></td>
+            <td><%= task.project&.name %></td>
+            <td><%= task.owner&.name %></td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(task.bookings.sum { |booking| booking.total_hours }) %> h</td>
+            <td>
+              <span class="rp-cap-badge <%= task.is_open ? '' : 'rp-cap-badge-ghost' %>"><%= task.is_open ? l(:label_wk_planner_plan_task_open) : l(:label_wk_planner_plan_task_closed) %></span>
+            </td>
+            <td>
+              <%= form_tag("/planner/plan_tasks/#{task.id}/toggle", :method => :post, :class => 'rp-inline') do %>
+                <button type="submit" class="rp-cap-tab"><%= l(:label_wk_planner_plan_task_toggle) %></button>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <div class="rp-cap-empty"><%= l(:label_wk_planner_plan_task_empty) %></div>
+  <% end %>
+
+  <%= form_tag({ controller: 'wkplanner', action: 'plan_tasks' }, :method => :post, :class => 'rp-cap-filters') do %>
+    <label><%= l(:label_wk_planner_plan_task_name) %>
+      <%= text_field_tag 'plan_task[name]', nil, :required => true, :size => 24 %>
+    </label>
+    <label><%= l(:label_project) %>
+      <%= select_tag 'plan_task[project_id]', options_for_select(@projects.map { |p| [p.name, p.id] }, nil), :include_blank => l(:label_wk_planner_none) %>
+    </label>
+    <label><%= l(:field_user) %>
+      <%= select_tag 'plan_task[owner_id]', options_for_select(@users.map { |u| [u.name, u.id] }, nil), :include_blank => l(:label_wk_planner_none) %>
+    </label>
+    <label><%= l(:label_wk_planner_plan_group) %>
+      <%= select_tag 'plan_task[plan_group_id]', options_for_select(@groups.map { |g| [g.name, g.id] }, nil), :include_blank => l(:label_wk_planner_none) %>
+    </label>
+    <button type="submit" class="rp-cap-apply"><%= l(:label_wk_planner_plan_task_create) %></button>
+  <% end %>
+
+  <%= form_tag({ controller: 'wkplanner', action: 'plan_groups' }, :method => :post, :class => 'rp-cap-filters', :id => 'rp-plan-group-form') do %>
+    <label><%= l(:label_wk_planner_plan_group) %>
+      <%= text_field_tag 'plan_group[name]', nil, :required => true, :size => 24, :id => 'rp-plan-group-name' %>
+    </label>
+    <label><%= l(:label_project) %>
+      <%= select_tag 'plan_group[project_id]', options_for_select(@projects.map { |p| [p.name, p.id] }, nil), :include_blank => l(:label_wk_planner_none) %>
+    </label>
+    <label><%= l(:field_user) %>
+      <%= select_tag 'plan_group[owner_id]', options_for_select(@users.map { |u| [u.name, u.id] }, nil), :include_blank => l(:label_wk_planner_none) %>
+    </label>
+    <button type="submit" class="rp-cap-apply" id="rp-plan-group-create"><%= l(:label_wk_planner_plan_group_create) %></button>
+  <% end %>
+</div>

@@ -53,6 +53,10 @@ module WktimeHrNav
     { :label => 'My training', :path => '/wkuser/training', :icon => 'graduation' },
     { :label => 'Improvement plans', :path => '/wkperformance/plans', :icon => 'trending-up' },
     { :label => 'Reports', :path => '/wkhrreport', :icon => 'chart' },
+    { :label => 'Skills', :path => '/wkskill', :icon => 'flag', :gate => :skill },
+    { :label => 'Referrals', :path => '/wkreferrals', :icon => 'user-plus', :gate => :referrals },
+    { :label => 'Shift scheduling', :path => '/wkscheduling', :icon => 'calendar-grid', :gate => :shift_scheduling },
+    { :label => 'Devices', :path => '/wkdevices', :icon => 'lock', :gate => :device },
     { :label => 'Leave setup', :path => '/wkleaveadmin', :icon => 'sliders', :admin => true, :gate => :attendance_admin },
     { :label => 'Holiday setup', :path => '/wkholidayadmin', :icon => 'calendar', :admin => true, :gate => :hr_admin },
     { :label => 'Attendance setup', :path => '/wkattendanceadmin', :icon => 'timer', :admin => true, :gate => :attendance_admin },
@@ -75,6 +79,38 @@ module WktimeHrNav
   # The employee-facing entries: everything above the Administration section.
   def self.items
     allowed_items.reject { |item| item[:admin] }
+  end
+
+  # The icons of the ERPmine module entries (the module strip of the top layout),
+  # by menu item name.
+  MODULE_ICONS = {
+    'wkdashboard' => 'layout', 'wktime' => 'receipt', 'wkattendance' => 'people',
+    'wklead' => 'chat', 'wkinvoice' => 'file-stack', 'wkgltransaction' => 'coins',
+    'wkrfq' => 'briefcase', 'wkproduct' => 'list', 'wksurvey' => 'clipboard',
+    'wkreport' => 'chart', 'wkcrmenumeration' => 'sliders'
+  }.freeze
+
+  # The ERPmine module entries — Dashboards, Time & Expense, HR, CRM, Billing,
+  # Accounting, Purchasing, Inventory, Survey, Reports, Settings. They are read
+  # from the :wktime_menu the top layout renders (init.rb), so the sidebar of the
+  # left layout offers the same entries with the same gates.
+  def self.module_items
+    project = nil
+    Redmine::MenuManager.items(:wktime_menu).children.select do |item|
+      item.allowed?(User.current, project)
+    end.map do |item|
+      url = item.url
+      next nil unless url.is_a?(Hash) && url[:controller].present?
+      controller = url[:controller].to_s
+      # The menu helper turns the controller into an absolute one ("/wkuser")
+      # while rendering a menu, so the leading slashes are dropped here.
+      controller = controller[1..] while controller.start_with?('/')
+      action = url[:action].to_s
+      path = "/#{controller}"
+      path += "/#{action}" if action.present? && action != 'index'
+      { :label => item.caption(project).to_s, :path => path,
+        :icon => MODULE_ICONS[item.name.to_s] || 'list' }
+    end.compact
   end
 
   # The Administration section: the setup and configuration pages, shown only

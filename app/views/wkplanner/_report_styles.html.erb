@@ -1,0 +1,52 @@
+<style>
+  .rp-cap { max-width: 1180px; }
+  .rp-cap-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .rp-cap-head h2 { margin: 0; }
+  .rp-cap-tabs { display: inline-flex; gap: 4px; }
+  .rp-cap-tab { padding: 6px 14px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #355070; font-size: 13px; text-decoration: none; }
+  .rp-cap-tab.active { background: #0d6e6e; border-color: #0d6e6e; color: #fff; font-weight: 600; }
+  .rp-cap-tab:hover { text-decoration: none; }
+
+  .rp-cap-filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; padding: 12px 14px; border: 1px solid #e2e9f3; border-radius: 8px; background: #f8fafc; margin-bottom: 16px; }
+  .rp-cap-filters label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #66768a; }
+  .rp-cap-filters select, .rp-cap-filters input { min-height: 32px; border: 1px solid #c9d4e3; border-radius: 5px; padding: 4px 8px; font-size: 13px; background: #fff; }
+  .rp-cap-filters .rp-cap-apply { min-height: 34px; padding: 0 16px; border: 1px solid #0d6e6e; background: #0d6e6e; color: #fff; border-radius: 6px; cursor: pointer; font-weight: 600; }
+
+  .rp-cap-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .rp-cap-card { border: 1px solid #e2e9f3; border-radius: 10px; padding: 12px 14px; background: #fff; box-shadow: 0 1px 3px rgba(20,34,51,.05); }
+  .rp-cap-card .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #66768a; }
+  .rp-cap-card .val { font-size: 24px; font-weight: 700; color: #14324a; margin-top: 4px; }
+  .rp-cap-card .sub { font-size: 12px; color: #8494a6; margin-top: 2px; }
+
+  .rp-cap-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .rp-cap-table th, .rp-cap-table td { border-bottom: 1px solid #e7ecf3; padding: 8px 10px; text-align: left; vertical-align: middle; }
+  .rp-cap-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #66768a; background: #f4f7fb; }
+  .rp-cap-table td.num, .rp-cap-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rp-cap-table tbody tr:hover { background: #f8fafc; }
+
+  .rp-cap-bar { position: relative; display: inline-block; width: 130px; height: 16px; background: #eef2f7; border-radius: 8px; overflow: hidden; vertical-align: middle; }
+  .rp-cap-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 8px; }
+  .rp-cap-bar-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #24303f; }
+  .rp-cap-free .rp-cap-bar-fill, .rp-cap-bar-fill.rp-cap-free { background: #37a06e; }
+  .rp-cap-busy .rp-cap-bar-fill, .rp-cap-bar-fill.rp-cap-busy { background: #d7a220; }
+  .rp-cap-near .rp-cap-bar-fill, .rp-cap-bar-fill.rp-cap-near { background: #e8792b; }
+  .rp-cap-over .rp-cap-bar-fill, .rp-cap-bar-fill.rp-cap-over { background: #d1483b; }
+
+  .rp-cap-util { font-weight: 700; }
+  .rp-cap-util.rp-cap-free { color: #2e8b5e; }
+  .rp-cap-util.rp-cap-busy { color: #b5860f; }
+  .rp-cap-util.rp-cap-near { color: #c9631f; }
+  .rp-cap-util.rp-cap-over { color: #c1362a; }
+  .rp-cap-badge { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; color: #fff; background: #c1362a; }
+  .rp-cap-legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 16px; font-size: 12px; color: #66768a; }
+  .rp-cap-legend span.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+  .rp-cap-empty { padding: 24px; text-align: center; color: #8494a6; border: 1px dashed #cbd5e1; border-radius: 8px; }
+  .rp-cap-muted { color: #8494a6; }
+
+  @media (max-width: 720px) { .rp-cap-bar { width: 90px; } }
+</style>
+<style>
+  /* Report screens: the wide bar of the issues chart and the ghost badge. */
+  .rp-cap-bar-wide { width: 220px; }
+  .rp-cap-badge-ghost { background: #64748b; }
+</style>

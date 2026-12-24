@@ -73,6 +73,18 @@
     <%= select_tag 'settings[wktime_planner_menu]', options_for_select([[l(:field_wk_menu_top), 'top'], [l(:field_wk_menu_admin), 'admin'], [l(:label_hidden), 'hide']], @settings['wktime_planner_menu'] || 'top'), id: 'settings_wktime_planner_menu' %>
   </p>
   <p>
+    <label for="settings_wktime_planner_landing"><%= l(:field_wk_planner_landing) %></label>
+    <%= select_tag 'settings[wktime_planner_landing]',
+          options_for_select([
+            [l(:label_wk_planner_landing_dashboard), 'dashboard'],
+            [l(:label_wk_planner_landing_planner), 'planner'],
+            [l(:label_wk_planner_landing_capacity), 'capacity'],
+            [l(:label_wk_planner_landing_leave), 'leave']
+          ], @settings['wktime_planner_landing'].presence || 'dashboard'),
+          id: 'settings_wktime_planner_landing' %>
+    <em class="info"><%= l(:field_wk_planner_landing_hint) %></em>
+  </p>
+  <p>
     <label for="settings_wktime_navigation_layout"><%= l(:field_wk_navigation_layout) %></label>
     <%= select_tag 'settings[wktime_navigation_layout]',
           options_for_select([
@@ -80,6 +92,26 @@
             [l(:field_wk_nav_top), 'top']
           ], @settings['wktime_navigation_layout'].presence || 'left'),
           id: 'settings_wktime_navigation_layout' %>
+  </p>
+</fieldset>
+<fieldset class="box tabular wk-settings-card">
+  <legend><%= l(:label_wk_planner_gantt) %></legend>
+  <p>
+    <label for="settings_wktime_gantt_critical_path"><%= l(:field_wk_gantt_critical_path) %></label>
+    <%= hidden_field_tag 'settings[wktime_gantt_critical_path]', '0' %>
+    <%= check_box_tag 'settings[wktime_gantt_critical_path]', '1', @settings['wktime_gantt_critical_path'].to_s == '1', id: 'settings_wktime_gantt_critical_path' %>
+    <em class="info"><%= l(:field_wk_gantt_critical_path_hint) %></em>
+  </p>
+  <p>
+    <label for="settings_wktime_gantt_duration_tolerance"><%= l(:field_wk_gantt_duration_tolerance) %></label>
+    <%= text_field_tag 'settings[wktime_gantt_duration_tolerance]', @settings['wktime_gantt_duration_tolerance'], :size => 6, id: 'settings_wktime_gantt_duration_tolerance' %>
+    <em class="info"><%= l(:field_wk_gantt_duration_tolerance_hint) %></em>
+  </p>
+  <p>
+    <label for="settings_wktime_gantt_mail_silencer"><%= l(:field_wk_gantt_mail_silencer) %></label>
+    <%= hidden_field_tag 'settings[wktime_gantt_mail_silencer]', '0' %>
+    <%= check_box_tag 'settings[wktime_gantt_mail_silencer]', '1', @settings['wktime_gantt_mail_silencer'].to_s == '1', id: 'settings_wktime_gantt_mail_silencer' %>
+    <em class="info"><%= l(:field_wk_gantt_mail_silencer_hint) %></em>
   </p>
 </fieldset>
 <fieldset class="box tabular wk-settings-card">

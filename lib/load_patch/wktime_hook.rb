@@ -90,6 +90,7 @@ module LoadPatch
 		end
 
 		render_on :view_issues_show_description_bottom, :partial => 'wkissues/show_wk_issues'
+		render_on :view_issues_show_details_bottom, :partial => 'wkplanner/issue_allocations'
 		render_on :view_layouts_base_html_head, :partial => 'wkbase/base_header'
 		render_on :view_layouts_base_body_top, :partial => 'wkbase/rhr_shell'
 		render_on :view_projects_form, :partial => 'wkproject/project_settings'

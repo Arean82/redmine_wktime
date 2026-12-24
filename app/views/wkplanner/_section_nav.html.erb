@@ -1,11 +1,14 @@
 <%
   here = request.path.to_s.chomp('/')
   sections = [
-    ['/planner', ['/planner', '/wkplanner'], :label_wk_resource_planner_nav],
+    ['/planner/dashboards', ['/planner/dashboards', '/wkplanner/dashboards', '/wkplanner/dashboard'],
+     :label_wk_planner_dashboard],
+    ['/planner/gantt', ['/planner/gantt', '/wkplanner/gantt'], :label_wk_planner_gantt],
+    ['/planner/grid', ['/planner/grid', '/wkplanner/grid'], :label_wk_resource_planner_nav],
     ['/planner/capacity', ['/planner/capacity', '/planner/forecast', '/planner/balancing', '/wkplanner/capacity', '/wkplanner/forecast', '/wkplanner/balancing'], :label_wk_planner_capacity],
     ['/planner/leave', ['/planner/leave', '/planner/leave/new', '/planner/leave/approvals', '/wkleaverequest/my_leave'], :label_wk_planner_leave],
-    ['/planner/dashboards', ['/planner/dashboards', '/wkplanner/dashboards', '/wkplanner/dashboard'],
-     :label_wk_planner_dashboard]
+    ['/planner/requests', ['/planner/requests', '/wkplanner/requests'], :label_wk_planner_requests],
+    ['/planner/plan_tasks', ['/planner/plan_tasks', '/wkplanner/plan_tasks'], :label_wk_planner_plan_tasks]
   ]
 %>
 <nav class="rp-section-nav" aria-label="<%= l(:label_wk_resource_planner_nav) %>">

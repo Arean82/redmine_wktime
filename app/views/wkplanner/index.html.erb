@@ -1,7 +1,15 @@
 <%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
 <%= javascript_include_tag 'planner', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'planner_extras', :plugin => "redmine_wktime" %>
+<style>
+  /* A ghost booking is a placeholder: it carries neither an issue nor a project. */
+  .rp-item.rp-ghost { border: 1px dashed rgba(255, 255, 255, .85); }
+  /* A pinned booking: balancing and moves leave it alone. */
+  .rp-item.rp-pinned { box-shadow: inset 0 0 0 2px #ffffff; }
+  .rp-item.rp-pinned .rp-item-title::before { content: "\1F4CC "; }
+</style>
 
-<div class="resource-planner" id="resource-planner-app" data-items-url="/planner/items" data-issues-url="/planner/issues" data-create-url="/planner/items" data-default-view="<%= @view %>" data-daily-capacity="<%= WkPlannerCapacity::DEFAULT_HOURS_PER_DAY %>" data-project-id="<%= @project_id %>" data-current-user-id="<%= User.current.id %>" data-can-manage="<%= @can_edit_bookings ? 1 : 0 %>" data-landing-view="board" data-tree-default-collapsed="0" style="--rp-holiday-color: <%= WkPlannerCapacity::TYPE_COLORS['holiday'] %>;">
+<div class="resource-planner" id="resource-planner-app" data-items-url="/planner/items" data-issues-url="/planner/issues" data-queries-url="/planner/queries" data-create-url="/planner/items" data-default-view="<%= @view %>" data-date="<%= @date %>" data-daily-capacity="<%= WkPlannerCapacity::DEFAULT_HOURS_PER_DAY %>" data-project-id="<%= @project_id %>" data-current-user-id="<%= User.current.id %>" data-can-manage="<%= @can_edit_bookings ? 1 : 0 %>" data-landing-view="board" data-tree-default-collapsed="0" style="--rp-holiday-color: <%= WkPlannerCapacity::TYPE_COLORS['holiday'] %>;">
 
   <%= render partial: 'wkplanner/section_nav' %>
 
@@ -29,6 +37,16 @@
       <button type="button" class="rp-btn <%= 'rp-btn-active' if @metric == 'availability' %>" id="rp-toggle-availability" aria-pressed="<%= (@metric == 'availability').to_s %>" title="<%= l(:label_wk_planner_availability) %>"><%= l(:label_wk_planner_availability) %></button>
       <button type="button" class="rp-btn <%= 'rp-btn-active' if @metric == 'spent' %>" id="rp-toggle-spent" aria-pressed="<%= (@metric == 'spent').to_s %>" title="<%= l(:label_wk_planner_spent_time) %>"><%= l(:label_wk_planner_spent_time) %></button>
       <button type="button" class="rp-btn <%= 'rp-btn-active' if @group_by == 'project' %>" id="rp-toggle-project" aria-pressed="<%= (@group_by == 'project').to_s %>" title="<%= l(:label_wk_planner_group_by_project) %>"><%= l(:label_project) %></button>
+      <span class="rp-saved-views" id="rp-saved-views">
+        <select id="rp-saved-view-select" aria-label="<%= l(:label_wk_planner_saved_views) %>" title="<%= l(:label_wk_planner_saved_views) %>">
+          <option value=""><%= l(:label_wk_planner_saved_views) %></option>
+          <% @saved_queries.each do |query| %>
+            <option value="<%= query.id %>" data-url="<%= planner_query_url(query) %>"><%= query.name %></option>
+          <% end %>
+        </select>
+        <button type="button" class="rp-btn" id="rp-save-view" title="<%= l(:label_wk_planner_save_view) %>"><%= l(:label_wk_planner_save_view) %></button>
+        <button type="button" class="rp-btn" id="rp-delete-view" hidden title="<%= l(:label_wk_planner_delete_view) %>"><%= l(:label_wk_planner_delete_view) %></button>
+      </span>
       <button type="button" class="rp-btn rp-btn-primary" id="rp-create-item" title="<%= l(:label_wk_planner_new_booking) %>"><%= l(:label_wk_planner_new_booking) %></button>
     </div>
   </div>
@@ -109,7 +127,7 @@
                 <% end %>
               </div>
               <% row[:items].each do |item| %>
-                <div class="rp-item<%= ' rp-conflict' if item[:conflict] %>" data-id="<%= item[:booking_id] %>" style="left: <%= item[:left] %>px; width: auto; right: <%= item[:right] %>px; top: <%= item[:top] %>px; background: <%= rgb_color(WkPlannerCapacity::TYPE_COLORS[item[:item_type]]) %>; color: <%= rgb_color(WkPlannerCapacity::TYPE_TEXT_COLOR) %>;">
+                <div class="rp-item<%= ' rp-conflict' if item[:conflict] %><%= ' rp-ghost' if item[:ghost] %><%= ' rp-pinned' if item[:pinned] %>" data-id="<%= item[:booking_id] %>" tabindex="0" role="button" aria-label="<%= item[:title] %>" style="left: <%= item[:left] %>px; width: auto; right: <%= item[:right] %>px; top: <%= item[:top] %>px; background: <%= rgb_color(WkPlannerCapacity::TYPE_COLORS[item[:item_type]]) %>; color: <%= rgb_color(WkPlannerCapacity::TYPE_TEXT_COLOR) %>;">
                   <div class="rp-item-title"><%= truncate(item[:title].to_s, :length => 34) %></div>
                   <% if item[:time].present? %><span class="rp-item-time"><%= item[:time] %></span><% end %>
                   <span class="rp-item-handle left"></span><span class="rp-item-handle right"></span>
@@ -238,6 +256,34 @@
           <div id="rp-daily-rows" class="rp-daily-rows"></div>
         </div>
 
+        <div class="rp-form-grid">
+          <div class="rp-form-row">
+            <label for="rp-item-booking-type"><%= l(:label_wk_planner_booking_type) %></label>
+            <%= select_tag 'booking_type',
+                  options_for_select([[l(:label_wk_planner_booking_type_time), ''],
+                                      [l(:label_wk_planner_booking_type_percent), 'percent'],
+                                      [l(:label_wk_planner_booking_type_hours), 'hours']], @booking_form.booking_type),
+                  :id => 'rp-item-booking-type' %>
+          </div>
+          <div class="rp-form-row" id="rp-item-booking-value-row" hidden>
+            <label for="rp-item-booking-value" id="rp-item-booking-value-label"><%= l(:label_wk_planner_booking_value) %></label>
+            <%= number_field_tag 'booking_value', @booking_form.booking_value, :id => 'rp-item-booking-value', :step => '0.5', :min => '0' %>
+          </div>
+        </div>
+
+        <div class="rp-form-grid">
+          <div class="rp-form-row">
+            <label for="rp-item-plan-task"><%= l(:label_wk_planner_plan_task) %></label>
+            <%= select_tag 'plan_task_id', options_for_select(WkPlanTask.open_tasks.order(:name).map { |task| [task.name, task.id] }, @booking_form.plan_task_id),
+                  :include_blank => l(:label_wk_planner_none), :id => 'rp-item-plan-task' %>
+          </div>
+          <div class="rp-form-row">
+            <label class="rp-recur-check" for="rp-item-pinned">
+              <%= check_box_tag 'pinned', '1', @booking_form.pinned, :id => 'rp-item-pinned' %> <%= l(:label_wk_planner_pin_booking) %>
+            </label>
+          </div>
+        </div>
+
         <div class="rp-form-row">
           <label for="rp-item-description"><%= l(:field_wk_description) %></label>
           <%= text_area_tag 'description', @booking_form.note, :id => 'rp-item-description', :rows => 3 %>
@@ -291,6 +337,7 @@
 
         <div class="rp-modal-footer">
           <button type="button" class="rp-btn" id="rp-delete-item" hidden<%= raw(' data-id="' + @conflict_booking.id.to_s + '"') if @conflict_booking.present? && @conflict_booking.id.present? %>><%= l(:button_delete) %></button>
+          <button type="button" class="rp-btn" id="rp-split-item" hidden><%= l(:label_wk_planner_split) %></button>
           <button type="button" class="rp-btn" data-rp-close-modal="true"><%= l(:button_cancel) %></button>
           <button type="submit" class="rp-btn rp-btn-primary"><%= l(:button_save) %></button>
         </div>
@@ -308,5 +355,12 @@
   <script type="application/json" id="rp-auth-json"><%= raw({ :csrf => form_authenticity_token }.to_json) %></script>
   <script type="application/json" id="rp-weekend-days-json">[0,6]</script>
   <script type="application/json" id="rp-i18n-json"><%= raw(WkPlannerCapacity::PLANNER_JS_I18N.to_json) %></script>
+  <script type="application/json" id="rp-extras-i18n-json"><%= raw({ :booking_value_percent => l(:label_wk_planner_booking_value_percent),
+                                                               :booking_value_hours => l(:label_wk_planner_booking_value_hours),
+                                                               :split_prompt => l(:label_wk_planner_split_prompt),
+                                                               :split_done => l(:label_wk_planner_split_done),
+                                                               :save_view_name => l(:label_wk_planner_save_view_name_prompt),
+                                                               :save_view_public => l(:label_wk_planner_save_view_public_prompt),
+                                                               :delete_view_confirm => l(:label_wk_planner_delete_view) }.to_json) %></script>
   <script type="application/json" id="rp-holidays-json"><%= raw(@holidays_json.to_json) %></script>
 </div>

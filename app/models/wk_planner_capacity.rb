@@ -243,7 +243,7 @@ class WkPlannerCapacity
       WkResourceBooking.between(from, to).where(:user_id => user_ids).to_a.map do |b|
         Entries.new(:key => "booking:#{b.id}", :item_type => b.item_type, :title => b.title, :user_id => b.user_id,
                     :project_id => b.project_id, :issue_id => b.issue_id, :start_at => b.start_at, :end_at => b.end_at,
-                    :source => 'booking', :reference_id => b.id, :extra => {})
+                    :source => 'booking', :reference_id => b.id, :extra => b.capacity_extra)
       end
     end
 
@@ -339,8 +339,20 @@ class WkPlannerCapacity
           (day_capacity(entry.user_id, date) * entry.extra[:percent].to_f / 100.0).round(2)
         end
       else
-        hours_overlapping(entry, date)
+        booking_hours_on(entry, date)
       end
+    end
+
+    # A booking stored as a share of the day or as hours per day books its value
+    # on every working day it covers; a time based booking books its clock range.
+    def booking_hours_on(entry, date)
+      type = entry.extra[:booking_type].to_s
+      return hours_overlapping(entry, date) if type.empty?
+      return 0.0 unless WkLeaveRule.working_date?(entry.user_id, date)
+      value = entry.extra[:booking_value].to_f
+      return 0.0 if value <= 0
+      hours = type == 'percent' ? (day_capacity(entry.user_id, date) * value / 100.0) : value
+      hours.round(2)
     end
 
     def hours_overlapping(entry, date)
@@ -461,13 +473,18 @@ class WkPlannerCapacity
     # Advisory suggestions to relieve overbooked people: move a booking to a
     # colleague with room on that day, or delay it to the next free day of the
     # same employee. Nothing is written.
-    def balancing_suggestions(from, to, filters = {})
+    # Level mode (the default): reassign to a colleague with room, else delay to
+    # the next free day. Smooth mode only reassigns — the dates stay. A pinned
+    # booking is never moved. Returns {suggestions:, unresolved:}; an unresolved
+    # row carries the reason nothing could be proposed.
+    def balancing_plan(from, to, filters = {}, mode = 'level')
       from = from.to_date
       to = to.to_date
       user_ids = scope_user_ids(filters)
       list = entries(from, to, filters)
       rows = user_ids.map { |id| [id, capacity_row(id, from, to, list)] }.to_h
       suggestions = []
+      unresolved = []
       rows.each do |user_id, row|
         next if row[:utilization] <= 100.0
         (from..to).each do |date|
@@ -476,28 +493,44 @@ class WkPlannerCapacity
           mine = list.select { |e| e.user_id == user_id }
           booked = mine.sum { |e| hours_on(e, date) }
           next if booked <= capacity + 0.001
-          candidates = mine.select { |e| %w[meeting support issue training other allocation].include?(e.item_type) }
-                           .map { |e| [e, hours_on(e, date)] }
-                           .select { |_, hours| hours > 0 }
-                           .sort_by { |_, hours| -hours }
+          candidates = mine.select do |entry|
+            %w[meeting support issue training other allocation].include?(entry.item_type) && !entry.extra[:pinned]
+          end.map { |entry| [entry, hours_on(entry, date)] }.select { |_, hours| hours > 0 }
+              .sort_by { |_, hours| -hours }
           entry, hours = candidates.first
-          next if entry.nil?
+          if entry.nil?
+            unresolved << { :date => date, :user_id => user_id, :hours => (booked - capacity).round(2),
+                            :title => '', :reason => :pinned, :booking_id => nil }
+            next
+          end
           target_user = reassign_target(user_id, date, hours, list, user_ids)
           if target_user.present?
             suggestions << { :kind => 'reassign', :date => date, :user_id => user_id, :to_user_id => target_user,
                              :hours => hours, :title => entry.title, :entry_key => entry.key,
                              :booking_id => (entry.source == 'booking' ? entry.reference_id : nil) }
+          elsif mode.to_s == 'smooth'
+            unresolved << { :date => date, :user_id => user_id, :hours => hours, :title => entry.title,
+                            :reason => :no_colleague, :booking_id => (entry.source == 'booking' ? entry.reference_id : nil) }
           else
             new_date = next_free_date(user_id, date, hours, list, to + 60)
-            next if new_date.nil?
-            suggestions << { :kind => 'delay', :date => date, :user_id => user_id, :to_date => new_date,
-                             :hours => hours, :title => entry.title, :entry_key => entry.key,
-                             :booking_id => (entry.source == 'booking' ? entry.reference_id : nil) }
+            if new_date.nil?
+              unresolved << { :date => date, :user_id => user_id, :hours => hours, :title => entry.title,
+                              :reason => :no_free_day, :booking_id => (entry.source == 'booking' ? entry.reference_id : nil) }
+            else
+              suggestions << { :kind => 'delay', :date => date, :user_id => user_id, :to_date => new_date,
+                               :hours => hours, :title => entry.title, :entry_key => entry.key,
+                               :booking_id => (entry.source == 'booking' ? entry.reference_id : nil) }
+            end
           end
           break if suggestions.size >= 100
         end
       end
-      suggestions.sort_by { |s| [s[:date], s[:user_id].to_i] }
+      { :suggestions => suggestions.sort_by { |s| [s[:date], s[:user_id].to_i] },
+        :unresolved => unresolved.sort_by { |u| [u[:date], u[:user_id].to_i] } }
+    end
+
+    def balancing_suggestions(from, to, filters = {})
+      balancing_plan(from, to, filters, 'level')[:suggestions]
     end
 
     def reassign_target(user_id, date, hours, list, user_ids)
@@ -720,6 +753,215 @@ class WkPlannerCapacity
       result
     end
 
+    # ---------- reports: allocation table, issue load, utilization, ghosts ----------
+
+    # The allocation table: the hours each employee books on each project in the
+    # range — bookings that carry a project plus the workforce allocations, which
+    # are project entries of their own. Returns the project columns, one row per
+    # employee with the hours per project, and the totals.
+    def allocation_table(from, to, filters = {})
+      from = from.to_date
+      to = to.to_date
+      list = entries(from, to, filters).select { |entry| entry.project_id.present? }
+      project_ids = list.map(&:project_id).uniq
+      names = Project.where(:id => project_ids).pluck(:id, :name).to_h
+      rows = scope_user_ids(filters).map do |user_id|
+        cells = Hash.new(0.0)
+        list.each do |entry|
+          next unless entry.user_id == user_id
+          each_daily_hours(entry, from, to) { |_date, hours| cells[entry.project_id] += hours }
+        end
+        cells = cells.transform_values { |hours| hours.round(2) }
+        { :user_id => user_id, :cells => cells, :total => cells.values.sum.round(2) }
+      end
+      { :projects => project_ids.map { |id| { :project_id => id, :name => names[id].to_s } },
+        :rows => rows,
+        :columns_total => project_ids.map { |id| [id, rows.sum { |row| row[:cells][id].to_f }.round(2)] }.to_h,
+        :total => rows.sum { |row| row[:total] }.round(2) }
+    end
+
+    # The issue chart: booked hours per issue in the range, biggest first, with
+    # the issue estimate, the employees on it and how far it is over.
+    def issue_load(from, to, filters = {}, limit = 20)
+      from = from.to_date
+      to = to.to_date
+      list = entries(from, to, filters).select { |entry| entry.issue_id.present? }
+      totals = Hash.new(0.0)
+      people = Hash.new { |hash, key| hash[key] = {} }
+      list.each do |entry|
+        hours = 0.0
+        each_daily_hours(entry, from, to) { |_date, value| hours += value }
+        next if hours.zero?
+        totals[entry.issue_id] += hours
+        people[entry.issue_id][entry.user_id] = true
+      end
+      if totals.empty?
+        return { :rows => [], :issues => 0, :total => 0.0, :estimated => 0.0, :max => 0.0 }
+      end
+      issues = {}
+      Issue.where(:id => totals.keys).pluck(:id, :subject, :estimated_hours).each do |id, subject, estimated|
+        issues[id] = { :subject => subject.to_s, :estimated => estimated.to_f }
+      end
+      rows = totals.map do |issue_id, hours|
+        info = issues[issue_id] || { :subject => '', :estimated => 0.0 }
+        { :issue_id => issue_id, :subject => info[:subject], :booked => hours.round(2),
+          :estimated => info[:estimated], :users => people[issue_id].size,
+          :over => info[:estimated] > 0 && hours > info[:estimated] + 0.001 }
+      end.sort_by { |row| [-row[:booked], row[:issue_id]] }
+      { :rows => rows.first(limit), :issues => rows.size,
+        :total => rows.sum { |row| row[:booked] }.round(2),
+        :estimated => rows.sum { |row| row[:estimated] }.round(2),
+        :max => rows.map { |row| row[:booked] }.max.to_f }
+    end
+
+    # The utilization report: one row per employee with the utilisation of each
+    # calendar week (Monday to Sunday, clipped to the range) and the range total.
+    def utilization_report(from, to, filters = {})
+      from = from.to_date
+      to = to.to_date
+      user_ids = scope_user_ids(filters)
+      daily = daily_hours(entries(from, to, filters), from, to)
+      weeks = {}
+      (from..to).each { |date| (weeks[date.beginning_of_week] ||= []) << date }
+      week_starts = weeks.keys.sort
+      columns = week_starts.map do |week_start|
+        days = weeks[week_start]
+        { :start => days.first, :end => days.last, :label => week_label(days.first, days.last) }
+      end
+      rows = user_ids.map do |user_id|
+        cells = week_starts.map do |week_start|
+          available = 0.0
+          planned = 0.0
+          weeks[week_start].each do |date|
+            capacity = day_capacity(user_id, date)
+            next if capacity <= 0
+            available += capacity
+            planned += (daily[user_id] || {})[date] || 0.0
+          end
+          utilization = available.zero? ? nil : (planned / available * 100.0).round(1)
+          { :available => available.round(2), :planned => planned.round(2), :utilization => utilization,
+            :band => utilization.nil? ? 'off' : band(utilization) }
+        end
+        available = cells.sum { |cell| cell[:available] }.round(2)
+        planned = cells.sum { |cell| cell[:planned] }.round(2)
+        utilization = available.zero? ? 0.0 : (planned / available * 100.0).round(1)
+        { :user_id => user_id, :cells => cells, :available => available, :planned => planned,
+          :utilization => utilization, :band => band(utilization) }
+      end
+      available = rows.sum { |row| row[:available] }.round(2)
+      planned = rows.sum { |row| row[:planned] }.round(2)
+      { :columns => columns, :rows => rows, :available => available, :planned => planned,
+        :utilization => available.zero? ? 0.0 : (planned / available * 100.0).round(1),
+        :users => rows.size }
+    end
+
+    # The per-user load chart: each employee's booked hours day by day over the
+    # range, the capacity of their working days, the peak, the days over the
+    # capacity and the utilisation of the range.
+    def user_load_chart(from, to, filters = {})
+      from = from.to_date
+      to = to.to_date
+      days = (from..to).to_a
+      daily = daily_hours(entries(from, to, filters), from, to)
+      rows = scope_user_ids(filters).map do |user_id|
+        hours = days.map { |date| (daily[user_id] || {})[date].to_f.round(2) }
+        capacities = days.map { |date| day_capacity(user_id, date).to_f }
+        capacity = capacities.sum.round(2)
+        booked = hours.sum.round(2)
+        over = days.each_with_index.count do |_date, index|
+          capacities[index] > 0 && hours[index] > capacities[index] + 0.001
+        end
+        { :user_id => user_id, :hours => hours,
+          :capacities => capacities.map { |value| value.round(2) },
+          :booked => booked, :capacity => capacity, :peak => hours.max.to_f.round(2),
+          :overloaded_days => over,
+          :utilization => capacity.zero? ? nil : (booked / capacity * 100.0).round(1) }
+      end
+      max = [rows.map { |row| row[:peak] }.max.to_f, rows.map { |row| row[:capacity] }.max.to_f, 1.0].max
+      { :days => days, :rows => rows, :max => max.round(2),
+        :booked => rows.sum { |row| row[:booked] }.round(2),
+        :capacity => rows.sum { |row| row[:capacity] }.round(2), :users => rows.size }
+    end
+
+    # The per-task load chart: the booked hours per plan task over the range (a
+    # booking without a plan task counts on its issue, and one without an issue
+    # under "unassigned"), with the number of bookings and the people on it.
+    def task_load_report(from, to, filters = {})
+      from = from.to_date
+      to = to.to_date
+      filters = (filters || {}).symbolize_keys
+      totals = Hash.new(0.0)
+      counts = Hash.new(0)
+      people = Hash.new { |hash, key| hash[key] = {} }
+      entries(from, to, filters).each do |entry|
+        next unless entry.source == 'booking'
+        hours = 0.0
+        each_daily_hours(entry, from, to) { |_date, value| hours += value }
+        next if hours.zero?
+        key = entry_task_key(entry)
+        totals[key] += hours
+        counts[key] += 1
+        people[key][entry.user_id] = true
+      end
+      return { :rows => [], :count => 0, :total => 0.0, :max => 0.0 } if totals.empty?
+
+      task_ids = []
+      issue_ids = []
+      totals.each_key do |key|
+        parts = key.to_s.split(':')
+        next unless parts.size == 2
+        task_ids << parts[1].to_i if parts[0] == 'task'
+        issue_ids << parts[1].to_i if parts[0] == 'issue'
+      end
+      task_names = task_ids.any? ? WkPlanTask.where(:id => task_ids).pluck(:id, :name).to_h : {}
+      issues = issue_ids.any? ? Issue.where(:id => issue_ids).pluck(:id, :subject).to_h : {}
+      rows = totals.map do |key, hours|
+        parts = key.to_s.split(':')
+        kind = parts[0].to_s
+        id = parts[1].to_i
+        name = if kind == 'task' then task_names[id].to_s
+               elsif kind == 'issue' then issues[id].to_s
+               else ''
+               end
+        { :kind => kind == 'task' || kind == 'issue' ? kind : 'none', :reference_id => kind == 'none' ? nil : id,
+          :name => kind == 'none' ? nil : name, :hours => hours.round(2), :bookings => counts[key],
+          :people => people[key].size }
+      end.sort_by { |row| [-row[:hours], row[:name].to_s] }
+      { :rows => rows, :count => rows.size, :total => rows.sum { |row| row[:hours] }.round(2),
+        :max => rows.map { |row| row[:hours] }.max.to_f.round(2) }
+    end
+
+    # The bucket a booking lands in on the task chart: its plan task, else its
+    # issue, else the unassigned bucket.
+    def entry_task_key(entry)
+      extra = entry.extra || {}
+      task_id = extra[:plan_task_id] || extra['plan_task_id']
+      return "task:#{task_id}" if task_id.present?
+      return "issue:#{entry.issue_id}" if entry.issue_id.present?
+      'none:0'
+    end
+
+    # A ghost booking carries neither an issue nor a project: a placeholder on
+    # somebody's calendar that is not pinned to any work yet.
+    def ghost_entry?(entry)
+      entry.source == 'booking' && entry.issue_id.blank? && entry.project_id.blank?
+    end
+
+    # The ghost bookings of the range with the hours they book, soonest first.
+    def ghost_bookings(from, to, filters = {})
+      from = from.to_date
+      to = to.to_date
+      rows = entries(from, to, filters).select { |entry| ghost_entry?(entry) }.map do |entry|
+        hours = 0.0
+        each_daily_hours(entry, from, to) { |_date, value| hours += value }
+        next nil if hours.zero?
+        { :booking_id => entry.reference_id, :title => entry.title, :item_type => entry.item_type,
+          :user_id => entry.user_id, :start_at => entry.start_at, :end_at => entry.end_at,
+          :hours => hours.round(2) }
+      end.compact.sort_by { |row| [row[:start_at], row[:user_id].to_i] }
+      { :rows => rows, :count => rows.size, :total => rows.sum { |row| row[:hours] }.round(2) }
+    end
+
     # ---------- conflict check for the New Booking form ----------
 
     # Returns the conflicts a booking would create: an overlap with another
@@ -744,8 +986,9 @@ class WkPlannerCapacity
         capacity = day_capacity(booking.user_id, date)
         next if capacity <= 0
         booked = list.select { |e| e.user_id == booking.user_id }.sum { |e| hours_on(e, date) }
-        projected = booked + hours_overlapping(
-          Entries.new(:start_at => booking.start_at, :end_at => booking.end_at, :item_type => booking.item_type), date
+        projected = booked + booking_hours_on(
+          Entries.new(:user_id => booking.user_id, :start_at => booking.start_at, :end_at => booking.end_at,
+                      :item_type => booking.item_type, :extra => booking.capacity_extra), date
         )
         next unless projected > capacity + 0.001
         conflicts << { :kind => 'over_capacity', :date => date, :capacity => capacity,

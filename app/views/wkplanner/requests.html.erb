@@ -1,0 +1,115 @@
+<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'planner', :plugin => "redmine_wktime" %>
+<%= render :partial => 'wkplanner/report_styles' %>
+
+<div class="rp-cap">
+  <%= render partial: 'wkplanner/section_nav' %>
+  <div class="rp-cap-head">
+    <h2><%= l(:label_wk_planner_requests) %></h2>
+  </div>
+
+  <div class="rp-cap-cards">
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_request_my) %></div>
+      <div class="val"><%= @requests.size %></div></div>
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_request_approvals) %></div>
+      <div class="val"><%= @approvals.size %></div></div>
+  </div>
+
+  <h3><%= l(:label_wk_planner_request_approvals) %></h3>
+  <% if @approvals.any? %>
+    <table class="rp-cap-table" id="rp-request-approvals">
+      <thead>
+        <tr>
+          <th scope="col"><%= l(:label_wk_planner_request_employee) %></th>
+          <th scope="col"><%= l(:field_wk_document_title) %></th>
+          <th scope="col"><%= l(:label_wk_planner_item_type) %></th>
+          <th scope="col"><%= l(:label_wk_start_date) %></th>
+          <th scope="col"><%= l(:label_wk_due_date) %></th>
+          <th scope="col"><%= l(:label_wk_planner_comments) %></th>
+          <th scope="col"><%= l(:label_wk_planner_request_pending) %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @approvals.each do |row| %>
+          <tr>
+            <td><%= row.user&.name %> <span class="rp-cap-muted">&middot; <%= l(:label_wk_planner_request_requester) %>: <%= row.requester&.name %></span></td>
+            <td><%= row.title %></td>
+            <td><%= l("label_wk_planner_type_#{row.item_type}") %></td>
+            <td><%= row.start_at.strftime('%m/%d/%Y %H:%M') %></td>
+            <td><%= row.end_at.strftime('%m/%d/%Y %H:%M') %></td>
+            <td><%= row.note %></td>
+            <td>
+              <%= form_tag("/planner/requests/#{row.id}/approve", :method => :post, :class => 'rp-inline') do %>
+                <%= text_field_tag 'comments', nil, :placeholder => l(:label_wk_planner_comments), :size => 14 %>
+                <button type="submit" class="rp-cap-apply"><%= l(:label_wk_planner_approve) %></button>
+              <% end %>
+              <%= form_tag("/planner/requests/#{row.id}/reject", :method => :post, :class => 'rp-inline') do %>
+                <button type="submit" class="rp-cap-tab"><%= l(:label_wk_planner_reject) %></button>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <div class="rp-cap-empty"><%= l(:label_wk_planner_request_empty) %></div>
+  <% end %>
+
+  <h3><%= l(:label_wk_planner_request_my) %></h3>
+  <% if @requests.any? %>
+    <table class="rp-cap-table" id="rp-request-mine">
+      <thead>
+        <tr>
+          <th scope="col"><%= l(:label_wk_planner_request_employee) %></th>
+          <th scope="col"><%= l(:field_wk_document_title) %></th>
+          <th scope="col"><%= l(:label_wk_planner_item_type) %></th>
+          <th scope="col"><%= l(:label_wk_start_date) %></th>
+          <th scope="col"><%= l(:label_wk_due_date) %></th>
+          <th scope="col"><%= l(:field_status) %></th>
+          <th scope="col"><%= l(:label_wk_planner_comments) %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @requests.each do |row| %>
+          <tr>
+            <td><%= row.user&.name %></td>
+            <td><%= row.title %></td>
+            <td><%= l("label_wk_planner_type_#{row.item_type}") %></td>
+            <td><%= row.start_at.strftime('%m/%d/%Y %H:%M') %></td>
+            <td><%= row.end_at.strftime('%m/%d/%Y %H:%M') %></td>
+            <td><span class="rp-cap-badge rp-cap-badge-ghost"><%= row.status_label %></span></td>
+            <td><%= row.decision_note %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <div class="rp-cap-empty"><%= l(:label_wk_planner_request_empty) %></div>
+  <% end %>
+
+  <h3><%= l(:label_wk_planner_request_new) %></h3>
+  <%= form_tag({ controller: 'wkplanner', action: 'planner_requests' }, :method => :post, :class => 'rp-cap-filters') do %>
+    <label><%= l(:field_wk_document_title) %>
+      <%= text_field_tag 'title', nil, :required => true, :size => 22 %>
+    </label>
+    <label><%= l(:label_wk_planner_request_employee) %>
+      <%= select_tag 'user_id', options_for_select(@users.map { |u| [u.name, u.id] }, User.current.id) %>
+    </label>
+    <label><%= l(:label_wk_planner_item_type) %>
+      <%= select_tag 'item_type', options_for_select(WkResourceBooking::ITEM_TYPES.map { |type| [l("label_wk_planner_type_#{type}"), type] }, 'meeting') %>
+    </label>
+    <label><%= l(:label_project) %>
+      <%= select_tag 'project_id', options_for_select(@projects.map { |p| [p.name, p.id] }, nil), :include_blank => l(:label_wk_planner_none) %>
+    </label>
+    <label><%= l(:label_wk_planner_start_date) %>
+      <%= datetime_field_tag 'start_datetime', nil, :required => true %>
+    </label>
+    <label><%= l(:label_wk_planner_due_date) %>
+      <%= datetime_field_tag 'end_datetime', nil, :required => true %>
+    </label>
+    <label><%= l(:label_wk_planner_comments) %>
+      <%= text_field_tag 'note', nil, :size => 22 %>
+    </label>
+    <button type="submit" class="rp-cap-apply"><%= l(:label_wk_planner_request_submit) %></button>
+  <% end %>
+</div>

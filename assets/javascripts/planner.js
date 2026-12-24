@@ -140,6 +140,15 @@
     return title || '—';
   }
 
+  // A booking stored as a share of the day ("50%") or as hours per day ("4 h")
+  // is labelled with its value instead of its clock times.
+  function bookingValueLabel(item) {
+    if (!item || !item.booking_type) return null;
+    var value = item.booking_value == null ? '' : String(item.booking_value);
+    if (value === '') return null;
+    return item.booking_type === 'percent' ? value + '%' : value + ' h';
+  }
+
   function clampTime(date, min, max) {
     var t = date.getTime();
     if (t < min.getTime()) return new Date(min.getTime());
@@ -2869,6 +2878,7 @@
         var el = document.createElement('div');
         el.className = 'rp-item';
         if (item._conflict) el.classList.add('rp-conflict');
+        if (item.ghost) el.classList.add('rp-ghost');
         el.dataset.id = String(item.id);
         el.style.left = leftStyle;
         el.style.width = widthStyle;
@@ -2893,7 +2903,9 @@
 
         var time = document.createElement('span');
         time.className = 'rp-item-time';
-        var plannedHours = Math.max((new Date(item.end).getTime() - new Date(item.start).getTime()) / 3600000, 0);
+        var plannedHours = item.planned_hours != null
+          ? Number(item.planned_hours)
+          : Math.max((new Date(item.end).getTime() - new Date(item.start).getTime()) / 3600000, 0);
 
         var labelStart = new Date(item.start);
         var labelEnd   = new Date(item.end);
@@ -2915,6 +2927,8 @@
             labelEnd.toLocaleDateString(RP_LOCALE, dateOpts) + ' ' +
             labelEnd.toLocaleTimeString(RP_LOCALE, rpTimeOpts(timeOpts));
         }
+        var valueLabel = bookingValueLabel(item);
+        if (valueLabel) time.textContent = valueLabel;
 
         var leftHandle = document.createElement('span');
         leftHandle.className = 'rp-item-handle left';
@@ -2940,6 +2954,35 @@
           ev.stopPropagation();
           self.hideHoverCard();
           if (item.url) window.location.href = item.url;
+        });
+
+        // Keyboard operation: the chip is a button in the tab order. Enter or
+        // Space opens it, the arrow keys walk the chips, Escape closes the card.
+        el.tabIndex = 0;
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', itemLabel(item));
+        el.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
+            ev.preventDefault();
+            ev.stopPropagation();
+            self.hideHoverCard();
+            self.openModal(item);
+            return;
+          }
+          if (ev.key === 'Escape') {
+            self.hideHoverCard();
+            return;
+          }
+          if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+            var chips = Array.prototype.slice.call(self.grid.querySelectorAll('.rp-item'));
+            var index = chips.indexOf(el);
+            var offset = (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') ? 1 : -1;
+            var next = chips[index + offset];
+            if (next) {
+              ev.preventDefault();
+              next.focus();
+            }
+          }
         });
 
         el.addEventListener('mouseenter', function (ev) {
@@ -3046,6 +3089,7 @@
         var el = document.createElement('div');
         el.className = 'rp-item rp-issue-bar';
         if (item._conflict) el.classList.add('rp-conflict');
+        if (item.ghost) el.classList.add('rp-ghost');
         el.dataset.id = String(item.id);
         el.style.left = leftStyle;
         el.style.width = widthStyle;
@@ -3070,7 +3114,9 @@
 
         var time = document.createElement('span');
         time.className = 'rp-item-time';
-        var plannedHours = Math.max((new Date(item.end).getTime() - new Date(item.start).getTime()) / 3600000, 0);
+        var plannedHours = item.planned_hours != null
+          ? Number(item.planned_hours)
+          : Math.max((new Date(item.end).getTime() - new Date(item.start).getTime()) / 3600000, 0);
 
         var labelStart = new Date(item.start);
         var labelEnd   = new Date(item.end);
@@ -3093,6 +3139,8 @@
             labelEnd.toLocaleDateString(RP_LOCALE, dateOpts) + ' ' +
             labelEnd.toLocaleTimeString(RP_LOCALE, rpTimeOpts(timeOpts));
         }
+        var valueLabel = bookingValueLabel(item);
+        if (valueLabel) time.textContent = valueLabel;
 
         var leftHandle = document.createElement('span');
         leftHandle.className = 'rp-item-handle left';
@@ -3118,6 +3166,35 @@
           ev.stopPropagation();
           self.hideHoverCard();
           if (item.url) window.location.href = item.url;
+        });
+
+        // Keyboard operation: the chip is a button in the tab order. Enter or
+        // Space opens it, the arrow keys walk the chips, Escape closes the card.
+        el.tabIndex = 0;
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', itemLabel(item));
+        el.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
+            ev.preventDefault();
+            ev.stopPropagation();
+            self.hideHoverCard();
+            self.openModal(item);
+            return;
+          }
+          if (ev.key === 'Escape') {
+            self.hideHoverCard();
+            return;
+          }
+          if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+            var chips = Array.prototype.slice.call(self.grid.querySelectorAll('.rp-item'));
+            var index = chips.indexOf(el);
+            var offset = (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') ? 1 : -1;
+            var next = chips[index + offset];
+            if (next) {
+              ev.preventDefault();
+              next.focus();
+            }
+          }
         });
 
         el.addEventListener('mouseenter', function (ev) {
@@ -3496,6 +3573,13 @@
 
     document.getElementById('rp-item-description').value = (item && item.description) || '';
     document.getElementById('rp-override-conflict').value = '0';
+    var bookingTypeField = document.getElementById('rp-item-booking-type');
+    if (bookingTypeField) {
+      bookingTypeField.value = (item && item.booking_type) || '';
+      document.getElementById('rp-item-booking-value').value =
+        (item && item.booking_value != null) ? item.booking_value : '';
+      bookingTypeField.dispatchEvent(new Event('change'));
+    }
 
     this.toggleIssueField(this.typeUsesIssue(document.getElementById('rp-item-type').value));
     if (this.typeUsesIssue(document.getElementById('rp-item-type').value)) {
@@ -3690,7 +3774,9 @@
         color: null,
         description: document.getElementById('rp-item-description').value,
         all_day: false,
-        override_conflict: document.getElementById('rp-override-conflict').value
+        override_conflict: document.getElementById('rp-override-conflict').value,
+        booking_type: (document.getElementById('rp-item-booking-type') || {}).value || null,
+        booking_value: (document.getElementById('rp-item-booking-value') || {}).value || null
       }
     };
 
@@ -3711,10 +3797,13 @@
       method: method,
       body: JSON.stringify(payload)
     })
-      .then(function () {
+      .then(function (saved) {
         self.closeModal();
         self.loadItems();
         createToast(t('rp_js_item_saved', 'Planner item saved'), 'notice');
+        (saved && saved.warnings || []).forEach(function (message) {
+          createToast(message, 'error');
+        });
       })
       .catch(function (error) {
         if (error.conflict || /conflict/i.test(error.message)) {
@@ -4076,5 +4165,9 @@
 
     var planner = new ResourcePlanner(app);
     planner.init();
+    // The companions of the planner (booking values, split, saved views) reuse
+    // its reload, modal and toast controls.
+    app.planner = planner;
+    window.rpPlannerToast = createToast;
   });
 })();

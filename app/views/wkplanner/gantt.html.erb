@@ -1,0 +1,831 @@
+<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'planner_gantt', :plugin => "redmine_wktime" %>
+<style>
+  .rp-gantt { max-width: 1380px; }
+  .rp-gantt-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+  .rp-gantt-head h2 { margin: 0; }
+  .rp-gantt-filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; padding: 10px 12px; border: 1px solid #e2e9f3; border-radius: 8px; background: #f8fafc; margin-bottom: 14px; }
+  .rp-gantt-filters label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #66768a; }
+  .rp-gantt-filters select, .rp-gantt-filters input[type=date] { min-height: 32px; border: 1px solid #c9d4e3; border-radius: 5px; padding: 4px 8px; font-size: 13px; background: #fff; }
+  .rp-gantt-filters .rp-gantt-check { flex-direction: row; align-items: center; gap: 6px; font-size: 12px; text-transform: none; letter-spacing: 0; }
+  .rp-gantt-apply { min-height: 34px; padding: 0 16px; border: 1px solid #0d6e6e; background: #0d6e6e; color: #fff; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  #content .rp-gantt-apply { background: #0d6e6e; color: #fff; }
+
+  .rp-gantt-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .rp-gantt-btn { padding: 5px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #355070; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .rp-gantt-btn.active { background: #0d6e6e; border-color: #0d6e6e; color: #fff; }
+  .rp-gantt-link { padding: 5px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #355070; font-size: 13px; text-decoration: none; }
+  .rp-gantt-link.active { background: #0d6e6e; border-color: #0d6e6e; color: #fff; }
+
+  .rp-gantt-legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 0 0 10px; font-size: 12px; color: #66768a; }
+  .rp-gantt-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+
+  .rp-gantt-body { display: grid; grid-template-columns: 360px 1fr; border: 1px solid #e2e9f3; border-radius: 8px; overflow: hidden; background: #fff; }
+  .rp-gantt-list { border-right: 1px solid #e2e9f3; background: #fbfdff; }
+  .rp-gantt-list-head { height: 30px; display: flex; align-items: center; padding: 0 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #66768a; border-bottom: 1px solid #e2e9f3; background: #f4f7fb; }
+  .rp-gantt-row { height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; }
+  .rp-gantt-row a { color: #14324a; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rp-gantt-row .rp-gantt-id { color: #66768a; font-variant-numeric: tabular-nums; }
+  .rp-gantt-row .rp-gantt-meta { margin-left: auto; color: #8494a6; font-size: 11px; white-space: nowrap; }
+  .rp-gantt-canvas-wrap { overflow-x: auto; }
+  #rp-gantt-canvas { display: block; }
+  .rp-gantt-empty { padding: 18px; color: #8494a6; font-size: 13px; }
+
+  .rp-gantt-tools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; padding: 10px 12px; border: 1px solid #e2e9f3; border-radius: 8px; background: #f8fafc; margin-bottom: 12px; }
+  .rp-gantt-tools label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #66768a; }
+  .rp-gantt-tools select, .rp-gantt-tools input[type=text], .rp-gantt-tools input[type=date], .rp-gantt-tools input[type=number] { min-height: 32px; border: 1px solid #c9d4e3; border-radius: 5px; padding: 4px 8px; font-size: 13px; background: #fff; }
+  .rp-gantt-tools .rp-gantt-check { flex-direction: row; align-items: center; gap: 6px; font-size: 12px; text-transform: none; letter-spacing: 0; }
+  .rp-gantt-tools .rp-gantt-btn { min-height: 32px; }
+  .rp-gantt-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .rp-gantt-chip { display: inline-block; padding: 1px 6px; border-radius: 9px; font-size: 10px; font-weight: 700; letter-spacing: .02em; }
+  .rp-gantt-chip-delayed { background: #f6cfcb; color: #8f1d12; }
+  .rp-gantt-chip-critical { background: #fde2c8; color: #9a4a12; }
+  .rp-gantt-chip-soonest { background: #e0ecf9; color: #1a4b7a; }
+  .rp-gantt-chip-drift-late { background: #fbe3d2; color: #9a4a12; }
+  .rp-gantt-chip-drift-early { background: #e6f4ec; color: #1f6b46; }
+  .rp-gantt-row .rp-gantt-chips { display: flex; gap: 4px; }
+  .rp-gantt-sub { margin-top: 18px; }
+  .rp-gantt-notes { margin: 12px 0; padding: 10px 12px; border: 1px solid #e2e9f3; border-radius: 8px; background: #fbfdff; }
+  .rp-gantt-notes h3 { margin: 0 0 6px; font-size: 13px; }
+  .rp-gantt-notes ul { margin: 0; padding-left: 16px; font-size: 12.5px; color: #355070; }
+  .rp-gantt-notes li { margin-bottom: 4px; }
+  .rp-gantt-notes .rp-gantt-note-meta { color: #8494a6; font-size: 11px; }
+  .rp-gantt-status { margin: 12px 0; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; }
+  .rp-gantt-status h3 { margin: 0 0 8px; font-size: 14px; }
+  .rp-gantt-status form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+  .rp-gantt-status label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #66768a; }
+  .rp-gantt-status select, .rp-gantt-status input[type=text] { min-height: 32px; border: 1px solid #c9d4e3; border-radius: 5px; padding: 4px 8px; font-size: 13px; background: #fff; }
+  .rp-gantt-status .rp-gantt-check { flex-direction: row; align-items: center; gap: 6px; font-size: 12px; text-transform: none; letter-spacing: 0; }
+  .rp-gantt-sub h3 { font-size: 15px; margin: 0 0 8px; }
+  .rp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .rp-table th, .rp-table td { border-bottom: 1px solid #eef2f7; padding: 5px 7px; text-align: left; white-space: nowrap; }
+  .rp-table th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: #66768a; background: #f4f7fb; }
+  .rp-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rp-table input[type=number] { width: 62px; min-height: 26px; border: 1px solid #c9d4e3; border-radius: 4px; padding: 2px 5px; font-size: 12px; }
+  .rp-gantt-warn { margin: 0 0 10px; padding: 8px 12px; border: 1px solid #f0c2bb; border-radius: 6px; background: #fdf1ef; color: #8f1d12; font-size: 12.5px; }
+  .rp-gantt-cards { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .rp-rg { margin-top: 18px; }
+  .rp-rg-row { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #f1f5f9; padding: 3px 0; }
+  .rp-rg-name { width: 180px; font-size: 12px; color: #14324a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rp-rg-bar { display: inline-block; width: 16px; margin-right: 1px; background: #0d6e6e; }
+  .rp-rg-bar-over { background: #c62828; }
+  .rp-rg-bar-off { background: #e2e8f0; }
+
+  .rp-wl { margin-top: 18px; }
+  .rp-wl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .rp-wl-head h3 { margin: 0; font-size: 15px; }
+  .rp-wl-cards { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .rp-wl-card { border: 1px solid #e2e9f3; border-radius: 8px; padding: 8px 12px; background: #fff; min-width: 130px; }
+  .rp-wl-card .lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #66768a; }
+  .rp-wl-card .val { font-size: 18px; font-weight: 700; color: #14324a; }
+  .rp-wl-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .rp-wl-table th, .rp-wl-table td { border-bottom: 1px solid #eef2f7; padding: 5px 7px; text-align: left; white-space: nowrap; }
+  .rp-wl-table th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: #66768a; background: #f4f7fb; }
+  .rp-wl-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rp-wl-table input[type=number] { width: 62px; min-height: 26px; border: 1px solid #c9d4e3; border-radius: 4px; padding: 2px 5px; font-size: 12px; }
+  .rp-wl-cell { display: inline-block; min-width: 34px; padding: 2px 4px; border-radius: 4px; text-align: center; font-variant-numeric: tabular-nums; }
+  .rp-wl-off { background: #f1f5f9; color: #94a3b8; }
+  .rp-wl-free { background: #e6f4ec; color: #1f6b46; }
+  .rp-wl-busy { background: #fdf3d8; color: #8a6410; }
+  .rp-wl-near { background: #fbe3d2; color: #9a4a12; }
+  .rp-wl-over { background: #f6cfcb; color: #8f1d12; font-weight: 700; }
+  .rp-wl-bar { display: inline-block; width: 14px; vertical-align: bottom; margin-right: 1px; }
+  .rp-wl-bar-planned { background: #0d6e6e; }
+  .rp-wl-bar-actual { background: #ef6c00; }
+  .rp-wl-bar-off { background: #e2e8f0; }
+  .rp-wl-note { color: #8494a6; font-size: 11.5px; margin: 6px 0 0; }
+
+  .rp-gantt-tabs { display: inline-flex; gap: 4px; flex-wrap: wrap; margin: 0 0 12px; }
+  .rp-gantt-tabs .rp-cap-tab { padding: 6px 14px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #355070; font-size: 13px; text-decoration: none; }
+  .rp-gantt-tabs .rp-cap-tab.active { background: #0d6e6e; border-color: #0d6e6e; color: #fff; font-weight: 600; }
+  .rp-gantt-scope { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border: 1px solid #e2e9f3; border-radius: 8px; background: #f8fafc; margin-bottom: 12px; font-size: 12.5px; color: #355070; }
+</style>
+
+<div class="rp-gantt" id="rp-gantt-app"
+     data-json-url="<%= @project_id.present? ? "/planner/gantt.json?project_id=#{@project_id}" : '/planner/gantt.json' %>">
+  <%= render partial: 'wkplanner/section_nav' %>
+
+  <div class="rp-gantt-head">
+    <h2><%= l(:label_wk_planner_gantt) %>
+      <span class="rp-gantt-note">&middot; <%= @from.strftime('%m/%d/%Y') %> &ndash; <%= @to.strftime('%m/%d/%Y') %></span></h2>
+  </div>
+
+  <div class="rp-gantt-tabs" id="rp-gantt-tabs">
+    <% { 'timeline' => :label_wk_planner_gantt_tab_timeline,
+         'workload' => :label_wk_planner_gantt_tab_workload,
+         'dependencies' => :label_wk_planner_gantt_tab_dependencies,
+         'baseline' => :label_wk_planner_gantt_tab_baseline }.each do |tab, label| %>
+      <%= link_to l(label), gantt_tab_path(tab), :class => "rp-cap-tab #{'active' if @tab == tab}",
+                  :'aria-current' => (@tab == tab ? 'page' : nil) %>
+    <% end %>
+  </div>
+
+  <% unless @tab == 'timeline' %>
+    <div class="rp-gantt-scope" id="rp-gantt-scope">
+      <span><%= l(:label_project) %>: <%= @project_name.presence || l(:label_wk_planner_all) %></span>
+      <span><%= @from.strftime('%m/%d/%Y') %> &ndash; <%= @to.strftime('%m/%d/%Y') %></span>
+      <%= link_to l(:label_wk_planner_gantt_change_filters), gantt_tab_path('timeline'), :class => 'rp-gantt-link' %>
+    </div>
+  <% end %>
+
+  <% if @tab == 'timeline' %>
+  <%= form_tag({ controller: 'wkplanner', action: 'gantt' }, :method => :get, :class => 'rp-gantt-filters') do %>
+    <label><%= l(:label_project) %>
+      <%= select_tag 'project_id', options_for_select(@projects.map { |p| [p.name, p.id] }, @project_id), :include_blank => l(:label_wk_planner_all) %>
+    </label>
+    <label><%= l(:field_user) %>
+      <%= select_tag 'user_id', options_for_select(@users.map { |u| [u.name, u.id] }, @user_id), :include_blank => l(:label_wk_planner_all) %>
+    </label>
+    <label><%= l(:label_wk_planner_start_date) %>
+      <%= date_field_tag 'start', @from %>
+    </label>
+    <label><%= l(:label_wk_planner_due_date) %>
+      <%= date_field_tag 'end', @to %>
+    </label>
+    <label class="rp-gantt-check">
+      <%= check_box_tag 'leaf_only', '1', @leaf_only %> <%= l(:label_wk_planner_gantt_leaf_only) %>
+    </label>
+    <label class="rp-gantt-check">
+      <%= check_box_tag 'include_closed', '1', @include_closed %> <%= l(:label_wk_planner_gantt_include_closed) %>
+    </label>
+    <label class="rp-gantt-check">
+      <%= check_box_tag 'actual', '1', @show_actual %> <%= l(:label_wk_planner_gantt_show_actual) %>
+    </label>
+    <label class="rp-gantt-check">
+      <%= check_box_tag 'color', 'status', @color_by_status %> <%= l(:label_wk_planner_gantt_color_by_status) %>
+    </label>
+    <label><%= l(:label_wk_planner_gantt_zoom) %>
+      <%= select_tag 'zoom', options_for_select([[l(:label_wk_planner_day), 'day'], [l(:label_wk_planner_week), 'week'], [l(:label_wk_planner_month), 'month']], @zoom) %>
+    </label>
+    <input type="hidden" name="pane" value="<%= @pane_mode %>">
+    <button type="submit" class="rp-gantt-apply"><%= l(:button_apply) %></button>
+  <% end %>
+  <div class="rp-gantt-toolbar">
+    <% { 'day' => :label_wk_planner_day, 'week' => :label_wk_planner_week, 'month' => :label_wk_planner_month }.each do |zoom, label| %>
+      <%= link_to l(label), { controller: 'wkplanner', action: 'gantt', project_id: @project_id, user_id: @user_id,
+                              start: @from.to_s, end: @to.to_s, zoom: zoom, pane: @pane_mode,
+                              actual: (@show_actual ? '1' : '0'), leaf_only: (@leaf_only ? '1' : '0'),
+                              include_closed: (@include_closed ? '1' : nil),
+                              color: (@color_by_status ? 'status' : nil) },
+                  :class => "rp-gantt-link #{'active' if @zoom == zoom}" %>
+    <% end %>
+    <button type="button" class="rp-gantt-btn" id="rp-gantt-export"><%= l(:label_wk_planner_gantt_export_png) %></button>
+    <%= link_to l(:label_wk_planner_gantt_open_calendar), planner_calendar_path(@project_id), :class => 'rp-gantt-link', :id => 'rp-gantt-calendar-link' %>
+  </div>
+  <div class="rp-gantt-tools" id="rp-gantt-tools">
+    <%= form_tag({ controller: 'wkplanner', action: 'gantt' }, :method => :get, :id => 'rp-gantt-tool-form') do %>
+      <%= hidden_field_tag 'project_id', @project_id %>
+      <%= hidden_field_tag 'user_id', @user_id %>
+      <%= hidden_field_tag 'start', @from.to_s %>
+      <%= hidden_field_tag 'end', @to.to_s %>
+      <%= hidden_field_tag 'zoom', @zoom %>
+      <%= hidden_field_tag 'pane', @pane_mode %>
+      <%= hidden_field_tag 'actual', (@show_actual ? '1' : '0') %>
+      <%= hidden_field_tag 'leaf_only', (@leaf_only ? '1' : '0') %>
+      <%= hidden_field_tag 'include_closed', (@include_closed ? '1' : nil) %>
+      <%= hidden_field_tag 'color', (@color_by_status ? 'status' : nil) %>
+      <%= hidden_field_tag 'tab', 'timeline' %>
+      <%= hidden_field_tag 'critical', (@critical ? '1' : '0') %>
+      <%= hidden_field_tag 'baseline', (@show_baseline ? '1' : '0') %>
+      <%= hidden_field_tag 'resource_graph', (@show_resource_graph ? '1' : '0') %>
+      <%= hidden_field_tag 'silent', '0' %>
+      <label><%= l(:label_wk_planner_gantt_sort) %>
+        <%= select_tag 'sort', options_for_select([[l(:label_wk_planner_gantt_sort_start), 'start'],
+                                                   [l(:label_wk_planner_gantt_sort_due), 'due'],
+                                                   [l(:label_wk_planner_gantt_sort_done), 'done'],
+                                                   [l(:label_wk_planner_gantt_sort_subject), 'subject']], @sort) %>
+      </label>
+      <label class="rp-gantt-check">
+        <%= check_box_tag 'delays', '1', @show_delays %> <%= l(:label_wk_planner_gantt_show_links) %>
+      </label>
+      <label class="rp-gantt-check">
+        <%= check_box_tag 'silent', '1', @silent_mail %> <%= l(:label_wk_planner_gantt_mail_silencer) %>
+      </label>
+      <button type="submit" class="rp-gantt-btn"><%= l(:button_apply) %></button>
+    <% end %>
+    <div class="rp-gantt-add">
+      <%= form_tag({ controller: 'wkplanner', action: 'gantt_issue_add' }, :method => :post, :id => 'rp-gantt-add-form') do %>
+        <%= hidden_field_tag 'project_id', @project_id %>
+        <%= hidden_field_tag 'start', @from.to_s %>
+        <%= hidden_field_tag 'end', @to.to_s %>
+        <%= hidden_field_tag 'zoom', @zoom %>
+        <%= text_field_tag 'subject', nil, :placeholder => l(:label_wk_planner_gantt_new_task), :id => 'rp-gantt-add-subject' %>
+        <%= date_field_tag 'start_date', nil, :id => 'rp-gantt-add-start' %>
+        <%= date_field_tag 'due_date', nil, :id => 'rp-gantt-add-due' %>
+        <%= select_tag 'assigned_to_id', options_for_select(@users.map { |u| [u.name, u.id] }), :include_blank => l(:label_wk_planner_gantt_unassigned) %>
+        <button type="submit" class="rp-gantt-btn" id="rp-gantt-add-submit"><%= l(:label_wk_planner_gantt_add_task) %></button>
+      <% end %>
+    </div>
+  </div>
+  <% if @color_by_status && @legend.any? %>
+    <div class="rp-gantt-legend" id="rp-gantt-legend">
+      <% @legend.each do |entry| %>
+        <span><span class="dot" style="background: <%= entry[:color] %>;"></span><%= entry[:name] %> (<%= entry[:count] %>)</span>
+      <% end %>
+    </div>
+  <% end %>
+  <% if @rows.any? %>
+    <div class="rp-gantt-body">
+      <div class="rp-gantt-list" id="rp-gantt-list">
+        <div class="rp-gantt-list-head"><%= l(:label_wk_planner_gantt_issue) %></div>
+        <% critical_ids = @critical_path[:critical_ids] %>
+        <% @rows.each do |row| %>
+          <% drift = @drift[row.id] || {} %>
+          <div class="rp-gantt-row" data-issue-id="<%= row.id %>" data-project-id="<%= row.project_id %>">
+            <span class="rp-gantt-id">#<%= row.id %></span>
+            <a href="/issues/<%= row.id %>" title="<%= row.subject %>"><%= truncate(row.subject.to_s, :length => 46) %></a>
+            <span class="rp-gantt-chips">
+              <% if @pinned_ids.include?(row.id) %>
+                <span class="rp-gantt-chip rp-gantt-chip-soonest" title="<%= l(:label_wk_planner_gantt_pinned) %>"><%= l(:label_wk_planner_gantt_pinned) %></span>
+              <% end %>
+              <% if @delayed.include?(row.id) %>
+                <span class="rp-gantt-chip rp-gantt-chip-delayed"><%= l(:label_wk_planner_gantt_delayed) %></span>
+              <% end %>
+              <% if @critical && critical_ids.include?(row.id) %>
+                <span class="rp-gantt-chip rp-gantt-chip-critical"><%= l(:label_wk_planner_gantt_critical) %></span>
+              <% end %>
+              <% if @soonest[row.id].present? && @soonest[row.id] > row.start_date.to_date %>
+                <span class="rp-gantt-chip rp-gantt-chip-soonest" title="<%= l(:label_wk_planner_gantt_soonest_start) %>"><%= @soonest[row.id].strftime('%m/%d') %></span>
+              <% end %>
+              <% if @show_baseline && drift[:due_drift_days].to_i != 0 %>
+                <span class="rp-gantt-chip <%= drift[:due_drift_days].to_i > 0 ? 'rp-gantt-chip-drift-late' : 'rp-gantt-chip-drift-early' %>"><%= drift[:due_drift_days].to_i > 0 ? '+' : '' %><%= drift[:due_drift_days].to_i %>d</span>
+              <% end %>
+            </span>
+            <span class="rp-gantt-meta"><%= row.start_date.strftime('%m/%d') %> &ndash; <%= row.due_date.strftime('%m/%d') %></span>
+          </div>
+        <% end %>
+      </div>
+      <div class="rp-gantt-canvas-wrap">
+        <canvas id="rp-gantt-canvas" role="img" aria-label="<%= l(:label_wk_planner_gantt) %>"></canvas>
+      </div>
+    </div>
+    <div class="rp-gantt-bars" id="rp-gantt-bars" aria-label="<%= l(:label_wk_planner_gantt_bars) %>">
+      <% @rows.each do |row| %>
+        <span class="rp-gantt-bar-a11y" tabindex="0" role="button"
+              data-issue-id="<%= row.id %>" data-project-id="<%= row.project_id %>"
+              aria-label="<%= l(:label_wk_planner_gantt_bar_label, :id => row.id, :subject => row.subject,
+                                :start => row.start_date, :due => row.due_date) %>"><%= l(:label_wk_planner_gantt_bar, :id => row.id) %></span>
+      <% end %>
+    </div>
+    <p class="rp-gantt-note"><%= l(:label_wk_planner_gantt_bars_hint) %></p>
+  <% else %>
+    <div class="rp-gantt-empty"><%= l(:label_wk_planner_gantt_no_issues) %></div>
+  <% end %>
+  <div class="rp-gantt-status" id="rp-gantt-status-panel" hidden>
+    <h3 id="rp-gantt-status-issue"></h3>
+    <%= form_tag('/planner/gantt/issues/0/status_note', :method => :post, :id => 'rp-gantt-status-form') do %>
+      <%= hidden_field_tag 'issue_id', nil, :id => 'rp-gantt-status-id' %>
+      <label><%= l(:label_wk_planner_gantt_status) %>
+        <%= select_tag 'status_id', options_for_select(IssueStatus.all.map { |st| [st.name, st.id] }), :include_blank => l(:label_wk_planner_gantt_status) %>
+      </label>
+      <label><%= l(:label_wk_planner_gantt_note) %>
+        <%= text_field_tag 'note', nil, :id => 'rp-gantt-status-note', :size => 48 %>
+      </label>
+      <label class="rp-gantt-check">
+        <%= check_box_tag 'silent', '1', false %> <%= l(:label_wk_planner_gantt_mail_silencer) %>
+      </label>
+      <button type="submit" class="rp-gantt-btn" id="rp-gantt-status-save"><%= l(:label_wk_planner_gantt_status_save) %></button>
+      <button type="button" class="rp-gantt-btn" id="rp-gantt-status-close"><%= l(:label_wk_planner_gantt_status_close) %></button>
+    <% end %>
+    <%= form_tag('/planner/gantt/issues/0/pin', :method => :post, :id => 'rp-gantt-pin-form') do %>
+      <%= hidden_field_tag 'start', @from.to_s %>
+      <%= hidden_field_tag 'end', @to.to_s %>
+      <%= hidden_field_tag 'zoom', @zoom %>
+      <button type="submit" class="rp-gantt-btn" id="rp-gantt-pin-toggle"
+              data-pin-label="<%= l(:label_wk_planner_gantt_pin) %>"
+              data-unpin-label="<%= l(:label_wk_planner_gantt_unpin) %>"><%= l(:label_wk_planner_gantt_pin) %></button>
+    <% end %>
+    <%= form_tag('/planner/gantt/issues/0/subtasks', :method => :post, :id => 'rp-gantt-subtask-form') do %>
+      <%= hidden_field_tag 'start', @from.to_s %>
+      <%= hidden_field_tag 'end', @to.to_s %>
+      <%= hidden_field_tag 'zoom', @zoom %>
+      <%= text_field_tag 'subject', nil, :placeholder => l(:label_wk_planner_gantt_subtask), :id => 'rp-gantt-subtask-subject' %>
+      <button type="submit" class="rp-gantt-btn" id="rp-gantt-subtask-add"><%= l(:label_wk_planner_gantt_subtask) %></button>
+    <% end %>
+    <%= form_tag('/planner/gantt/issues/0', :method => :delete, :id => 'rp-gantt-task-delete-form',
+                 :data => { :confirm => l(:label_wk_planner_gantt_confirm_delete_task) }) do %>
+      <%= hidden_field_tag 'start', @from.to_s %>
+      <%= hidden_field_tag 'end', @to.to_s %>
+      <%= hidden_field_tag 'zoom', @zoom %>
+      <button type="submit" class="rp-gantt-btn" id="rp-gantt-task-delete"><%= l(:label_wk_planner_gantt_delete_task) %></button>
+    <% end %>
+  </div>
+  <div class="rp-gantt-notes" id="rp-gantt-notes" data-empty-label="<%= l(:label_wk_planner_gantt_no_notes) %>" hidden>
+    <h3 id="rp-gantt-notes-issue"></h3>
+    <ul id="rp-gantt-notes-list"></ul>
+  </div>
+  <script type="application/json" id="rp-gantt-json"><%= raw(gantt_json.to_json) %></script>
+  <% elsif @tab == 'workload' %>
+  <div class="rp-wl" id="rp-gantt-workload">
+    <div class="rp-wl-head">
+      <h3><%= l(:label_wk_planner_gantt_workload) %></h3>
+      <div class="rp-gantt-toolbar">
+        <%= link_to l(:label_wk_planner_gantt_histogram), { controller: 'wkplanner', action: 'gantt', project_id: @project_id,
+                      user_id: @user_id, start: @from.to_s, end: @to.to_s, zoom: @zoom, pane: 'histogram',
+                      actual: (@show_actual ? '1' : '0'), leaf_only: (@leaf_only ? '1' : '0'),
+                      include_closed: (@include_closed ? '1' : nil), color: (@color_by_status ? 'status' : nil) },
+                    :class => "rp-gantt-link #{'active' if @pane_mode == 'histogram'}" %>
+        <%= link_to l(:label_wk_planner_gantt_heatmap), { controller: 'wkplanner', action: 'gantt', project_id: @project_id,
+                      user_id: @user_id, start: @from.to_s, end: @to.to_s, zoom: @zoom, pane: 'heatmap',
+                      actual: (@show_actual ? '1' : '0'), leaf_only: (@leaf_only ? '1' : '0'),
+                      include_closed: (@include_closed ? '1' : nil), color: (@color_by_status ? 'status' : nil) },
+                    :class => "rp-gantt-link #{'active' if @pane_mode == 'heatmap'}" %>
+      </div>
+    </div>
+
+    <div class="rp-wl-cards">
+      <div class="rp-wl-card"><div class="lbl"><%= l(:label_wk_planner_planned) %></div>
+        <div class="val"><%= WkPlannerCapacity.short_hours(@workload[:planned_total]) %> h</div></div>
+      <% if @show_actual %>
+        <div class="rp-wl-card"><div class="lbl"><%= l(:label_wk_planner_gantt_actual) %></div>
+          <div class="val"><%= WkPlannerCapacity.short_hours(@workload[:actual_total]) %> h</div></div>
+      <% end %>
+      <div class="rp-wl-card"><div class="lbl"><%= l(:label_wk_planner_overallocated) %></div>
+        <div class="val"><%= l(:label_wk_planner_gantt_overloaded_people, :count => @workload[:overloaded_people]) %></div></div>
+      <div class="rp-wl-card"><div class="lbl"><%= l(:label_wk_planner_shortage_days) %></div>
+        <div class="val"><%= @workload[:overloaded_days] %></div></div>
+    </div>
+
+    <% if @workload[:users].any? %>
+      <%= form_tag({ controller: 'wkplanner', action: 'gantt_capacity' }, :method => :post) do %>
+        <%= hidden_field_tag 'project_id', @project_id %>
+        <%= hidden_field_tag 'user_id', @user_id %>
+        <%= hidden_field_tag 'zoom', @zoom %>
+        <%= hidden_field_tag 'pane', @pane_mode %>
+        <%= hidden_field_tag 'start', @from.to_s %>
+        <%= hidden_field_tag 'end', @to.to_s %>
+        <div style="overflow-x: auto;">
+          <table class="rp-wl-table" id="rp-wl-table">
+            <thead>
+              <tr>
+                <th scope="col"><%= l(:field_user) %></th>
+                <th scope="col" class="num"><%= l(:label_wk_planner_gantt_capacity) %></th>
+                <th scope="col" class="num"><%= l(:label_wk_planner_planned) %></th>
+                <% if @show_actual %><th scope="col" class="num"><%= l(:label_wk_planner_gantt_actual) %></th><% end %>
+                <% @workload[:days].each do |date| %>
+                  <th scope="col" class="num" title="<%= date.strftime('%a %d %b %Y') %>"><%= date.strftime('%d') %></th>
+                <% end %>
+                <th scope="col" class="num"><%= l(:label_wk_planner_shortage_days) %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @workload[:users].each do |row| %>
+                <tr data-user-id="<%= row[:user_id] %>">
+                  <td><%= row[:name] %></td>
+                  <td class="num">
+                    <%= number_field_tag "capacities[#{row[:user_id]}]", (row[:capacity] == WkPlannerGantt::DEFAULT_THRESHOLD ? '' : row[:capacity]),
+                          :step => '0.5', :min => '0', :id => nil,
+                          :placeholder => WkPlannerCapacity.short_hours(WkPlannerGantt::DEFAULT_THRESHOLD) %>
+                  </td>
+                  <td class="num"><%= WkPlannerCapacity.short_hours(row[:planned_total]) %> h</td>
+                  <% if @show_actual %>
+                    <td class="num"><%= WkPlannerCapacity.short_hours(row[:actual_total]) %> h</td>
+                  <% end %>
+                  <% @workload[:days].each_with_index do |date, index| %>
+                    <% planned = row[:planned][index].to_f %>
+                    <% actual = row[:actual][index].to_f %>
+                    <% load_hours = [planned, actual].max %>
+                    <% if @pane_mode == 'heatmap' %>
+                      <% working_day = WkPlannerGantt.working_day?(row[:user_id], date, @project_id) %>
+                      <% project_band = project_heatmap_band(load_hours) %>
+                      <% band = if !working_day && load_hours <= 0
+                                   'off'
+                                 elsif project_band.present?
+                                   project_band
+                                 elsif load_hours > row[:capacity].to_f + 0.001
+                                   'over'
+                                 elsif load_hours >= row[:capacity].to_f * 0.8
+                                   'near'
+                                 else
+                                   'free'
+                                 end %>
+                      <td class="num">
+                        <span class="rp-wl-cell rp-wl-<%= band %>" data-band="<%= band %>" title="<%= date.strftime('%d %b') %>: <%= l(:label_wk_planner_planned) %> <%= WkPlannerCapacity.short_hours(planned) %> h<% if @show_actual %>, <%= l(:label_wk_planner_gantt_actual) %> <%= WkPlannerCapacity.short_hours(actual) %> h<% end %> / <%= WkPlannerCapacity.short_hours(row[:capacity]) %> h"><%= WkPlannerCapacity.short_hours(load_hours) %></span>
+                      </td>
+                    <% else %>
+                      <% max = [row[:capacity].to_f, load_hours, 1.0].max %>
+                      <td class="num">
+                        <span class="rp-wl-bar rp-wl-bar-planned" style="height: <%= (planned / max * 26).round %>px;" title="<%= l(:label_wk_planner_planned) %> <%= WkPlannerCapacity.short_hours(planned) %> h"></span><% if @show_actual %><span class="rp-wl-bar rp-wl-bar-actual" style="height: <%= (actual / max * 26).round %>px;" title="<%= l(:label_wk_planner_gantt_actual) %> <%= WkPlannerCapacity.short_hours(actual) %> h"></span><% end %>
+                      </td>
+                    <% end %>
+                  <% end %>
+                  <td class="num"><%= row[:overloaded_days].to_i > 0 ? row[:overloaded_days] : '&mdash;'.html_safe %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        <p class="rp-wl-note"><%= l(:label_wk_planner_gantt_threshold, :hours => WkPlannerCapacity.short_hours(WkPlannerGantt::DEFAULT_THRESHOLD)) %>
+          &middot; <%= l(:label_wk_planner_gantt_save_capacity) %>: <button type="submit" class="rp-gantt-btn"><%= l(:button_save) %></button></p>
+      <% end %>
+    <% else %>
+      <div class="rp-gantt-empty"><%= l(:label_wk_planner_no_data) %></div>
+    <% end %>
+  </div>
+  <% if @show_resource_graph && @resource_graph[:users].any? %>
+    <div class="rp-rg" id="rp-gantt-resource-graph">
+      <h3><%= l(:label_wk_planner_gantt_resource_graph) %></h3>
+      <% max_load = [@resource_graph[:users].map { |user| user[:peak].to_f }.max.to_f, 1.0].max %>
+      <% @resource_graph[:users].each do |user| %>
+        <div class="rp-rg-row" data-user-id="<%= user[:user_id] %>">
+          <span class="rp-rg-name"><%= user[:name] %></span>
+          <% user[:load].each_with_index do |hours, index| %>
+            <% height = [((hours.to_f / max_load) * 26).round, 2].max %>
+            <span class="rp-rg-bar <%= hours.to_f > user[:capacity].to_f + 0.001 ? 'rp-rg-bar-over' : (hours.to_f <= 0 ? 'rp-rg-bar-off' : '') %>"
+                  style="height: <%= height %>px;"
+                  title="<%= @resource_graph[:days][index].strftime('%d %b') %>: <%= WkPlannerCapacity.short_hours(hours.to_f) %> h"></span>
+          <% end %>
+          <span class="rp-gantt-note"><%= l(:label_wk_planner_gantt_peak, :hours => WkPlannerCapacity.short_hours(user[:peak].to_f)) %>
+            &middot; <%= l(:label_wk_planner_gantt_overloaded_days, :count => user[:overloaded_days].to_i) %></span>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+  <% elsif @tab == 'dependencies' %>
+  <% if @cycle %>
+    <div class="rp-gantt-warn" id="rp-gantt-cycle"><%= l(:label_wk_planner_gantt_cycle) %></div>
+  <% end %>
+  <div class="rp-gantt-tools" id="rp-gantt-dep-tools">
+    <%= form_tag({ controller: 'wkplanner', action: 'gantt' }, :method => :get, :id => 'rp-gantt-critical-form') do %>
+      <%= hidden_field_tag 'project_id', @project_id %>
+      <%= hidden_field_tag 'user_id', @user_id %>
+      <%= hidden_field_tag 'start', @from.to_s %>
+      <%= hidden_field_tag 'end', @to.to_s %>
+      <%= hidden_field_tag 'zoom', @zoom %>
+      <%= hidden_field_tag 'pane', @pane_mode %>
+      <%= hidden_field_tag 'actual', (@show_actual ? '1' : '0') %>
+      <%= hidden_field_tag 'leaf_only', (@leaf_only ? '1' : '0') %>
+      <%= hidden_field_tag 'include_closed', (@include_closed ? '1' : nil) %>
+      <%= hidden_field_tag 'color', (@color_by_status ? 'status' : nil) %>
+      <%= hidden_field_tag 'tab', 'dependencies' %>
+      <%= hidden_field_tag 'sort', @sort %>
+      <%= hidden_field_tag 'delays', (@show_delays ? '1' : '0') %>
+      <%= hidden_field_tag 'baseline', (@show_baseline ? '1' : '0') %>
+      <%= hidden_field_tag 'resource_graph', (@show_resource_graph ? '1' : '0') %>
+      <%= hidden_field_tag 'silent', (@silent_mail ? '1' : '0') %>
+      <%= hidden_field_tag 'critical', '0' %>
+      <label class="rp-gantt-check">
+        <%= check_box_tag 'critical', '1', @critical %> <%= l(:label_wk_planner_gantt_critical_path) %>
+      </label>
+      <button type="submit" class="rp-gantt-btn"><%= l(:button_apply) %></button>
+    <% end %>
+    <%= form_tag({ controller: 'wkplanner', action: 'gantt_reschedule' }, :method => :post, :id => 'rp-gantt-reschedule-form') do %>
+      <%= hidden_field_tag 'project_id', @project_id %>
+      <%= hidden_field_tag 'start', @from.to_s %>
+      <%= hidden_field_tag 'end', @to.to_s %>
+      <%= hidden_field_tag 'zoom', @zoom %>
+      <%= hidden_field_tag 'silent', (@silent_mail ? '1' : '0') %>
+      <button type="submit" class="rp-gantt-btn" id="rp-gantt-reschedule"><%= l(:label_wk_planner_gantt_reschedule) %></button>
+    <% end %>
+  </div>
+  <% soonest_rows = @rows.select { |row| @soonest[row.id].present? && @soonest[row.id] > row.start_date.to_date } %>
+  <% if soonest_rows.any? %>
+    <div class="rp-gantt-sub" id="rp-gantt-soonest">
+      <h3><%= l(:label_wk_planner_gantt_soonest_starts) %></h3>
+      <div style="overflow-x: auto;">
+        <table class="rp-table" id="rp-gantt-soonest-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_planner_gantt_issue) %></th>
+              <th scope="col"><%= l(:label_wk_planner_start_date) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_soonest_start) %></th>
+              <th scope="col" class="num"><%= l(:label_wk_planner_gantt_move_days) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% soonest_rows.each do |row| %>
+              <tr data-issue-id="<%= row.id %>">
+                <td>#<%= row.id %> <%= truncate(row.subject.to_s, :length => 40) %></td>
+                <td><%= row.start_date.strftime('%m/%d/%Y') %></td>
+                <td><%= @soonest[row.id].strftime('%m/%d/%Y') %></td>
+                <td class="num"><%= (@soonest[row.id] - row.start_date.to_date).to_i %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% end %>
+  <div class="rp-gantt-sub" id="rp-gantt-schedule">
+    <h3><%= l(:label_wk_planner_gantt_schedule) %>
+      <% if @schedule[:anchor] %>
+        <span class="rp-gantt-note">&middot; <%= l(:label_wk_planner_gantt_schedule_anchor, :date => @schedule[:anchor].strftime('%m/%d/%Y')) %></span>
+      <% end %>
+    </h3>
+    <% if @schedule[:cycle] %>
+      <div class="rp-gantt-empty"><%= l(:label_wk_planner_gantt_cycle) %></div>
+    <% elsif @schedule[:tasks].blank? %>
+      <div class="rp-gantt-empty"><%= l(:label_wk_planner_gantt_no_issues) %></div>
+    <% else %>
+      <% if @schedule[:unscheduled].any? %>
+        <p class="rp-gantt-note"><%= l(:label_wk_planner_gantt_schedule_unscheduled, :count => @schedule[:unscheduled].size) %></p>
+      <% end %>
+      <div style="overflow-x: auto;">
+        <table class="rp-table" id="rp-gantt-schedule-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_planner_gantt_issue) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_schedule_early_start) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_schedule_early_finish) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_schedule_late_start) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_schedule_late_finish) %></th>
+              <th scope="col" class="num"><%= l(:label_wk_planner_gantt_critical_float) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_link_state) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @schedule[:tasks].each do |task| %>
+              <tr data-issue-id="<%= task[:id] %>">
+                <td>#<%= task[:id] %> <%= truncate(task[:subject].to_s, :length => 40) %></td>
+                <td><%= task[:early_start].strftime('%m/%d/%Y') %></td>
+                <td><%= task[:early_finish].strftime('%m/%d/%Y') %></td>
+                <td><%= task[:late_start].strftime('%m/%d/%Y') %></td>
+                <td><%= task[:late_finish].strftime('%m/%d/%Y') %></td>
+                <td class="num"><%= task[:float_days] %></td>
+                <td>
+                  <% if task[:critical] %>
+                    <span class="rp-gantt-chip rp-gantt-chip-critical"><%= l(:label_wk_planner_gantt_critical) %></span>
+                  <% else %>
+                    <span class="rp-gantt-chip rp-gantt-chip-drift-early">OK</span>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="rp-gantt-tools" id="rp-gantt-relation-form-wrap">
+    <%= form_tag('/planner/gantt/relations', :method => :post, :id => 'rp-gantt-relation-form') do %>
+      <%= hidden_field_tag 'start', @from.to_s %>
+      <%= hidden_field_tag 'end', @to.to_s %>
+      <%= hidden_field_tag 'zoom', @zoom %>
+      <label><%= l(:label_wk_planner_gantt_predecessor) %>
+        <%= select_tag 'from_id', options_for_select(@rows.map { |row| ["##{row.id} #{row.subject}", row.id] }),
+                       :id => 'rp-gantt-relation-from' %>
+      </label>
+      <label><%= l(:label_wk_planner_gantt_successor) %>
+        <%= select_tag 'to_id', options_for_select(@rows.map { |row| ["##{row.id} #{row.subject}", row.id] }),
+                       :id => 'rp-gantt-relation-to' %>
+      </label>
+      <label><%= l(:label_wk_planner_gantt_link) %>
+        <%= select_tag 'relation_type', options_for_select([['precedes', 'precedes'], ['follows', 'follows'],
+                                                            ['blocks', 'blocks'], ['blocked', 'blocked']]),
+                       :id => 'rp-gantt-relation-type' %>
+      </label>
+      <label><%= l(:label_wk_planner_gantt_delay_working_days) %>
+        <%= number_field_tag 'delay_working_days', 0, :min => '0', :step => '1', :id => 'rp-gantt-relation-delay' %>
+      </label>
+      <button type="submit" class="rp-gantt-btn" id="rp-gantt-relation-add"><%= l(:label_wk_planner_gantt_add_relation) %></button>
+    <% end %>
+  </div>
+
+  <% if @relations.any? %>
+    <div class="rp-gantt-sub" id="rp-gantt-dependencies">
+      <h3><%= l(:label_wk_planner_gantt_dependencies) %></h3>
+      <div style="overflow-x: auto;">
+        <table class="rp-table" id="rp-gantt-relations">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_planner_gantt_predecessor) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_successor) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_link) %></th>
+              <th scope="col" class="num"><%= l(:label_wk_planner_gantt_delay_working_days) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_earliest_start) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_link_state) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @relations.each do |edge| %>
+              <% from_row = @rows.detect { |row| row.id == edge[:from_id] } %>
+              <% to_row = @rows.detect { |row| row.id == edge[:to_id] } %>
+              <tr data-relation-id="<%= edge[:id] %>">
+                <td>#<%= edge[:from_id] %> <%= truncate(from_row&.subject.to_s, :length => 34) %></td>
+                <td>#<%= edge[:to_id] %> <%= truncate(to_row&.subject.to_s, :length => 34) %></td>
+                <td><%= edge[:type] == 'blocks' ? l(:label_wk_planner_gantt_link_blocking) : l(:label_wk_planner_gantt_link_scheduling) %></td>
+                <td class="num">
+                  <% if edge[:kind] == 'scheduling' %>
+                    <%= form_tag({ controller: 'wkplanner', action: 'gantt_relation_save', id: edge[:id] }, :method => :post, :class => 'rp-gantt-delay-form') do %>
+                      <%= hidden_field_tag 'project_id', @project_id %>
+                      <%= hidden_field_tag 'start', @from.to_s %>
+                      <%= hidden_field_tag 'end', @to.to_s %>
+                      <%= hidden_field_tag 'zoom', @zoom %>
+                      <%= hidden_field_tag 'silent', (@silent_mail ? '1' : '0') %>
+                      <%= number_field_tag 'delay_working_days', edge[:delay_working_days], :min => '0', :step => '1', :id => nil %>
+                      <button type="submit" class="rp-gantt-btn"><%= l(:button_save) %></button>
+                    <% end %>
+                  <% else %>
+                    &mdash;
+                  <% end %>
+                </td>
+                <td><%= edge[:earliest_start].present? ? edge[:earliest_start].strftime('%m/%d/%Y') : '&mdash;'.html_safe %></td>
+                <td>
+                  <% if edge[:violated] %>
+                    <span class="rp-gantt-chip rp-gantt-chip-delayed"><%= l(:label_wk_planner_gantt_link_violated) %></span>
+                  <% else %>
+                    <span class="rp-gantt-chip rp-gantt-chip-drift-early"><%= l(:label_wk_planner_gantt_link_ok) %></span>
+                  <% end %>
+                  <%= form_tag("/planner/gantt/relations/#{edge[:id]}", :method => :delete, :class => 'rp-gantt-delay-form',
+                               :data => { :confirm => l(:label_wk_planner_gantt_confirm_delete_relation) }) do %>
+                    <%= hidden_field_tag 'project_id', @project_id %>
+                    <%= hidden_field_tag 'start', @from.to_s %>
+                    <%= hidden_field_tag 'end', @to.to_s %>
+                    <%= hidden_field_tag 'zoom', @zoom %>
+                    <button type="submit" class="rp-gantt-btn"><%= l(:label_wk_planner_gantt_delete_relation) %></button>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% else %>
+    <div class="rp-gantt-sub" id="rp-gantt-dependencies">
+      <h3><%= l(:label_wk_planner_gantt_dependencies) %></h3>
+      <div class="rp-gantt-empty"><%= l(:label_wk_planner_gantt_no_relations) %></div>
+    </div>
+  <% end %>
+  <% if @critical %>
+    <div class="rp-gantt-sub" id="rp-gantt-critical">
+      <h3><%= l(:label_wk_planner_gantt_critical_path) %>
+        <span class="rp-gantt-note">&middot; <%= l(:label_wk_planner_gantt_critical_length, :count => @critical_path[:length_days]) %></span></h3>
+      <% if @critical_path[:critical_ids].any? %>
+        <div style="overflow-x: auto;">
+          <table class="rp-table" id="rp-gantt-critical-table">
+            <thead>
+              <tr>
+                <th scope="col"><%= l(:label_wk_planner_gantt_issue) %></th>
+                <th scope="col"><%= l(:label_wk_planner_gantt_critical_earliest_start) %></th>
+                <th scope="col"><%= l(:label_wk_planner_gantt_critical_earliest_finish) %></th>
+                <th scope="col"><%= l(:label_wk_planner_gantt_critical_latest_start) %></th>
+                <th scope="col"><%= l(:label_wk_planner_gantt_critical_latest_finish) %></th>
+                <th scope="col" class="num"><%= l(:label_wk_planner_gantt_critical_float) %></th>
+                <th scope="col"><%= l(:label_wk_planner_gantt_link_state) %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @critical_path[:issues].select { |entry| entry[:critical] }.each do |entry| %>
+                <% row = @rows.detect { |r| r.id == entry[:id] } %>
+                <tr data-issue-id="<%= entry[:id] %>">
+                  <td>#<%= entry[:id] %> <%= truncate(row&.subject.to_s, :length => 40) %></td>
+                  <td><%= entry[:earliest_start].strftime('%m/%d/%Y') %></td>
+                  <td><%= entry[:earliest_finish].strftime('%m/%d/%Y') %></td>
+                  <td><%= entry[:latest_start].strftime('%m/%d/%Y') %></td>
+                  <td><%= entry[:latest_finish].strftime('%m/%d/%Y') %></td>
+                  <td class="num"><%= entry[:float_days] %></td>
+                  <td><span class="rp-gantt-chip rp-gantt-chip-critical"><%= l(:label_wk_planner_gantt_critical) %></span></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="rp-gantt-empty"><%= l(:label_wk_planner_gantt_no_critical) %></div>
+      <% end %>
+    </div>
+  <% end %>
+  <% else %>
+  <div class="rp-gantt-tools" id="rp-gantt-baseline-tools">
+    <%= form_tag({ controller: 'wkplanner', action: 'gantt_baseline' }, :method => :post, :id => 'rp-gantt-baseline-form') do %>
+      <%= hidden_field_tag 'project_id', @project_id %>
+      <%= hidden_field_tag 'start', @from.to_s %>
+      <%= hidden_field_tag 'end', @to.to_s %>
+      <%= hidden_field_tag 'zoom', @zoom %>
+      <%= text_field_tag 'label', nil, :placeholder => l(:label_wk_planner_gantt_baseline_label), :id => 'rp-gantt-baseline-label' %>
+      <button type="submit" class="rp-gantt-btn" id="rp-gantt-baseline-capture"><%= l(:label_wk_planner_gantt_capture_baseline) %></button>
+    <% end %>
+  </div>
+    <div class="rp-gantt-sub" id="rp-gantt-baseline">
+      <h3><%= l(:label_wk_planner_gantt_baseline_drift) %></h3>
+      <% if @drift.values.any? { |entry| entry[:captured_at].present? } %>
+        <% baseline = @drift.values.detect { |entry| entry[:captured_at].present? } %>
+        <p class="rp-gantt-note" id="rp-gantt-baseline-label"><%= @baseline_label %></p>
+        <div style="overflow-x: auto;">
+          <table class="rp-table" id="rp-gantt-baseline-table">
+            <thead>
+              <tr>
+                <th scope="col"><%= l(:label_wk_planner_gantt_issue) %></th>
+                <th scope="col"><%= l(:label_wk_planner_gantt_baseline_start) %></th>
+                <th scope="col"><%= l(:label_wk_planner_gantt_baseline_due) %></th>
+                <th scope="col" class="num"><%= l(:label_wk_planner_gantt_start_drift) %></th>
+                <th scope="col" class="num"><%= l(:label_wk_planner_gantt_due_drift) %></th>
+                <th scope="col" class="num"><%= l(:label_wk_planner_gantt_estimate_drift) %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @rows.each do |row| %>
+                <% drift = @drift[row.id] || {} %>
+                <tr data-issue-id="<%= row.id %>">
+                  <td>#<%= row.id %> <%= truncate(row.subject.to_s, :length => 40) %></td>
+                  <td><%= drift[:start_date].present? ? drift[:start_date].to_s : '&mdash;'.html_safe %></td>
+                  <td><%= drift[:due_date].present? ? drift[:due_date].to_s : '&mdash;'.html_safe %></td>
+                  <td class="num"><%= drift[:start_drift_days].nil? ? '&mdash;'.html_safe : (drift[:start_drift_days].to_i > 0 ? "+#{drift[:start_drift_days]}" : drift[:start_drift_days].to_s) %></td>
+                  <td class="num"><%= drift[:due_drift_days].nil? ? '&mdash;'.html_safe : (drift[:due_drift_days].to_i > 0 ? "+#{drift[:due_drift_days]}" : drift[:due_drift_days].to_s) %></td>
+                  <td class="num"><%= drift[:estimate_drift].nil? ? '&mdash;'.html_safe : drift[:estimate_drift].to_s %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="rp-gantt-empty"><%= l(:label_wk_planner_gantt_no_baseline) %></div>
+      <% end %>
+    </div>
+  <div class="rp-gantt-sub" id="rp-gantt-duration">
+    <h3><%= l(:label_wk_planner_gantt_duration_check) %></h3>
+    <% if @rows.any? %>
+      <div style="overflow-x: auto;">
+        <table class="rp-table" id="rp-gantt-duration-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_planner_gantt_issue) %></th>
+              <th scope="col" class="num"><%= l(:field_estimated_hours) %></th>
+              <th scope="col" class="num"><%= l(:label_wk_planner_gantt_duration_days) %></th>
+              <th scope="col" class="num"><%= l(:label_wk_planner_gantt_duration_implied_hours) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_link_state) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @rows.each do |row| %>
+              <% verdict = @verdicts[row.id] || {} %>
+              <tr data-issue-id="<%= row.id %>">
+                <td>#<%= row.id %> <%= truncate(row.subject.to_s, :length => 40) %></td>
+                <td class="num"><%= row.estimated_hours.to_f > 0 ? WkPlannerCapacity.short_hours(row.estimated_hours.to_f) : '&mdash;'.html_safe %></td>
+                <td class="num"><%= verdict[:duration_days].nil? ? '&mdash;'.html_safe : verdict[:duration_days] %></td>
+                <td class="num"><%= verdict[:implied_hours].nil? ? '&mdash;'.html_safe : l(:label_wk_planner_gantt_duration_implied, :hours => WkPlannerCapacity.short_hours(verdict[:implied_hours])) %></td>
+                <td>
+                  <% label = verdict[:reason].to_s == 'diverged' ? l(:label_wk_planner_gantt_duration_diverged) :
+                             verdict[:reason].to_s == 'no_estimate' ? l(:label_wk_planner_gantt_duration_no_estimate) :
+                             verdict[:reason].to_s == 'unscheduled' ? l(:label_wk_planner_gantt_duration_unscheduled) :
+                             l(:label_wk_planner_gantt_duration_ok) %>
+                  <% css = verdict[:reason].to_s == 'diverged' ? 'rp-gantt-chip-delayed' :
+                           verdict[:reason].to_s == 'ok' ? 'rp-gantt-chip-drift-early' : 'rp-gantt-chip-soonest' %>
+                  <span class="rp-gantt-chip <%= css %>"><%= label %></span>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="rp-gantt-empty"><%= l(:label_wk_planner_gantt_no_issues) %></div>
+    <% end %>
+  </div>
+
+  <div class="rp-gantt-sub" id="rp-gantt-delayed">
+    <h3><%= l(:label_wk_planner_gantt_delayed) %></h3>
+    <div class="rp-gantt-cards">
+      <div class="rp-wl-card"><div class="lbl"><%= l(:label_wk_planner_gantt_delayed_issues) %></div>
+        <div class="val"><%= @delayed.size %></div></div>
+      <div class="rp-wl-card"><div class="lbl"><%= l(:label_wk_planner_gantt_delayed_projects) %></div>
+        <div class="val"><%= @delayed_projects.size %></div></div>
+    </div>
+    <% if @delayed_projects.any? %>
+      <div style="overflow-x: auto;">
+        <table class="rp-table" id="rp-gantt-delayed-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_project) %></th>
+              <th scope="col" class="num"><%= l(:label_wk_planner_gantt_delayed_issues) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_first_due) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_last_due) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @delayed_projects.each do |entry| %>
+              <tr data-project-id="<%= entry[:project_id] %>">
+                <td><%= entry[:name] %></td>
+                <td class="num"><%= entry[:count] %></td>
+                <td><%= entry[:earliest_due] %></td>
+                <td><%= entry[:latest_due] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="rp-gantt-empty"><%= l(:label_wk_planner_gantt_no_delayed) %></div>
+    <% end %>
+  </div>
+  <% if @progress.any? %>
+    <div class="rp-gantt-sub" id="rp-gantt-progress">
+      <h3><%= l(:label_wk_planner_gantt_progress) %></h3>
+      <div class="rp-gantt-cards">
+        <% @progress.each do |entry| %>
+          <div class="rp-wl-card" data-project-id="<%= entry[:project_id] %>">
+            <div class="lbl"><%= entry[:name].presence || l(:label_project) %></div>
+            <div class="val"><%= entry[:done_ratio] %>%</div>
+            <div class="rp-gantt-note"><%= l(:label_wk_planner_gantt_progress_issues, :count => entry[:issues]) %></div>
+            <% entry[:lowest].each do |task| %>
+              <div class="rp-gantt-note">#<%= task[:id] %> <%= truncate(task[:subject].to_s, :length => 30) %> &middot; <%= task[:done_ratio] %>%</div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+  <% end %>
+</div>

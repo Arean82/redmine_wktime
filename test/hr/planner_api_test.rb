@@ -34,7 +34,7 @@ class PlannerApiTest < WktimePagesTestCase
                                        :start_at => Time.zone.local(2026, 12, 16, 9, 0),
                                        :end_at => Time.zone.local(2026, 12, 16, 12, 0),
                                        :created_by_user_id => @admin.id)
-    api_get '/wkplanner.json', :date => '2026-12-16', :view => 'week'
+    api_get '/wkplanner/grid.json', :date => '2026-12-16', :view => 'week'
     assert_response :success
     assert_equal 'application/json', response.media_type
     body = JSON.parse(response.body)
@@ -202,6 +202,34 @@ class PlannerApiTest < WktimePagesTestCase
 
     api_post '/wkplanner/dashboard/widgets.json', :widget_key => 'not_a_widget'
     assert_response :unprocessable_entity
+  end
+
+  # The plugin's REST catalogue (lib/erpmine_mcp_hook.rb) lists every planner JSON
+  # endpoint an API client can call; a new endpoint has to be added there too.
+  test 'every planner JSON endpoint is registered in the REST catalogue' do
+    require File.expand_path('../../lib/erpmine_mcp_hook', __dir__)
+    paths = ErpmineMcpHook::ENDPOINTS.map { |row| row[2] }
+    %w[/planner/landing.json /wkplanner/grid.json /planner/items.json /planner/items/:id/split.json
+       /planner/issues.json /wkplanner/capacity.json /wkplanner/forecast.json /wkplanner/balancing.json
+       /wkplanner/dashboard.json /wkplanner/dashboard/widgets.json
+       /wkplanner/dashboard/widgets/:widget_key/move.json /wkplanner/bookings.json
+       /planner/gantt.json /planner/gantt/capacity.json /planner/allocations.json /planner/issues_chart.json
+       /planner/utilization.json /planner/ghosts.json /planner/queries.json /planner/leave.json
+       /planner/leave/approvals.json /planner/leave/new.json /planner/leave/:id/approve.json
+       /planner/leave/:id/reject.json /planner/requests.json /planner/requests/:id/approve.json
+       /planner/requests/:id/reject.json /planner/plan_tasks.json
+       /planner/plan_tasks/:id/toggle.json /planner/gantt/relations/:id.json
+       /planner/gantt/baseline.json /planner/gantt/reschedule.json /planner/gantt/issues.json
+       /planner/gantt/drag.json /planner/calendar.json /planner/gantt/issues/:id/move.json
+       /planner/gantt/issues/:id/status_note.json /planner/plan_groups.json
+       /planner/plan_groups/:id/toggle.json /planner/plan_tasks/:id.json
+       /planner/users_chart.json /planner/task_chart.json /planner/gantt/issues/:id/pin.json
+       /planner/gantt/issues/:id/subtasks.json /planner/gantt/relations/:id.json
+       /planner/gantt/issues/:id.json /planner/balancing/stretch.json
+       /planner/gantt/issues/:id/duration.json /planner/gantt/issues/:id/dates.json
+       /planner/gantt/relations.json].each do |path|
+      assert_includes paths, path
+    end
   end
 
   test 'the planner leave screens answer JSON and a request can be created and approved' do

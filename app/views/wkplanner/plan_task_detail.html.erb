@@ -1,0 +1,107 @@
+<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<%= render :partial => 'wkplanner/report_styles' %>
+
+<div class="rp-cap" id="rp-plan-task-detail">
+  <%= render partial: 'wkplanner/section_nav' %>
+  <div class="rp-cap-head">
+    <h2><%= @task.name %>
+      <span class="rp-cap-badge <%= @task.is_open ? '' : 'rp-cap-badge-ghost' %>"><%= @task.is_open ? l(:label_wk_planner_plan_task_open) : l(:label_wk_planner_plan_task_closed) %></span>
+    </h2>
+    <%= link_to l(:label_wk_planner_plan_tasks), '/planner/plan_tasks', :class => 'rp-cap-tab' %>
+  </div>
+
+  <div class="rp-wl-cards" id="rp-plan-task-cards">
+    <div class="rp-wl-card"><div class="lbl"><%= l(:label_project) %></div>
+      <div class="val"><%= @task.project&.name.presence || l(:label_wk_planner_none) %></div></div>
+    <div class="rp-wl-card"><div class="lbl"><%= l(:field_user) %></div>
+      <div class="val"><%= @task.owner&.name.presence || l(:label_wk_planner_none) %></div></div>
+    <div class="rp-wl-card"><div class="lbl"><%= l(:label_wk_planner_plan_group) %></div>
+      <div class="val"><%= @task.plan_group&.name.presence || l(:label_wk_planner_none) %></div></div>
+    <div class="rp-wl-card"><div class="lbl"><%= l(:label_wk_planner_planned) %></div>
+      <div class="val"><%= WkPlannerCapacity.short_hours(@total_hours) %> h</div></div>
+    <div class="rp-wl-card"><div class="lbl"><%= l(:label_wk_planner_plan_task_bookings) %></div>
+      <div class="val"><%= @bookings.size %></div></div>
+  </div>
+
+  <h3><%= l(:label_wk_planner_plan_task_by_user) %></h3>
+  <% if @by_user.any? %>
+    <table class="rp-cap-table" id="rp-plan-task-users">
+      <thead>
+        <tr>
+          <th scope="col"><%= l(:field_user) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_plan_task_bookings) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_planned) %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @by_user.each do |entry| %>
+          <tr data-user-id="<%= entry[:user_id] %>">
+            <td><%= entry[:name] %></td>
+            <td class="num"><%= entry[:bookings] %></td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(entry[:hours]) %> h</td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <div class="rp-cap-empty"><%= l(:label_wk_planner_plan_task_no_bookings) %></div>
+  <% end %>
+
+  <h3><%= l(:label_wk_planner_plan_task_bookings) %></h3>
+  <% if @bookings.any? %>
+    <table class="rp-cap-table" id="rp-plan-task-bookings">
+      <thead>
+        <tr>
+          <th scope="col"><%= l(:field_subject) %></th>
+          <th scope="col"><%= l(:field_user) %></th>
+          <th scope="col"><%= l(:label_wk_planner_start_date) %></th>
+          <th scope="col"><%= l(:label_wk_planner_due_date) %></th>
+          <th scope="col" class="num"><%= l(:label_wk_planner_planned) %></th>
+          <th scope="col"><%= l(:field_status) %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @bookings.each do |booking| %>
+          <tr data-booking-id="<%= booking.id %>">
+            <td><%= booking.title %></td>
+            <td><%= booking.user&.name %></td>
+            <td><%= booking.start_at.strftime('%m/%d/%Y %H:%M') %></td>
+            <td><%= booking.end_at.strftime('%m/%d/%Y %H:%M') %></td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(booking.total_hours) %> h</td>
+            <td>
+              <% if booking.request_id.present? %>
+                <span class="rp-cap-badge"><%= l(:label_wk_planner_plan_task_from_request) %></span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <div class="rp-cap-empty"><%= l(:label_wk_planner_plan_task_no_bookings) %></div>
+  <% end %>
+
+  <% if @requests.any? %>
+    <h3><%= l(:label_wk_planner_requests) %></h3>
+    <table class="rp-cap-table" id="rp-plan-task-requests">
+      <thead>
+        <tr>
+          <th scope="col"><%= l(:field_subject) %></th>
+          <th scope="col"><%= l(:label_wk_planner_request_requester) %></th>
+          <th scope="col"><%= l(:label_wk_planner_request_employee) %></th>
+          <th scope="col"><%= l(:field_status) %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @requests.each do |request| %>
+          <tr data-request-id="<%= request.id %>">
+            <td><%= request.title %></td>
+            <td><%= request.requester&.name %></td>
+            <td><%= request.user&.name %></td>
+            <td><%= request.status_label %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</div>

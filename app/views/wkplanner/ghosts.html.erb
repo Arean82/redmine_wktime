@@ -1,0 +1,72 @@
+<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'planner', :plugin => "redmine_wktime" %>
+<%= render :partial => 'wkplanner/report_styles' %>
+
+<div class="rp-cap">
+  <%= render partial: 'wkplanner/section_nav' %>
+  <div class="rp-cap-head">
+    <h2><%= l(:label_wk_planner_ghost_bookings) %>
+      <span class="rp-cap-muted">&middot; <%= @from.strftime('%m/%d/%Y') %> &ndash; <%= @to.strftime('%m/%d/%Y') %></span></h2>
+    <%= render partial: 'wkplanner/capacity_tabs', locals: { active: 'ghosts', filters: @link_params,
+          start_date: @from, end_date: @to } %>
+  </div>
+
+  <%= form_tag({ controller: 'wkplanner', action: 'ghosts' }, :method => :get, :class => 'rp-cap-filters') do %>
+    <label><%= l(:label_project) %>
+      <%= rp_searchable_select 'project_id', @projects.map { |p| [p.name, p.id] }, @project_id, :id => 'rp-cap-filter-project' %>
+    </label>
+    <label><%= l(:label_group) %>
+      <%= rp_searchable_select 'group_id', @groups.map { |g| [g.name, g.id] }, @group_id, :id => 'rp-cap-filter-group' %>
+    </label>
+    <label><%= l(:field_user) %>
+      <%= rp_searchable_select 'user_id', @users.map { |u| [u.name, u.id] }, @user_id, :id => 'rp-cap-filter-user' %>
+    </label>
+    <label><%= l(:label_wk_planner_start_date) %>
+      <%= date_field_tag 'start', @from, :id => nil %>
+    </label>
+    <label><%= l(:label_wk_planner_due_date) %>
+      <%= date_field_tag 'end', @to, :id => nil %>
+    </label>
+    <button type="submit" class="rp-cap-apply"><%= l(:button_apply) %></button>
+  <% end %>
+
+  <p class="rp-cap-muted" style="margin:0 0 12px; font-size:12px;"><%= l(:label_wk_planner_ghost_note) %></p>
+
+  <div class="rp-cap-cards">
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_ghost_bookings) %></div>
+      <div class="val"><%= @ghosts[:count] %></div></div>
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_planned) %></div>
+      <div class="val"><%= WkPlannerCapacity.short_hours(@ghosts[:total]) %> h</div></div>
+  </div>
+
+  <% if @rows.any? %>
+    <table class="rp-cap-table">
+      <thead>
+        <tr>
+          <th scope="col"><%= l(:field_user) %></th>
+          <th scope="col"><%= l(:field_wk_document_title) %></th>
+          <th scope="col"><%= l(:label_wk_planner_item_type) %></th>
+          <th scope="col"><%= l(:label_wk_start_date) %></th>
+          <th scope="col"><%= l(:label_wk_due_date) %></th>
+          <th scope="col" class="num"><%= l(:field_hours) %></th>
+          <th scope="col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @rows.each do |row| %>
+          <tr>
+            <td><%= row[:user] %></td>
+            <td><span class="rp-cap-badge rp-cap-badge-ghost"><%= l(:label_wk_planner_ghost_tag) %></span> <%= row[:title] %></td>
+            <td><%= l("label_wk_planner_type_#{row[:item_type]}") %></td>
+            <td><%= row[:start_at].strftime('%m/%d/%Y %H:%M') %></td>
+            <td><%= row[:end_at].strftime('%m/%d/%Y %H:%M') %></td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(row[:hours]) %> h</td>
+            <td><%= link_to l(:label_wk_planner_open), "/planner/grid?date=#{row[:start_at].to_date}", :target => '_blank' %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <div class="rp-cap-empty"><%= l(:label_wk_planner_ghost_empty) %></div>
+  <% end %>
+</div>

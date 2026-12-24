@@ -138,7 +138,7 @@ class WkPlannerPagesTest < WktimePagesTestCase
 
   test 'every planner screen offers a csv download' do
     book(@admin, 'Csv booking', Date.new(2026, 12, 16), 9, 12)
-    [{ :path => '/wkplanner.csv', :params => { :date => '2026-12-16', :view => 'week' }, :header => 'Employee' },
+    [{ :path => '/wkplanner/grid.csv', :params => { :date => '2026-12-16', :view => 'week' }, :header => 'Employee' },
      { :path => '/wkplanner/capacity.csv', :params => { :start => '2026-12-01', :end => '2026-12-31' }, :header => 'Employee' },
      { :path => '/wkplanner/forecast.csv', :params => { :date => '2026-12-18' }, :header => 'Employee' },
      { :path => '/wkplanner/balancing.csv', :params => { :start => '2026-12-16', :end => '2026-12-16' }, :header => 'Kind' },
@@ -202,7 +202,7 @@ class WkPlannerPagesTest < WktimePagesTestCase
   # ---------- grid and bookings ----------
 
   test 'the grid renders the week with the booking form' do
-    get '/wkplanner', :params => { :date => '2026-12-16', :view => 'week' }
+    get '/wkplanner/grid', :params => { :date => '2026-12-16', :view => 'week' }
     assert_response :success
     body = response.body
     assert_includes body, 'rp-item-modal'
@@ -222,7 +222,7 @@ class WkPlannerPagesTest < WktimePagesTestCase
     booking = WkResourceBooking.find_by(:title => 'Grid booking')
     assert_not_nil booking
     assert_equal @admin.id, booking.user_id
-    get '/wkplanner', :params => { :date => '2026-12-16', :view => 'week' }
+    get '/wkplanner/grid', :params => { :date => '2026-12-16', :view => 'week' }
     assert_includes response.body, 'Grid booking'
   end
 
@@ -288,7 +288,7 @@ class WkPlannerPagesTest < WktimePagesTestCase
   test 'an overbooked day carries the scrap over-capacity classes' do
     book(@admin, 'All day', Date.new(2026, 12, 16), 8, 17)
     book(@admin, 'Extra', Date.new(2026, 12, 16), 17, 19)
-    get '/wkplanner', :params => { :date => '2026-12-16', :view => 'week' }
+    get '/wkplanner/grid', :params => { :date => '2026-12-16', :view => 'week' }
     assert_response :success
     assert_includes response.body, 'rp-cell-hours-over'
     get '/wkplanner/capacity', :params => { :start => '2026-12-16', :end => '2026-12-16' }
@@ -308,7 +308,7 @@ class WkPlannerPagesTest < WktimePagesTestCase
     saturday = Date.new(2026, 12, 19)
     book(@admin, 'Weekend one', saturday, 9, 10)
     book(@admin, 'Weekend two', saturday, 11, 12)
-    get '/wkplanner', :params => { :date => '2026-12-16', :view => 'week' }
+    get '/wkplanner/grid', :params => { :date => '2026-12-16', :view => 'week' }
     assert_response :success
     assert_includes response.body, 'Weekend one'
     assert_includes response.body, 'Weekend two'
@@ -438,7 +438,7 @@ class WkPlannerPagesTest < WktimePagesTestCase
     grant_erp_permission(planner_only, 'A_PLANNER')
     get '/wkplanner/capacity', :params => { :date => '2026-12-16' }
     assert_response :success
-    get '/wkplanner', :params => { :date => '2026-12-16' }
+    get '/wkplanner/grid', :params => { :date => '2026-12-16' }
     assert_response :success
     assert_includes response.body, 'rp-item-modal'
   end

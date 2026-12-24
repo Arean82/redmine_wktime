@@ -1,0 +1,114 @@
+<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<style>
+  .rp-cal { max-width: 980px; }
+  .rp-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .rp-cal-head h2 { margin: 0; }
+  .rp-cal-box { border: 1px solid #e2e9f3; border-radius: 8px; background: #fff; padding: 12px 14px; margin-bottom: 12px; }
+  .rp-cal-box h3 { margin: 0 0 8px; font-size: 14px; }
+  .rp-cal-days { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 6px; }
+  .rp-cal-days label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #355070; }
+  .rp-cal-grid { display: flex; gap: 12px; flex-wrap: wrap; }
+  .rp-cal-field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #66768a; }
+  .rp-cal-field textarea { min-width: 240px; min-height: 92px; border: 1px solid #c9d4e3; border-radius: 5px; padding: 6px 8px; font-size: 13px; font-family: inherit; }
+  .rp-cal-field input[type=number] { width: 100px; min-height: 32px; border: 1px solid #c9d4e3; border-radius: 5px; padding: 4px 8px; font-size: 13px; }
+  .rp-cal-field select { min-height: 32px; border: 1px solid #c9d4e3; border-radius: 5px; padding: 4px 8px; font-size: 13px; background: #fff; }
+  .rp-cal-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .rp-cal-btn { min-height: 32px; padding: 0 14px; border: 1px solid #0d6e6e; background: #0d6e6e; color: #fff; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  .rp-cal-btn-plain { background: #fff; color: #355070; border-color: #cbd5e1; }
+  .rp-cal-note { font-size: 12px; color: #66768a; }
+  .rp-cal-inherit { padding: 8px 12px; border: 1px solid #e2e9f3; border-radius: 6px; background: #f8fafc; font-size: 12.5px; color: #355070; margin-bottom: 12px; }
+</style>
+
+<div class="rp-cal" id="rp-calendar-app">
+  <%= render partial: 'wkplanner/section_nav' %>
+
+  <div class="rp-cal-head">
+    <h2><%= l(:label_wk_planner_calendar) %></h2>
+    <%= link_to l(:label_wk_planner_gantt), planner_calendar_gantt_path(@project_id), :class => 'rp-cal-btn rp-cal-btn-plain' %>
+  </div>
+
+  <%= form_tag({ controller: 'wkplanner', action: 'planner_calendar' }, :method => :get, :class => 'rp-cal-box') do %>
+    <label class="rp-cal-field"><%= l(:label_project) %>
+      <%= select_tag 'project_id', options_for_select(@projects.map { |p| [p.name, p.id] }, @project_id),
+                     :include_blank => l(:label_wk_planner_all), :onchange => 'this.form.submit()' %>
+    </label>
+  <% end %>
+
+  <% if @project_id.blank? %>
+    <div class="rp-cal-inherit"><%= l(:label_wk_planner_calendar_pick_project) %></div>
+  <% else %>
+    <% if @calendar.nil? %>
+      <div class="rp-cal-inherit" id="rp-cal-inherit"><%= l(:label_wk_planner_calendar_inheriting) %></div>
+    <% else %>
+      <div class="rp-cal-inherit" id="rp-cal-inherit"><%= l(:label_wk_planner_calendar_override) %></div>
+    <% end %>
+
+    <%= form_tag({ controller: 'wkplanner', action: 'planner_calendar' }, :method => :post, :id => 'rp-cal-form') do %>
+      <%= hidden_field_tag 'project_id', @project_id %>
+
+      <div class="rp-cal-box">
+        <h3><%= l(:label_wk_planner_calendar_weekdays) %></h3>
+        <div class="rp-cal-days">
+          <% { 1 => :label_wk_planner_calendar_mon, 2 => :label_wk_planner_calendar_tue,
+               3 => :label_wk_planner_calendar_wed, 4 => :label_wk_planner_calendar_thu,
+               5 => :label_wk_planner_calendar_fri, 6 => :label_wk_planner_calendar_sat,
+               7 => :label_wk_planner_calendar_sun }.each do |day, label| %>
+            <label>
+              <%= check_box_tag 'non_working_weekdays[]', day,
+                                @calendar.present? && @calendar.non_working_weekdays.include?(day),
+                                :id => "rp-cal-day-#{day}" %>
+              <%= l(label) %>
+            </label>
+          <% end %>
+        </div>
+        <p class="rp-cal-note"><%= l(:label_wk_planner_calendar_weekdays_hint) %></p>
+      </div>
+
+      <div class="rp-cal-box">
+        <h3><%= l(:label_wk_planner_calendar_holidays) %></h3>
+        <div class="rp-cal-grid">
+          <label class="rp-cal-field"><%= l(:label_wk_planner_calendar_holidays_dates) %>
+            <%= text_area_tag 'holidays', (@calendar&.holidays || []).map(&:to_s).join("\n"),
+                              :id => 'rp-cal-holidays', :rows => 6 %>
+          </label>
+          <label class="rp-cal-field"><%= l(:label_wk_planner_calendar_recurring) %>
+            <%= text_area_tag 'recurring_holidays', (@calendar&.recurring_holidays || []).join("\n"),
+                              :id => 'rp-cal-recurring', :rows => 6 %>
+          </label>
+        </div>
+        <p class="rp-cal-note"><%= l(:label_wk_planner_calendar_holidays_hint) %></p>
+      </div>
+
+      <div class="rp-cal-box">
+        <h3><%= l(:label_wk_planner_calendar_thresholds) %></h3>
+        <div class="rp-cal-grid">
+          <label class="rp-cal-field"><%= l(:label_wk_planner_calendar_green_light) %>
+            <%= number_field_tag 'green_light_max', @calendar&.green_light_max, :min => '1', :step => '1', :id => 'rp-cal-light' %>
+          </label>
+          <label class="rp-cal-field"><%= l(:label_wk_planner_calendar_green_normal) %>
+            <%= number_field_tag 'green_normal_max', @calendar&.green_normal_max, :min => '1', :step => '1', :id => 'rp-cal-normal' %>
+          </label>
+          <label class="rp-cal-field"><%= l(:label_wk_planner_calendar_green_ceiling) %>
+            <%= number_field_tag 'green_ceiling', @calendar&.green_ceiling, :min => '1', :step => '1', :id => 'rp-cal-ceiling' %>
+          </label>
+        </div>
+        <p class="rp-cal-note"><%= l(:label_wk_planner_calendar_thresholds_hint) %></p>
+      </div>
+
+      <div class="rp-cal-actions">
+        <button type="submit" class="rp-cal-btn" id="rp-cal-save"><%= l(:button_save) %></button>
+      </div>
+    <% end %>
+
+    <% if @calendar.present? %>
+      <%= form_tag({ controller: 'wkplanner', action: 'planner_calendar' }, :method => :delete, :id => 'rp-cal-inherit-form') do %>
+        <%= hidden_field_tag 'project_id', @project_id %>
+        <div class="rp-cal-actions">
+          <button type="submit" class="rp-cal-btn rp-cal-btn-plain" id="rp-cal-inherit-btn"><%= l(:label_wk_planner_calendar_inherit_global) %></button>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <script type="application/json" id="rp-cal-json"><%= raw(planner_calendar_json(@project_id, @calendar).to_json) %></script>
+</div>
