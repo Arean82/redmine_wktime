@@ -17,6 +17,114 @@ class WkPlannerCapacity
   ITEM_TYPES = %w[issue meeting leave training holiday support allocation].freeze
   MANUAL_TYPES = WkResourceBooking::ITEM_TYPES
 
+  TYPE_COLORS = {
+    'issue' => '#2e7d32', 'meeting' => '#ef6c00', 'leave' => '#c62828',
+    'training' => '#5e35b1', 'holiday' => '#37474f', 'support' => '#0891b2',
+    'allocation' => '#0d6e6e'
+  }.freeze
+  TYPE_TEXT_COLOR = '#ffffff'.freeze
+  DEFAULT_HOURS_PER_DAY = 8.0
+  DEFAULT_START_TIME = '09:00'
+  DEFAULT_END_TIME = '17:00'
+
+  # The scrap planner JS strings, exactly as its rp-i18n-json tag lists them.
+  PLANNER_JS_I18N = {
+    "rp_js_assigned_of_capacity" => "Assigned %{hours} / %{capacity}",
+    "rp_js_assignee" => "Assignee",
+    "rp_js_author" => "Author",
+    "rp_js_availability" => "Availability",
+    "rp_js_booking_conflict" => "Booking conflict",
+    "rp_js_booking_duplicated" => "Booking duplicated",
+    "rp_js_booking_update_failed" => "Unable to update booking",
+    "rp_js_booking_updated" => "Booking updated",
+    "rp_js_calendar_error" => "Calendar sync error",
+    "rp_js_calendar_pending" => "Calendar sync pending",
+    "rp_js_calendar_synced" => "Synced to calendar",
+    "rp_js_confirm_delete_item" => "Delete this planning item?",
+    "rp_js_conflict_default" => "This resource already has a booking in the selected range.",
+    "rp_js_conflict_override_confirm" => "%{message}. Override conflict?",
+    "rp_js_conflicted_days_not_saved" => "%{count} day(s) already had a booking and were not saved.",
+    "rp_js_date" => "Date",
+    "rp_js_delete_failed" => "Delete failed",
+    "rp_js_delete_scope_all" => "all",
+    "rp_js_delete_scope_future" => "future",
+    "rp_js_delete_series_prompt" => "This booking repeats. Type \"%{all}\" to delete the whole series, \"%{future}\" for this and later, or leave blank for just this one. (Cancel aborts.)",
+    "rp_js_duplicate_failed" => "Unable to duplicate booking",
+    "rp_js_edit_item" => "Edit planner item",
+    "rp_js_estimated_short" => "Est %{hours}",
+    "rp_js_full_hours" => "Full %{hours}",
+    "rp_js_holiday" => "Holiday",
+    "rp_js_holiday_named" => "Holiday: %{name}",
+    "rp_js_hours_free" => "%{hours} free",
+    "rp_js_hours_short" => "%{hours}h",
+    "rp_js_issue_search_placeholder" => "Search issue by subject",
+    "rp_js_item_deleted" => "Planner item deleted",
+    "rp_js_item_save_failed" => "Unable to save planner item",
+    "rp_js_item_saved" => "Planner item saved",
+    "rp_js_item_update_failed" => "Unable to update planner item",
+    "rp_js_item_updated" => "Planner item updated",
+    "rp_js_items_create_failed" => "Unable to create planning items",
+    "rp_js_items_created_one" => "%{count} planning item created",
+    "rp_js_items_created_other" => "%{count} planning items created",
+    "rp_js_leave" => "Leave",
+    "rp_js_load_failed" => "Unable to load planner items",
+    "rp_js_more_results" => "%{count} more \u2014 keep typing to narrow down",
+    "rp_js_name" => "Name",
+    "rp_js_new_item" => "New planner item",
+    "rp_js_no_issues_found" => "No issues found",
+    "rp_js_no_matches" => "No matches",
+    "rp_js_no_matches_found" => "No matches found",
+    "rp_js_non_working" => "Non-working",
+    "rp_js_on_leave" => "On leave",
+    "rp_js_overbooked_hours" => "Overbooked %{hours}",
+    "rp_js_planned" => "Planned",
+    "rp_js_planned_hours" => "Planned %{hours}",
+    "rp_js_request_failed" => "Request failed",
+    "rp_js_search_placeholder" => "Search\u2026",
+    "rp_js_select_issue" => "Please select an issue.",
+    "rp_js_something_went_wrong" => "Something went wrong",
+    "rp_js_spent_empty" => "No bookings, leave or holidays in this range.",
+    "rp_js_spent_hours" => "Spent hours",
+    "rp_js_spent_of_planned" => "Spent %{spent} / Planned %{planned}",
+    "rp_js_spent_of_planned_title" => "Spent %{spent} of planned %{planned}",
+    "rp_js_status" => "Status",
+    "rp_js_title_required" => "Title is required",
+    "rp_js_total_hours" => "Total hours",
+    "rp_js_type" => "Type",
+    "rp_js_used" => "Used",
+    "rp_js_used_hours" => "Used %{hours}",
+    "rp_js_user" => "User",
+    "rp_js_user_locked_me" => "Locked to you in Me view",
+    "rp_js_when" => "When",
+    "_hour12" => true,
+  }.freeze
+
+  # The scrap capacity screen bands: the rp-cap-free / busy / near / over classes
+  # and the status words used in the bar tooltip.
+  CAPACITY_BANDS = [
+    [50.0, 'free', 'available'],
+    [80.0, 'busy', 'busy'],
+    [100.0, 'near', 'near_capacity'],
+    [nil, 'over', 'overbooked']
+  ].freeze
+
+  def self.short_hours(value)
+    text = value.to_f.round(2).to_s
+    text = text[0..-3] if text.end_with?('.0')
+    text
+  end
+
+  def self.capacity_band(utilization)
+    percent = utilization.to_f
+    band = CAPACITY_BANDS.find { |bound, _cls, _status| bound.nil? || percent < bound }
+    (band || CAPACITY_BANDS.last)[1]
+  end
+
+  def self.capacity_status(band)
+    row = CAPACITY_BANDS.find { |_bound, cls, _status| cls == band }
+    (row || CAPACITY_BANDS.last)[2]
+  end
+
   # Upper bound of each workload band, in percent of capacity.
   BAND_BOUNDS = [
     ['free', 25.0],

@@ -308,24 +308,23 @@ Redmine::Plugin.register :redmine_wktime do
 	activity_provider :wk_leads, :default => false, :class_name => 'WkLead'
 	activity_provider :wk_opportunities, :default => false, :class_name => 'WkOpportunity'
 
+	# Resource Planner in the top menu, the way the planner scrap's own
+	# Redmine carries it (Home · My page · Projects · Resource Planner), or in
+	# the administration menu, per the UI preferences setting wktime_planner_menu.
+	menu :top_menu, :wk_resource_planner, { :controller => 'wkplanner', :action => 'index' },
+	 :caption => :label_wk_resource_planner, :icon => 'time',
+	 :if => Proc.new { Object.new.extend(WktimeHelper).showPlannerMenu('top') }
+
+	menu :admin_menu, :wk_resource_planner_admin, { :controller => 'wkplanner', :action => 'index' },
+	 :caption => :label_wk_resource_planner, :icon => 'time',
+	 :if => Proc.new { Object.new.extend(WktimeHelper).showPlannerMenu('admin') }
+
 	menu :top_menu, :wkdashboard, { :controller => 'wkdashboard', :action => 'index' }, :caption => :label_erpmine,
 	 :if => Proc.new { ((Setting.plugin_redmine_wktime || {})['wktime_menu_location'] || 'top') == 'top' && Object.new.extend(WktimeHelper).checkViewPermission && ActiveModel::Type::Boolean.new.cast(Object.new.extend(WktimeHelper).show_plugin_name) }
 
 	menu :admin_menu, :wkdashboard_admin, { :controller => 'wkdashboard', :action => 'index' }, :caption => :label_erpmine,
 	 :if => Proc.new { (Setting.plugin_redmine_wktime || {})['wktime_menu_location'] == 'admin' && Object.new.extend(WktimeHelper).checkViewPermission && ActiveModel::Type::Boolean.new.cast(Object.new.extend(WktimeHelper).show_plugin_name) },
 	 :html => {:class => 'icon icon-package'}
-
-	# Issue Planner entry: top menu, administration menu or hidden, per
-	# wktime_planner_menu. :icon is the SVG sprite name (Redmine 6/7); the legacy
-	# `icon icon-time` class is not set here - with it the item carried the raster
-	# icon and the sprite icon together and sat out of line with the other tabs.
-	menu :top_menu, :wk_issue_planner, { :controller => 'wktime', :action => 'planner' },
-	 :caption => :label_wk_issue_planner, :icon => 'time',
-	 :if => Proc.new { Object.new.extend(WktimeHelper).showIssuePlannerMenu('top') }
-
-	menu :admin_menu, :wk_issue_planner_admin, { :controller => 'wktime', :action => 'planner' },
-	 :caption => :label_wk_issue_planner, :icon => 'time',
-	 :if => Proc.new { Object.new.extend(WktimeHelper).showIssuePlannerMenu('admin') }
 
   	project_module :time_tracking do
 		permission :approve_time_entries,  {:wktime => [:update]}, :require => :member

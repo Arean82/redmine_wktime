@@ -1125,6 +1125,35 @@ end
 
 	# The dedicated Resource Planner privilege. A_EMP, A_ATTEND and V_REPORT still
 	# open the planner so existing installations keep working.
+	# The scrap's searchable select: the native select with the rp-ss button and
+	# panel rendered server side (planner.js only drives the interaction).
+	def rp_searchable_select(name, choices, selected, options = {})
+		id = options[:id].to_s
+		blank = options[:blank] || l(:label_wk_planner_any)
+		match = choices.find { |_label, value| value.to_s == selected.to_s }
+		text = match.present? ? match[0] : blank
+		panel = tag(:input, :type => 'search', :class => 'rp-ss-search', :placeholder => l(:label_wk_planner_search_placeholder),
+		            :autocomplete => 'off', :'aria-label' => l(:label_wk_planner_search_placeholder)) +
+		        content_tag(:div, '', :class => 'rp-ss-list', :role => 'listbox', :id => "#{id}-ss-list")
+		select = select_tag(name, options_for_select(choices, selected), :include_blank => blank, :id => id,
+		                    :class => 'rp-ss-native', :tabindex => -1, :'aria-hidden' => 'true',
+		                    :data => { :rp_searchable => '' })
+		button = content_tag(:button, content_tag(:span, text, :class => 'rp-ss-text'),
+		                     :type => 'button', :class => 'rp-ss-button', :'aria-haspopup' => 'listbox',
+		                     :'aria-expanded' => 'false', :id => "#{id}-ss", :title => '')
+		content_tag(:div, select + button + content_tag(:div, panel, :class => 'rp-ss-panel', :hidden => true), :class => 'rp-ss')
+	end
+
+	# "#2e7d32" -> "rgb(46, 125, 50)", the form the scrap's item styles use.
+	def rgb_color(hex)
+		text = hex.to_s.strip
+		return text unless text.start_with?('#') && text.length == 7
+		r = text[1, 2].to_i(16)
+		g = text[3, 2].to_i(16)
+		b = text[5, 2].to_i(16)
+		"rgb(#{r}, #{g}, #{b})"
+	end
+
 	def canUseResourcePlanner
 		validateERPPermission('A_PLANNER') || validateERPPermission('A_EMP') ||
 			validateERPPermission('A_ATTEND') || validateERPPermission('V_REPORT')
@@ -1135,13 +1164,14 @@ end
 		canUseResourcePlanner
 	end
 
-	# Where the Issue Planner entry is shown: top menu, administration menu or not at all.
-	def issuePlannerMenuLocation
+	# Where the Resource Planner entry sits: top menu, administration menu or
+	# hidden, per the plugin setting wktime_planner_menu.
+	def plannerMenuLocation
 		((Setting.plugin_redmine_wktime || {})['wktime_planner_menu'] || 'top').to_s
 	end
 
-	def showIssuePlannerMenu(location)
-		issuePlannerMenuLocation == location.to_s && showTime && checkViewPermission
+	def showPlannerMenu(location)
+		plannerMenuLocation == location.to_s && canUseResourcePlanner
 	end
 
 	def showAttendance

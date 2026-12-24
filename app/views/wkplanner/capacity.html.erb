@@ -1,101 +1,142 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<%= render partial: "wkattendance/render_hr_tabs" %>
+<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'resource_planner', :plugin => "redmine_wktime" %>
+<style>
+  .rp-cap { max-width: 1180px; }
+  .rp-cap-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .rp-cap-head h2 { margin: 0; }
+  .rp-cap-tabs { display: inline-flex; gap: 4px; }
+  .rp-cap-tab { padding: 6px 14px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #355070; font-size: 13px; text-decoration: none; }
+  .rp-cap-tab.active { background: #0d6e6e; border-color: #0d6e6e; color: #fff; font-weight: 600; }
+  .rp-cap-tab:hover { text-decoration: none; }
 
-<%= render partial: 'wkplanner/section_nav' %>
-<%= render partial: 'wkplanner/capacity_tabs', locals: { active: 'capacity', filters: @link_params,
-      start_date: @from, end_date: @to } %>
+  .rp-cap-filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; padding: 12px 14px; border: 1px solid #e2e9f3; border-radius: 8px; background: #f8fafc; margin-bottom: 16px; }
+  .rp-cap-filters label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #66768a; }
+  .rp-cap-filters select, .rp-cap-filters input { min-height: 32px; border: 1px solid #c9d4e3; border-radius: 5px; padding: 4px 8px; font-size: 13px; background: #fff; }
+  .rp-cap-filters .rp-cap-apply { min-height: 34px; padding: 0 16px; border: 1px solid #0d6e6e; background: #0d6e6e; color: #fff; border-radius: 6px; cursor: pointer; font-weight: 600; }
 
-<div class="rhr-actions">
-  <%= wk_btn(l(:button_export), { :controller => 'wkplanner', :action => 'capacity', :format => :csv, :start => @from.to_s, :end => @to.to_s }.merge(@link_params), icon: :download) %>
-</div>
+  .rp-cap-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .rp-cap-card { border: 1px solid #e2e9f3; border-radius: 10px; padding: 12px 14px; background: #fff; box-shadow: 0 1px 3px rgba(20,34,51,.05); }
+  .rp-cap-card .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #66768a; }
+  .rp-cap-card .val { font-size: 24px; font-weight: 700; color: #14324a; margin-top: 4px; }
+  .rp-cap-card .sub { font-size: 12px; color: #8494a6; margin-top: 2px; }
 
-<div class="rhr-topbar">
-  <div>
-    <h1><%= l(:label_wk_planner_capacity) %></h1>
-    <div class="rhr-muted rhr-small"><%= @from %> &ndash; <%= @to %></div>
+  .rp-cap-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .rp-cap-table th, .rp-cap-table td { border-bottom: 1px solid #e7ecf3; padding: 8px 10px; text-align: left; vertical-align: middle; }
+  .rp-cap-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #66768a; background: #f4f7fb; }
+  .rp-cap-table td.num, .rp-cap-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rp-cap-table tbody tr:hover { background: #f8fafc; }
+
+  .rp-cap-bar { position: relative; display: inline-block; width: 130px; height: 16px; background: #eef2f7; border-radius: 8px; overflow: hidden; vertical-align: middle; }
+  .rp-cap-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 8px; }
+  .rp-cap-bar-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #24303f; }
+  .rp-cap-free .rp-cap-bar-fill, .rp-cap-bar-fill.rp-cap-free { background: #37a06e; }
+  .rp-cap-busy .rp-cap-bar-fill, .rp-cap-bar-fill.rp-cap-busy { background: #d7a220; }
+  .rp-cap-near .rp-cap-bar-fill, .rp-cap-bar-fill.rp-cap-near { background: #e8792b; }
+  .rp-cap-over .rp-cap-bar-fill, .rp-cap-bar-fill.rp-cap-over { background: #d1483b; }
+
+  .rp-cap-util { font-weight: 700; }
+  .rp-cap-util.rp-cap-free { color: #2e8b5e; }
+  .rp-cap-util.rp-cap-busy { color: #b5860f; }
+  .rp-cap-util.rp-cap-near { color: #c9631f; }
+  .rp-cap-util.rp-cap-over { color: #c1362a; }
+  .rp-cap-badge { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; color: #fff; background: #c1362a; }
+  .rp-cap-legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 16px; font-size: 12px; color: #66768a; }
+  .rp-cap-legend span.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+  .rp-cap-empty { padding: 24px; text-align: center; color: #8494a6; border: 1px dashed #cbd5e1; border-radius: 8px; }
+  .rp-cap-muted { color: #8494a6; }
+
+  @media (max-width: 720px) { .rp-cap-bar { width: 90px; } }
+</style>
+
+<div class="rp-cap">
+  <%= render partial: 'wkplanner/section_nav' %>
+  <div class="rp-cap-head">
+    <h2><%= l(:label_wk_planner_capacity) %>
+      <span class="rp-cap-muted">&middot; <%= @from.strftime('%m/%d/%Y') %> &ndash; <%= @to.strftime('%m/%d/%Y') %></span></h2>
+    <%= render partial: 'wkplanner/capacity_tabs', locals: { active: 'capacity', filters: @link_params,
+          start_date: @from, end_date: @to } %>
   </div>
 
-</div>
+  <%= form_tag({ controller: 'wkplanner', action: 'capacity' }, :method => :get, :class => 'rp-cap-filters') do %>
+    <label><%= l(:label_project) %>
+      <%= rp_searchable_select 'project_id', @projects.map { |p| [p.name, p.id] }, @project_id, :id => 'rp-cap-filter-project' %>
+    </label>
 
-<%= form_tag({ controller: 'wkplanner', action: 'capacity' }, :method => :get) do %>
-  <div class="rhr-filters">
-    <label for="start"><%= l(:label_wk_starts_on) %></label><%= date_field_tag 'start', @from %>
-    <label for="end"><%= l(:label_wk_ends_on) %></label><%= date_field_tag 'end', @to %>
-    <label for="project_id"><%= l(:label_project) %></label>
-    <%= select_tag 'project_id', options_for_select(@projects.map { |p| [p.name, p.id] }, @project_id), :include_blank => l(:label_wk_planner_all) %>
-    <label for="group_id"><%= l(:label_group) %></label>
-    <%= select_tag 'group_id', options_for_select(@groups.map { |g| [g.name, g.id] }, @group_id), :include_blank => l(:label_wk_planner_all) %>
-    <label for="user_id"><%= l(:label_employee) %></label>
-    <%= select_tag 'user_id', options_for_select(@users.map { |u| [u.name, u.id] }, @user_id), :include_blank => l(:label_wk_planner_all) %>
-    <div class="rhr-actions">
-      <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:filter) %><span><%= l(:button_apply) %></span><% end %>
-    </div>
-  </div>
-<% end %>
+    <label><%= l(:label_group) %>
+      <%= rp_searchable_select 'group_id', @groups.map { |g| [g.name, g.id] }, @group_id, :id => 'rp-cap-filter-group' %>
+    </label>
 
-<div class="wk-planner-kpis">
-  <div class="wk-planner-kpi">
-    <div class="wk-planner-kpi-label"><%= l(:label_wk_planner_available) %></div>
-    <div class="wk-planner-kpi-value"><%= @summary[:available] %> h</div>
-    <div class="wk-planner-kpi-sub"><%= @summary[:users] %> <%= l(:label_wk_planner_people) %></div>
-  </div>
-  <div class="wk-planner-kpi">
-    <div class="wk-planner-kpi-label"><%= l(:label_wk_planner_planned) %></div>
-    <div class="wk-planner-kpi-value"><%= @summary[:planned] %> h</div>
-  </div>
-  <div class="wk-planner-kpi">
-    <div class="wk-planner-kpi-label"><%= l(:label_wk_planner_remaining) %></div>
-    <div class="wk-planner-kpi-value"><%= @summary[:remaining] %> h</div>
-  </div>
-  <div class="wk-planner-kpi">
-    <div class="wk-planner-kpi-label"><%= l(:label_wk_planner_utilization) %></div>
-    <div class="wk-planner-kpi-value"><%= @summary[:utilization] %>%</div>
-  </div>
-  <div class="wk-planner-kpi">
-    <div class="wk-planner-kpi-label"><%= l(:label_wk_planner_overtime) %></div>
-    <div class="wk-planner-kpi-value"><%= @summary[:overtime] %> h</div>
-  </div>
-  <div class="wk-planner-kpi">
-    <div class="wk-planner-kpi-label"><%= l(:label_wk_planner_idle) %></div>
-    <div class="wk-planner-kpi-value"><%= @summary[:idle] %> h</div>
-  </div>
-</div>
+    <label><%= l(:field_user) %>
+      <%= rp_searchable_select 'user_id', @users.map { |u| [u.name, u.id] }, @user_id, :id => 'rp-cap-filter-user' %>
+    </label>
 
-<div class="wk-planner-legend">
-  <% [['free', :label_wk_planner_band_available], ['busy', :label_wk_planner_band_busy_range],
-      ['full', :label_wk_planner_band_near_capacity], ['overbooked', :label_wk_planner_band_overbooked_range]].each do |band, label| %>
-    <span class="wk-legend-item"><span class="wk-planner-swatch wk-band-<%= band %>"></span><%= l(label) %></span>
+    <label><%= l(:label_wk_planner_start_date) %>
+      <%= date_field_tag 'start', @from, :id => nil %>
+    </label>
+    <label><%= l(:label_wk_planner_due_date) %>
+      <%= date_field_tag 'end', @to, :id => nil %>
+    </label>
+
+    <button type="submit" class="rp-cap-apply"><%= l(:button_apply) %></button>
   <% end %>
-</div>
 
-<div class="rhr-card" style="overflow-x:auto;">
+  <div class="rp-cap-cards">
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_available) %></div>
+      <div class="val"><%= WkPlannerCapacity.short_hours(@summary[:available]) %> h</div>
+      <div class="sub"><%= l(:label_wk_planner_user_count, :count => @summary[:users]) %></div></div>
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_planned) %></div>
+      <div class="val"><%= WkPlannerCapacity.short_hours(@summary[:planned]) %> h</div></div>
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_remaining) %></div>
+      <div class="val"><%= WkPlannerCapacity.short_hours(@summary[:remaining]) %> h</div></div>
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_utilization) %></div>
+      <div class="val"><span class="rp-cap-util rp-cap-<%= WkPlannerCapacity.capacity_band(@summary[:utilization]) %>"><%= @summary[:utilization] %>%</span></div></div>
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_overtime) %></div>
+      <div class="val"><%= WkPlannerCapacity.short_hours(@summary[:overtime]) %> h</div></div>
+    <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_idle) %></div>
+      <div class="val"><%= WkPlannerCapacity.short_hours(@summary[:idle]) %> h</div></div>
+  </div>
+
+  <div class="rp-cap-legend">
+    <span><span class="dot" style="background:#37a06e"></span><%= l(:label_wk_planner_band_available) %></span>
+    <span><span class="dot" style="background:#d7a220"></span><%= l(:label_wk_planner_band_busy_range) %></span>
+    <span><span class="dot" style="background:#e8792b"></span><%= l(:label_wk_planner_band_near_capacity) %></span>
+    <span><span class="dot" style="background:#d1483b"></span><%= l(:label_wk_planner_band_overbooked_range) %></span>
+  </div>
+
   <% if @rows.any? %>
-    <table class="wk-list-table">
+    <table class="rp-cap-table">
       <thead>
         <tr>
-          <th scope="col"><%= l(:label_user) %></th>
-          <th scope="col" style="width:110px; text-align:right;"><%= l(:label_wk_planner_available) %></th>
-          <th scope="col" style="width:110px; text-align:right;"><%= l(:label_wk_planner_planned) %></th>
-          <th scope="col" style="width:110px; text-align:right;"><%= l(:label_wk_planner_remaining) %></th>
-          <th scope="col" style="width:110px; text-align:right;"><%= l(:label_wk_planner_utilization) %></th>
-          <th scope="col" style="width:130px; text-align:right;"><%= l(:label_wk_planner_shortage_days) %></th>
+          <th><%= l(:label_user) %></th>
+          <th class="num"><%= l(:label_wk_planner_available) %></th>
+          <th class="num"><%= l(:label_wk_planner_planned) %></th>
+          <th class="num"><%= l(:label_wk_planner_remaining) %></th>
+          <th><%= l(:label_wk_planner_utilization) %></th>
+          <th class="num"><%= l(:label_wk_planner_shortage_days) %></th>
         </tr>
       </thead>
       <tbody>
         <% @rows.each do |row| %>
-          <% band = WkPlannerCapacity.band(row[:utilization]) %>
+          <% band = WkPlannerCapacity.capacity_band(row[:utilization]) %>
+          <% percent = row[:utilization].to_f.round(0) %>
           <tr>
             <td><%= row[:user] %></td>
-            <td style="text-align:right;"><%= row[:available] %> h</td>
-            <td style="text-align:right;"><%= row[:planned] %> h</td>
-            <td style="text-align:right;"><%= row[:remaining] %> h</td>
-            <td class="wk-band-<%= band %>" style="text-align:right;"><%= row[:utilization] %>%</td>
-            <td style="text-align:right;"><%= row[:shortage_days] > 0 ? row[:shortage_days] : '—' %></td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(row[:available]) %> h</td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(row[:planned]) %> h</td>
+            <td class="num"><%= WkPlannerCapacity.short_hours(row[:remaining]) %> h</td>
+            <td><span class="rp-cap-bar" title="<%= percent %>% &middot; <%= l("label_wk_planner_status_#{WkPlannerCapacity.capacity_status(band)}") %>"><span class="rp-cap-bar-fill rp-cap-<%= band %>" style="width: <%= [row[:utilization].to_f, 100].min.round(1) %>%;"></span><span class="rp-cap-bar-label"><%= percent %>%</span></span></td>
+            <td class="num">
+              <% if row[:shortage_days].to_i > 0 %>
+                <span class="rp-cap-badge"><%= row[:shortage_days] %></span>
+              <% else %>
+                &mdash;
+              <% end %>
+            </td>
           </tr>
         <% end %>
       </tbody>
     </table>
   <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
+    <div class="rp-cap-empty"><%= l(:label_wk_planner_balancing_empty) %></div>
   <% end %>
 </div>

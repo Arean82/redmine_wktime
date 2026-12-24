@@ -29,7 +29,9 @@
     <% end %>
 <% end %>
 
+<% unless controller_path.to_s == 'wkplanner' %>
 <%= stylesheet_link_tag 'wk-modern', :plugin => 'redmine_wktime' %>
+<% end %>
 <%= render :partial => 'wkbase/rhr_assets' %>
 <script>
   document.addEventListener('DOMContentLoaded', function() {

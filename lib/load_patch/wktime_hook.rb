@@ -43,6 +43,8 @@ module LoadPatch
 								 !WktimeHrNav.top_layout?
 			partials = ['wktime/attendance_widget', 'wktime/spent_type_dropdown']
 			partials = ['wktime/spent_type_dropdown'] if in_shell && !WktimeHrNav.legacy_clock?
+			# The planner pages are the scrap's own pages: no ERPmine clock or spent widget.
+			partials = [] if controller.is_a?(ActionController::Base) && controller.params[:controller].to_s == 'wkplanner'
 			partials.map do |partial|
 				options = { :partial => partial, :locals => context }
 				if context[:hook_caller].respond_to?(:render)

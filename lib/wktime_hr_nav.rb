@@ -17,7 +17,7 @@ module WktimeHrNav
     wkgltransaction wkgrouppermission wkholidayadmin wkhrdocument wkhrimport wkhrreport wkimportattendance
     wkinventory wkinvoice wklead wkleaveadmin wkleaverequest wkledger wklocation wklogmaterial wkmyattendance
     wkmypayslip wknotification wkonboarding wkopportunity wkorderentity wkpayment wkpaymentauthenticate
-    wkpaymententity wkpayroll wkpayrolladmin wkperformance wkpg_base wkpg_ccavenue wkpg_paypal wkplanner
+    wkpaymententity wkpayroll wkpayrolladmin wkperformance wkpg_base wkpg_ccavenue wkpg_paypal
     wkproduct wkproductattribute wkproductcatagory wkproductitem wkproductmodel wkpublicholiday
     wkpurchaseorder wkqualification wkquote wkrecruitment wkreferrals wkreport wkrfq wksalesquote wkscheduling
     wkshift wkshipment wkskill wksupplieraccount wksuppliercontact wksupplierinvoice wksupplierorderentity
@@ -27,7 +27,7 @@ module WktimeHrNav
   # URL segments that identify an ERPmine page for the sidebar shell. Every
   # controller name is a segment of its own URL; the project-scoped routes and
   # the payment portal live under other paths.
-  SHELL_PATH_TOKENS = (SHELL_CONTROLLERS + %w[wk_expense_entries pay resource_planner]).freeze
+  SHELL_PATH_TOKENS = (SHELL_CONTROLLERS + %w[wk_expense_entries pay]).freeze
 
   ITEMS = [
     { :label => 'Home', :path => '/wkdashboard/home', :icon => 'home' },
@@ -46,7 +46,6 @@ module WktimeHrNav
     { :label => 'Project & Workforce', :path => '/wkworkforce', :icon => 'briefcase' },
     { :label => 'Announcements', :path => '/wkannouncement', :icon => 'bell' },
     { :label => 'Documents', :path => '/wkhrdocument', :icon => 'file' },
-    { :label => 'Team calendar', :path => '/wkplanner', :icon => 'calendar-grid' },
     { :label => 'Team attendance', :path => '/wkattendanceadmin/team', :icon => 'user-clock' },
     { :label => 'Internal jobs', :path => '/wkrecruitment/jobs', :icon => 'briefcase' },
     { :label => 'Performance', :path => '/wkperformance', :icon => 'target' },

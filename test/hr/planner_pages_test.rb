@@ -33,24 +33,26 @@ class WkPlannerPagesTest < WktimePagesTestCase
     assert_response :success
     body = response.body
     assert_includes body, 'Capacity Planning'
-    assert_includes body, 'wk-planner-kpi-value">9.0 h'
-    assert_includes body, 'wk-band-overbooked'
-    assert_includes table_row_for(body, @admin.name), '>1<'
+    assert_includes body, 'class="rp-cap-cards"'
+    assert_includes body, 'rp-cap-badge'
+    row = table_row_for(body, @admin.name)
+    assert_includes row, '>9 h</td>'
+    assert_includes row, 'rp-cap-badge'
   end
 
   test 'capacity page renders each employee and the utilization band' do
     get '/wkplanner/capacity', :params => { :from => '2026-12-01', :to => '2026-12-31' }
     assert_response :success
     row = table_row_for(response.body, @admin.name)
-    assert_includes row, 'wk-band-free'
-    assert_includes row, '0.0%'
+    assert_includes row, 'rp-cap-free'
+    assert_includes row, '0%'
   end
 
   test 'the user filter limits the capacity table to that employee' do
     other = create_test_user('wkt_planner_other')
     get '/wkplanner/capacity', :params => { :from => '2026-12-01', :to => '2026-12-31', :user_id => other.id }
     assert_response :success
-    table = response.body[/<table class="(?:wk-list-table|rhr-table)">.*?<\/table>/m].to_s
+    table = response.body[/<table class="(?:rp-cap-table|rp-lv-table)[^"]*">.*?<\/table>/m].to_s
     assert_includes table, other.name
     assert_not_includes table, @admin.name
   end
@@ -78,7 +80,7 @@ class WkPlannerPagesTest < WktimePagesTestCase
     assert_response :success
     assert_includes response.body, 'Overallocated'
     row = table_row_for(response.body, @admin.name)
-    assert_includes row, 'wk-band-overbooked'
+    assert_includes row, 'rp-cap-over'
   end
 
   test 'a user without an HR permission cannot open the capacity page' do
@@ -87,18 +89,48 @@ class WkPlannerPagesTest < WktimePagesTestCase
     assert_response :forbidden
   end
 
-  test 'the planner pages sit on the HR tab bar and not on the ERP product tabs' do
+  test 'the planner pages render without the ERPmine shell, as the scrap does' do
     get '/wkplanner/capacity', :params => { :date => '2026-12-18' }
     assert_response :success
-    assert_includes response.body, 'tab-wkplanner'
+    assert_includes response.body, 'rp-section-nav'
+    assert_not_includes response.body, 'rhr-aside'
     assert_not_includes response.body, 'tab-wkproduct'
   end
 
   test 'the capacity page has a cross link to every planner screen' do
     get '/wkplanner/capacity', :params => { :date => '2026-12-18' }
     assert_response :success
-    %w[/wkplanner/capacity /wkplanner/forecast /wkplanner/balancing /wkplanner/dashboard].each do |path|
+    %w[/resource_planner/capacity /resource_planner/forecast /resource_planner/balancing
+       /resource_planner/dashboards].each do |path|
       assert_includes response.body, "href=\"#{path}"
+    end
+  end
+
+  # ---------- the planner menu entry ----------
+
+  test 'the planner sits in the top menu and follows the menu location setting' do
+    with_plugin_settings('wktime_planner_menu' => 'top') do
+      get '/my/page'
+      assert_response :success
+      assert_includes response.body, 'href="/wkplanner"'
+      assert_includes response.body, 'Planner'
+      link = response.body[/<a[^>]*href="\/wkplanner"[^>]*>.*?<\/a>/m].to_s
+      assert_includes link, '<svg'
+      assert_includes link, 'icon--time'
+      assert_includes link, 'icon-label'
+    end
+    with_plugin_settings('wktime_planner_menu' => 'admin') do
+      get '/my/page'
+      assert_response :success
+      assert_not_includes response.body, 'href="/wkplanner"'
+      get '/admin'
+      assert_response :success
+      assert_includes response.body, 'href="/wkplanner"'
+    end
+    with_plugin_settings('wktime_planner_menu' => 'hide') do
+      get '/admin'
+      assert_response :success
+      assert_not_includes response.body, '>Resource Planner<'
     end
   end
 
@@ -153,10 +185,12 @@ class WkPlannerPagesTest < WktimePagesTestCase
     assert_includes row, '2026-12-18'
   end
 
-  test 'the html screens link to their csv export' do
+  test 'the capacity csv is served and the scrap page carries no export button' do
     get '/wkplanner/capacity', :params => { :start => '2026-12-01', :end => '2026-12-31' }
     assert_response :success
-    assert_match(/\/wkplanner\/capacity\.csv|format=csv/, response.body)
+    assert_no_match(/format=csv|\.csv/, response.body)
+    get '/wkplanner/capacity.csv', :params => { :start => '2026-12-01', :end => '2026-12-31' }
+    assert_response :success
   end
 
   test 'the legacy icon compatibility stylesheet is loaded on every page' do
@@ -165,105 +199,17 @@ class WkPlannerPagesTest < WktimePagesTestCase
     assert_includes response.body, 'legacy-icons-compat'
   end
 
-  # ---------- naming: issue planner vs resource planner ----------
-
-  test 'the old screen is called Issue Planner and links to the resource planner' do
-    ensure_issue_fixtures
-    with_plugin_settings('wktime_enable_time_module' => '1') do
-      get '/wktime/planner'
-      assert_response :success
-      assert_includes response.body, 'Issue Planner'
-      assert_includes response.body, 'Start and due dates of the issues assigned to you'
-      assert_includes response.body, '/wkplanner'
-    end
-  end
-
-  test 'the resource planner grid links back to the issue planner' do
-    get '/wkplanner', :params => { :date => '2026-12-16' }
-    assert_response :success
-    assert_includes response.body, '/wktime/planner'
-  end
-
-  test 'the old hardcoded toolbar button is gone' do
-    get '/wkplanner', :params => { :date => '2026-12-16' }
-    assert_response :success
-    assert_not_includes response.body, 'rpBtn'
-  end
-
-  # ---------- issue planner menu entry ----------
-
-  test 'the issue planner sits in the top menu with the sprite icon only' do
-    ensure_issue_fixtures
-    with_plugin_settings('wktime_enable_time_module' => '1', 'wktime_planner_menu' => 'top') do
-      get '/my/page'
-      assert_response :success
-      link = response.body[/<a[^>]*href="\/wktime\/planner"[^>]*>.*?<\/a>/m].to_s
-      assert_not_nil link, 'top menu must link to the issue planner'
-      assert_includes link, 'Issue Planner'
-      # the sprite icon alone: the legacy `icon icon-time` class put the raster
-      # icon next to the sprite one and pushed the item out of line
-      assert_includes link, 'icon--time'
-      assert_includes link, '<svg'
-      assert_not_includes link, 'icon icon-time'
-    end
-  end
-
-  test 'the issue planner moves to the administration menu when the setting is admin' do
-    ensure_issue_fixtures
-    with_plugin_settings('wktime_enable_time_module' => '1', 'wktime_planner_menu' => 'admin') do
-      get '/admin'
-      assert_response :success
-      assert_includes response.body, 'href="/wktime/planner"'
-      get '/my/page'
-      assert_response :success
-      assert_not_includes response.body, 'href="/wktime/planner"'
-    end
-  end
-
-  test 'the issue planner entry is hidden when the setting is hide' do
-    ensure_issue_fixtures
-    with_plugin_settings('wktime_enable_time_module' => '1', 'wktime_planner_menu' => 'hide') do
-      get '/my/page'
-      assert_response :success
-      assert_not_includes response.body, 'href="/wktime/planner"'
-      get '/admin'
-      assert_response :success
-      assert_not_includes response.body, 'href="/wktime/planner"'
-    end
-  end
-
-  test 'the issue planner menu location is selectable in the plugin settings' do
-    session[:sudo_timestamp] = Time.current.to_i
-    get '/settings/plugin/redmine_wktime', :params => { :tab => 'ui_preferences' }
-    assert_response :success
-    assert_includes response.body, 'settings[wktime_planner_menu]'
-    assert_includes response.body, 'Issue planner menu location'
-    assert_includes response.body, 'ERPmine menu location'
-    field = response.body[/<select[^>]*name="settings\[wktime_planner_menu\]".*?<\/select>/m].to_s
-    assert_includes field, 'value="top"'
-    assert_includes field, 'value="admin"'
-    assert_includes field, 'value="hide"'
-  end
-
-  test 'the issue planner entry needs the time module enabled' do
-    ensure_issue_fixtures
-    with_plugin_settings('wktime_enable_time_module' => '0', 'wktime_planner_menu' => 'top') do
-      get '/my/page'
-      assert_response :success
-      assert_not_includes response.body, 'href="/wktime/planner"'
-    end
-  end
-
   # ---------- grid and bookings ----------
 
   test 'the grid renders the week with the booking form' do
     get '/wkplanner', :params => { :date => '2026-12-16', :view => 'week' }
     assert_response :success
     body = response.body
-    assert_includes body, 'new-booking'
-    assert_includes body, 'booking[item_type]'
-    assert_includes body, '2026-12-14'
-    assert_includes body, '2026-12-20'
+    assert_includes body, 'rp-item-modal'
+    assert_includes body, 'rp-create-item'
+    assert_includes body, 'name="item_type"'
+    assert_includes body, 'Dec 14, 2026'
+    assert_includes body, 'Dec 20, 2026'
   end
 
   test 'a booking posted from the grid is created and shown' do
@@ -290,11 +236,64 @@ class WkPlannerPagesTest < WktimePagesTestCase
     assert_response :success
     assert_includes response.body, 'Clashing booking'
     assert_includes response.body, 'override_conflict'
+    assert_includes response.body, 'rp-conflict-dialog'
+    assert_includes response.body, 'rp-conflict-hint'
+    assert_includes response.body, 'rp-modal-errors'
 
     assert_difference 'WkResourceBooking.count', 1 do
       post '/wkplanner/bookings', :params => params.merge(:override_conflict => '1')
     end
     assert_response :redirect
+  end
+
+  test 'a weekly recurring booking creates one booking per week' do
+    post '/wkplanner/bookings', :params => {
+      :booking => { :item_type => 'meeting', :title => 'Stand-up', :user_id => @admin.id,
+                    :start_at => '2026-12-16T09:00', :end_at => '2026-12-16T10:00' },
+      :recurrence => { :frequency => 'weekly', :interval => 1, :count => 3,
+                       :weekdays => ['3'], :skip_weekends => '1' } }
+    assert_response :redirect
+    rows = WkResourceBooking.where(:title => 'Stand-up').order(:start_at).to_a
+    assert_equal 3, rows.size
+    assert_equal [Date.new(2026, 12, 16), Date.new(2026, 12, 23), Date.new(2026, 12, 30)],
+                 rows.map { |b| b.start_at.to_date }
+  end
+
+  test 'a recurring booking skips the weekend when asked to' do
+    post '/wkplanner/bookings', :params => {
+      :booking => { :item_type => 'meeting', :title => 'Daily check', :user_id => @admin.id,
+                    :start_at => '2026-12-17T09:00', :end_at => '2026-12-17T10:00' },
+      :recurrence => { :frequency => 'daily', :interval => 1, :count => 4, :skip_weekends => '1' } }
+    assert_response :redirect
+    dates = WkResourceBooking.where(:title => 'Daily check').order(:start_at).map { |b| b.start_at.to_date }
+    assert_equal [Date.new(2026, 12, 17), Date.new(2026, 12, 18), Date.new(2026, 12, 21), Date.new(2026, 12, 22)], dates
+  end
+
+  test 'a multi-day booking creates one booking per day with its own times' do
+    post '/wkplanner/bookings', :params => {
+      :booking => { :item_type => 'meeting', :title => 'Onsite week', :user_id => @admin.id,
+                    :start_at => '2026-12-14T09:00', :end_at => '2026-12-16T17:00' },
+      :daily => { '2026-12-14' => { :start => '09:00', :end => '12:00' },
+                  '2026-12-15' => { :start => '13:00', :end => '17:00' },
+                  '2026-12-16' => { :start => '09:30', :end => '11:30' } } }
+    assert_response :redirect
+    rows = WkResourceBooking.where(:title => 'Onsite week').order(:start_at).to_a
+    assert_equal 3, rows.size
+    assert_equal [Date.new(2026, 12, 14), Date.new(2026, 12, 15), Date.new(2026, 12, 16)],
+                 rows.map { |b| b.start_at.to_date }
+    assert_equal [9, 13, 9], rows.map { |b| b.start_at.hour }
+    assert_equal [12, 17, 11], rows.map { |b| b.end_at.hour }
+  end
+
+  test 'an overbooked day carries the scrap over-capacity classes' do
+    book(@admin, 'All day', Date.new(2026, 12, 16), 8, 17)
+    book(@admin, 'Extra', Date.new(2026, 12, 16), 17, 19)
+    get '/wkplanner', :params => { :date => '2026-12-16', :view => 'week' }
+    assert_response :success
+    assert_includes response.body, 'rp-cell-hours-over'
+    get '/wkplanner/capacity', :params => { :start => '2026-12-16', :end => '2026-12-16' }
+    assert_response :success
+    assert_includes response.body, 'rp-cap-over'
   end
 
   test 'a booking can be deleted from the grid' do
@@ -334,7 +333,7 @@ class WkPlannerPagesTest < WktimePagesTestCase
       post '/wkplanner/bookings', :params => { :booking => 'nonsense' }
     end
     assert_response :success
-    assert_includes response.body, 'new-booking'
+    assert_includes response.body, 'rp-item-modal'
   end
 
   test 'the capacity screen accepts start and end and its tabs carry the range' do
@@ -441,7 +440,7 @@ class WkPlannerPagesTest < WktimePagesTestCase
     assert_response :success
     get '/wkplanner', :params => { :date => '2026-12-16' }
     assert_response :success
-    assert_includes response.body, 'new-booking'
+    assert_includes response.body, 'rp-item-modal'
   end
 
   test 'a user without permission cannot apply a balancing suggestion' do
@@ -506,13 +505,14 @@ class WkPlannerPagesTest < WktimePagesTestCase
     book(@admin, 'Build the thing', Date.new(2026, 12, 18), 9, 17)
     get '/wkplanner/dashboard', :params => { :start => '2026-12-01', :end => '2026-12-31' }
     assert_response :success
-    assert_includes response.body, '8.0 h'
+    assert_includes response.body, 'class="rp-dash-cards"'
+    assert_includes response.body, '8 h'
   end
 
   private
 
   def table_row_for(body, name)
-    table = body[/<table class="wk-list-table">.*?<\/table>/m].to_s
+    table = body[/<table class="rp-cap-table">.*?<\/table>/m].to_s
     table.scan(/<tr[^>]*>.*?<\/tr>/m).find { |row| row.include?(name) } || ''
   end
 end

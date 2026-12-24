@@ -219,8 +219,40 @@ module WktimeSampleData
     { name: 'Casual Leave', code: 'CL', accrual: 0, opening: 0, colour: 'teal' },
     { name: 'Annual leave', code: 'ANNUAL', accrual: 16, opening: 25, colour: 'blue' },
     { name: 'Sick leave', code: 'SICK', accrual: 0, opening: 0, colour: 'red' },
-    { name: 'Unpaid leave', code: 'UNPAID', accrual: 0, opening: 0, colour: 'slate' }
+    { name: 'Unpaid leave', code: 'UNPAID', accrual: 0, opening: 0, colour: 'slate' },
+    # The Resource Planner instance of the scrap offers Vacation, Sick, Personal,
+    # Unpaid and Other on its Request Leave form; Sick and Unpaid are the two
+    # above, these are the other three names it expects.
+    { name: 'Vacation', code: 'VACATION', accrual: 0, opening: 0, colour: 'green' },
+    { name: 'Personal', code: 'PERSONAL', accrual: 0, opening: 0, colour: 'amber' },
+    { name: 'Other', code: 'OTHER', accrual: 0, opening: 0, colour: 'violet' }
   ].freeze
+  # Resource Planner demo: the work items the planner grid shows for the demo
+  # week (day offset from the Monday of the current week, hours, kind and title)
+  # and the requests waiting in Leave Approvals, as the scrap lists them.
+  PLANNER_BOOKINGS = [
+    { :day => 0, :from => 15, :to => 18, :item_type => 'issue', :title => '#16 - Dark mode polish' },
+    { :day => 1, :from => 9, :to => 10, :item_type => 'meeting', :title => 'Sprint planning' },
+    { :day => 2, :from => 14, :to => 22, :item_type => 'issue', :title => '#25 - Macro library clean-up' },
+    { :day => 3, :from => 14, :to => 22, :item_type => 'issue', :title => '#38 - Warehouse schema' },
+    { :day => 4, :from => 20, :to => 22, :item_type => 'meeting', :title => 'Sprint review and demo' }
+  ].freeze
+  PLANNER_BOOKING_TITLES = PLANNER_BOOKINGS.map { |b| b[:title] }.freeze
+  PLANNER_LEAVE_QUEUE = [
+    { :seat => 1, :type => 'Personal', :from => Date.new(2026, 11, 13), :to => Date.new(2026, 11, 13),
+      :reason => 'School event.' },
+    { :seat => 2, :type => 'Vacation', :from => Date.new(2026, 11, 16), :to => Date.new(2026, 11, 19),
+      :reason => 'Autumn holiday.' },
+    { :seat => 0, :type => 'Vacation', :from => Date.new(2026, 12, 28), :to => Date.new(2026, 12, 31),
+      :reason => 'Year-end break.' },
+    { :seat => 1, :type => 'Vacation', :from => Date.new(2027, 1, 11), :to => Date.new(2027, 1, 15),
+      :reason => 'Ski week.' },
+    { :seat => 2, :type => 'Unpaid', :from => Date.new(2027, 2, 15), :to => Date.new(2027, 2, 19),
+      :reason => 'Personal project.' },
+    { :seat => 0, :type => 'Vacation', :from => Date.new(2027, 3, 8), :to => Date.new(2027, 3, 12),
+      :reason => 'Spring trip.' }
+  ].freeze
+  PLANNER_LEAVE_REASONS = PLANNER_LEAVE_QUEUE.map { |r| r[:reason] }.freeze
   # The payslips the demo tenant issued to its head, by how many months back
   # the period is: the scrap's "My payslips" list.
   DEMO_PAYSLIP_REFERENCES = { 4 => 'RKDE-202608-000001', 3 => 'RKDE-202609-000015',
@@ -283,6 +315,7 @@ module WktimeSampleData
     seed_expense_claims(users, stats)
     seed_reporting_line(users, stats)
     seed_leave(users, stats)
+    seed_planner(users, stats)
     seed_onboarding_templates(stats)
     seed_performance(users, stats)
     seed_branding(stats)
@@ -387,7 +420,7 @@ module WktimeSampleData
        wk_hr_roles wk_hr_role_assignments wk_hr_webhooks wk_timesheet_requests wk_attendance_corrections
        wk_hr_audit_logs wk_attendance_policies wk_attendance_policy_assignments wk_attendances
        wk_recruitment_offers wk_workforce_allocations wk_workforce_conflicts wk_expense_reports
-       wk_leave_reqs wk_statuses wk_user_leaves]
+       wk_leave_reqs wk_statuses wk_user_leaves wk_resource_bookings]
   end
 
   def seed_user_details(users, stats)
@@ -1564,6 +1597,46 @@ module WktimeSampleData
     end
   end
 
+  # Resource Planner demo data: the work items of the current week on the grid
+  # and the requests waiting in Leave Approvals. Rows written by an earlier run
+  # are removed first, so a re-run does not pile bookings up.
+  def seed_planner(users, stats)
+    return if users.empty?
+
+    WkResourceBooking.where(:user_id => users.map(&:id), :title => PLANNER_BOOKING_TITLES).delete_all
+    monday = Date.current.beginning_of_week
+    users.each_with_index do |user, seat|
+      PLANNER_BOOKINGS.each_with_index do |booking, index|
+        next if seat.odd? && index == PLANNER_BOOKINGS.size - 1
+        day = monday + booking[:day]
+        row = WkResourceBooking.new(:user_id => user.id, :item_type => booking[:item_type],
+                                    :title => booking[:title],
+                                    :start_at => Time.zone.local(day.year, day.month, day.day, booking[:from], 0),
+                                    :end_at => Time.zone.local(day.year, day.month, day.day, booking[:to], 0),
+                                    :created_by_user_id => user.id)
+        next unless row.valid?
+        row.save!
+        stats[:planner_bookings] += 1
+      end
+    end
+
+    return if users.size < 2
+    WkLeaveReq.where(:user_id => users.map(&:id), :leave_reasons => PLANNER_LEAVE_REASONS).destroy_all
+    PLANNER_LEAVE_QUEUE.each do |queued|
+      user = users[queued[:seat]] || users.first
+      leave_type = Issue.where(:subject => queued[:type]).order(:id).first || Issue.order(:id).first
+      next if leave_type.nil?
+      request = WkLeaveReq.new(:user_id => user.id, :leave_type_id => leave_type.id,
+                               :start_date => queued[:from].beginning_of_day,
+                               :end_date => queued[:to].end_of_day,
+                               :leave_reasons => queued[:reason])
+      request.save!
+      request.wkstatus.create!(:status_for_type => 'WkLeaveReq', :status => 'S',
+                               :status_date => Time.current, :status_by_id => user.id)
+      stats[:planner_leave_requests] += 1
+    end
+  end
+
   # Leave types (Redmine issues registered in leave_settings, the format the
   # leave admin screen writes), one balance row per demo user and a pending and
   # an approved request, so My leave and Approvals carry rows.
@@ -1875,6 +1948,8 @@ module WktimeSampleData
     puts "  audit log rows            : #{stats[:hr_audit_logs]}"
     puts "  branding logo             : #{stats[:branding_logo]}"
     puts "  workforce allocations     : #{stats[:workforce_allocations]}"
+    puts "  planner bookings          : #{stats[:planner_bookings]}"
+    puts "  planner leave queue       : #{stats[:planner_leave_requests]}"
     puts "  expense claims            : #{stats[:expense_claims]} (#{stats[:expense_claim_lines]} lines)"
     puts "  expense policy            : #{stats[:expense_policies]} (#{stats[:expense_policy_rules]} rules)"
     puts "  leave types               : #{stats[:leave_types]} (#{stats[:leave_type_settings]} settings)"

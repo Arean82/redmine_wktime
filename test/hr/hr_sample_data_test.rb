@@ -30,7 +30,8 @@ class HrSampleDataTest < WktimeTestCase
       :payslips => WkPayslip.count, :payslip_lines => WkPayslipLine.count,
       :hr_roles => WkHrRole.count, :hr_role_assignments => WkHrRoleAssignment.count,
       :hr_webhooks => WkHrWebhook.count, :timesheet_requests => WkTimesheetRequest.count,
-      :attendance_corrections => WkAttendanceCorrection.count, :hr_audit_logs => WkHrAuditLog.count
+      :attendance_corrections => WkAttendanceCorrection.count, :hr_audit_logs => WkHrAuditLog.count,
+      :resource_bookings => WkResourceBooking.count
     }
   end
 
@@ -44,6 +45,24 @@ class HrSampleDataTest < WktimeTestCase
 
     capture_io { WktimeSampleData.run }
     assert_equal after_first, counts
+  end
+
+  test 'the planner demo data fills the grid and the leave approval queue' do
+    capture_io { WktimeSampleData.run }
+    monday = Date.current.beginning_of_week
+    week = WkResourceBooking.where(:start_at => monday.beginning_of_day..(monday + 6).end_of_day).to_a
+    assert week.any?, 'no planner booking was seeded for the current week'
+    assert week.any? { |b| b.item_type == 'meeting' }
+    # The leave queue hangs off leave type issues; without any issue in the test
+    # database the task skips those rows, so the count is only asserted when the
+    # database has a leave type to point at.
+    if Issue.exists?
+      queued = WkLeaveReq.get_all.where(:leave_reasons => WktimeSampleData::PLANNER_LEAVE_REASONS).to_a
+      assert_equal 6, queued.size
+      assert queued.all? { |r| r.status.to_s == 'S' }
+      dates = queued.map { |r| r.start_date.to_date }
+      assert_includes dates, Date.new(2026, 11, 13)
+    end
   end
 
   test 'the seeded payslips and payroll run totals are consistent' do

@@ -25,9 +25,9 @@ require 'json'
 before_action :require_login
 before_action :check_perm_and_redirect, :only => [:edit, :update, :destroy] # user without edit permission can't destroy
 before_action :check_editperm_redirect, :only => [:destroy]
-before_action :check_view_redirect, :only => [:index, :planner, :update_planner_booking]
+before_action :check_view_redirect, :only => [:index]
 before_action :check_log_time_redirect, :only => [:new]
-before_action :check_module_permission, :only => [:index, :planner, :update_planner_booking]
+before_action :check_module_permission, :only => [:index]
 
 accept_api_auth :index, :edit, :update, :destroy, :delete_entries, :get_projects, :getissues, :getactivities, :get_api_users, :getclients, :get_issue_loggers, :getcustomfieldoptions
 
@@ -35,45 +35,6 @@ helper :custom_fields
 helper :queries
 include QueriesHelper
 include ActionView::Helpers::TagHelper
-
-	def planner
-		@planner_month = params[:month].to_i > 0 ? params[:month].to_i : Date.current.month
-		@planner_year  = params[:year].to_i > 0 ? params[:year].to_i : Date.current.year
-		@planner_start = Date.civil(@planner_year, @planner_month, 1)
-		@planner_end   = (@planner_start >> 1) - 1
-		@planner_project_id = params[:project_id].to_i > 0 ? params[:project_id].to_i : nil
-		@planner_projects = Issue.visible(User.current).joins(:project).distinct.order('projects.name').pluck('projects.name', 'projects.id')
-		scope = Issue.visible(User.current).where(:assigned_to_id => User.current.id)
-		scope = scope.where(:project_id => @planner_project_id) if @planner_project_id
-		# An issue belongs to the month when its window overlaps it: a missing
-		# start date counts as "already started" and a missing due date as "open
-		# ended"; an issue with neither date has no window to place it in.
-		scope = scope.where('(start_date IS NULL OR start_date <= ?) AND (due_date IS NULL OR due_date >= ?)',
-		                    @planner_end, @planner_start)
-		scope = scope.where('start_date IS NOT NULL OR due_date IS NOT NULL')
-		@planner_issues = scope.order(:start_date, :id).to_a
-	end
-
-	def update_planner_booking
-		issue = Issue.find_by(:id => params[:issue_id])
-		unless issue && issue.visible?(User.current) && issue.editable?(User.current)
-			render :json => { :status => 'error', :message => l(:notice_not_authorized) }, :status => :forbidden
-			return
-		end
-		issue.start_date = params[:start_date].to_date if params[:start_date].present?
-		issue.due_date = params[:due_date].to_date if params[:due_date].present?
-		if issue.start_date.present? && issue.due_date.present? && issue.start_date > issue.due_date
-			render :json => { :status => 'error', :message => l(:error_wk_planner_dates_out_of_order) }, :status => :unprocessable_entity
-			return
-		end
-		if issue.save
-			render :json => { :status => 'ok', :start_date => issue.start_date, :due_date => issue.due_date }
-		else
-			render :json => { :status => 'error', :message => issue.errors.full_messages.join(', ') }, :status => :unprocessable_entity
-		end
-	rescue ArgumentError => e
-		render :json => { :status => 'error', :message => e.message }, :status => :unprocessable_entity
-	end
 
 	def index
 		sort_init  [["start_date", "desc"], ["user_name", "asc"]]

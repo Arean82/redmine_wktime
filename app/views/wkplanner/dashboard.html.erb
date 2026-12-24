@@ -1,74 +1,137 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<%= render partial: "wkattendance/render_hr_tabs" %>
-<%= render partial: 'wkplanner/section_nav' %>
+<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'resource_planner', :plugin => "redmine_wktime" %>
+<style>
+  .rp-dash { max-width: 1240px; }
+  .rp-dash-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+  .rp-dash-head h2 { margin: 0; }
+  .rp-dash-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .rp-dash-toolbar select, .rp-dash-toolbar input { min-height: 30px; border: 1px solid #c9d4e3; border-radius: 5px; padding: 3px 8px; font-size: 13px; background: #fff; }
+  .rp-dash-btn { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 6px; border: 1px solid #0d6e6e; background: #0d6e6e; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .rp-dash-btn.ghost { background: #fff; color: #355070; border-color: #cbd5e1; }
+  .rp-dash-btn:hover { text-decoration: none; }
+  /* Redmine styles button with a higher specificity than the class rules above,
+     which left these buttons white on white. */
+  #content .rp-dash-btn { background: #0d6e6e; color: #fff; }
+  #content .rp-dash-btn.ghost { background: #fff; color: #355070; }
+  .rp-dash-manage { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border: 1px dashed #cbd5e1; border-radius: 8px; margin-bottom: 14px; background: #f8fafc; }
 
-<div class="rhr-actions">
-  <%= wk_btn(l(:button_export), { :controller => 'wkplanner', :action => 'dashboard', :format => :csv, :start => @from.to_s, :end => @to.to_s }.merge(@link_params), icon: :download) %>
-</div>
+  .rp-dash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .rp-widget { border: 1px solid #e2e9f3; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(20,34,51,.05); display: flex; flex-direction: column; overflow: hidden; }
+  .rp-widget-head { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid #eef2f7; background: #f7fafc; }
+  .rp-widget-title { font-weight: 700; font-size: 13px; color: #24303f; }
+  .rp-widget-tools { display: inline-flex; gap: 2px; }
+  .rp-widget-tools button { border: 1px solid #d6deea; background: #fff; color: #64748b; border-radius: 5px; width: 24px; height: 24px; cursor: pointer; font-size: 12px; line-height: 1; }
+  .rp-widget-tools button:hover { background: #eef4fb; }
+  .rp-widget-body { padding: 11px 12px; }
 
-<div class="rhr-topbar">
-  <div>
-    <h1><%= l(:label_wk_planner_dashboard) %></h1>
-    <div class="rhr-muted rhr-small"><%= @from %> &ndash; <%= @to %></div>
+  .rp-dash-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+  .rp-dash-stat .lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #66768a; }
+  .rp-dash-stat .val { font-size: 19px; font-weight: 700; color: #14324a; }
+
+  .rp-dash-list { list-style: none; margin: 0; padding: 0; }
+  .rp-dash-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+  .rp-dash-list li:last-child { border-bottom: none; }
+  .rp-dash-list .nm { color: #24303f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rp-dash-list .vl { color: #475569; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rp-dash-empty { color: #94a3b8; font-size: 12px; padding: 8px 0; }
+
+  .rp-dash-meter { display: inline-block; width: 80px; height: 8px; background: #eef2f7; border-radius: 5px; overflow: hidden; vertical-align: middle; margin-right: 6px; }
+  .rp-dash-meter-fill { display: block; height: 100%; }
+  .rp-cap-free { background: #37a06e; } .rp-cap-busy { background: #d7a220; }
+  .rp-cap-near { background: #e8792b; } .rp-cap-over { background: #d1483b; }
+
+  .rp-trend { width: 100%; }
+  .rp-trend-plot { position: relative; display: flex; align-items: stretch; gap: 6px; height: 150px; padding: 0 0 0 30px; }
+  .rp-trend-grid { position: absolute; left: 0; right: 0; top: 16px; bottom: 18px; border-top: 1px dotted #e2e8f0; pointer-events: none; }
+  .rp-trend-axis { position: absolute; left: 0; top: -6px; font-size: 10px; color: #94a3b8; }
+  .rp-trend-ref { position: absolute; left: 30px; right: 0; height: 0; border-top: 1px dashed #94a3b8; font-size: 9px; color: #64748b; }
+  .rp-trend-ref::before { content: '100%'; position: absolute; left: -30px; top: -6px; }
+  .rp-trend-ref { font-size: 0; }
+  .rp-trend-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+  .rp-trend-val { font-size: 11px; font-weight: 700; color: #334155; height: 16px; line-height: 16px; font-variant-numeric: tabular-nums; }
+  .rp-trend-track { position: relative; flex: 1 1 auto; width: 70%; max-width: 46px; border-bottom: 1px solid #cbd5e1; }
+  .rp-trend-bar { position: absolute; left: 0; right: 0; bottom: 0; min-height: 2px; border-radius: 4px 4px 0 0; }
+  .rp-trend-week { font-size: 10px; color: #66768a; height: 18px; line-height: 18px; white-space: nowrap; }
+  .rp-trend-summary { margin-top: 6px; font-size: 11px; color: #66768a; text-align: right; }
+  .rp-dash-trend { width: 100%; height: 120px; display: block; }
+  .rp-dash-bar-free { fill: #37a06e; } .rp-dash-bar-busy { fill: #d7a220; }
+  .rp-dash-bar-near { fill: #e8792b; } .rp-dash-bar-over { fill: #d1483b; }
+  .rp-dash-refline { stroke: #94a3b8; stroke-width: .5; stroke-dasharray: 2 2; }
+
+  .rp-heatmap { display: grid; gap: 2px; }
+  .rp-heatmap-row { display: grid; grid-template-columns: 120px 1fr; gap: 6px; align-items: center; }
+  .rp-heatmap-cells { display: flex; gap: 2px; }
+  .rp-heat-cell { width: 12px; height: 14px; border-radius: 2px; background: #eef2f7; }
+  .rp-heat-off { background: #eef2f7; }
+  .rp-heat-free { background: #bfe6d1; } .rp-heat-busy { background: #f2d894; }
+  .rp-heat-near { background: #f4bd93; } .rp-heat-over { background: #e89a92; }
+  .rp-heat-name { font-size: 12px; color: #24303f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .rp-mini-cards { display: flex; gap: 8px; flex-wrap: wrap; }
+  .rp-mini-card { flex: 1 1 70px; border: 1px solid #eef2f7; border-radius: 8px; padding: 7px 9px; text-align: center; }
+  .rp-mini-card .k { font-size: 10px; color: #66768a; text-transform: uppercase; }
+  .rp-mini-card .v { font-size: 16px; font-weight: 700; }
+</style>
+
+<div class="rp-dash">
+  <%= render partial: 'wkplanner/section_nav' %>
+
+  <div class="rp-dash-head">
+    <h2>
+      <%= l(:label_wk_planner_dashboard) %>
+    </h2>
   </div>
-</div>
 
-<%= form_tag({ controller: 'wkplanner', action: 'dashboard' }, :method => :get) do %>
-  <div class="rhr-filters">
-    <label for="project_id"><%= l(:label_project) %></label>
-    <%= select_tag 'project_id', options_for_select(@projects.map { |p| [p.name, p.id] }, @project_id), :include_blank => l(:label_wk_planner_all) %>
-    <label for="group_id"><%= l(:label_group) %></label>
-    <%= select_tag 'group_id', options_for_select(@groups.map { |g| [g.name, g.id] }, @group_id), :include_blank => l(:label_wk_planner_all) %>
-    <label for="user_id"><%= l(:label_employee) %></label>
-    <%= select_tag 'user_id', options_for_select(@users.map { |u| [u.name, u.id] }, @user_id), :include_blank => l(:label_wk_planner_all) %>
-    <label for="start"><%= l(:label_wk_planner_start_date) %></label><%= date_field_tag 'start', @from %>
-    <label for="end"><%= l(:label_wk_planner_due_date) %></label><%= date_field_tag 'end', @to %>
-    <div class="rhr-actions">
-      <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:filter) %><span><%= l(:button_apply) %></span><% end %>
+  <%= form_tag({ controller: 'wkplanner', action: 'dashboard' }, :method => :get, :class => 'rp-filters rp-dash-filters') do %>
+    <div class="rp-filter-group">
+      <label for="rp-dash-filter-project-ss"><%= l(:label_project) %></label>
+        <%= rp_searchable_select 'project_id', @projects.map { |p| [p.name, p.id] }, @project_id, :id => 'rp-dash-filter-project' %>
     </div>
-  </div>
-<% end %>
 
-<% if @available_widgets.any? %>
-  <div class="wk-planner-widget-manage">
-    <%= form_tag({ controller: 'wkplanner', action: 'widget_add' }, :method => :post, :class => 'wk-planner-inline-form') do %>
-      <%= hidden_field_tag 'start', @from.to_s %>
-      <%= hidden_field_tag 'end', @to.to_s %>
-      <%= hidden_field_tag 'project_id', @project_id if @project_id.present? %>
-      <%= hidden_field_tag 'group_id', @group_id if @group_id.present? %>
-      <%= hidden_field_tag 'user_id', @user_id if @user_id.present? %>
-      <label for="widget_key"><%= l(:label_wk_planner_add_widget) %></label>
-      <%= select_tag 'widget_key', options_for_select(@available_widgets.map { |key| [l("label_wk_planner_widget_#{key}"), key] }) %>
-      <%= submit_tag l(:label_wk_planner_add), :class => 'wk-planner-btn-sm' %>
-    <% end %>
-  </div>
-<% end %>
+    <div class="rp-filter-group">
+      <label for="rp-dash-filter-group-ss"><%= l(:label_group) %></label>
+      <%= rp_searchable_select 'group_id', @groups.map { |g| [g.name, g.id] }, @group_id, :id => 'rp-dash-filter-group' %>
+    </div>
 
-<div class="wk-planner-widgets">
-    <% @widget_keys.each do |key| %>
-      <div class="wk-planner-widget">
-        <div class="wk-planner-widget-head">
-          <span class="wk-planner-widget-title"><%= l("label_wk_planner_widget_#{key}") %></span>
-          <span class="wk-planner-widget-tools">
-            <%= button_to "\u2191", { controller: 'wkplanner', action: 'widget_move', key: key, direction: 'up',
-                                       start: @from.to_s, end: @to.to_s },
-                          :method => :post, :class => 'wk-planner-btn-sm', :title => l(:label_wk_planner_move_up),
-                          :form_class => 'wk-planner-inline-form' %>
-            <%= button_to "\u2193", { controller: 'wkplanner', action: 'widget_move', key: key, direction: 'down',
-                                       start: @from.to_s, end: @to.to_s },
-                          :method => :post, :class => 'wk-planner-btn-sm', :title => l(:label_wk_planner_move_down),
-                          :form_class => 'wk-planner-inline-form' %>
-            <% if @widget_keys.size > 1 %>
-              <%= button_to "\u00d7", { controller: 'wkplanner', action: 'widget_remove', key: key,
-                                         start: @from.to_s, end: @to.to_s },
-                            :method => :delete, :class => 'wk-planner-btn-sm', :title => l(:label_wk_planner_remove_widget),
-                            :form_class => 'wk-planner-inline-form' %>
-            <% end %>
+    <div class="rp-filter-group">
+      <label for="rp-dash-filter-start"><%= l(:label_wk_planner_start_date) %></label>
+      <%= date_field_tag 'start', @from, :id => 'rp-dash-filter-start' %>
+    </div>
+    <div class="rp-filter-group">
+      <label for="rp-dash-filter-end"><%= l(:label_wk_planner_due_date) %></label>
+      <%= date_field_tag 'end', @to, :id => 'rp-dash-filter-end' %>
+    </div>
+
+    <div class="rp-dash-filter-actions">
+      <button type="submit" class="rp-dash-btn"><%= l(:button_apply) %></button>
+    </div>
+  <% end %>
+
+  <% if @available_widgets.any? %>
+    <div class="rp-dash-manage">
+      <%= form_tag({ controller: 'wkplanner', action: 'widget_add' }, :method => :post, :style => 'display:inline-flex; gap:6px; align-items:center;') do %>
+        <label style="font-size:12px; color:#66768a; font-weight:600;"><%= l(:label_wk_planner_add_widget) %></label>
+        <%= select_tag 'widget_type', options_for_select(@available_widgets.map { |key| [l("label_wk_planner_widget_#{key}"), key] }), :id => nil %>
+        <%= submit_tag l(:label_wk_planner_add), :class => 'rp-dash-btn' %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="rp-dash-grid">
+    <% @widget_keys.each_with_index do |key, index| %>
+      <div class="rp-widget">
+        <div class="rp-widget-head">
+          <span class="rp-widget-title"><%= l("label_wk_planner_widget_#{key}") %></span>
+          <span class="rp-widget-tools">
+            <%= form_tag("/resource_planner/dashboard/widgets/#{index}/move?direction=up", :method => :post, :class => 'rp-inline') do %><%= submit_tag "↑", :title => l(:label_wk_planner_move_up) %><% end %>
+            <%= form_tag("/resource_planner/dashboard/widgets/#{index}/move?direction=down", :method => :post, :class => 'rp-inline') do %><%= submit_tag "↓", :title => l(:label_wk_planner_move_down) %><% end %>
+            <%= form_tag("/resource_planner/dashboard/widgets/#{index}", :method => :delete, :class => 'rp-inline') do %><%= submit_tag "×", :title => l(:label_wk_planner_remove_widget) %><% end %>
           </span>
         </div>
-        <div class="wk-planner-widget-body">
+        <div class="rp-widget-body">
           <%= render partial: 'wkplanner/widget', locals: { key: key, data: @widget_data[key], from: @from, to: @to } %>
         </div>
       </div>
     <% end %>
+  </div>
 </div>

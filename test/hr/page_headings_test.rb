@@ -30,7 +30,6 @@ class PageHeadingsTest < WktimePagesTestCase
     '/wkworkforce' => 'Workforce overview',
     '/wkannouncement' => 'Announcements',
     '/wkhrdocument' => 'Documents',
-    '/wkplanner' => 'Resource Planner',
     '/wkattendanceadmin/team' => 'Team attendance',
     '/wkrecruitment/jobs' => 'Internal jobs',
     '/wkperformance' => 'Performance',
