@@ -438,7 +438,14 @@ booking nothing — with actual effort from the `time_entries` logged on those i
 day they were logged, `TimeEntry.visible`), shows the histogram or the heatmap (`pane=histogram|heatmap`), and flags a
 person-day as overloaded only when it exceeds the capacity (default 8 h/day, `WkPlannerGantt::DEFAULT_THRESHOLD`;
 `capacities[<user_id>]` stores a per-assignee override in the user preference `wk_gantt_capacity`). `actual=0` hides the
-actual series, **Export PNG** saves the canvas.
+actual series, **Export PNG** saves the canvas. The canvas fills the column it sits in: the fit is the wrap width divided
+by the days shown, the week and month zooms are drawn at that fit and the day zoom at 1.8x of it (`FIT_RATIO` in
+`planner_gantt.js`, `fittedDayWidth`), redrawn on resize. The workload table uses `table-layout: fixed` with a `colgroup`
+(user 150 px, the three label columns 80 px, shortage days 80 px, the days sharing the rest) and a computed `min-width`
+(label block plus 24 px per day), so the day columns take the remaining width, the table scrolls only when the days do
+not fit, and the four label columns — USER, CAPACITY, PLANNED, ACTUAL — stay pinned at the left while it scrolls
+(`position: sticky`, offsets 0/150/230/310 matching the `colgroup`). Its headers wrap at the spaces and a month band
+(`<th colspan>`) names the month above the day numbers.
 
 The **scheduling** side of the Gantt (Phase 4). `WkPlannerGantt.relations` builds the dependency graph of the rows from
 `issue_relations`: a `precedes`/`follows` link is a *scheduling* link (it drives the dates and the critical path), a

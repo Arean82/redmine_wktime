@@ -222,12 +222,12 @@ class PlannerGanttTest < WktimePagesTestCase
     get '/planner/gantt', :params => { :project_id => @project.id, :tab => 'workload',
                                        :start => MON.to_s, :end => FRI.to_s, :actual => '0' }
     assert_response :success
-    assert_not_includes response.body, 'class="num">Actual</th>'
+    assert_not_includes response.body, '>Actual</th>'
     # the actual column is there when the series is shown
     get '/planner/gantt', :params => { :project_id => @project.id, :tab => 'workload',
                                        :start => MON.to_s, :end => FRI.to_s }
     assert_response :success
-    assert_includes response.body, 'class="num">Actual</th>'
+    assert_includes response.body, '>Actual</th>'
   end
 
   # ---------- capacity and overload ----------

@@ -100,18 +100,36 @@
   .rp-wl-card { border: 1px solid #e2e9f3; border-radius: 8px; padding: 8px 12px; background: #fff; min-width: 130px; }
   .rp-wl-card .lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #66768a; }
   .rp-wl-card .val { font-size: 18px; font-weight: 700; color: #14324a; }
-  .rp-wl-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .rp-wl-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+  /* The left block is the fixed label side, so it stays narrow: the headers wrap
+     inside the column and the day cells take all the remaining width. */
+  .rp-wl-col-user { width: 150px; }
+  .rp-wl-col-label { width: 80px; }
+  .rp-wl-col-shortage { width: 80px; }
+  /* The label block is stationary while the day columns scroll: the four cells
+     stick to the left edge at the column offsets above. overflow-wrap lets the
+     headers break anywhere, so the columns keep the widths the offsets assume. */
+  .rp-wl-table .rp-wl-stick { position: sticky; z-index: 2; }
+  .rp-wl-table th.rp-wl-stick { z-index: 3; }
+  .rp-wl-table td.rp-wl-stick { background: #fff; }
+  .rp-wl-table .rp-wl-stick-1 { left: 0; }
+  .rp-wl-table .rp-wl-stick-2 { left: 150px; }
+  .rp-wl-table .rp-wl-stick-3 { left: 230px; }
+  .rp-wl-table .rp-wl-stick-4 { left: 310px; }
+  .rp-wl-table tbody tr:hover td.rp-wl-stick { background: #f8fafc; }
+  .rp-wl-table th.rp-wl-month { text-align: center; font-weight: 700; letter-spacing: .02em; }
   .rp-wl-table th, .rp-wl-table td { border-bottom: 1px solid #eef2f7; padding: 5px 7px; text-align: left; white-space: nowrap; }
-  .rp-wl-table th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: #66768a; background: #f4f7fb; }
+  .rp-wl-table th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: #66768a; background: #f4f7fb; white-space: normal; line-height: 1.2; vertical-align: bottom; }
   .rp-wl-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .rp-wl-table input[type=number] { width: 62px; min-height: 26px; border: 1px solid #c9d4e3; border-radius: 4px; padding: 2px 5px; font-size: 12px; }
-  .rp-wl-cell { display: inline-block; min-width: 34px; padding: 2px 4px; border-radius: 4px; text-align: center; font-variant-numeric: tabular-nums; }
+  .rp-wl-table th.rp-wl-day, .rp-wl-table td.rp-wl-day { padding-inline: 3px; }
+  .rp-wl-table input[type=number] { width: 46px; min-height: 26px; border: 1px solid #c9d4e3; border-radius: 4px; padding: 2px 4px; font-size: 12px; }
+  .rp-wl-cell { display: inline-block; min-width: 0; padding: 2px 3px; border-radius: 4px; text-align: center; font-variant-numeric: tabular-nums; }
   .rp-wl-off { background: #f1f5f9; color: #94a3b8; }
   .rp-wl-free { background: #e6f4ec; color: #1f6b46; }
   .rp-wl-busy { background: #fdf3d8; color: #8a6410; }
   .rp-wl-near { background: #fbe3d2; color: #9a4a12; }
   .rp-wl-over { background: #f6cfcb; color: #8f1d12; font-weight: 700; }
-  .rp-wl-bar { display: inline-block; width: 14px; vertical-align: bottom; margin-right: 1px; }
+  .rp-wl-bar { display: inline-block; width: 9px; vertical-align: bottom; margin-right: 1px; }
   .rp-wl-bar-planned { background: #0d6e6e; }
   .rp-wl-bar-actual { background: #ef6c00; }
   .rp-wl-bar-off { background: #e2e8f0; }
@@ -383,16 +401,39 @@
         <%= hidden_field_tag 'pane', @pane_mode %>
         <%= hidden_field_tag 'start', @from.to_s %>
         <%= hidden_field_tag 'end', @to.to_s %>
+        <%
+          # The label block keeps its fixed widths (they are the sticky offsets), so
+          # the table gets a minimum of one comfortable day cell per day: it fills the
+          # column when the days fit and scrolls when they do not, with the label
+          # block pinned at the left.
+          wl_label_width = 150 + (80 * (@show_actual ? 3 : 2)) + 80
+          wl_min_width = wl_label_width + (@workload[:days].size * 24)
+        %>
         <div style="overflow-x: auto;">
-          <table class="rp-wl-table" id="rp-wl-table">
+          <table class="rp-wl-table" id="rp-wl-table" style="min-width: <%= wl_min_width %>px;">
+            <colgroup>
+              <col class="rp-wl-col-user">
+              <col class="rp-wl-col-label">
+              <col class="rp-wl-col-label">
+              <% if @show_actual %><col class="rp-wl-col-label"><% end %>
+              <% @workload[:days].each do %><col><% end %>
+              <col class="rp-wl-col-shortage">
+            </colgroup>
             <thead>
+              <tr class="rp-wl-months">
+                <th colspan="<%= 2 + (@show_actual ? 1 : 0) %>" class="rp-wl-stick rp-wl-stick-1"></th>
+                <% @workload[:days].chunk_while { |a, b| a.month == b.month }.each do |run| %>
+                  <th scope="colgroup" colspan="<%= run.size %>" class="rp-wl-month"><%= ::I18n.t('date.month_names')[run.first.month] %></th>
+                <% end %>
+                <th scope="col" class="rp-wl-month"></th>
+              </tr>
               <tr>
-                <th scope="col"><%= l(:field_user) %></th>
-                <th scope="col" class="num"><%= l(:label_wk_planner_gantt_capacity) %></th>
-                <th scope="col" class="num"><%= l(:label_wk_planner_planned) %></th>
-                <% if @show_actual %><th scope="col" class="num"><%= l(:label_wk_planner_gantt_actual) %></th><% end %>
+                <th scope="col" class="rp-wl-stick rp-wl-stick-1"><%= l(:field_user) %></th>
+                <th scope="col" class="num rp-wl-stick rp-wl-stick-2"><%= l(:label_wk_planner_gantt_capacity) %></th>
+                <th scope="col" class="num rp-wl-stick rp-wl-stick-3"><%= l(:label_wk_planner_planned) %></th>
+                <% if @show_actual %><th scope="col" class="num rp-wl-stick rp-wl-stick-4"><%= l(:label_wk_planner_gantt_actual) %></th><% end %>
                 <% @workload[:days].each do |date| %>
-                  <th scope="col" class="num" title="<%= date.strftime('%a %d %b %Y') %>"><%= date.strftime('%d') %></th>
+                  <th scope="col" class="num rp-wl-day" title="<%= date.strftime('%a %d %b %Y') %>"><%= date.strftime('%d') %></th>
                 <% end %>
                 <th scope="col" class="num"><%= l(:label_wk_planner_shortage_days) %></th>
               </tr>
@@ -400,15 +441,15 @@
             <tbody>
               <% @workload[:users].each do |row| %>
                 <tr data-user-id="<%= row[:user_id] %>">
-                  <td><%= row[:name] %></td>
-                  <td class="num">
+                  <td class="rp-wl-stick rp-wl-stick-1"><%= row[:name] %></td>
+                  <td class="num rp-wl-stick rp-wl-stick-2">
                     <%= number_field_tag "capacities[#{row[:user_id]}]", (row[:capacity] == WkPlannerGantt::DEFAULT_THRESHOLD ? '' : row[:capacity]),
                           :step => '0.5', :min => '0', :id => nil,
                           :placeholder => WkPlannerCapacity.short_hours(WkPlannerGantt::DEFAULT_THRESHOLD) %>
                   </td>
-                  <td class="num"><%= WkPlannerCapacity.short_hours(row[:planned_total]) %> h</td>
+                  <td class="num rp-wl-stick rp-wl-stick-3"><%= WkPlannerCapacity.short_hours(row[:planned_total]) %> h</td>
                   <% if @show_actual %>
-                    <td class="num"><%= WkPlannerCapacity.short_hours(row[:actual_total]) %> h</td>
+                    <td class="num rp-wl-stick rp-wl-stick-4"><%= WkPlannerCapacity.short_hours(row[:actual_total]) %> h</td>
                   <% end %>
                   <% @workload[:days].each_with_index do |date, index| %>
                     <% planned = row[:planned][index].to_f %>
@@ -429,12 +470,12 @@
                                  else
                                    'free'
                                  end %>
-                      <td class="num">
+                      <td class="num rp-wl-day">
                         <span class="rp-wl-cell rp-wl-<%= band %>" data-band="<%= band %>" title="<%= date.strftime('%d %b') %>: <%= l(:label_wk_planner_planned) %> <%= WkPlannerCapacity.short_hours(planned) %> h<% if @show_actual %>, <%= l(:label_wk_planner_gantt_actual) %> <%= WkPlannerCapacity.short_hours(actual) %> h<% end %> / <%= WkPlannerCapacity.short_hours(over_limit) %> h"><%= WkPlannerCapacity.short_hours(load_hours) %></span>
                       </td>
                     <% else %>
                       <% max = [over_limit, load_hours, 1.0].max %>
-                      <td class="num">
+                      <td class="num rp-wl-day">
                         <span class="rp-wl-bar rp-wl-bar-planned" style="height: <%= (planned / max * 26).round %>px;" title="<%= l(:label_wk_planner_planned) %> <%= WkPlannerCapacity.short_hours(planned) %> h"></span><% if @show_actual %><span class="rp-wl-bar rp-wl-bar-actual" style="height: <%= (actual / max * 26).round %>px;" title="<%= l(:label_wk_planner_gantt_actual) %> <%= WkPlannerCapacity.short_hours(actual) %> h"></span><% end %>
                       </td>
                     <% end %>

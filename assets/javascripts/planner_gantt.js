@@ -100,6 +100,21 @@
     });
   }
 
+  // The timeline fills the column it sits in. The fit is the wrap width divided by
+  // the days shown: the week and month zooms are drawn at that fit, the day zoom at
+  // 1.8x of it so zooming in still shows more detail and scrolls. A span whose own
+  // day width is already wider than the fit (a long range) keeps its width.
+  var FIT_RATIO = { day: 1.8, week: 1, month: 1 };
+
+  function fittedDayWidth(canvas, totalDays, baseDayWidth, zoom) {
+    var wrap = canvas.parentNode;
+    var available = wrap && wrap.clientWidth ? wrap.clientWidth : 0;
+    if (!available || totalDays <= 0) return baseDayWidth;
+
+    var ratio = FIT_RATIO[zoom] || 1;
+    return Math.max(baseDayWidth, (available / totalDays) * ratio);
+  }
+
   function paint(app) {
     var data = parseJson('rp-gantt-json', null);
     var canvas = document.getElementById('rp-gantt-canvas');
@@ -112,7 +127,7 @@
 
     var days = data.workload && data.workload.days ? data.workload.days : [];
     var totalDays = days.length > 0 ? days.length : dayIndex(to, from) + 1;
-    var dayWidth = DAY_WIDTH[data.zoom] || DAY_WIDTH.week;
+    var dayWidth = fittedDayWidth(canvas, totalDays, DAY_WIDTH[data.zoom] || DAY_WIDTH.week, data.zoom);
     var width = Math.max(totalDays * dayWidth, 600);
     var height = HEADER_HEIGHT + rows.length * ROW_HEIGHT;
     var ratio = window.devicePixelRatio || 1;
