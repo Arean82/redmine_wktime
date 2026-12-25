@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.suite }} / Redmine ${{ matrix.redmine }} / Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      # One job per suite: the ERPmine (HR) pages and the Resource Planner are
+      # separate areas of the plugin and get separate test runs and databases.
+      matrix:
+        suite: [erpmine, planner]
+        redmine: ['7.0-stable']
+        ruby: ['3.3']
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: redmine
+          POSTGRES_PASSWORD: redmine
+          POSTGRES_DB: redmine_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@v4
+        with:
+          path: redmine_wktime
+
+      - name: Check out Redmine
+        uses: actions/checkout@v4
+        with:
+          repository: redmine/redmine
+          ref: ${{ matrix.redmine }}
+          path: redmine
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: false
+
+      - name: Install the plugin where Redmine looks for it
+        run: ln -s "$GITHUB_WORKSPACE/redmine_wktime" redmine/plugins/redmine_wktime
+
+      # Redmine's example file is MySQL-first and sets
+      # variables: { transaction_isolation: "READ-COMMITTED" } in every
+      # environment. PostgreSQL rejects that value, so the file is written from
+      # scratch for postgres rather than merged over the example.
+      - name: Configure the database
+        working-directory: redmine
+        run: |
+          ruby -e '
+            require "yaml"
+            config = {
+              "test" => {
+                "adapter"  => "postgresql",
+                "database" => "redmine_test",
+                "host"     => "127.0.0.1",
+                "port"     => 5432,
+                "username" => "redmine",
+                "password" => "redmine",
+                "encoding" => "utf8",
+                "pool"     => 5
+              }
+            }
+            File.write("config/database.yml", config.to_yaml)
+          '
+          cat config/database.yml
+
+      # Redmine's Gemfile loads plugins/*/Gemfile, so the plugin's own gems
+      # (rufus-scheduler, maxminddb) are installed here.
+      - name: Install gems
+        working-directory: redmine
+        run: |
+          bundle config set --local without 'development'
+          bundle install --jobs 4 --retry 3
+
+      - name: Prepare the test database
+        working-directory: redmine
+        env:
+          RAILS_ENV: test
+        run: |
+          bundle exec rake db:create db:migrate
+          bundle exec rake redmine:plugins:migrate NAME=redmine_wktime
+
+      - name: Run the ${{ matrix.suite }} test suite
+        working-directory: redmine
+        env:
+          RAILS_ENV: test
+        run: bundle exec rake wktime:test:${{ matrix.suite }}

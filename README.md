@@ -667,9 +667,27 @@ converting them would churn shared markup for a purely visual result.
 
 ### Tests
 
+The suite is split in two, so the ERPmine pages and the Resource Planner are
+handled (and run in CI) separately:
+
 ```sh
-RAILS_ENV=test bundle exec rails test plugins/redmine_wktime/test/hr
+RAILS_ENV=test bundle exec rake wktime:test:erpmine   # test/hr without the planner files
+RAILS_ENV=test bundle exec rake wktime:test:planner   # planner_*_test.rb and the planner parity test
+RAILS_ENV=test bundle exec rails test plugins/redmine_wktime/test/hr   # both at once
 ```
+
+`lib/tasks/wktime_test.rake` defines the two tasks: `erpmine` runs `test/hr/*_test.rb`
+minus `planner_*` plus nothing else, `planner` runs `test/hr/planner_*_test.rb` and
+`test/hr/resource_planner_parity_test.rb`. Both `exec bundle exec rails test <files>` from
+the Redmine root.
+
+`.github/workflows/ci.yml` runs the same two tasks as two separate jobs
+(`suite: [erpmine, planner]`) against Redmine 7.0-stable on Ruby 3.3 with a
+PostgreSQL 16 service: it checks out Redmine, links the plugin into
+`redmine/plugins/redmine_wktime`, writes `config/database.yml` for postgres,
+installs the gems (Redmine's Gemfile loads `plugins/*/Gemfile`, so the plugin's own gems
+come along), runs `db:create db:migrate` then `redmine:plugins:migrate NAME=redmine_wktime`,
+and finally `rake wktime:test:<suite>`.
 
 `RAILS_ENV=test` is required: the plugin's helper boots `config/environment`, which otherwise boots the development
 database (no `users.parent_id`, so every user fixture raises `NameError`).

@@ -68,7 +68,10 @@ class HrSampleDataTest < WktimeTestCase
     views = WkPlannerQuery.where(:name => WktimeSampleData::PLANNER_VIEWS.map { |view| view[:name] }).to_a
     assert_equal 2, views.size
     assert views.any? { |view| view.is_public }
+    # a database without an active project still gets the project-less rows, so
+    # the seed falls back to one nil project
     demo_projects = WktimeSampleData.planner_demo_projects
+    demo_projects = [nil] if demo_projects.empty?
     tasks = WkPlanTask.where(:name => WktimeSampleData::PLANNER_PLAN_TASK_NAMES).to_a
     assert_equal 2 * demo_projects.size, tasks.size
     groups = WkPlanGroup.where(:name => WktimeSampleData::PLANNER_PLAN_GROUP_NAMES).to_a

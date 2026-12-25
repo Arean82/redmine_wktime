@@ -455,4 +455,31 @@ class PlannerGanttPmbokTest < WktimePagesTestCase
     assert_includes response.body, 'id="rp-gantt-duration-table"'
     assert_includes response.body, 'Diverged'
   end
+
+  # The calendar editor keeps its two buttons on one row: Save submits the form
+  # it is not nested in (form="rp-cal-form"), the Inherit button is the inline
+  # form beside it.
+  test 'the calendar editor puts Save and Inherit on one row and shows the saved calendar' do
+    calendar = WkPlannerProjectCalendar.new(:project_id => @project.id)
+    calendar.non_working_weekdays = [6, 7]
+    calendar.holidays = ['2026-01-26']
+    calendar.recurring_holidays = ['12-25']
+    calendar.green_light_max = 4
+    calendar.green_normal_max = 6
+    calendar.green_ceiling = 8
+    calendar.save!
+    WkPlannerGantt.reset_project_calendars!
+    sign_in(@admin)
+    get '/planner/gantt', :params => { :project_id => @project.id, :tab => 'calendar',
+                                       :start => MON.to_s, :end => FRI.to_s }
+    assert_response :success
+    actions = response.body[%r{<div class="rp-cal-actions">.*?</div>}m].to_s
+    assert_includes actions, 'id="rp-cal-save"'
+    assert_includes actions, 'form="rp-cal-form"'
+    assert_includes actions, 'id="rp-cal-inherit-form"'
+    assert_includes actions, 'id="rp-cal-inherit-btn"'
+    # the saved calendar is shown, not the inherited one
+    assert_includes response.body, '2026-01-26'
+    assert_includes response.body, 'id="rp-cal-holidays"'
+  end
 end

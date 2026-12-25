@@ -1687,6 +1687,9 @@ module WktimeSampleData
     return if users.empty?
 
     projects = planner_demo_projects
+    # A database without an active project still gets the project-less rows: the
+    # demo week of the seats, the plan tasks, the saved views and the leave queue.
+    projects = [nil] if projects.empty?
     # A ghost booking carries no project, so it is seeded once whatever the
     # number of demo projects.
     WkResourceBooking.where(:user_id => users.map(&:id), :project_id => nil,
@@ -1727,7 +1730,8 @@ module WktimeSampleData
   # planner can show gets the same set, so a project filter never lands on an
   # empty screen.
   def seed_planner_project(users, stats, project, first_project)
-    WkResourceBooking.where(:user_id => users.map(&:id), :project_id => project.id,
+    project_id = project&.id
+    WkResourceBooking.where(:user_id => users.map(&:id), :project_id => project_id,
                             :title => PLANNER_BOOKING_TITLES).delete_all
     monday = Date.current.beginning_of_week
     issues = seed_planner_issues(users, project, stats)
@@ -1744,7 +1748,7 @@ module WktimeSampleData
                                     :end_at => Time.zone.local(day.year, day.month, day.day, booking[:to], 0),
                                     :booking_type => booking[:booking_type],
                                     :booking_value => booking[:booking_value],
-                                    :project_id => ghost ? nil : project.id,
+                                    :project_id => ghost ? nil : project_id,
                                     :issue_id => issue&.id,
                                     :created_by_user_id => user.id)
         next unless row.valid?

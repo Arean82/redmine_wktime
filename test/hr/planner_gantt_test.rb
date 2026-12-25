@@ -87,7 +87,7 @@ class PlannerGanttTest < WktimePagesTestCase
                                        :start => MON.to_s, :end => FRI.to_s }
     assert_response :success
     assert_includes response.body, 'id="rp-wl-table"'
-    assert_includes response.body, 'id="rp-gantt-scope"'
+    assert_includes response.body, 'id="rp-gantt-workload"'
     # the section nav carries the Gantt entry next to the dashboard
     nav = body[body.index('rp-section-nav')...(body.index('</nav>', body.index('rp-section-nav')) || body.length)]
     assert_equal ['/planner/dashboards', '/planner/gantt', '/planner/grid', '/planner/capacity', '/planner/leave', '/planner/requests', '/planner/plan_tasks'],
@@ -140,14 +140,14 @@ class PlannerGanttTest < WktimePagesTestCase
     assert_includes tabs, 'tab=baseline'
     assert_includes tabs, "project_id=#{@project.id}"
     assert_includes tabs, 'class="rp-cap-tab active"'
-    # the timeline tab carries no scope strip, the other tabs do and show one panel
-    assert_not_includes body, 'id="rp-gantt-scope"'
-    ['workload', 'dependencies', 'baseline'].each do |tab|
+    # the timeline tab shows the canvas, the other tabs show one panel of their own
+    assert_includes body, 'id="rp-gantt-canvas"'
+    { 'workload' => 'id="rp-gantt-workload"', 'dependencies' => 'id="rp-gantt-dependencies"',
+      'baseline' => 'id="rp-gantt-baseline"' }.each do |tab, panel|
       get '/planner/gantt', :params => { :project_id => @project.id, :tab => tab,
                                          :start => MON.to_s, :end => FRI.to_s }
       assert_response :success
-      assert_includes response.body, 'id="rp-gantt-scope"'
-      assert_includes response.body, 'Change filters'
+      assert_includes response.body, panel
       assert_not_includes response.body, 'id="rp-gantt-canvas"'
     end
   end
@@ -301,7 +301,7 @@ class PlannerGanttTest < WktimePagesTestCase
     get '/planner/gantt', :params => { :project_id => @project.id, :zoom => 'day',
                                        :start => MON.to_s, :end => FRI.to_s }
     assert_response :success
-    assert_includes response.body, 'class="rp-gantt-link active"'
+    assert_select 'select#rp-gantt-zoom option[selected]', :value => 'day'
     get '/planner/gantt.json', :params => { :project_id => @project.id, :zoom => 'month',
                                              :start => MON.to_s, :end => FRI.to_s },
                                :headers => api_headers
