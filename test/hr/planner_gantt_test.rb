@@ -258,14 +258,17 @@ class PlannerGanttTest < WktimePagesTestCase
     assert_in_delta 4.0, overridden[:users].first[:capacity], 0.01
   end
 
-  test 'the capacity override is stored per user and applied on the next render' do
+  test 'the capacity override is stored for everyone and applied on the next render' do
     issue!('Six hours', MON, MON, :assigned_to_id => @employee.id, :estimated_hours => 6)
     sign_in(@admin)
     post '/planner/gantt/capacity', :params => { :capacities => { @employee.id.to_s => '4' },
                                                  :start => MON.to_s, :end => MON.to_s,
                                                  :project_id => @project.id }
     assert_response :redirect
-    assert_equal({ @employee.id.to_s => 4.0 }, @admin.pref.reload[:wk_gantt_capacity])
+    # the capacity belongs to the planner, not to the caller's own preferences
+    assert_equal({ @employee.id.to_s => 4.0 },
+                 (Setting.plugin_redmine_wktime || {})['wktime_gantt_capacity'])
+    assert_nil @admin.pref.reload[:wk_gantt_capacity]
 
     get '/planner/gantt', :params => { :project_id => @project.id, :tab => 'workload',
                                        :start => MON.to_s, :end => MON.to_s }

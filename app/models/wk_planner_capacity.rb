@@ -136,6 +136,11 @@ class WkPlannerCapacity
   class << self
     def reset_cache!
       @calendar_cache = nil
+      @work_calendar_rows = nil
+      @leave_calendar_rows = nil
+      @wk_user_rows = nil
+      @working_day_cache = nil
+      @holiday_month_cache = nil
       @fte_cache = nil
       @capacity_cache = nil
       @holiday_cache = nil
@@ -144,20 +149,79 @@ class WkPlannerCapacity
 
     # ---------- calendar / capacity ----------
 
+    # The employee work calendar rows of one user, read once: the assignment is
+    # a list of date ranges, so the row that covers a date is picked here in
+    # Ruby instead of querying the table again for every date of the range.
+    def work_calendar_rows(user_id)
+      @work_calendar_rows ||= {}
+      @work_calendar_rows[user_id] ||= WkEmployeeWorkCalendar.where(:user_id => user_id)
+                                                             .order(:effective_from => :desc, :id => :desc).to_a
+    end
+
+    def work_calendar_for(user_id, date)
+      work_calendar_rows(user_id).detect do |row|
+        (row.effective_from.nil? || row.effective_from <= date) &&
+          (row.effective_to.nil? || row.effective_to >= date)
+      end
+    end
+
+    # The active leave calendars, read once per cache lifetime, and the single
+    # calendar row of an id (the work calendar points at it by id).
+    def leave_calendar_rows
+      @leave_calendar_rows ||= WkLeaveCalendar.where(:active => true).order(:id).to_a
+    end
+
+    def leave_calendar_by_id(id)
+      return nil if id.blank?
+      leave_calendar_rows.detect { |calendar| calendar.id == id.to_i }
+    end
+
+    def wk_user_for(user_id)
+      @wk_user_rows ||= {}
+      return @wk_user_rows[user_id] if @wk_user_rows.key?(user_id)
+      @wk_user_rows[user_id] = WkUser.find_by(:user_id => user_id)
+    end
+
     def calendar_for(user_id, date)
       @calendar_cache ||= {}
       key = "#{user_id}:#{date.to_date}"
       return @calendar_cache[key] if @calendar_cache.key?(key)
-      assigned = WkEmployeeWorkCalendar.for_user_on(user_id, date)
-      calendar = assigned.present? ? assigned.leave_calendar : nil
+      assigned = work_calendar_for(user_id, date.to_date)
+      calendar = assigned.present? ? leave_calendar_by_id(assigned.leave_calendar_id) : nil
       if calendar.nil?
-        wk_user = WkUser.find_by(:user_id => user_id)
+        wk_user = wk_user_for(user_id)
         if wk_user.present? && wk_user.location_id.present?
-          calendar = WkLeaveCalendar.where(:active => true).detect { |c| c.location_id_list.include?(wk_user.location_id) }
+          calendar = leave_calendar_rows.detect { |c| c.location_id_list.include?(wk_user.location_id) }
         end
       end
-      calendar ||= WkLeaveCalendar.where(:active => true).order(:id).first
+      calendar ||= leave_calendar_rows.first
       @calendar_cache[key] = calendar
+    end
+
+    # True when the day is a working day for the employee, asked once per
+    # (user, date): the leave rule itself reads the user, the holiday calendar
+    # and the holiday assignments on every call, which made every screen that
+    # walks a range query the database once per person and day.
+    def working_date?(user_id, date)
+      @working_day_cache ||= {}
+      key = "#{user_id}:#{date.to_date}"
+      return @working_day_cache[key] if @working_day_cache.key?(key)
+      day = date.to_date
+      @working_day_cache[key] = WkLeaveRule.working_days_for(user_id, day).include?(day.cwday) &&
+                                !public_holiday_dates(user_id, day).include?(day)
+    end
+
+    # The public holidays of the month the day falls in, read once per user and
+    # month instead of once per day: the holiday lookup walks the location, the
+    # holiday calendar, the optional selections and the overrides, so a per-day
+    # call is the most expensive query of the whole workload pass.
+    def public_holiday_dates(user_id, date)
+      @holiday_month_cache ||= {}
+      month = Date.new(date.year, date.month, 1)
+      key = "#{user_id}:#{month.year}-#{month.month}"
+      return @holiday_month_cache[key] if @holiday_month_cache.key?(key)
+      @holiday_month_cache[key] = Array(WkLeaveRule.public_holiday_dates(user_id, month, month.end_of_month))
+                                 .map { |day| day.to_date }
     end
 
     def hours_per_day(user_id, date)
@@ -181,7 +245,7 @@ class WkPlannerCapacity
       key = "#{user_id}:#{date}"
       return @capacity_cache[key] if @capacity_cache.key?(key)
       value =
-        if WkLeaveRule.working_date?(user_id, date)
+        if working_date?(user_id, date)
           (hours_per_day(user_id, date) * fte_for(user_id)).round(2)
         else
           0.0
@@ -234,7 +298,15 @@ class WkPlannerCapacity
       end
       if filters[:q].present?
         needle = filters[:q].to_s.downcase
-        list = list.select { |e| e.title.to_s.downcase.include?(needle) }
+        subjects = Issue.where(:id => list.map(&:issue_id).compact.uniq).pluck(:id, :subject)
+                        .to_h { |id, subject| [id, subject.to_s.downcase] }
+        names = User.where(:id => list.map(&:user_id).compact.uniq).pluck(:id, :firstname, :lastname)
+                    .to_h { |id, first, last| [id, "#{first} #{last}".strip.downcase] }
+        list = list.select do |e|
+          e.title.to_s.downcase.include?(needle) ||
+            subjects[e.issue_id].to_s.include?(needle) ||
+            names[e.user_id].to_s.include?(needle)
+        end
       end
       list.sort_by { |e| [e.start_at, e.user_id.to_i, e.title.to_s] }
     end
@@ -330,7 +402,7 @@ class WkPlannerCapacity
         capacity = day_capacity(entry.user_id, date)
         entry.extra[:half_day] ? (capacity * 0.5).round(2) : capacity
       when 'allocation'
-        return 0.0 unless WkLeaveRule.working_date?(entry.user_id, date)
+        return 0.0 unless working_date?(entry.user_id, date)
         if entry.extra[:mode].to_s == 'hours'
           working_days = working_days_between(entry.user_id, entry.start_at.to_date, entry.end_at.to_date)
           return 0.0 if working_days.zero?
@@ -348,7 +420,7 @@ class WkPlannerCapacity
     def booking_hours_on(entry, date)
       type = entry.extra[:booking_type].to_s
       return hours_overlapping(entry, date) if type.empty?
-      return 0.0 unless WkLeaveRule.working_date?(entry.user_id, date)
+      return 0.0 unless working_date?(entry.user_id, date)
       value = entry.extra[:booking_value].to_f
       return 0.0 if value <= 0
       hours = type == 'percent' ? (day_capacity(entry.user_id, date) * value / 100.0) : value
@@ -366,7 +438,7 @@ class WkPlannerCapacity
     end
 
     def working_days_between(user_id, from, to)
-      (from..to).count { |d| WkLeaveRule.working_date?(user_id, d) }
+      (from..to).count { |d| working_date?(user_id, d) }
     end
 
     def booked_hours(user_id, date, list = nil)

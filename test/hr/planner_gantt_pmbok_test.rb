@@ -439,7 +439,12 @@ class PlannerGanttPmbokTest < WktimePagesTestCase
     get '/planner/gantt', :params => { :project_id => @project.id, :start => MON.to_s, :end => FRI.to_s }
     assert_response :success
     assert_includes response.body, 'id="rp-gantt-status-panel"'
-    assert_includes response.body, 'id="rp-gantt-calendar-link"'
+    # the project calendar is the fifth tab of the Gantt
+    assert_includes response.body, 'tab=calendar'
+    get '/planner/gantt', :params => { :project_id => @project.id, :tab => 'calendar',
+                                       :start => MON.to_s, :end => FRI.to_s }
+    assert_response :success
+    assert_includes response.body, 'id="rp-cal-form"'
     get '/planner/gantt', :params => { :project_id => @project.id, :tab => 'dependencies',
                                        :start => MON.to_s, :end => FRI.to_s }
     assert_response :success

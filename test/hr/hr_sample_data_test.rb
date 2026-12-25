@@ -68,17 +68,18 @@ class HrSampleDataTest < WktimeTestCase
     views = WkPlannerQuery.where(:name => WktimeSampleData::PLANNER_VIEWS.map { |view| view[:name] }).to_a
     assert_equal 2, views.size
     assert views.any? { |view| view.is_public }
+    demo_projects = WktimeSampleData.planner_demo_projects
     tasks = WkPlanTask.where(:name => WktimeSampleData::PLANNER_PLAN_TASK_NAMES).to_a
-    assert_equal 2, tasks.size
+    assert_equal 2 * demo_projects.size, tasks.size
     groups = WkPlanGroup.where(:name => WktimeSampleData::PLANNER_PLAN_GROUP_NAMES).to_a
-    assert_equal 2, groups.size
+    assert_equal 2 * demo_projects.size, groups.size
     assert tasks.any? { |task| task.plan_group_id.present? }, 'no plan task was put in a group'
     assert week.any? { |b| b.pinned? }, 'no planner booking was pinned'
     if Project.active.exists?
       assert week.any? { |b| b.plan_task_id.present? }, 'no planner booking points at a plan task'
     end
     requests = WkPlannerRequest.where(:title => WktimeSampleData::PLANNER_REQUEST_TITLE).to_a
-    assert_equal 1, requests.size
+    assert_equal demo_projects.size, requests.size
     assert_equal 'S', requests.first.status
     # The Gantt demo hangs off a project and its work issues; without one the
     # task skips it, so the baseline and the link are only asserted when a
@@ -86,13 +87,44 @@ class HrSampleDataTest < WktimeTestCase
     if Project.active.exists?
       baselines = WkGanttBaseline.where(:label => WktimeSampleData::PLANNER_GANTT_BASELINE).to_a
       assert baselines.any?, 'no gantt baseline was captured'
+      assert_equal demo_projects.size, baselines.map(&:project_id).uniq.size,
+                   'a demo project has no gantt baseline'
       links = IssueRelation.where(:relation_type => IssueRelation::TYPE_PRECEDES,
                                   :delay => WktimeSampleData::PLANNER_GANTT_DELAY).to_a
       assert links.any?, 'no gantt dependency link was seeded'
-      calendar = WkPlannerProjectCalendar.for_project(Project.active.order(:id).first.id)
-      assert_not_nil calendar, 'no project calendar was seeded'
-      assert_includes calendar.recurring_holidays, '12-25'
+      demo_projects.each do |demo_project|
+        calendar = WkPlannerProjectCalendar.for_project(demo_project.id)
+        assert_not_nil calendar, "no project calendar was seeded for project #{demo_project.id}"
+        assert_includes calendar.recurring_holidays, '12-25'
+        assert_operator calendar.holidays.size, :>=, 4, 'the demo calendar carries too few holidays'
+        assert_equal [6, 7], calendar.non_working_weekdays, 'the demo calendar has no weekend'
+        assert WkPlannerIssuePin.pinned_ids(demo_project.id).any?,
+               "no gantt issue was pinned in project #{demo_project.id}"
+        assert WkGanttBaseline.latest(demo_project.id).any?,
+               "no gantt baseline was captured for project #{demo_project.id}"
+      end
+      # the demo issues carry every detail the planner reads, in every demo project
+      demo = Issue.where(:subject => WktimeSampleData::PLANNER_ISSUES.map { |attrs| attrs[:subject] })
+      assert_equal WktimeSampleData::PLANNER_ISSUES.size * demo_projects.size, demo.count
+      assert demo.all? { |issue| issue.start_date.present? && issue.due_date.present? },
+             'a demo issue has no dates'
+      assert demo.all? { |issue| issue.assigned_to_id.present? && issue.estimated_hours.to_f > 0 },
+             'a demo issue has no assignee or estimate'
+      assert demo.all? { |issue| issue.description.present? && issue.priority_id.present? },
+             'a demo issue has no description or priority'
+      assert demo.any? { |issue| issue.closed? }, 'no closed demo issue'
+      assert demo.any? { |issue| issue.parent_id.present? }, 'no child demo issue'
+      assert WkPlannerGantt.delayed_issues(WkPlannerGantt.rows(Project.active.order(:id).first.id)).any?,
+             'no delayed demo issue'
+      assert IssueRelation.where(:relation_type => IssueRelation::TYPE_BLOCKS).exists?,
+             'no blocking link was seeded'
     end
+    # The per-person capacity is a shared planner setting, the place the Workload
+    # tab writes it to.
+    capacities = (Setting.plugin_redmine_wktime || {})['wktime_gantt_capacity']
+    assert capacities.is_a?(Hash), 'no planner capacity setting was seeded'
+    assert capacities.values.any? { |hours| hours.to_f == WktimeSampleData::PLANNER_CAPACITY_HOURS },
+           'no planner capacity override was seeded'
     # The leave queue hangs off leave type issues; without any issue in the test
     # database the task skips those rows, so the count is only asserted when the
     # database has a leave type to point at.

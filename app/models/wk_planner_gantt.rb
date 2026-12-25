@@ -5,6 +5,7 @@ class WkPlannerGantt
   # entries logged against the issue, on the day they were logged.
   DEFAULT_THRESHOLD = 8.0
   MAX_ROWS = 300
+  TRUNCATED_KEY = :wk_planner_rows_truncated
   # The "Color by status" palette; a status takes the colour of its position.
   STATUS_COLORS = %w[#0d6e6e #2e7d32 #ef6c00 #5e35b1 #0891b2 #c62828 #6d4c41 #546e7a].freeze
 
@@ -22,7 +23,18 @@ class WkPlannerGantt
       scope = Issue.visible(User.current).where.not(:start_date => nil).where.not(:due_date => nil)
       scope = scope.where(:project_id => project_id) if project_id.present?
       scope = scope.where(:assigned_to_id => filters[:user_id].to_i) if filters[:user_id].present?
-      issues = scope.order(:start_date, :id).limit(MAX_ROWS).to_a
+      # the leaf and closed switches narrow the SQL so the row cap counts the
+      # rows the caller asked for, not the ones it will drop afterwards
+      if leaf_only?(filters)
+        scope = scope.where.not(:id => Issue.where.not(:parent_id => nil).select(:parent_id))
+      end
+      unless include_closed?(filters)
+        closed = IssueStatus.where(:is_closed => true).pluck(:id)
+        scope = scope.where.not(:status_id => closed) if closed.any?
+      end
+      fetched = scope.order(:start_date, :id).limit(MAX_ROWS + 1).to_a
+      Thread.current[TRUNCATED_KEY] = fetched.size > MAX_ROWS
+      issues = fetched.first(MAX_ROWS)
       return [] if issues.empty?
 
       ids = issues.map(&:id)
@@ -51,9 +63,12 @@ class WkPlannerGantt
                 :version_id => version_id, :version_name => version&.at(0),
                 :version_due => version&.at(1), :tracker_id => issue.tracker_id)
       end
-      list = list.select(&:leaf) if leaf_only?(filters)
-      list = list.reject(&:closed) unless include_closed?(filters)
       list
+    end
+
+    # True when the last rows() call had to cut the selection at MAX_ROWS.
+    def rows_truncated?
+      Thread.current[TRUNCATED_KEY] == true
     end
 
     def leaf_only?(filters)
@@ -107,7 +122,11 @@ class WkPlannerGantt
 
     # The workload pane: planned and actual hours per employee and date, the
     # daily totals, the peaks, and who is over their capacity.
-    def workload(rows, from, to, thresholds = {})
+    #
+    # +over_hours+ is the project's heatmap ceiling when the project sets one:
+    # a day then counts overloaded on the same rule that colours the heatmap
+    # red, so the cards, the table and the cells never disagree.
+    def workload(rows, from, to, thresholds = {}, over_hours = nil)
       from = from.to_date
       to = to.to_date
       days = (from..to).to_a
@@ -119,12 +138,14 @@ class WkPlannerGantt
 
       users = user_ids.map do |user_id|
         capacity = threshold_for(user_id, thresholds)
+        limit = over_hours.to_f > 0 ? over_hours.to_f : capacity
         planned_days = planned[user_id] || {}
         actual_days = actual[user_id] || {}
         over_days = days.count do |date|
-          planned_days[date].to_f > capacity + 0.001 || actual_days[date].to_f > capacity + 0.001
+          planned_days[date].to_f > limit + 0.001 || actual_days[date].to_f > limit + 0.001
         end
         { :user_id => user_id, :name => names[user_id].to_s, :capacity => capacity,
+          :over_limit => limit,
           :planned => days.map { |date| planned_days[date].to_f.round(2) },
           :actual => days.map { |date| actual_days[date].to_f.round(2) },
           :planned_total => planned_days.values.sum.round(2),
@@ -205,7 +226,7 @@ class WkPlannerGantt
         to_row = by_id[to_id]
         next nil if from_row.nil? || to_row.nil?
         delay = link.delay.to_i
-        user_id = to_row.assigned_to_id || from_row.assigned_to_id
+        user_id = edge_user(to_row, from_row)
         working = delay_working_days(user_id, from_row.due_date, delay, to_row.project_id)
         earliest = earliest_start(user_id, from_row.due_date, working, to_row.project_id)
         { :id => link.id, :from_id => from_id, :to_id => to_id,
@@ -269,6 +290,19 @@ class WkPlannerGantt
     # the earliest given its predecessors and their delays, the backward pass
     # asks how late it may finish before the project slips. An issue with no
     # float (earliest finish == latest finish) is on the critical path.
+    #
+    # The backward pass is anchored on the finish of the issue's OWN project (a
+    # project whose tasks end early keeps slack, and one project never borrows
+    # the deadline of another), and the critical length is the longest project
+    # span of the selection.
+    def critical_length(groups, earliest_finish, earliest_start)
+      groups.map do |members|
+        finish = members.map { |id| earliest_finish[id] }.compact.max
+        start = members.map { |id| earliest_start[id] }.compact.min
+        finish.nil? || start.nil? ? 0 : (finish - start).to_i + 1
+      end.max.to_i
+    end
+
     def critical_path(rows, edges)
       empty = { :issues => [], :critical_ids => [], :length_days => 0, :cycle => false }
       return empty if rows.empty?
@@ -291,23 +325,33 @@ class WkPlannerGantt
         preds[id].each do |edge|
           finish = earliest_finish[edge[:from_id]]
           next if finish.nil?
-          candidate = add_working_days(user_for(row), finish, 1 + edge[:delay_working_days].to_i, row.project_id)
+          candidate = add_working_days(edge_user(row, by_id[edge[:from_id]]), finish,
+                                       1 + edge[:delay_working_days].to_i, row.project_id)
           start = candidate if candidate > start
         end
         earliest_start[id] = start
         earliest_finish[id] = advance_working_days(user_for(row), start, duration_days(row) - 1, row.project_id)
       end
 
-      finish = earliest_finish.values.max
+      groups = order.group_by { |id| by_id[id].project_id }.values
+      anchor_finish = {}
+      groups.each do |members|
+        finish = members.map { |id| earliest_finish[id] }.compact.max
+        members.each { |id| anchor_finish[id] = finish }
+      end
+
       latest_start = {}
       latest_finish = {}
       order.reverse_each do |id|
         row = by_id[id]
-        latest = finish
+        latest = anchor_finish[id]
         succs[id].each do |edge|
           successor_latest = latest_start[edge[:to_id]]
           next if successor_latest.nil?
-          limit = add_working_days(user_for(row), successor_latest, -(1 + edge[:delay_working_days].to_i), row.project_id)
+          # the edge is measured on the successor's calendar, the way the forward
+          # pass and the edge list measure it
+          limit = add_working_days(edge_user(by_id[edge[:to_id]], row), successor_latest,
+                                   -(1 + edge[:delay_working_days].to_i), by_id[edge[:to_id]].project_id)
           latest = limit if limit < latest
         end
         latest_finish[id] = latest
@@ -324,7 +368,7 @@ class WkPlannerGantt
       end
       { :issues => issues,
         :critical_ids => issues.select { |entry| entry[:critical] }.map { |entry| entry[:id] },
-        :length_days => (finish - earliest_start.values.min).to_i + 1, :cycle => false }
+        :length_days => critical_length(groups, earliest_finish, earliest_start), :cycle => false }
     end
 
     # When every issue could start at the earliest once its predecessors and
@@ -339,8 +383,12 @@ class WkPlannerGantt
       order.each do |id|
         row = by_id[id]
         constraints = scheduling.select { |edge| edge[:to_id] == id }
-                                .map { |edge| earliest_finish[edge[:from_id]] && add_working_days(user_for(row), earliest_finish[edge[:from_id]], 1 + edge[:delay_working_days].to_i, row.project_id) }
-                                .compact
+                                .map do |edge|
+          finish = earliest_finish[edge[:from_id]]
+          next nil if finish.nil?
+          add_working_days(edge_user(row, by_id[edge[:from_id]]), finish,
+                           1 + edge[:delay_working_days].to_i, row.project_id)
+        end.compact
         start = row.start_date.to_date
         start = constraints.max if constraints.any? && constraints.max > start
         result[id] = constraints.max if constraints.any?
@@ -395,13 +443,14 @@ class WkPlannerGantt
     # The resource graph strip: the daily load of every person of the workload
     # pane (the heavier of the planned and the actual hours) with its peak and
     # the days over capacity.
-    def resource_graph(rows, from, to, thresholds = {})
-      data = workload(rows, from, to, thresholds)
+    def resource_graph(rows, from, to, thresholds = {}, over_hours = nil)
+      data = workload(rows, from, to, thresholds, over_hours)
       users = data[:users].map do |user|
         load = user[:planned].each_with_index.map do |planned, index|
           [planned.to_f, user[:actual][index].to_f].max.round(2)
         end
         { :user_id => user[:user_id], :name => user[:name], :capacity => user[:capacity],
+          :over_limit => user[:over_limit],
           :load => load, :peak => load.max.to_f.round(2),
           :overloaded_days => user[:overloaded_days] }
       end
@@ -563,7 +612,9 @@ class WkPlannerGantt
       return false if date.nil?
       calendar = project_calendar(project_id)
       return calendar.working?(date) unless calendar.nil?
-      return WkLeaveRule.working_date?(user_id, date) if user_id.present?
+      # the employee calendar check goes through the capacity cache: the leave
+      # rule queries per call and the planner walks whole date ranges
+      return WkPlannerCapacity.working_date?(user_id, date) if user_id.present?
       date.cwday <= 5
     end
 
@@ -653,7 +704,8 @@ class WkPlannerGantt
           scheduling.select { |edge| edge[:to_id] == id }.each do |edge|
             finish = early_finish[edge[:from_id]]
             next if finish.nil?
-            candidate = add_working_days(user_for(row), finish, 1 + edge[:delay_working_days].to_i, row.project_id)
+            candidate = add_working_days(edge_user(row, by_id[edge[:from_id]]), finish,
+                                         1 + edge[:delay_working_days].to_i, row.project_id)
             start = candidate if candidate > start
           end
         end
@@ -679,7 +731,8 @@ class WkPlannerGantt
         scheduling.select { |edge| edge[:from_id] == id }.each do |edge|
           successor_late = late_start[edge[:to_id]]
           next if successor_late.nil?
-          limit = add_working_days(user_for(row), successor_late, -(1 + edge[:delay_working_days].to_i), row.project_id)
+          limit = add_working_days(edge_user(by_id[edge[:to_id]], row), successor_late,
+                                   -(1 + edge[:delay_working_days].to_i), by_id[edge[:to_id]].project_id)
           latest = limit if limit < latest
         end
         late_finish[id] = latest
@@ -753,8 +806,8 @@ class WkPlannerGantt
             predecessor = source && source.due_date.present? ? { :due => source.due_date.to_date } : nil
           end
           next nil if predecessor.nil? || predecessor[:due].nil?
-          earliest_start(user_for(successor), predecessor[:due], edge[:delay_working_days],
-                         successor.project_id)
+          earliest_start(edge_user(successor, by_id[edge[:from_id]]), predecessor[:due],
+                         edge[:delay_working_days], successor.project_id)
         end.compact
         next if constraints.empty?
         earliest = constraints.max
@@ -778,6 +831,14 @@ class WkPlannerGantt
 
     def user_for(row)
       row.assigned_to_id
+    end
+
+    # The calendar a scheduling edge is measured on: the successor's assignee,
+    # else the predecessor's. Every place that turns an edge's stored calendar
+    # delay into working days - the edge list, the CPM, the schedule pass, the
+    # soonest start and the cascade - uses this one rule, so they always agree.
+    def edge_user(successor, predecessor)
+      successor.assigned_to_id || predecessor&.assigned_to_id
     end
   end
 end

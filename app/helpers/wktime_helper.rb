@@ -1123,8 +1123,6 @@ end
 			Setting.plugin_redmine_wktime['wktime_enable_expense_module'].to_i == 1
 	end
 
-	# The dedicated Resource Planner privilege. A_EMP, A_ATTEND and V_REPORT still
-	# open the planner so existing installations keep working.
 	# The scrap's searchable select: the native select with the rp-ss button and
 	# panel rendered server side (planner.js only drives the interaction).
 	def rp_searchable_select(name, choices, selected, options = {})
@@ -1154,9 +1152,12 @@ end
 		"rgb(#{r}, #{g}, #{b})"
 	end
 
+	# The planner is open to the planning roles only: V_REPORT is a report
+	# viewer and never grants the planner screens (issue titles, hours, journals,
+	# other people's leave and bookings).
 	def canUseResourcePlanner
 		validateERPPermission('A_PLANNER') || validateERPPermission('A_EMP') ||
-			validateERPPermission('A_ATTEND') || validateERPPermission('V_REPORT')
+			validateERPPermission('A_ATTEND')
 	end
 
 	# The planner panel of the issue page: the working-day duration, the duration

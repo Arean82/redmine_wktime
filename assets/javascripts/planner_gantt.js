@@ -22,6 +22,11 @@
     }
   }
 
+  function csrfToken() {
+    var auth = parseJson('rp-auth-json', {});
+    return auth.csrf || '';
+  }
+
   function parseDate(text) {
     var parts = String(text || '').split('-');
     if (parts.length < 3) return null;
@@ -386,7 +391,8 @@
     fetch(target.url, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest',
+                 'X-CSRF-Token': csrfToken() },
       body: body.toString()
     }).then(function () { window.location.reload(); }).catch(function () { window.location.reload(); });
   }
@@ -411,6 +417,13 @@
     if (subtaskForm) subtaskForm.action = '/planner/gantt/issues/' + row.id + '/subtasks';
     var deleteForm = document.getElementById('rp-gantt-task-delete-form');
     if (deleteForm) deleteForm.action = '/planner/gantt/issues/' + row.id;
+    // the task may only be deleted while it has no children and no history
+    var deleteButton = document.getElementById('rp-gantt-task-delete');
+    if (deleteButton) {
+      deleteButton.disabled = row.deletable === false;
+      if (row.deletable === false) deleteButton.title = deleteButton.getAttribute('data-not-pristine') || '';
+      else deleteButton.removeAttribute('title');
+    }
     var pinButton = document.getElementById('rp-gantt-pin-toggle');
     if (pinButton) {
       pinButton.setAttribute('data-issue-id', String(row.id));
@@ -435,7 +448,8 @@
       fetch('/planner/gantt/issues/' + row.id + '/status_note', {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest',
+                   'X-CSRF-Token': csrfToken() },
         body: body.toString()
       }).then(function () { window.location.reload(); }).catch(function () { window.location.reload(); });
     };
@@ -443,7 +457,8 @@
 
   // The keyboard editing of the bars: the accessible bar list next to the
   // canvas (one focusable entry per issue) answers the arrow keys with a cascade
-  // move of one day (Shift: a week), Enter with the status panel and Escape with
+  // move of one WORKING day of the row's calendar (Shift: the same step on the
+  // due date, i.e. a resize), Enter with the status panel and Escape with
   // closing it.
   function attachBarKeyboard() {
     var list = document.getElementById('rp-gantt-bars');
@@ -473,7 +488,7 @@
         ? '/planner/gantt/issues/' + issueId + '/duration'
         : '/planner/gantt/issues/' + issueId + '/move';
       postForm({ url: url, fields: {
-        id: String(issueId), days: String(step), silent: data.silent_mail ? '1' : '0',
+        id: String(issueId), days: String(step), unit: 'working', silent: data.silent_mail ? '1' : '0',
         start: data.from || '', end: data.to || '', zoom: data.zoom || 'week'
       } }, null);
     });

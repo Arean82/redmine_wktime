@@ -6,7 +6,7 @@ class WkResourceBooking < ApplicationRecord
   BOOKING_TYPES = %w[percent hours].freeze
   MAX_HOURS_PER_DAY = 24.0
   # The ERP privileges the planner is open to (see WktimeHelper#canUseResourcePlanner).
-  PLANNER_PERMISSIONS = %w[A_PLANNER A_EMP A_ATTEND V_REPORT].freeze
+  PLANNER_PERMISSIONS = %w[A_PLANNER A_EMP A_ATTEND].freeze
 
   belongs_to :user
   belongs_to :project, :optional => true

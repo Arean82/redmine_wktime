@@ -29,7 +29,9 @@ class WkGanttBaseline < ApplicationRecord
     where(:issue_id => ids).delete_all
     now = Time.current
     rows.map do |row|
-      create!(:project_id => project_id, :issue_id => row.id,
+      # the snapshot row belongs to the issue's own project, so a capture taken
+      # with "All projects" is still the latest snapshot of each of them
+      create!(:project_id => row.project_id || project_id, :issue_id => row.id,
               :start_date => row.start_date, :due_date => row.due_date,
               :estimated_hours => row.estimated_hours, :done_ratio => row.done_ratio,
               :label => label.to_s.strip.presence || now.strftime('%Y-%m-%d %H:%M'),

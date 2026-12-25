@@ -801,7 +801,8 @@ Please provide your rating at [https://www.redmine.org/plugins/wk-time](https://
 - **Resource & Planning:**
   - **My Resource Bookings (ERPmine)** widget for **My Page**
   - Server-backed **Resource Planner** pages (`/wkplanner`, `/wkplanner/capacity|forecast|balancing|dashboards`, and the planner leave screens under `/planner/leave`)
-  - Planner **Gantt** (`/planner/gantt`, four tabs: Timeline · Workload · Dependencies · Plan vs baseline), the four
+  - Planner **Gantt** (`/planner/gantt`, five tabs: Timeline · Workload · Dependencies · Plan vs baseline ·
+    Project calendar), the four
     reports (`/planner/allocations|issues_chart|utilization|ghosts`), the two load charts
     (`/planner/users_chart|task_chart`), plan groups and plan task details (`/planner/plan_tasks/:id`), booking
     requests (`/planner/requests`), the per-project working calendar (`/planner/calendar`) and the planner panel of the
@@ -866,8 +867,10 @@ Please provide your rating at [https://www.redmine.org/plugins/wk-time](https://
   tenant's head in the `Chief Executive Officer` position of `Northwind Labs` with no
   manager, the HR Administrator (all 115 permissions) and
   Recruiter access roles with an assignment, a demo webhook, a pending timesheet request, a
-  pending attendance correction, one audit-log row, the Resource Planner demo week
-  (5 work items on the grid for each demo employee — #16 - Dark mode polish (issue),
+  pending attendance correction, one audit-log row, the Resource Planner demo week seeded in **every**
+  active project that has the Issue tracking module (the planner reads issues through `Issue.visible`, so a
+  project without that module shows nothing and is skipped) — the same set in each of them: 5 work items on
+  the grid for each demo employee — #16 - Dark mode polish (issue),
   Sprint planning (meeting), #25 - Macro library clean-up (issue), #38 - Warehouse schema
   (issue), Sprint review and demo (meeting) — plus one booking stored as 50 % of the day
   (Support rota (half day)) and one as 2 h a day (Course reading (2 h a day)), two saved
@@ -876,8 +879,11 @@ Please provide your rating at [https://www.redmine.org/plugins/wk-time](https://
   matching issue bookings point at, two plan groups (Delivery holding *Sprint 12 delivery*,
   Infrastructure holding *Warehouse migration*), Sprint review and demo pinned, one pending
   booking request (Customer warehouse review), the Gantt demo (a precedes link between the two
-  work issues, a *Demo baseline* snapshot and a project calendar with the 12-25 recurring
-  holiday and the 4/6/8 heatmap thresholds) and 6 requests waiting in Leave Approvals:
+  work issues, a *Demo baseline* snapshot — refreshed on a re-run when the snapshot covers fewer rows than
+  the project's Gantt — and a project calendar: Saturday and Sunday as the non-working weekdays, five dated
+  holidays across the current and the next year, the five recurring month-day holidays 01-01 / 05-01 /
+  08-15 / 10-02 / 12-25 and the 4/6/8 heatmap thresholds, per project — a calendar edited by hand is left
+  alone, only the plain row an earlier run wrote is replaced) and 6 requests waiting in Leave Approvals:
   Personal 11/13/2026 "School event.", Vacation 11/16–19/2026 "Autumn holiday.",
   Vacation 12/28–31/2026 "Year-end break.", Vacation 01/11–15/2027 "Ski week.",
   Unpaid 02/15–19/2027 "Personal project.", Vacation 03/08–12/2027 "Spring trip.";

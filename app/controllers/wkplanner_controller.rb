@@ -12,10 +12,19 @@ class WkplannerController < WkbaseController
   # The task list sort keys of the Gantt.
   GANTT_SORTS = %w[start due done subject].freeze
   # The tabs of the Gantt screen.
-  GANTT_TABS = %w[timeline workload dependencies baseline].freeze
+  GANTT_TABS = %w[timeline workload dependencies baseline calendar].freeze
 
   before_action :require_login
   before_action :check_planner_perm
+
+  # The planner memoises the work calendars, the leave calendars, the working
+  # days and the FTE of the process (WkPlannerCapacity) so a screen that walks a
+  # range of dates does not query per person and day. A write that changes any
+  # of them drops the memo for the next request.
+  after_action :reset_planner_caches, :only => [:planner_calendar, :booking_save, :booking_destroy,
+                                                :planner_items, :planner_item_split, :balancing_apply,
+                                                :planner_request_decide, :leave_create, :leave_approve,
+                                                :leave_reject]
 
   # The scrap planner pages are plain Redmine pages (#main.nosidebar):
   # no ERPmine shell, no aside menu.
@@ -33,7 +42,7 @@ class WkplannerController < WkbaseController
                   :plan_groups, :plan_group_toggle, :plan_task_detail,
                   :gantt_issue_pin, :gantt_subtask_add, :gantt_relation_delete, :gantt_issue_delete,
                   :gantt_issue_duration, :gantt_issue_dates, :gantt_relation_create,
-                  :balancing_stretch,
+                  :balancing_stretch, :balancing_apply,
                   :index, :capacity, :forecast, :balancing, :dashboard,
                   :planner_items, :planner_item_split, :planner_issues,
                   :planner_queries, :planner_query_destroy,
@@ -85,26 +94,40 @@ class WkplannerController < WkbaseController
     @rows = WkPlannerGantt.sort_rows(WkPlannerGantt.rows(@project_id, :user_id => @user_id,
                                                                      :leaf_only => @leaf_only,
                                                                      :include_closed => @include_closed), @sort)
+    @rows_truncated = WkPlannerGantt.rows_truncated?
+    @row_ids = @rows.map(&:id)
+    # The graph the plan is computed on is the row set the write calls work on
+    # (every assignee, parents and closed issues included), so a dependency that
+    # reaches outside the current filter still constrains the visible rows and
+    # the cascade, the critical path and the schedule all speak about the same
+    # graph. The tables below show only the rows the screen selected.
+    @graph_rows = WkPlannerGantt.rows(@project_id, :leaf_only => '0', :include_closed => '1')
+    @calendar = WkPlannerProjectCalendar.for_project(@project_id)
+    @calendar_thresholds = @calendar.nil? ? nil : @calendar.thresholds
     @from, @to = gantt_range
-    @workload = WkPlannerGantt.workload(@rows, @from, @to, planner_capacity_thresholds)
+    @workload = WkPlannerGantt.workload(@rows, @from, @to, planner_capacity_thresholds, @calendar&.green_ceiling)
     @legend = WkPlannerGantt.status_legend(@rows)
     @versions = WkPlannerGantt.version_markers(@rows, @from, @to)
-    @relations = WkPlannerGantt.relations(@rows)
+    @relations = WkPlannerGantt.relations(@graph_rows)
     @cycle = !WkPlannerGantt.cycle_free?(@relations)
-    @critical_path = WkPlannerGantt.critical_path(@rows, @relations)
-    @soonest = WkPlannerGantt.soonest_start(@rows, @relations)
+    @critical_path = WkPlannerGantt.critical_path(@graph_rows, @relations)
+    @soonest = WkPlannerGantt.soonest_start(@graph_rows, @relations)
     @drift = WkGanttBaseline.drift(@rows, WkGanttBaseline.latest(@project_id))
     @baseline_label = @drift.values.map { |entry| entry[:label] }.compact.first
     @delayed = WkPlannerGantt.delayed_issues(@rows)
     @delayed_projects = WkPlannerGantt.delayed_projects(@rows)
     @progress = WkPlannerGantt.project_progress(@rows)
-    @resource_graph = WkPlannerGantt.resource_graph(@rows, @from, @to, planner_capacity_thresholds)
-    @calendar = WkPlannerProjectCalendar.for_project(@project_id)
-    @calendar_thresholds = @calendar.nil? ? nil : @calendar.thresholds
+    @resource_graph = WkPlannerGantt.resource_graph(@rows, @from, @to, planner_capacity_thresholds,
+                                                    @calendar&.green_ceiling)
     @pinned_ids = WkPlannerIssuePin.pinned_ids(@project_id)
-    fixed = @rows.select { |row| @pinned_ids.include?(row.id) && row.start_date.present? }
-                 .to_h { |row| [row.id, row.start_date.to_date] }
-    @schedule = WkPlannerGantt.schedule(@rows, @relations, nil, fixed)
+    # the delete guard of the status panel: only a pristine task (no children,
+    # no journal besides its creation one) may be deleted
+    @child_counts = @row_ids.any? ? Issue.where(:parent_id => @row_ids).group(:parent_id).count : {}
+    @journal_counts = @row_ids.any? ? Journal.where(:journalized_type => 'Issue', :journalized_id => @row_ids)
+                                            .group(:journalized_id).count : {}
+    fixed = @graph_rows.select { |row| @pinned_ids.include?(row.id) && row.start_date.present? }
+                       .to_h { |row| [row.id, row.start_date.to_date] }
+    @schedule = WkPlannerGantt.schedule(@graph_rows, @relations, nil, fixed)
     @verdicts = @rows.to_h do |row|
       [row.id, WkPlannerGantt.duration_verdict(row, WkPlannerGantt::DEFAULT_THRESHOLD, gantt_tolerance)]
     end
@@ -133,9 +156,16 @@ class WkplannerController < WkbaseController
     link.delay = WkPlannerGantt.calendar_delay_for(link.issue_to.assigned_to_id || link.issue_from.assigned_to_id,
                                                    due, working)
     link.issue_to.notify = false if params[:silent].to_s == '1'
-    unless link.save
+    # Redmine's own relation save reschedules the successor on its calendar-blind
+    # rule; the planner moves it (and the chain behind it) on the project
+    # calendar just below.
+    saved = WkPlannerCascadeGuard.with_suppressed([link.issue_from_id, link.issue_to_id]) { link.save }
+    unless saved
       render :json => { :errors => link.errors.full_messages }, :status => :unprocessable_entity
       return
+    end
+    if link.relation_type.to_s == IssueRelation::TYPE_PRECEDES
+      gantt_push_successor_of(link, working, params[:silent].to_s == '1')
     end
     rows = gantt_rows(params[:project_id])
     edge = WkPlannerGantt.relations(rows).detect { |entry| entry[:id] == link.id }
@@ -176,23 +206,29 @@ class WkplannerController < WkbaseController
     edges = WkPlannerGantt.relations(rows)
     soonest = WkPlannerGantt.soonest_start(rows, edges)
     silent = params[:silent].to_s == '1'
-    moved = []
+    pinned = WkPlannerIssuePin.pinned_ids(params[:project_id].presence)
+    updated = {}
+    held = []
     rows.each do |row|
       target = soonest[row.id]
       next if target.nil? || target <= row.start_date.to_date
-      issue = Issue.find_by(:id => row.id)
-      next if issue.nil?
-      next unless User.current.allowed_to?(:edit_issues, issue.project)
-      span = (issue.due_date.to_date - issue.start_date.to_date).to_i
-      issue.init_journal(User.current)
-      issue.notify = false if silent
-      issue.start_date = target
-      issue.due_date = target + span
-      next unless issue.save(:validate => false)
-      moved << { :id => issue.id, :from => row.start_date, :to => target, :due => issue.due_date }
+      if pinned.include?(row.id)
+        held << row.id
+        next
+      end
+      # the working-day duration is kept, the way a single move keeps it
+      due = WkPlannerGantt.advance_working_days(row.assigned_to_id, target,
+                                                WkPlannerGantt.duration_days(row) - 1, row.project_id)
+      updated[row.id] = { :start => target, :due => due }
     end
+    applied = apply_planner_dates(updated, silent)
+    return render_planner_denied(applied[:denied]) if applied[:denied].any?
+    moved = applied[:moved]
+    WkPlannerAudit.record('project_rescheduled', :project_id => params[:project_id].presence,
+                                                 :moved => moved.size, :pinned_held => held.size)
     respond_to do |format|
-      format.json { render :json => { :moved => moved, :count => moved.size, :silent => silent } }
+      format.json { render :json => { :moved => moved, :count => moved.size, :silent => silent,
+                                      :pinned => held } }
       format.html { redirect_to gantt_back_path }
     end
   end
@@ -252,8 +288,9 @@ class WkplannerController < WkbaseController
       render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
       return
     end
-    start_date = parse_date(params[:start_date]) ||
-                 (row.start_date.present? && row.start_date.to_date + params[:days].to_i)
+    start_date = parse_date(params[:start_date]) || gantt_shifted_date(row.start_date, params[:days], row)
+    # a start date never lands on a non-working day of the row's calendar
+    start_date = WkPlannerGantt.next_working_on_or_after(start_date, row.project_id, row.assigned_to_id) if start_date
     if start_date.nil?
       render :json => { :errors => [l(:label_wk_planner_gantt_start_date_missing)] },
              :status => :unprocessable_entity
@@ -265,12 +302,14 @@ class WkplannerController < WkbaseController
     updated = plan[:updated]
     conflicts = plan[:pin_conflicts]
     silent = params[:silent].to_s == '1' || gantt_setting('mail_silencer')
-    moved = apply_planner_dates(updated, silent)
-    WkPlannerAudit.record('issue_moved', :project_id => project_id, :issue_id => row.id,
+    applied = apply_planner_dates(updated, silent)
+    return render_planner_denied(applied[:denied]) if applied[:denied].any?
+    moved = applied[:moved]
+    WkPlannerAudit.record('issue_moved', :project_id => project_id.presence || row.project_id, :issue_id => row.id,
                                           :from => row.start_date, :to => start_date,
                                           :moved => moved.size, :pin_conflicts => conflicts.size)
-    WkPlannerAudit.record('pin_cascade_conflict', :project_id => project_id, :issue_id => row.id,
-                                                   :conflicts => conflicts.size) if conflicts.any?
+    WkPlannerAudit.record('pin_cascade_conflict', :project_id => project_id.presence || row.project_id,
+                                                   :issue_id => row.id, :conflicts => conflicts.size) if conflicts.any?
     respond_to do |format|
       format.json do
         render :json => { :moved => moved, :count => moved.size, :silent => silent,
@@ -392,18 +431,20 @@ class WkplannerController < WkbaseController
   def gantt_issue_delete
     issue = Issue.visible(User.current).find_by(:id => params[:id])
     if issue.nil?
-      render :json => { :error => l(:notice_not_found) }, :status => :not_found
+      render_planner_error({ :error => l(:notice_not_found) }, :not_found)
       return
     end
     unless User.current.allowed_to?(:edit_issues, issue.project)
-      render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      render_planner_error({ :error => l(:notice_not_unauthorized) }, :forbidden)
       return
     end
     children = Issue.where(:parent_id => issue.id).count
     journals = Journal.where(:journalized_type => 'Issue', :journalized_id => issue.id).count
     if children > 0 || journals > 1
-      render :json => { :error => l(:label_wk_planner_gantt_task_not_pristine),
-                        :children => children, :journals => journals }, :status => :conflict
+      # the panel offers Delete only for a pristine task; the refusal is still
+      # answered on both channels - JSON for the API, a flash for the page
+      render_planner_error({ :error => l(:label_wk_planner_gantt_task_not_pristine),
+                             :children => children, :journals => journals }, :conflict)
       return
     end
     issue_id = issue.id
@@ -412,7 +453,10 @@ class WkplannerController < WkbaseController
     WkPlannerAudit.record('task_deleted', :issue_id => issue_id)
     respond_to do |format|
       format.json { render :json => { :deleted => true, :id => issue_id } }
-      format.html { redirect_to gantt_back_path }
+      format.html do
+        flash[:notice] = l(:notice_successful_delete)
+        redirect_to gantt_back_path
+      end
     end
   end
 
@@ -428,13 +472,15 @@ class WkplannerController < WkbaseController
     rows = gantt_rows(successor.project_id)
     row = rows.detect { |entry| entry.id == successor.id }
     return [] if row.nil? || row.start_date.blank?
+    # a pin holds the issue: the automatic push leaves it where it is
+    return [] if WkPlannerIssuePin.pinned_ids(successor.project_id).include?(successor.id)
     user_id = successor.assigned_to_id || predecessor.assigned_to_id
     earliest = WkPlannerGantt.earliest_start(user_id, due, delay_working_days.to_i, successor.project_id)
     return [] if earliest.nil?
     edges = WkPlannerGantt.relations(rows)
     plan = WkPlannerGantt.cascade_updates(rows, edges, row.id, earliest,
                                           WkPlannerIssuePin.pinned_ids(successor.project_id))
-    apply_planner_dates(plan[:updated], silent)
+    apply_planner_dates(plan[:updated], silent)[:moved]
   end
 
   def gantt_relation_edge(relation)
@@ -468,11 +514,13 @@ class WkplannerController < WkbaseController
     rows = gantt_rows(project_id)
     row = rows.detect { |entry| entry.id == successor_id }
     return [] if row.nil? || row.start_date.blank?
+    # a pin holds the issue: removing a link never pulls a pinned one earlier
+    return [] if WkPlannerIssuePin.pinned_ids(project_id).include?(row.id)
     edges = WkPlannerGantt.relations(rows)
     constraints = edges.select { |edge| edge[:kind] == 'scheduling' && edge[:to_id] == row.id }.map do |edge|
       predecessor = rows.detect { |entry| entry.id == edge[:from_id] }
       next nil if predecessor.nil? || predecessor.due_date.blank?
-      WkPlannerGantt.earliest_start(row.assigned_to_id, predecessor.due_date,
+      WkPlannerGantt.earliest_start(row.assigned_to_id || predecessor.assigned_to_id, predecessor.due_date,
                                     edge[:delay_working_days], row.project_id)
     end.compact
     return [] if constraints.empty?
@@ -480,7 +528,7 @@ class WkplannerController < WkbaseController
     return [] if row.start_date.to_date <= earliest
     plan = WkPlannerGantt.cascade_updates(rows, edges, row.id, earliest,
                                           WkPlannerIssuePin.pinned_ids(project_id))
-    apply_planner_dates(plan[:updated], true)
+    apply_planner_dates(plan[:updated], true)[:moved]
   end
 
   # Resizes a Gantt bar: only the due date moves (the start and the estimate
@@ -499,8 +547,9 @@ class WkplannerController < WkbaseController
       render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
       return
     end
-    new_due = parse_date(params[:due_date]) ||
-              (row.due_date.present? && row.due_date.to_date + params[:days].to_i)
+    new_due = parse_date(params[:due_date]) || gantt_shifted_date(row.due_date, params[:days], row)
+    # a due date never lands on a non-working day of the row's calendar
+    new_due = WkPlannerGantt.prior_working_on_or_before(new_due, row.project_id, row.assigned_to_id) if new_due
     if new_due.nil? || row.start_date.blank?
       render :json => { :errors => [l(:label_wk_planner_gantt_due_date_missing)] },
              :status => :unprocessable_entity
@@ -517,12 +566,14 @@ class WkplannerController < WkbaseController
     updated = plan[:updated]
     conflicts = plan[:pin_conflicts]
     silent = params[:silent].to_s == '1' || gantt_setting('mail_silencer')
-    moved = apply_planner_dates(updated, silent)
-    WkPlannerAudit.record('duration_changed', :project_id => project_id, :issue_id => row.id,
+    applied = apply_planner_dates(updated, silent)
+    return render_planner_denied(applied[:denied]) if applied[:denied].any?
+    moved = applied[:moved]
+    WkPlannerAudit.record('duration_changed', :project_id => project_id.presence || row.project_id, :issue_id => row.id,
                                              :from => row.due_date, :to => new_due,
                                              :moved => moved.size)
-    WkPlannerAudit.record('pin_cascade_conflict', :project_id => project_id, :issue_id => row.id,
-                                                   :conflicts => conflicts.size) if conflicts.any?
+    WkPlannerAudit.record('pin_cascade_conflict', :project_id => project_id.presence || row.project_id,
+                                                   :issue_id => row.id, :conflicts => conflicts.size) if conflicts.any?
     respond_to do |format|
       format.json do
         render :json => { :moved => moved, :count => moved.size, :silent => silent,
@@ -567,7 +618,9 @@ class WkplannerController < WkbaseController
     edges = WkPlannerGantt.relations(rows)
     pinned = WkPlannerIssuePin.pinned_ids(row.project_id)
     plan = WkPlannerGantt.cascade_updates(rows, edges, row.id, start_date, pinned, due_date)
-    moved = apply_planner_dates(plan[:updated], params[:silent].to_s == '1')
+    applied = apply_planner_dates(plan[:updated], params[:silent].to_s == '1')
+    return render_planner_denied(applied[:denied]) if applied[:denied].any?
+    moved = applied[:moved]
     WkPlannerAudit.record('dates_changed', :project_id => row.project_id, :issue_id => row.id,
                                           :start => start_date, :due => due_date, :moved => moved.size)
     respond_to do |format|
@@ -614,20 +667,30 @@ class WkplannerController < WkbaseController
       row = rows.detect { |entry| entry.id == successor.id }
       due = predecessor.due_date || predecessor.start_date
       if row.present? && due.present?
-        working = WkPlannerGantt.delay_working_days(successor.assigned_to_id || predecessor.assigned_to_id,
-                                                    due, 0, project_id)
+        # the pair is stored in the precedes direction (Redmine reverses a
+        # follows link on save anyway, and reversing it after the endpoints
+        # were already ordered would store the dependency upside down)
         relation.issue_from = predecessor
         relation.issue_to = successor
+        relation.relation_type = IssueRelation::TYPE_PRECEDES
         # the relation stores a calendar delay; the earliest start is computed in
-        # working days on the calendar of the successor's project
-        relation.delay = 0
+        # working days on the calendar of the successor's project, so the picked
+        # working-day delay is converted to the calendar days the relation holds
+        relation.delay = WkPlannerGantt.calendar_delay_for(successor.assigned_to_id || predecessor.assigned_to_id,
+                                                           due, delay_working, project_id)
       end
     end
     unless relation.valid?
       render :json => { :errors => relation.errors.full_messages }, :status => :unprocessable_entity
       return
     end
-    relation.save
+    # Redmine's own relation save would reschedule the successor on its
+    # calendar-blind rule; the planner writes the dates itself below.
+    saved = WkPlannerCascadeGuard.with_suppressed([from_issue.id, to_issue.id]) { relation.save }
+    unless saved
+      render :json => { :errors => relation.errors.full_messages }, :status => :unprocessable_entity
+      return
+    end
     moved = []
     if scheduler
       moved = gantt_push_successor_of(relation, delay_working, params[:silent].to_s == '1')
@@ -710,7 +773,7 @@ class WkplannerController < WkbaseController
       WkPlannerAudit.record('calendar_inherited', :project_id => @project_id)
       respond_to do |format|
         format.json { render :json => planner_calendar_json(@project_id, nil) }
-        format.html { redirect_to planner_calendar_path(@project_id) }
+        format.html { redirect_to planner_calendar_return_path(@project_id) }
       end
       return
     end
@@ -742,7 +805,18 @@ class WkplannerController < WkbaseController
                                             :recurring => row.recurring_holidays.size)
     respond_to do |format|
       format.json { render :json => planner_calendar_json(@project_id, row) }
-      format.html { redirect_to planner_calendar_path(@project_id) }
+      format.html { redirect_to planner_calendar_return_path(@project_id) }
+    end
+  end
+
+  # Where the calendar editor goes back to: the Gantt calendar tab when it was
+  # opened from there, else the standalone editor page.
+  def planner_calendar_return_path(project_id)
+    if params[:return_tab].to_s == 'calendar'
+      query = { :tab => 'calendar', :project_id => project_id.presence }.compact
+      "/planner/gantt?#{query.to_query}"
+    else
+      planner_calendar_path(project_id)
     end
   end
 
@@ -799,17 +873,22 @@ class WkplannerController < WkbaseController
     project_id.present? && Project.active.exists?(:id => project_id.to_i)
   end
 
-  # Applies the calendar-aware dates of a move: one journal per issue, the
-  # planner suppresses Redmine's own cascade while it writes, so the dates stay
-  # the ones the planner computed.
+  # The dates of a cascade, written in one go. The write is ATOMIC: when any
+  # issue of the plan cannot be edited by the caller, or has vanished, nothing
+  # is written at all and the ids are reported back as denied - a cascade is
+  # never left half applied.
   def apply_planner_dates(updated, silent)
     moved = []
     ids = updated.keys
+    issues = Issue.where(:id => ids).index_by(&:id)
+    denied = ids.reject do |issue_id|
+      issue = issues[issue_id]
+      issue.present? && User.current.allowed_to?(:edit_issues, issue.project)
+    end
+    return { :moved => moved, :denied => denied } if denied.any?
     WkPlannerCascadeGuard.with_suppressed(ids) do
       updated.each do |issue_id, dates|
-        issue = Issue.find_by(:id => issue_id)
-        next if issue.nil?
-        next unless User.current.allowed_to?(:edit_issues, issue.project)
+        issue = issues[issue_id]
         from = issue.start_date
         issue.init_journal(User.current)
         issue.notify = false if silent
@@ -819,7 +898,34 @@ class WkplannerController < WkbaseController
         moved << { :id => issue.id, :from => from, :to => issue.start_date, :due => issue.due_date }
       end
     end
-    moved
+    { :moved => moved, :denied => [] }
+  end
+
+  # An error of a Gantt write on both channels: the JSON body for the API and a
+  # flash + redirect for the page form (never raw JSON in the browser).
+  def render_planner_error(payload, status)
+    respond_to do |format|
+      format.json { render :json => payload, :status => status }
+      format.html do
+        flash[:error] = payload[:error]
+        redirect_to gantt_back_path
+      end
+    end
+  end
+
+  # The answer of a write the caller may not perform: the cascade is atomic, so
+  # nothing was saved.
+  def render_planner_denied(denied)
+    respond_to do |format|
+      format.json do
+        render :json => { :error => l(:notice_not_authorized), :denied => denied },
+               :status => :forbidden
+      end
+      format.html do
+        flash[:error] = l(:notice_not_authorized)
+        redirect_to gantt_back_path
+      end
+    end
   end
 
   # Dragging a project row of the Gantt: every issue of the project moves by the
@@ -841,10 +947,17 @@ class WkplannerController < WkbaseController
       return
     end
     silent = params[:silent].to_s == '1' || gantt_setting('mail_silencer')
+    pinned = WkPlannerIssuePin.pinned_ids(project.id)
     moved = []
+    held = []
     WkPlannerGantt.rows(project.id, :leaf_only => '0', :include_closed => '1').each do |row|
       issue = Issue.find_by(:id => row.id)
       next if issue.nil? || issue.start_date.blank? || issue.due_date.blank?
+      # a pin holds the issue: the whole-project pull leaves it where it is
+      if pinned.include?(row.id)
+        held << row.id
+        next
+      end
       issue.init_journal(User.current)
       issue.notify = false if silent
       issue.start_date = issue.start_date.to_date + days
@@ -852,15 +965,34 @@ class WkplannerController < WkbaseController
       next unless issue.save(:validate => false)
       moved << { :id => issue.id, :start => issue.start_date, :due => issue.due_date }
     end
+    WkPlannerAudit.record('project_dragged', :project_id => project.id, :days => days,
+                                             :moved => moved.size, :pinned_held => held.size)
     respond_to do |format|
-      format.json { render :json => { :moved => moved, :count => moved.size, :days => days, :silent => silent } }
+      format.json { render :json => { :moved => moved, :count => moved.size, :days => days,
+                                      :silent => silent, :pinned => held } }
       format.html { redirect_to gantt_back_path }
     end
   end
 
-  # The per-assignee daily capacity of the workload pane, stored in the user's
-  # preferences: "capacities[<user_id>]" in hours; a blank value removes it.
+  def reset_planner_caches
+    WkPlannerCapacity.reset_cache!
+    WkPlannerGantt.reset_project_calendars!
+  end
+
+  # The per-assignee daily capacity of the workload pane: "capacities[<user_id>]"
+  # in hours; a blank value removes it. It is org data, so it lives in the plugin
+  # settings (shared by every planner user), not in the caller's preferences,
+  # and only a planner manager may change it.
   def gantt_capacity
+    unless canManagePlannerBookings
+      if api_request?
+        render :json => { :error => l(:notice_not_authorized) }, :status => :forbidden
+      else
+        flash[:error] = l(:notice_not_authorized)
+        redirect_to gantt_back_path
+      end
+      return
+    end
     capacities = planner_capacity_thresholds
     given = params[:capacities]
     given = given.to_unsafe_h if given.respond_to?(:to_unsafe_h)
@@ -872,9 +1004,8 @@ class WkplannerController < WkbaseController
         capacities[user_id.to_s] = text.to_f.round(2)
       end
     end
-    pref = User.current.pref
-    pref[:wk_gantt_capacity] = capacities
-    pref.save
+    Setting.plugin_redmine_wktime = (Setting.plugin_redmine_wktime || {}).merge('wktime_gantt_capacity' => capacities)
+    WkPlannerAudit.record('gantt_capacity_saved', :capacities => capacities.size)
     return render(:json => { :capacities => capacities }) if api_request?
     redirect_to action: 'gantt', project_id: params[:project_id].presence,
                                 user_id: params[:user_id].presence,
@@ -1071,7 +1202,9 @@ class WkplannerController < WkbaseController
     new_due = WkPlannerGantt.add_working_days(row.assigned_to_id, row.due_date.to_date, added, row.project_id)
     edges = WkPlannerGantt.relations(rows)
     plan = WkPlannerGantt.cascade_updates(rows, edges, row.id, row.start_date, [], new_due)
-    moved = apply_planner_dates(plan[:updated], params[:silent].to_s == '1')
+    applied = apply_planner_dates(plan[:updated], params[:silent].to_s == '1')
+    return render_planner_denied(applied[:denied]) if applied[:denied].any?
+    moved = applied[:moved]
     WkPlannerAudit.record('stretch_applied', :project_id => issue.project_id, :issue_id => issue.id,
                                             :stretch_days => added, :due => new_due, :moved => moved.size)
     respond_to do |format|
@@ -1094,14 +1227,23 @@ class WkplannerController < WkbaseController
   def balancing_apply
     booking = WkResourceBooking.find_by(:id => params[:booking_id])
     if booking.nil? || !can_book_for?(booking.user)
-      render_403
+      if api_request?
+        render :json => { :applied => false, :error => l(:notice_not_authorized) }, :status => :forbidden
+      else
+        render_403
+      end
       return
     end
     if booking.pinned?
-      flash[:error] = l(:error_wk_planner_booking_pinned)
-      redirect_to action: 'balancing', start: params[:start].presence, end: params[:end].presence,
-                                  project_id: params[:project_id].presence, group_id: params[:group_id].presence,
-                                  user_id: params[:user_id].presence, mode: params[:mode].presence
+      if api_request?
+        render :json => { :applied => false, :error => l(:error_wk_planner_booking_pinned) },
+               :status => :unprocessable_entity
+      else
+        flash[:error] = l(:error_wk_planner_booking_pinned)
+        redirect_to action: 'balancing', start: params[:start].presence, end: params[:end].presence,
+                                    project_id: params[:project_id].presence, group_id: params[:group_id].presence,
+                                    user_id: params[:user_id].presence, mode: params[:mode].presence
+      end
       return
     end
     kind = params[:kind].to_s
@@ -1139,9 +1281,21 @@ class WkplannerController < WkbaseController
     elsif flash[:error].blank?
       flash[:error] = l(:error_wk_planner_balancing_failed)
     end
-    redirect_to action: 'balancing', start: params[:start].presence, end: params[:end].presence,
-                                project_id: params[:project_id].presence, group_id: params[:group_id].presence,
-                                user_id: params[:user_id].presence
+    respond_to do |format|
+      format.html do
+        redirect_to action: 'balancing', start: params[:start].presence, end: params[:end].presence,
+                                    project_id: params[:project_id].presence, group_id: params[:group_id].presence,
+                                    user_id: params[:user_id].presence
+      end
+      format.json do
+        if moved
+          render :json => { :applied => true, :kind => kind, :booking => booking_json(booking) }
+        else
+          render :json => { :applied => false, :error => flash[:error] },
+                 :status => :unprocessable_entity
+        end
+      end
+    end
   end
 
   # Allocation table: the hours each employee books on each project of the range,
@@ -2509,16 +2663,17 @@ class WkplannerController < WkbaseController
   end
 
   # The per-assignee daily capacity overrides of the workload pane (user id =>
-  # hours), stored in the user's preferences.
+  # hours): the shared plugin setting, so every planner user reads the same
+  # capacities for the same people.
   def planner_capacity_thresholds
-    stored = User.current.pref[:wk_gantt_capacity]
+    stored = (Setting.plugin_redmine_wktime || {})['wktime_gantt_capacity']
     stored.is_a?(Hash) ? stored.stringify_keys : {}
   end
 
   def gantt_json
     { :from => @from, :to => @to, :zoom => @zoom, :pane => @pane_mode,
       :show_actual => @show_actual, :color_by_status => @color_by_status,
-      :sort => @sort, :critical => @critical, :show_delays => @show_delays,
+      :sort => @sort, :critical => @critical, :show_delays => @show_delays, :truncated => @rows_truncated,
       :show_baseline => @show_baseline, :resource_graph_enabled => @show_resource_graph,
       :silent_mail => @silent_mail,
       :rows => @rows.map { |row| gantt_row_json(row) },
@@ -2629,6 +2784,7 @@ class WkplannerController < WkbaseController
       :soonest_start => (@soonest || {})[row.id],
       :pinned => (@pinned_ids || []).include?(row.id),
       :notes => gantt_row_notes(row.id),
+      :deletable => (@child_counts || {})[row.id].to_i.zero? && (@journal_counts || {})[row.id].to_i <= 1,
       :duration_check => (@verdicts || {})[row.id] || WkPlannerGantt.duration_verdict(row),
       :baseline => { :start => drift[:start_date], :due => drift[:due_date],
                      :start_drift_days => drift[:start_drift_days],
@@ -2659,6 +2815,20 @@ class WkplannerController < WkbaseController
     WkPlannerGantt.rows(project_id.presence, :leaf_only => '0', :include_closed => '1')
   end
 
+  # The date +days+ steps away from a row's date: the day/week/month step of the
+  # keyboard counts WORKING days of the row's calendar (unit=working), while a bar
+  # drag counts the calendar columns it was pulled over (the caller snaps the
+  # result onto a working day).
+  def gantt_shifted_date(from_date, days, row)
+    return nil if from_date.blank?
+    count = days.to_i
+    if params[:unit].to_s == 'working'
+      WkPlannerGantt.add_working_days(row.assigned_to_id, from_date.to_date, count, row.project_id)
+    else
+      from_date.to_date + count
+    end
+  end
+
   # True when the current user may edit at least one of the issues of the rows.
   def gantt_can_edit?(rows)
     ids = rows.map(&:id)
@@ -2674,7 +2844,12 @@ class WkplannerController < WkbaseController
               :project_id => params[:project_id].presence, :user_id => params[:user_id].presence,
               :start => params[:start].presence, :end => params[:end].presence,
               :zoom => params[:zoom].presence, :pane => params[:pane].presence,
-              :sort => params[:sort].presence }.compact
+              :sort => params[:sort].presence,
+              :leaf_only => params[:leaf_only].presence, :include_closed => params[:include_closed].presence,
+              :actual => params[:actual].presence, :color => params[:color].presence,
+              :critical => params[:critical].presence, :delays => params[:delays].presence,
+              :baseline => params[:baseline].presence, :resource_graph => params[:resource_graph].presence,
+              :silent => params[:silent].presence }.compact
     query.empty? ? '/planner/gantt' : "/planner/gantt?#{query.to_query}"
   end
 
