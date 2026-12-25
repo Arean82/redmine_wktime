@@ -171,11 +171,8 @@
     <% end %>
     <button type="button" class="rp-gantt-btn" id="rp-gantt-export"><%= l(:label_wk_planner_gantt_export_png) %></button>
     <%= link_to l(:label_wk_planner_default), gantt_tab_path(@tab), :class => "rp-gantt-link #{'active' if params[:calendar].to_s != '1'}", :id => 'rp-gantt-default-view' %>
-    <%= link_to l(:label_wk_planner_gantt_open_calendar), gantt_tab_path(@tab) + ("&calendar=1"), :class => "rp-gantt-link #{'active' if params[:calendar].to_s == '1'}", :id => 'rp-gantt-calendar-link' %>
+    <%= link_to l(:label_wk_planner_gantt_open_calendar), planner_calendar_path(@project_id), :class => 'rp-gantt-link', :id => 'rp-gantt-calendar-link' %>
   </div>
-  <% if params[:calendar].to_s == '1' %>
-    <%= render template: 'wkplanner/planner_calendar', locals: { :panel => true } %>
-  <% else %>
   <div class="rp-gantt-tools" id="rp-gantt-tools">
     <%= form_tag({ controller: 'wkplanner', action: 'gantt' }, :method => :get, :id => 'rp-gantt-tool-form') do %>
       <%= hidden_field_tag 'project_id', @project_id %>
@@ -319,7 +316,6 @@
     <ul id="rp-gantt-notes-list"></ul>
   </div>
   <script type="application/json" id="rp-gantt-json"><%= raw(gantt_json.to_json) %></script>
-  <% end %>
   <% elsif @tab == 'workload' %>
   <div class="rp-wl" id="rp-gantt-workload">
     <div class="rp-wl-head">
@@ -832,4 +828,5 @@
       </div>
     </div>
   <% end %>
-  <% end %></div>
+  <% end %>
+</div>
