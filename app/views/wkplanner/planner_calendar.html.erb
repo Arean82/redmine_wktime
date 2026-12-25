@@ -20,12 +20,14 @@
 </style>
 
 <div class="rp-cal" id="rp-calendar-app">
-  <%= render partial: 'wkplanner/section_nav' %>
+  <% unless local_assigns[:panel] %>
+    <%= render partial: 'wkplanner/section_nav' %>
 
-  <div class="rp-cal-head">
-    <h2><%= l(:label_wk_planner_calendar) %></h2>
-    <%= link_to l(:label_wk_planner_gantt), planner_calendar_gantt_path(@project_id), :class => 'rp-cal-btn rp-cal-btn-plain' %>
-  </div>
+    <div class="rp-cal-head">
+      <h2><%= l(:label_wk_planner_calendar) %></h2>
+      <%= link_to l(:label_wk_planner_gantt), planner_calendar_gantt_path(@project_id), :class => 'rp-cal-btn rp-cal-btn-plain' %>
+    </div>
+  <% end %>
 
   <%= form_tag({ controller: 'wkplanner', action: 'planner_calendar' }, :method => :get, :class => 'rp-cal-box') do %>
     <label class="rp-cal-field"><%= l(:label_project) %>
