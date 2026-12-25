@@ -2698,6 +2698,7 @@ en:
   label_wk_planner_calendar_inherit_global: "Inherit the global calendar"
   label_wk_planner_calendar_invalid_rule: "Not a valid recurring rule: %{rule} (use MM-DD)"
   label_wk_planner_gantt_open_calendar: "Project calendar"
+  label_wk_planner_default: "Default"
   label_wk_planner_gantt_schedule: "Schedule from a start date"
   label_wk_planner_gantt_schedule_anchor: "Anchor %{date}"
   label_wk_planner_gantt_schedule_unscheduled: "%{count} unscheduled issue(s)"
