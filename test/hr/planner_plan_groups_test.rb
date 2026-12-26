@@ -109,6 +109,21 @@ class PlannerPhase6Test < WktimePagesTestCase
     assert_includes response.body, "closest('.rp-cap-filters')"
   end
 
+  test 'the empty plan task message only shows when no plan task exists at all' do
+    group = WkPlanGroup.create!(:name => 'Delivery', :project_id => @project.id)
+    WkPlanTask.create!(:name => 'Sprint 12', :project_id => @project.id, :plan_group_id => group.id)
+
+    sign_in(@admin)
+    get '/planner/plan_tasks'
+    assert_response :success
+    assert_includes response.body, 'Sprint 12'
+    refute_includes response.body, 'No plan task yet.'
+
+    WkPlanTask.delete_all
+    get '/planner/plan_tasks'
+    assert_includes response.body, 'No plan task yet.'
+  end
+
   # ---------- plan task details ----------
 
   test 'the plan task detail screen lists the bookings and the hours per employee' do

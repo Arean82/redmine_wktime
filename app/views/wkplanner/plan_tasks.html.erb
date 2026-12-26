@@ -7,11 +7,12 @@
   .rp-plan-group-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
   .rp-plan-group-head h3 { margin: 0; font-size: 14px; }
   .rp-plan-group-meta { color: #66768a; font-size: 12px; }
+  #rp-plan-tasks-heading:focus { outline: none; }
 </style>
 <div class="rp-cap">
   <%= render partial: 'wkplanner/section_nav' %>
   <div class="rp-cap-head">
-    <h2><%= l(:label_wk_planner_plan_tasks) %></h2>
+    <h2 id="rp-plan-tasks-heading" tabindex="-1"><%= l(:label_wk_planner_plan_tasks) %></h2>
   </div>
 
   <% if @groups.any? %>
@@ -95,7 +96,7 @@
         <% end %>
       </tbody>
     </table>
-  <% else %>
+  <% elsif @tasks.empty? %>
     <div class="rp-cap-empty"><%= l(:label_wk_planner_plan_task_empty) %></div>
   <% end %>
 
@@ -129,19 +130,25 @@
   <% end %>
 </div>
 <script>
-  // Redmine focuses the first visible text field of #content on load (defaultFocus
-  // in application.js). The only text fields of this page are the two create
-  // forms at the bottom, so the browser scrolled down to them. Take that focus
-  // off and bring the page back to the top.
-  function dropBottomFocus() {
+  // Redmine's defaultFocus() (jQuery ready, registered from the layout head)
+  // focuses the first visible text field of #content. The only text fields of
+  // this page are the two create forms at the very bottom, so the browser jumps
+  // down to them. Hand the focus to the page heading instead, at the top.
+  var rpParked = false;
+  function parkFocusAtTop() {
+    if (rpParked) return;
     var active = document.activeElement;
-    if (!active || active.tagName !== 'INPUT' || active.type !== 'text') return;
-    if (!active.closest('.rp-cap-filters')) return;
-    active.blur();
+    var onBottomForm = active && active.tagName === 'INPUT' && active.type === 'text' &&
+      active.closest('.rp-cap-filters');
+    if (!onBottomForm) return;
+    var heading = document.getElementById('rp-plan-tasks-heading');
+    if (heading) heading.focus({ preventScroll: true });
+    else active.blur();
     window.scrollTo(0, 0);
+    rpParked = true;
   }
-  document.addEventListener('DOMContentLoaded', function () {
-    window.requestAnimationFrame(dropBottomFocus);
-  });
-  window.addEventListener('load', dropBottomFocus);
+  if (window.jQuery) jQuery(parkFocusAtTop);
+  else document.addEventListener('DOMContentLoaded', parkFocusAtTop);
+  window.setTimeout(parkFocusAtTop, 0);
+  window.addEventListener('load', parkFocusAtTop);
 </script>
