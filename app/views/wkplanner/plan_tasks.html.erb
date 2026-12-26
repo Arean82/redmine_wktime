@@ -128,3 +128,20 @@
     <button type="submit" class="rp-cap-apply" id="rp-plan-group-create"><%= l(:label_wk_planner_plan_group_create) %></button>
   <% end %>
 </div>
+<script>
+  // Redmine focuses the first visible text field of #content on load (defaultFocus
+  // in application.js). The only text fields of this page are the two create
+  // forms at the bottom, so the browser scrolled down to them. Take that focus
+  // off and bring the page back to the top.
+  function dropBottomFocus() {
+    var active = document.activeElement;
+    if (!active || active.tagName !== 'INPUT' || active.type !== 'text') return;
+    if (!active.closest('.rp-cap-filters')) return;
+    active.blur();
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    window.requestAnimationFrame(dropBottomFocus);
+  });
+  window.addEventListener('load', dropBottomFocus);
+</script>

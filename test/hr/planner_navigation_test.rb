@@ -60,6 +60,14 @@ class PlannerNavigationTest < WktimePagesTestCase
     assert_equal ['/planner/dashboards', '/planner/gantt', '/planner/grid', '/planner/capacity', '/planner/leave', '/planner/requests', '/planner/plan_tasks'], links
   end
 
+  test 'the section nav keeps Capacity Planning selected on the report pages' do
+    get '/planner/users_chart'
+    assert_response :success
+    body = response.body
+    nav = body[body.index('rp-section-nav')...(body.index('</nav>', body.index('rp-section-nav')) || body.length)]
+    assert_match(/class="rp-section-link active"[^>]*href="\/planner\/capacity"|href="\/planner\/capacity"[^>]*class="rp-section-link active"/, nav)
+  end
+
   test 'a user can pick the landing page of the planner' do
     get '/planner'
     assert_response :redirect

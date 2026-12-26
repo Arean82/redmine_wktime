@@ -7,6 +7,18 @@ namespace :wktime do
       Rake::Task['db:migrate'].invoke
       Rake::Task['wktime:test_db:mark_migrated'].invoke
       Rake::Task['wktime:test_db:builtin_groups'].invoke
+      Rake::Task['wktime:test_db:fts_partitions'].invoke
+    end
+
+    desc "Creates this year's and next year's fts_targets partition when full_text_search is installed"
+    task :fts_partitions => :environment do
+      unless defined?(FullTextSearch::Partition) && FullTextSearch::Partition.partitioned?
+        next
+      end
+      [Date.current.year, Date.current.year + 1].each do |year|
+        FullTextSearch::Partition.ensure_created(year)
+      end
+      puts 'redmine_wktime: fts_targets partitions present'
     end
 
     desc 'Creates the two Redmine builtin groups that the schema file does not carry'

@@ -5,6 +5,10 @@ class WkPlannerGantt
   # entries logged against the issue, on the day they were logged.
   DEFAULT_THRESHOLD = 8.0
   MAX_ROWS = 300
+  # Above this many rows the timeline switches to the windowed viewport: the canvas
+  # is one viewport tall and repaints the rows in view, so a long plan stays
+  # responsive.
+  WINDOW_ROWS = 60
   TRUNCATED_KEY = :wk_planner_rows_truncated
   # The "Color by status" palette; a status takes the colour of its position.
   STATUS_COLORS = %w[#0d6e6e #2e7d32 #ef6c00 #5e35b1 #0891b2 #c62828 #6d4c41 #546e7a].freeze
@@ -438,6 +442,42 @@ class WkPlannerGantt
                                            :done_ratio => row.done_ratio.to_i,
                                            :due_date => row.due_date } } }
       end.sort_by { |entry| [entry[:done_ratio], entry[:name]] }
+    end
+
+    # The progress date of an issue: where its done percentage places it on its
+    # own start..due span. nil when the span is unknown.
+    def progress_date(row)
+      return nil if row.start_date.blank? || row.due_date.blank?
+      span = (row.due_date.to_date - row.start_date.to_date).to_i
+      row.start_date.to_date + (span * row.done_ratio.to_i / 100)
+    end
+
+    # True when the calendar time the issue has used is ahead of the progress it
+    # reports: the progress date sits behind today and the issue is still open.
+    def behind_schedule?(row, today = Date.current)
+      return false if row.closed || row.done_ratio.to_i >= 100
+      date = progress_date(row)
+      date.present? && date < today.to_date
+    end
+
+    # The issues whose progress lags the elapsed schedule, the most behind
+    # first, with the days each one is behind: the lowest-progress list of the
+    # Gantt, on the same progress date easy_gantt's lowest_progress_tasks uses.
+    def lowest_progress(rows, today = Date.current)
+      rows.select { |row| behind_schedule?(row, today) }
+          .map do |row|
+            date = progress_date(row)
+            { :id => row.id, :subject => row.subject.to_s,
+              :done_ratio => row.done_ratio.to_i,
+              :start_date => row.start_date, :due_date => row.due_date,
+              :progress_date => date, :lag_days => (today.to_date - date).to_i }
+          end
+          .sort_by { |entry| [entry[:progress_date], entry[:id]] }
+    end
+
+    # The ids of the rows above, the shape the highlight of the timeline reads.
+    def lowest_progress_ids(rows, today = Date.current)
+      lowest_progress(rows, today).map { |entry| entry[:id] }
     end
 
     # The resource graph strip: the daily load of every person of the workload

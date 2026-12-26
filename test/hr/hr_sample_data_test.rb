@@ -1,6 +1,8 @@
 require_relative '../wktime_test_helper'
 require 'rake'
-load File.expand_path('../../lib/tasks/wktime_sample_data.rake', __dir__)
+# the rake file defines its constants and tasks at load time, so it is
+# loaded once per test process (a second load re-defines every constant)
+load File.expand_path('../../lib/tasks/wktime_sample_data.rake', __dir__) unless defined?(WktimeSampleData)
 
 class HrSampleDataTest < WktimeTestCase
   setup do
@@ -111,7 +113,10 @@ class HrSampleDataTest < WktimeTestCase
       assert_equal WktimeSampleData::PLANNER_ISSUES.size * demo_projects.size, demo.count
       assert demo.all? { |issue| issue.start_date.present? && issue.due_date.present? },
              'a demo issue has no dates'
-      assert demo.all? { |issue| issue.assigned_to_id.present? && issue.estimated_hours.to_f > 0 },
+      # the estimate is read from the column: the advanced_roadmap patch gates
+      # estimated_hours on a permission and User.current is anonymous here (the
+      # full text search hook resets it while the test process saves issues)
+      assert demo.all? { |issue| issue.assigned_to_id.present? && issue.read_attribute(:estimated_hours).to_f > 0 },
              'a demo issue has no assignee or estimate'
       assert demo.all? { |issue| issue.description.present? && issue.priority_id.present? },
              'a demo issue has no description or priority'

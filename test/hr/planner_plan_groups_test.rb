@@ -105,6 +105,8 @@ class PlannerPhase6Test < WktimePagesTestCase
     assert_includes response.body, 'Delivery'
     assert_includes response.body, "rp-plan-group-tasks-#{group.id}"
     assert_includes response.body, 'id="rp-plan-group-form"'
+    # the page takes back the focus Redmine's defaultFocus puts on the bottom form
+    assert_includes response.body, "closest('.rp-cap-filters')"
   end
 
   # ---------- plan task details ----------

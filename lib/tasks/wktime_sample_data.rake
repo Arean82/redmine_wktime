@@ -248,7 +248,36 @@ module WktimeSampleData
     # A ghost booking: neither an issue nor a project, the placeholder the Ghost
     # Bookings report lists.
     { :day => 2, :from => 9, :to => 11, :item_type => 'other', :title => 'Unassigned placeholder',
-      :ghost => true }
+      :ghost => true },
+    # The weeks around the demo week, so the Capacity, Forecast, Utilisation and
+    # dashboard screens carry a history and a plan instead of a single column.
+    { :week => -3, :day => 0, :from => 9, :to => 17, :item_type => 'issue', :title => '#41 - Cycle count pilot',
+      :issue => 'Cycle count pilot' },
+    { :week => -3, :day => 2, :from => 9, :to => 13, :item_type => 'support', :title => 'Supplier call (morning)' },
+    { :week => -3, :day => 4, :from => 14, :to => 17, :item_type => 'meeting', :title => 'Backlog grooming' },
+    { :week => -2, :day => 0, :from => 9, :to => 17, :item_type => 'issue', :title => '#37 - Goods receipt rework',
+      :issue => 'Goods receipt rework' },
+    { :week => -2, :day => 1, :from => 13, :to => 17, :item_type => 'issue', :title => '#40 - Warehouse reports',
+      :issue => 'Warehouse reports' },
+    { :week => -2, :day => 3, :from => 9, :to => 12, :item_type => 'training', :title => 'Safety refresher' },
+    { :week => -1, :day => 0, :from => 9, :to => 13, :item_type => 'issue', :title => '#44 - Returns workflow',
+      :issue => 'Returns workflow' },
+    { :week => -1, :day => 2, :from => 14, :to => 18, :item_type => 'issue', :title => '#36 - Warehouse schema',
+      :issue => 'Warehouse schema' },
+    { :week => -1, :day => 4, :from => 9, :to => 11, :item_type => 'meeting', :title => 'Customer status call' },
+    { :week => 1, :day => 0, :from => 9, :to => 17, :item_type => 'issue', :title => '#45 - Supplier portal',
+      :issue => 'Supplier portal' },
+    { :week => 1, :day => 1, :from => 14, :to => 17, :item_type => 'issue', :title => '#46 - Supplier portal API',
+      :issue => 'Supplier portal API' },
+    { :week => 1, :day => 3, :from => 9, :to => 12, :item_type => 'support', :title => 'Support rota (morning)' },
+    { :week => 2, :day => 0, :from => 9, :to => 17, :item_type => 'issue', :title => '#47 - Pick list printing',
+      :issue => 'Pick list printing' },
+    { :week => 2, :day => 2, :from => 9, :to => 17, :item_type => 'issue', :title => '#48 - Barcode scanner roll-out',
+      :issue => 'Barcode scanner roll-out' },
+    { :week => 2, :day => 4, :from => 14, :to => 16, :item_type => 'meeting', :title => 'Sprint review and demo' },
+    { :week => 3, :day => 1, :from => 9, :to => 15, :item_type => 'issue', :title => '#49 - Supplier portal screens',
+      :issue => 'Supplier portal screens' },
+    { :week => 3, :day => 3, :from => 9, :to => 12, :item_type => 'training', :title => 'Planner training session' }
   ].freeze
   # The saved planner view the demo offers next to the grid: a public filter set
   # over the demo week.
@@ -281,6 +310,28 @@ module WktimeSampleData
   PLANNER_GANTT_DELAY = 0
   PLANNER_GANTT_STEP = 2
   PLANNER_GANTT_BASELINE = 'Demo baseline'.freeze
+  # The scheduling links of the demo (a working-day delay each) and the
+  # warning-only blocks links, so the dependency table, the critical path and
+  # the delayed list carry more than one chain.
+  PLANNER_GANTT_LINKS = [
+    { :from => 'Dark mode polish', :to => 'Warehouse schema', :delay => PLANNER_GANTT_DELAY },
+    { :from => 'Route planner', :to => 'Dispatch board', :delay => 0 },
+    { :from => 'Returns workflow', :to => 'Pick list printing', :delay => 1 },
+    { :from => 'Cycle count pilot', :to => 'Warehouse reports', :delay => 0 },
+    { :from => 'Supplier portal', :to => 'Barcode scanner roll-out', :delay => 2 }
+  ].freeze
+  PLANNER_BLOCKS_LINKS = [
+    { :from => 'Warehouse schema', :to => 'Fleet dashboard' },
+    { :from => 'Goods receipt rework', :to => 'Returns workflow' },
+    { :from => 'Hand-held firmware update', :to => 'Barcode scanner roll-out' }
+  ].freeze
+  # The issues the baseline remembers a few days earlier than the current plan of
+  # the issue (the plan moved after the snapshot), so the drift table is real.
+  PLANNER_GANTT_DRIFT = {
+    'Warehouse schema' => 2, 'Supplier portal' => 3, 'Barcode scanner roll-out' => 1
+  }.freeze
+  # The Gantt issues the demo pins, so balancing leaves them alone.
+  PLANNER_GANTT_PINS = ['Dark mode polish', 'Supplier portal', 'Barcode scanner roll-out'].freeze
   # The demo project calendar: the Saturday and Sunday of a Monday to Friday
   # week and the recurring month-day holidays every demo project observes.
   PLANNER_CALENDAR_WEEKDAYS = [6, 7].freeze
@@ -315,12 +366,42 @@ module WktimeSampleData
     { :subject => 'Driver rota', :seat => 3, :day => 0, :days => 5, :hours => 14, :done => 55,
       :priority => 'Normal', :description => 'Next month rota: shifts, rest days and the bank holiday cover.' },
     { :subject => 'Legacy import', :seat => 1, :day => -5, :days => 2, :hours => 9, :done => 40,
-      :priority => 'High', :description => 'Load the old dispatch sheet export; overdue, so the timeline flags it.' }
+      :priority => 'High', :description => 'Load the old dispatch sheet export; overdue, so the timeline flags it.' },
+    # The work around the demo week: earlier deliveries that are done or nearly
+    # done, and the next four weeks of the plan, so the timeline, the dependency
+    # graph, the utilisation report and the baseline drift all have rows.
+    { :subject => 'Cycle count pilot', :seat => 1, :day => -19, :days => 5, :hours => 18, :done => 80,
+      :priority => 'Normal', :description => 'Pilot cycle count in aisle 4: count sheet, variance report, sign-off.' },
+    { :subject => 'Goods receipt rework', :seat => 2, :day => -12, :days => 4, :hours => 9, :done => 70,
+      :priority => 'High', :description => 'Rework the goods receipt form: partial deliveries and damage notes.' },
+    { :subject => 'Warehouse reports', :seat => 0, :day => -11, :days => 5, :hours => 18, :done => 80,
+      :priority => 'Normal', :description => 'Stock on hand, aged stock and the pick accuracy report.' },
+    { :subject => 'Hand-held firmware update', :seat => 3, :day => -20, :days => 4, :hours => 10, :done => 100,
+      :closed => true, :priority => 'Low', :description => 'Roll the scanner firmware to the 3.4.2 release.' },
+    { :subject => 'Returns workflow', :seat => 2, :day => 3, :days => 6, :hours => 22, :done => 25,
+      :priority => 'Normal', :description => 'Returns intake, inspection outcome and the restock or scrap decision.' },
+    { :subject => 'Supplier portal', :seat => 1, :day => 7, :days => 5, :hours => 20, :done => 35,
+      :priority => 'High', :description => 'Delivery window booking and the delivery note upload for suppliers.' },
+    { :subject => 'Supplier portal API', :seat => 1, :day => 8, :days => 3, :hours => 6, :done => 20,
+      :parent => 'Supplier portal', :description => 'Delivery window endpoints and the note upload token.' },
+    { :subject => 'Supplier portal screens', :seat => 2, :day => 22, :days => 3, :hours => 6, :done => 0,
+      :parent => 'Supplier portal', :description => 'Supplier dashboard, delivery window picker and document list.' },
+    { :subject => 'Pick list printing', :seat => 0, :day => 14, :days => 4, :hours => 8, :done => 0,
+      :priority => 'Normal', :description => 'Batch printing of the pick lists and the aisle sorted layout.' },
+    { :subject => 'Barcode scanner roll-out', :seat => 3, :day => 16, :days => 5, :hours => 24, :done => 5,
+      :priority => 'High', :description => 'Stage the scanners, pair them per site and train the night shift.' },
+    { :subject => 'Driver rota export', :seat => 3, :day => 2, :days => 2, :hours => 5, :done => 30,
+      :parent => 'Driver rota', :description => 'Weekly rota export handed to the transport office.' },
+    { :subject => 'Stock count variance review', :seat => 0, :day => 19, :days => 3, :hours => 7, :done => 0,
+      :priority => 'Low', :description => 'Review the cycle count variances and sign the adjustments off.' }
   ].freeze
   # The daily capacity the demo gives the last seat on the Workload tab; it
   # lives in the plugin settings, the way the screen stores it (shared by
   # every planner user, not a personal preference).
   PLANNER_CAPACITY_HOURS = 6.0
+  # A second person on a shorter day, so the Workload tab shows two capacities
+  # that differ from the 8 h default.
+  PLANNER_CAPACITY_SECOND_HOURS = 4.0
   PLANNER_LEAVE_QUEUE = [
     { :seat => 1, :type => 'Personal', :from => Date.new(2026, 11, 13), :to => Date.new(2026, 11, 13),
       :reason => 'School event.' },
@@ -1740,7 +1821,7 @@ module WktimeSampleData
         next if seat.odd? && index == PLANNER_BOOKINGS.size - 1
         ghost = booking[:ghost].to_s == 'true'
         next if ghost && !first_project
-        day = monday + booking[:day]
+        day = monday + (booking[:week].to_i * 7) + booking[:day]
         issue = booking[:issue].present? ? issues[booking[:issue]] : nil
         row = WkResourceBooking.new(:user_id => user.id, :item_type => booking[:item_type],
                                     :title => booking[:title],
@@ -1835,28 +1916,26 @@ module WktimeSampleData
       Issue.where(:id => issue.id).update_all(updates) if updates.any?
       issue.reload
     end
-    first = issues[PLANNER_GANTT_CHAIN[0]]
-    second = issues[PLANNER_GANTT_CHAIN[1]]
-    if first.present? && second.present? && first.id != second.id
-      relation = IssueRelation.where(:issue_from_id => first.id, :issue_to_id => second.id).first
-      if relation.nil?
-        relation = IssueRelation.new(:issue_from_id => first.id, :issue_to_id => second.id,
-                                     :relation_type => IssueRelation::TYPE_PRECEDES,
-                                     :delay => PLANNER_GANTT_DELAY)
-        relation.save(:validate => false)
-        stats[:planner_gantt_links] += 1
-      end
+    PLANNER_GANTT_LINKS.each do |link|
+      first = issues[link[:from]]
+      second = issues[link[:to]]
+      next if first.nil? || second.nil? || first.id == second.id
+      next if IssueRelation.where(:issue_from_id => first.id, :issue_to_id => second.id).exists?
+      IssueRelation.new(:issue_from_id => first.id, :issue_to_id => second.id,
+                        :relation_type => IssueRelation::TYPE_PRECEDES,
+                        :delay => link[:delay]).save(:validate => false)
+      stats[:planner_gantt_links] += 1
     end
 
-    blocker = issues[PLANNER_BLOCKS_LINK[0]]
-    blocked = issues[PLANNER_BLOCKS_LINK[1]]
-    if blocker.present? && blocked.present? && blocker.id != blocked.id
-      unless IssueRelation.where(:issue_from_id => blocker.id, :issue_to_id => blocked.id,
-                                 :relation_type => IssueRelation::TYPE_BLOCKS).exists?
-        IssueRelation.new(:issue_from_id => blocker.id, :issue_to_id => blocked.id,
-                          :relation_type => IssueRelation::TYPE_BLOCKS).save(:validate => false)
-        stats[:planner_gantt_links] += 1
-      end
+    PLANNER_BLOCKS_LINKS.each do |link|
+      blocker = issues[link[:from]]
+      blocked = issues[link[:to]]
+      next if blocker.nil? || blocked.nil? || blocker.id == blocked.id
+      next if IssueRelation.where(:issue_from_id => blocker.id, :issue_to_id => blocked.id,
+                                  :relation_type => IssueRelation::TYPE_BLOCKS).exists?
+      IssueRelation.new(:issue_from_id => blocker.id, :issue_to_id => blocked.id,
+                        :relation_type => IssueRelation::TYPE_BLOCKS).save(:validate => false)
+      stats[:planner_gantt_links] += 1
     end
 
     previous_user = User.current
@@ -1868,6 +1947,7 @@ module WktimeSampleData
     if WkGanttBaseline.latest(project.id).size < rows.size
       WkGanttBaseline.capture(rows, project.id, planner, PLANNER_GANTT_BASELINE)
     end
+    seed_gantt_baseline_drift(project, issues)
     stats[:planner_gantt_baselines] += 1 if WkGanttBaseline.exists?(:project_id => project.id)
 
     calendar = WkPlannerProjectCalendar.for_project(project.id)
@@ -1884,6 +1964,22 @@ module WktimeSampleData
       stats[:planner_project_calendars] += 1
     end
     User.current = previous_user
+  end
+
+  # The snapshot of a few demo issues remembers the dates the plan had before it
+  # moved, so the Plan vs baseline table shows a real drift. The stored date is
+  # always derived from the issue date, so a re-run lands on the same value.
+  def seed_gantt_baseline_drift(project, issues)
+    PLANNER_GANTT_DRIFT.each do |subject, days|
+      issue = issues[subject]
+      next if issue.nil?
+      start_date, due_date = Issue.where(:id => issue.id).pick(:start_date, :due_date)
+      updates = {}
+      updates[:start_date] = start_date - days if start_date.present?
+      updates[:due_date] = due_date - days if due_date.present?
+      next if updates.empty?
+      WkGanttBaseline.where(:project_id => project.id, :issue_id => issue.id).update_all(updates)
+    end
   end
 
   # The dated holidays of the demo calendar: the same five days in the current
@@ -1907,8 +2003,9 @@ module WktimeSampleData
   # rows: a pinned issue of the demo chain (the cascade holds it and reports a
   # pin conflict) and a per-person daily capacity in the shared planner setting.
   def seed_planner_gantt_state(users, stats, project, issues)
-    pinned = issues[PLANNER_GANTT_CHAIN[0]]
-    if pinned.present? && project.present?
+    PLANNER_GANTT_PINS.each do |subject|
+      pinned = issues[subject]
+      next if pinned.nil? || project.nil?
       if WkPlannerIssuePin.pinned?(pinned.id)
         WkPlannerIssuePin.where(:issue_id => pinned.id).update_all(:project_id => pinned.project_id)
       else
@@ -1917,13 +2014,20 @@ module WktimeSampleData
       end
     end
 
-    seat = users.last
-    return if seat.nil?
+    return if users.last.nil?
     settings = Setting.plugin_redmine_wktime || {}
     stored = settings['wktime_gantt_capacity']
     stored = stored.is_a?(Hash) ? stored.stringify_keys : {}
-    return if stored[seat.id.to_s].to_f == PLANNER_CAPACITY_HOURS
-    stored[seat.id.to_s] = PLANNER_CAPACITY_HOURS
+    overrides = { users.last.id => PLANNER_CAPACITY_HOURS }
+    second = users[2]
+    overrides[second.id] = PLANNER_CAPACITY_SECOND_HOURS if second.present? && second.id != users.last.id
+    changed = false
+    overrides.each do |user_id, hours|
+      next if stored[user_id.to_s].to_f == hours
+      stored[user_id.to_s] = hours
+      changed = true
+    end
+    return unless changed
     Setting.plugin_redmine_wktime = settings.merge('wktime_gantt_capacity' => stored)
     stats[:planner_capacity_overrides] += 1
   end

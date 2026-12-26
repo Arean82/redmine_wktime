@@ -1,6 +1,8 @@
 require_relative 'crm_test_helper'
 require 'rake'
-load File.expand_path('../../lib/tasks/wktime_sample_data.rake', __dir__)
+# the rake file defines its constants and tasks at load time, so it is
+# loaded once per test process (a second load re-defines every constant)
+load File.expand_path('../../lib/tasks/wktime_sample_data.rake', __dir__) unless defined?(WktimeSampleData)
 
 class CrmSampleDataTest < WktimeTestCase
   def counts

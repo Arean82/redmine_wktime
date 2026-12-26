@@ -14,7 +14,7 @@ class ResourcePlannerParityTest < WktimePagesTestCase
   end
 
   test 'the planner pages carry the scrap section nav and the scrap page titles' do
-    { '/wkplanner/grid' => nil, '/wkplanner/capacity' => 'Capacity Planning',
+    { '/wkplanner/grid' => nil, '/wkplanner/capacity' => 'Capacity Planner',
       '/wkplanner/forecast' => 'Forecast', '/wkplanner/balancing' => 'Balancing',
       '/wkplanner/dashboard' => 'Dashboard' }.each do |path, title|
       get path
@@ -63,7 +63,7 @@ class ResourcePlannerParityTest < WktimePagesTestCase
   end
 
   test 'the scrap resource_planner URLs answer' do
-    { '/planner/grid' => 'Planner', '/planner/capacity' => 'Capacity Planning',
+    { '/planner/grid' => 'Planner', '/planner/capacity' => 'Capacity Planner',
       '/planner/forecast' => 'Forecast', '/planner/balancing' => 'Balancing',
       '/planner/dashboards' => 'Dashboard', '/wkplanner/dashboards' => 'Dashboard' }.each do |path, title|
       get path

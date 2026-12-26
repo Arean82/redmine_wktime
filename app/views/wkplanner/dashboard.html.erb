@@ -1,4 +1,5 @@
 <%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<%= render :partial => 'wkplanner/report_styles' %>
 <%= javascript_include_tag 'planner', :plugin => "redmine_wktime" %>
 <style>
   .rp-dash { max-width: 100%; }
@@ -39,6 +40,13 @@
   .rp-dash-meter-fill { display: block; height: 100%; }
   .rp-cap-free { background: #37a06e; } .rp-cap-busy { background: #d7a220; }
   .rp-cap-near { background: #e8792b; } .rp-cap-over { background: #d1483b; }
+  /* the band background is behind the number here, so the number is written in
+     cream on both: the light orange and the orange */
+  .rp-cap-util.rp-cap-near { color: #fff4e0; }
+  .rp-cap-util.rp-cap-over { color: #fff4e0; }
+  /* the band paints a box behind the number: padding so the cream writing sits
+     inside the box instead of touching its edge and the white around it */
+  .rp-cap-util { display: inline-block; padding: 1px 7px; border-radius: 4px; line-height: 1.3; }
 
   .rp-trend { width: 100%; }
   .rp-trend-plot { position: relative; display: flex; align-items: stretch; gap: 6px; height: 150px; padding: 0 0 0 30px; }

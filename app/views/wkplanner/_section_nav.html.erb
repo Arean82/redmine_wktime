@@ -5,7 +5,13 @@
      :label_wk_planner_dashboard],
     ['/planner/gantt', ['/planner/gantt', '/wkplanner/gantt'], :label_wk_planner_gantt],
     ['/planner/grid', ['/planner/grid', '/wkplanner/grid'], :label_wk_resource_planner_nav],
-    ['/planner/capacity', ['/planner/capacity', '/planner/forecast', '/planner/balancing', '/wkplanner/capacity', '/wkplanner/forecast', '/wkplanner/balancing'], :label_wk_planner_capacity],
+    ['/planner/capacity', ['/planner/capacity', '/planner/forecast', '/planner/balancing',
+                           '/planner/allocations', '/planner/issues_chart', '/planner/utilization',
+                           '/planner/ghosts', '/planner/users_chart', '/planner/task_chart',
+                           '/wkplanner/capacity', '/wkplanner/forecast', '/wkplanner/balancing',
+                           '/wkplanner/allocations', '/wkplanner/issues_chart', '/wkplanner/utilization',
+                           '/wkplanner/ghosts', '/wkplanner/users_chart', '/wkplanner/task_chart'],
+     :label_wk_planner_capacity_planner],
     ['/planner/leave', ['/planner/leave', '/planner/leave/new', '/planner/leave/approvals', '/wkleaverequest/my_leave'], :label_wk_planner_leave],
     ['/planner/requests', ['/planner/requests', '/wkplanner/requests'], :label_wk_planner_requests],
     ['/planner/plan_tasks', ['/planner/plan_tasks', '/wkplanner/plan_tasks'], :label_wk_planner_plan_tasks]
@@ -13,7 +19,9 @@
 %>
 <nav class="rp-section-nav" aria-label="<%= l(:label_wk_resource_planner_nav) %>">
   <% sections.each do |path, aliases, label| %>
-    <% active = aliases.include?(here) %>
+    <%# a section is active on its own page and on the pages below it, e.g.
+        /planner/plan_tasks/<id> keeps the Plan Tasks entry selected %>
+    <% active = aliases.any? { |alias_path| here == alias_path || here.start_with?("#{alias_path}/") } %>
     <%= link_to l(label), path, :class => "rp-section-link #{'active' if active}",
                 :'aria-current' => (active ? 'page' : nil) %>
   <% end %>

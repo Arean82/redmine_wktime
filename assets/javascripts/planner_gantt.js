@@ -77,8 +77,9 @@
       if (!fromDue || !toStart) return;
       var x1 = Math.min(dayIndex(fromDue, layout.from), totalDays - 1) * dayWidth + dayWidth - 2;
       var x2 = Math.max(dayIndex(toStart, layout.from), 0) * dayWidth + 2;
-      var y1 = HEADER_HEIGHT + fromIndex * ROW_HEIGHT + ROW_HEIGHT / 2;
-      var y2 = HEADER_HEIGHT + toIndex * ROW_HEIGHT + ROW_HEIGHT / 2;
+      var offset = layout.scrollTop || 0;
+      var y1 = HEADER_HEIGHT + fromIndex * ROW_HEIGHT + ROW_HEIGHT / 2 - offset;
+      var y2 = HEADER_HEIGHT + toIndex * ROW_HEIGHT + ROW_HEIGHT / 2 - offset;
       var color = edge.violated ? '#c62828' : (edge.kind === 'blocking' ? '#8494a6' : '#355070');
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
@@ -129,10 +130,23 @@
     var totalDays = days.length > 0 ? days.length : dayIndex(to, from) + 1;
     var dayWidth = fittedDayWidth(canvas, totalDays, DAY_WIDTH[data.zoom] || DAY_WIDTH.week, data.zoom);
     var width = Math.max(totalDays * dayWidth, 600);
-    var height = HEADER_HEIGHT + rows.length * ROW_HEIGHT;
+    var fullHeight = HEADER_HEIGHT + rows.length * ROW_HEIGHT;
+
+    // A long plan paints one viewport of rows at a time: the wrapper keeps the
+    // full height so the label list and the canvas scroll together, the canvas
+    // is one viewport tall and is painted again with the rows that are in view.
+    // A short plan keeps the single full-height canvas it always had.
+    var scroller = document.querySelector('.rp-gantt-body-window');
+    var wrap = canvas.parentNode;
+    var scrollTop = scroller ? scroller.scrollTop : 0;
+    var height = scroller ? Math.min(scroller.clientHeight, fullHeight) : fullHeight;
+    if (scroller) {
+      wrap.style.height = fullHeight + 'px';
+      canvas.style.transform = 'translateY(' + scrollTop + 'px)';
+    }
     var ratio = window.devicePixelRatio || 1;
 
-    layout = { from: from, dayWidth: dayWidth, rows: [] };
+    layout = { from: from, dayWidth: dayWidth, rows: [], windowed: !!scroller, scrollTop: scrollTop };
 
     canvas.width = width * ratio;
     canvas.height = height * ratio;
@@ -174,7 +188,8 @@
     // row separators
     ctx.strokeStyle = '#f1f5f9';
     for (var r = 0; r < rows.length; r += 1) {
-      var y = HEADER_HEIGHT + r * ROW_HEIGHT;
+      var y = HEADER_HEIGHT + r * ROW_HEIGHT - scrollTop;
+      if (y < -ROW_HEIGHT || y > height + ROW_HEIGHT) continue;
       ctx.beginPath();
       ctx.moveTo(0, y + ROW_HEIGHT);
       ctx.lineTo(width, y + ROW_HEIGHT);
@@ -193,7 +208,8 @@
         if (endIndex < startIndex) return;
         var bx = startIndex * dayWidth + 2;
         var bw = Math.max((endIndex - startIndex + 1) * dayWidth - 4, 6);
-        var by = HEADER_HEIGHT + index * ROW_HEIGHT + ROW_HEIGHT - 6;
+        var by = HEADER_HEIGHT + index * ROW_HEIGHT + ROW_HEIGHT - 6 - scrollTop;
+        if (by < -ROW_HEIGHT || by > height + ROW_HEIGHT) return;
         ctx.strokeStyle = '#1565c0';
         ctx.setLineDash([3, 2]);
         ctx.strokeRect(bx, by, bw, 4);
@@ -211,7 +227,8 @@
       if (endIndex < startIndex) return;
       var x = startIndex * dayWidth + 2;
       var w = Math.max((endIndex - startIndex + 1) * dayWidth - 4, 6);
-      var y = HEADER_HEIGHT + index * ROW_HEIGHT + (ROW_HEIGHT - BAR_HEIGHT) / 2;
+      var y = HEADER_HEIGHT + index * ROW_HEIGHT + (ROW_HEIGHT - BAR_HEIGHT) / 2 - scrollTop;
+      if (y < -ROW_HEIGHT || y > height + ROW_HEIGHT) return;
       var color = data.color_by_status ? (row.status_color || DEFAULT_COLOR) : DEFAULT_COLOR;
       layout.rows.push({ id: row.id, project_id: row.project_id, x: x, y: y, w: w, h: BAR_HEIGHT });
 
@@ -241,6 +258,15 @@
         ctx.strokeStyle = '#8f1d12';
         ctx.lineWidth = 2;
         ctx.strokeRect(x, y, w, BAR_HEIGHT);
+        ctx.lineWidth = 1;
+      }
+
+      // lowest progress: the violet ring of a task behind its schedule, the
+      // colour of the chip of the list above the canvas
+      if (data.show_lowest && row.lowest_progress) {
+        ctx.strokeStyle = '#5b2a7a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x - 1, y - 1, w + 2, BAR_HEIGHT + 2);
         ctx.lineWidth = 1;
       }
 
@@ -561,10 +587,27 @@
     });
   }
 
+  // The windowed viewport of a long plan repaints with the rows that scrolled
+  // into view, at most once per frame.
+  function attachWindowScroll(app) {
+    var scroller = document.querySelector('.rp-gantt-body-window');
+    if (!scroller) return;
+    var pending = false;
+    scroller.addEventListener('scroll', function () {
+      if (pending) return;
+      pending = true;
+      window.requestAnimationFrame(function () {
+        pending = false;
+        paint(app);
+      });
+    });
+  }
+
   function boot() {
     var app = document.getElementById('rp-gantt-app');
     if (!app) return;
     paint(app);
+    attachWindowScroll(app);
     var exportBtn = document.getElementById('rp-gantt-export');
     if (exportBtn) exportBtn.addEventListener('click', exportPng);
     attachDrag(app);

@@ -32,7 +32,8 @@ class WkPlannerPagesTest < WktimePagesTestCase
     get '/wkplanner/capacity', :params => { :from => '2026-12-01', :to => '2026-12-31' }
     assert_response :success
     body = response.body
-    assert_includes body, 'Capacity Planning'
+    assert_includes body, 'Capacity Planner'
+    assert_includes body, '>Capacity<'
     assert_includes body, 'class="rp-cap-cards"'
     assert_includes body, 'rp-cap-badge'
     row = table_row_for(body, @admin.name)

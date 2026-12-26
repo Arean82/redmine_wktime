@@ -4,6 +4,18 @@
 require File.expand_path('../../../config/environment', __dir__)
 require 'rails/test_help'
 
+# The full text search plugin partitions fts_targets by year and creates a
+# partition from a background job. The test database is built from schema.rb,
+# which carries the parent table with no child partition, so every Issue save
+# raises PG::CheckViolation in the after_commit hook. The partition of the years
+# the tests write into is created once here; the plugin is optional, so the call
+# is skipped when it is not installed.
+if defined?(FullTextSearch::Partition) && FullTextSearch::Partition.partitioned?
+  [Date.current.year, Date.current.year + 1].each do |year|
+    FullTextSearch::Partition.ensure_created(year)
+  end
+end
+
 module WktimeFixtures
   # Users are created without the password/mail validations so the tests do not
   # depend on Redmine's account rules.

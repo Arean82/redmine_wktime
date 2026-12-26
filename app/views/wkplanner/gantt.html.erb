@@ -52,6 +52,8 @@
   .rp-gantt-check-big { font-size: 14px; gap: 8px; }
   .rp-gantt-tools .rp-gantt-btn { min-height: 32px; }
   #rp-gantt-dep-tools { align-items: center; }
+  /* The two switches of the Dependencies tab sit on one line inside their form */
+  #rp-gantt-critical-form { display: flex; align-items: center; gap: 14px; }
   #rp-gantt-relation-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; width: 100%; }
   .rp-gantt-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; flex-basis: 100%; }
   #rp-gantt-tools { align-items: center; }
@@ -63,6 +65,7 @@
   .rp-gantt-chip-soonest { background: #e0ecf9; color: #1a4b7a; }
   .rp-gantt-chip-drift-late { background: #fbe3d2; color: #9a4a12; }
   .rp-gantt-chip-drift-early { background: #e6f4ec; color: #1f6b46; }
+  .rp-gantt-chip-lowest { background: #efe3f7; color: #5b2a7a; }
   .rp-gantt-row .rp-gantt-chips { display: flex; gap: 4px; }
   .rp-gantt-sub { margin-top: 18px; }
   .rp-gantt-notes { margin: 12px 0; padding: 10px 12px; border: 1px solid #e2e9f3; border-radius: 8px; background: #fbfdff; }
@@ -139,6 +142,29 @@
   .rp-gantt-tabs .rp-cap-tab { padding: 6px 14px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #355070; font-size: 13px; text-decoration: none; }
   .rp-gantt-tabs .rp-cap-tab.active { background: #0d6e6e; border-color: #0d6e6e; color: #fff; font-weight: 600; }
   .rp-gantt-scope { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border: 1px solid #e2e9f3; border-radius: 8px; background: #f8fafc; margin-bottom: 12px; font-size: 12.5px; color: #355070; }
+
+  /* A long plan (> WINDOW_ROWS rows) scrolls inside the body and the canvas is
+     one viewport tall: the label list stays aligned because both columns share
+     the scroller, and the canvas is repainted with the rows in view. */
+  .rp-gantt-body-window { max-height: 78vh; overflow-y: auto; }
+  .rp-gantt-body-window .rp-gantt-list-head { position: sticky; top: 0; z-index: 4; }
+  .rp-gantt-body-window .rp-gantt-canvas-wrap { position: relative; }
+  .rp-gantt-body-window #rp-gantt-canvas { position: absolute; top: 0; left: 0; }
+
+  /* Printing / Save as PDF: landscape page, no screen chrome, the timeline
+     split kept side by side and the rows never broken across a page. */
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    #top-menu, #header, #sidebar, .rp-section-nav, .rp-gantt-tabs, .rp-gantt-filters,
+    .rp-gantt-tools, .rp-gantt-legend, .rp-gantt-status, .rp-gantt-bars, .rp-gantt-note,
+    #rp-gantt-row-limit, .rp-gantt-zoom-wrap { display: none !important; }
+    body, #content, .rp-gantt { background: #fff !important; }
+    #content { margin: 0 !important; padding: 0 !important; width: auto !important; }
+    .rp-gantt-body { grid-template-columns: 300px 1fr; border: 1px solid #000; border-radius: 0; }
+    .rp-gantt-list, .rp-gantt-canvas-wrap { overflow: visible !important; }
+    .rp-gantt-row { break-inside: avoid; page-break-inside: avoid; }
+    .rp-gantt-canvas-wrap canvas { max-width: 100% !important; height: auto !important; }
+  }
 </style>
 
 <div class="rp-gantt" id="rp-gantt-app"
@@ -197,6 +223,7 @@
     <input type="hidden" name="tab" value="<%= @tab %>">
     <input type="hidden" name="sort" value="<%= @sort %>">
     <input type="hidden" name="critical" value="<%= @critical ? '1' : '0' %>">
+    <input type="hidden" name="lowest" value="<%= @show_lowest ? '1' : '0' %>">
     <input type="hidden" name="delays" value="<%= @show_delays ? '1' : '0' %>">
     <input type="hidden" name="baseline" value="<%= @show_baseline ? '1' : '0' %>">
     <input type="hidden" name="resource_graph" value="<%= @show_resource_graph ? '1' : '0' %>">
@@ -223,6 +250,7 @@
       <%= hidden_field_tag 'color', (@color_by_status ? 'status' : nil) %>
       <%= hidden_field_tag 'tab', 'timeline' %>
       <%= hidden_field_tag 'critical', (@critical ? '1' : '0') %>
+      <%= hidden_field_tag 'lowest', (@show_lowest ? '1' : '0') %>
       <%= hidden_field_tag 'baseline', (@show_baseline ? '1' : '0') %>
       <%= hidden_field_tag 'resource_graph', (@show_resource_graph ? '1' : '0') %>
       <%= hidden_field_tag 'silent', '0' %>
@@ -262,7 +290,7 @@
     </div>
   <% end %>
   <% if @rows.any? %>
-    <div class="rp-gantt-body">
+    <div class="rp-gantt-body<%= ' rp-gantt-body-window' if @rows.size > WkPlannerGantt::WINDOW_ROWS %>">
       <div class="rp-gantt-list" id="rp-gantt-list">
         <div class="rp-gantt-list-head"><%= l(:label_wk_planner_gantt_issue) %></div>
         <% critical_ids = @critical_path[:critical_ids] %>
@@ -280,6 +308,10 @@
               <% end %>
               <% if @critical && critical_ids.include?(row.id) %>
                 <span class="rp-gantt-chip rp-gantt-chip-critical"><%= l(:label_wk_planner_gantt_critical) %></span>
+              <% end %>
+              <% if @show_lowest && @lowest_ids.include?(row.id) %>
+                <% lag_days = @lowest_progress.detect { |entry| entry[:id] == row.id }&.fetch(:lag_days).to_i %>
+                <span class="rp-gantt-chip rp-gantt-chip-lowest" title="<%= l(:label_wk_planner_gantt_lowest) %>"><%= l(:label_wk_planner_gantt_lowest_behind, :count => lag_days) %></span>
               <% end %>
               <% if @soonest[row.id].present? && @soonest[row.id] > row.start_date.to_date %>
                 <span class="rp-gantt-chip rp-gantt-chip-soonest" title="<%= l(:label_wk_planner_gantt_soonest_start) %>"><%= @soonest[row.id].strftime('%m/%d') %></span>
@@ -421,7 +453,7 @@
             </colgroup>
             <thead>
               <tr class="rp-wl-months">
-                <th colspan="<%= 2 + (@show_actual ? 1 : 0) %>" class="rp-wl-stick rp-wl-stick-1"></th>
+                <th scope="col" colspan="<%= 2 + (@show_actual ? 1 : 0) %>" class="rp-wl-stick rp-wl-stick-1"></th>
                 <% @workload[:days].chunk_while { |a, b| a.month == b.month }.each do |run| %>
                   <th scope="colgroup" colspan="<%= run.size %>" class="rp-wl-month"><%= ::I18n.t('date.month_names')[run.first.month] %></th>
                 <% end %>
@@ -541,6 +573,10 @@
       <label class="rp-gantt-check rp-gantt-check-big">
         <%= check_box_tag 'critical', '1', @critical, :onchange => 'this.form.submit()' %> <%= l(:label_wk_planner_gantt_critical_path) %>
       </label>
+      <%= hidden_field_tag 'lowest', '0' %>
+      <label class="rp-gantt-check rp-gantt-check-big">
+        <%= check_box_tag 'lowest', '1', @show_lowest, :onchange => 'this.form.submit()' %> <%= l(:label_wk_planner_gantt_lowest) %>
+      </label>
     <% end %>
     <%= form_tag({ controller: 'wkplanner', action: 'gantt_reschedule' }, :method => :post, :id => 'rp-gantt-reschedule-form') do %>
       <%= hidden_field_tag 'project_id', @project_id %>
@@ -549,6 +585,14 @@
       <%= hidden_field_tag 'zoom', @zoom %>
       <%= hidden_field_tag 'silent', (@silent_mail ? '1' : '0') %>
       <button type="submit" class="rp-gantt-btn" id="rp-gantt-reschedule"><%= l(:label_wk_planner_gantt_reschedule) %></button>
+    <% end %>
+    <%= form_tag({ controller: 'wkplanner', action: 'gantt_recalculate_delays' }, :method => :post, :id => 'rp-gantt-recalc-form') do %>
+      <%= hidden_field_tag 'project_id', @project_id %>
+      <%= hidden_field_tag 'start', @from.to_s %>
+      <%= hidden_field_tag 'end', @to.to_s %>
+      <%= hidden_field_tag 'zoom', @zoom %>
+      <%= hidden_field_tag 'tab', 'dependencies' %>
+      <button type="submit" class="rp-gantt-btn" id="rp-gantt-recalculate"><%= l(:label_wk_planner_gantt_recalculate_delays) %></button>
     <% end %>
   </div>
   <% soonest_rows = @rows.select { |row| @soonest[row.id].present? && @soonest[row.id] > row.start_date.to_date } %>
@@ -898,6 +942,35 @@
             <% end %>
           </div>
         <% end %>
+      </div>
+    </div>
+  <% end %>
+  <% if @show_lowest && @lowest_progress.any? %>
+    <div class="rp-gantt-sub" id="rp-gantt-lowest">
+      <h3><%= l(:label_wk_planner_gantt_lowest_list) %></h3>
+      <div style="overflow-x: auto;">
+        <table class="rp-table" id="rp-gantt-lowest-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_planner_gantt_issue) %></th>
+              <th scope="col"><%= l(:label_wk_planner_gantt_progress) %></th>
+              <th scope="col"><%= l(:label_wk_planner_start_date) %></th>
+              <th scope="col"><%= l(:label_wk_planner_due_date) %></th>
+              <th scope="col" class="num"><%= l(:label_wk_planner_gantt_lowest) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @lowest_progress.each do |entry| %>
+              <tr data-issue-id="<%= entry[:id] %>">
+                <td>#<%= entry[:id] %> <%= truncate(entry[:subject].to_s, :length => 40) %></td>
+                <td class="num"><%= entry[:done_ratio] %>%</td>
+                <td><%= entry[:start_date].strftime('%m/%d/%Y') %></td>
+                <td><%= entry[:due_date].strftime('%m/%d/%Y') %></td>
+                <td class="num"><%= l(:label_wk_planner_gantt_lowest_behind, :count => entry[:lag_days]) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
       </div>
     </div>
   <% end %>

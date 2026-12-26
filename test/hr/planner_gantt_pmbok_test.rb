@@ -454,6 +454,61 @@ class PlannerGanttPmbokTest < WktimePagesTestCase
     assert_response :success
     assert_includes response.body, 'id="rp-gantt-duration-table"'
     assert_includes response.body, 'Diverged'
+    # the printed page: landscape Gantt without the screen chrome
+    assert_includes response.body, '@media print'
+    assert_includes response.body, 'size: A4 landscape'
+  end
+
+  # ---------- lowest progress ----------
+
+  test 'the lowest progress list flags the tasks behind their schedule' do
+    behind = issue!('Behind schedule', MON - 10, MON - 1,
+                    :assigned_to_id => @employee.id, :done_ratio => 10)
+    issue!('On track', MON + 5, MON + 14, :assigned_to_id => @employee.id, :done_ratio => 50)
+    sign_in(@admin)
+    get '/planner/gantt', :params => { :project_id => @project.id, :lowest => '1',
+                                       :start => MON.to_s, :end => FRI.to_s }
+    assert_response :success
+    assert_includes response.body, 'class="rp-gantt-chip rp-gantt-chip-lowest"'
+    # the list sits on the Baseline tab next to the project progress cards
+    get '/planner/gantt', :params => { :project_id => @project.id, :lowest => '1', :tab => 'baseline',
+                                       :start => MON.to_s, :end => FRI.to_s }
+    assert_response :success
+    assert_includes response.body, 'id="rp-gantt-lowest"'
+    assert_includes response.body, 'id="rp-gantt-lowest-table"'
+    get '/planner/gantt/lowest_progress.json', :params => { :project_id => @project.id },
+                                               :headers => api_headers
+    assert_response :success
+    payload = JSON.parse(response.body)
+    ids = payload['issues'].map { |entry| entry['id'] }
+    assert_includes ids, behind.id
+    assert payload['issues'].all? { |entry| entry['lag_days'].to_i >= 1 },
+           'a lagging task is not reported as behind'
+  end
+
+  # ---------- the delay recalculation ----------
+
+  test 'recalculating the delays corrects a stored delay to the working distance' do
+    predecessor = issue!('Chain start', MON, MON + 2, :assigned_to_id => @employee.id)
+    successor = issue!('Chain end', MON + 4, MON + 4, :assigned_to_id => @employee.id)
+    User.current = @admin
+    relation = IssueRelation.new(:issue_from => predecessor, :issue_to => successor,
+                                 :relation_type => 'precedes')
+    relation.save(:validate => false)
+    # Redmine moves the successor on its own rule when the relation is saved: the
+    # plan dates are set back, and a wrong stored delay is what the call fixes
+    Issue.where(:id => successor.id).update_all(:start_date => MON + 4, :due_date => MON + 4)
+    relation.update_column(:delay, 9)
+    sign_in(@admin)
+    post '/planner/gantt/recalculate_delays.json', :params => { :project_id => @project.id },
+                                                   :headers => api_headers
+    assert_response :success
+    payload = JSON.parse(response.body)
+    assert_equal 1, payload['count']
+    assert_equal predecessor.id, payload['updated'].first['from_id']
+    # the due date (MON+2) to the successor start (MON+4) is two working days, one
+    # of them the day a link already adds, i.e. a one day delay
+    assert_equal 1, relation.reload.delay
   end
 
   # The calendar editor keeps its two buttons on one row: Save submits the form

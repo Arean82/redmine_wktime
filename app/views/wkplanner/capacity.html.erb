@@ -28,7 +28,7 @@
 
   .rp-cap-bar { position: relative; display: inline-block; width: 130px; height: 16px; background: #eef2f7; border-radius: 8px; overflow: hidden; vertical-align: middle; }
   .rp-cap-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 8px; }
-  .rp-cap-bar-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #24303f; }
+  .rp-cap-bar-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff4e0; }
   .rp-cap-free .rp-cap-bar-fill, .rp-cap-bar-fill.rp-cap-free { background: #37a06e; }
   .rp-cap-busy .rp-cap-bar-fill, .rp-cap-bar-fill.rp-cap-busy { background: #d7a220; }
   .rp-cap-near .rp-cap-bar-fill, .rp-cap-bar-fill.rp-cap-near { background: #e8792b; }
@@ -39,7 +39,7 @@
   .rp-cap-util.rp-cap-busy { color: #b5860f; }
   .rp-cap-util.rp-cap-near { color: #c9631f; }
   .rp-cap-util.rp-cap-over { color: #c1362a; }
-  .rp-cap-badge { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; color: #fff; background: #c1362a; }
+  .rp-cap-badge { display: inline-block; margin-left: 10px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; color: #fff4e0; background: #c1362a; }
   .rp-cap-legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 16px; font-size: 12px; color: #66768a; }
   .rp-cap-legend span.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
   .rp-cap-empty { padding: 24px; text-align: center; color: #8494a6; border: 1px dashed #cbd5e1; border-radius: 8px; }
@@ -51,7 +51,7 @@
 <div class="rp-cap">
   <%= render partial: 'wkplanner/section_nav' %>
   <div class="rp-cap-head">
-    <h2><%= l(:label_wk_planner_capacity) %>
+    <h2><%= l(:label_wk_planner_capacity_planner) %>
       <span class="rp-cap-muted">&middot; <%= @from.strftime('%m/%d/%Y') %> &ndash; <%= @to.strftime('%m/%d/%Y') %></span></h2>
     <%= render partial: 'wkplanner/capacity_tabs', locals: { active: 'capacity', filters: @link_params,
           start_date: @from, end_date: @to } %>

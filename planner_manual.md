@@ -49,6 +49,11 @@ This is the heart of the planner. It has a **filter card**, then **five tabs**: 
 
 ### 3.1 The filter card (always on top)
 
+The Gantt prints cleanly: **File → Print** (or Save as PDF) uses an A4 landscape page with the tab bar, filters,
+toolbar and status panel hidden and the issue list and timeline kept side by side. **Export PNG** saves the timeline
+canvas as an image. A plan with more than 60 rows scrolls inside the timeline body and the timeline is redrawn with
+the rows in view, so a long plan stays responsive.
+
 | Control | What it does |
 |---|---|
 | **Project** | Show only one project, or *All* |
@@ -140,7 +145,15 @@ Under the table, if *Resource graph* was switched on, a **resource graph strip**
 The planning side of the timeline.
 
 - **Critical path** checkbox — switches the CPM analysis on. It submits itself immediately.
+- **Lowest progress** checkbox — marks the issues whose progress is behind their elapsed schedule (the progress date
+  `start + done% × span` is before today and the issue is still open). Each such row gets a violet **`n d behind`**
+  chip and a violet ring on its bar; the **Lowest progress** table (Plan vs baseline tab) lists the issue, its % done,
+  its dates and the days it is behind. The same list is available as JSON at
+  `GET /planner/gantt/lowest_progress?project_id=…` (`{issues: […], count}`).
 - **Reschedule project** — moves every issue that breaks a dependency to its soonest legal start, keeping its working-day duration. Only dates move; **pinned issues are left alone** and listed in the answer.
+- **Recalculate delays** — rewrites the stored delay of every `precedes` link to the working-day distance between the
+  predecessor's due date and the successor's start (the day a link already adds is not counted). The issues are **not**
+  moved: this only makes the links agree with the dates. JSON: `POST /planner/gantt/recalculate_delays`.
 - **Soonest starts** table (only when something can start later) — issue, current start, soonest possible start, days to move.
 - **Schedule** table — the forward/backward pass per issue: Early start / Early finish / Late start / Late finish / **Float (days)** / Link state (*Critical* or *OK*).
 - **Add link**: Predecessor · Successor · Link type (`precedes`, `follows`, `blocks`, `blocked`) · **Delay (working days)** → **Add link**.
@@ -154,6 +167,8 @@ The planning side of the timeline.
 - **Capture baseline** with an optional label — stores today's start, due date, estimate and progress of every issue on screen.
 - **Baseline drift** table — per issue: baseline start, baseline due, **start drift**, **due drift**, **estimate drift** (plus done drift in the data). Positive = later than the baseline, negative = earlier.
 - The latest baseline is what the timeline chips and drift column compare against.
+- **Lowest progress** table (when the *Lowest progress* switch on the Dependencies tab is on) — the issues behind their
+  schedule: issue, % done, start, due and the days each one is behind.
 
 ### 3.6 Tab: Project calendar (also reachable as the page `/planner/calendar`)
 
