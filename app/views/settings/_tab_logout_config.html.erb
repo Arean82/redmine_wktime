@@ -1,4 +1,4 @@
-<fieldset class="box tabular wk-settings-card">
+<fieldset class="box tabular wk-settings-card wk-form-card">
   <legend><%= l(:label_logout_configuration) %></legend>
 
   <p>
@@ -16,16 +16,16 @@
   </p>
 </fieldset>
 
-<fieldset class="box tabular wk-settings-card">
+<fieldset class="box tabular wk-settings-card wk-form-card">
   <legend><%= l(:label_logout_questions) %></legend>
 
   <p>
     <label for="settings_wktime_logout_questions"><%= l(:label_logout_questions) %></label>
     <%= text_area_tag 'settings[wktime_logout_questions]',
           (@settings['wktime_logout_questions'].presence || WkDailyLog::DEFAULT_QUESTIONS.join("\n")),
-          rows: 6, style: 'width: 60%; font-family: monospace;', id: 'settings_wktime_logout_questions' %>
+          rows: 6, style: 'font-family: monospace;', id: 'settings_wktime_logout_questions' %>
   </p>
-  <p style="padding-left: 0;">
+  <p>
     <em class="info"><%= l(:label_logout_questions_hint) %></em>
   </p>
 </fieldset>

@@ -1,7 +1,11 @@
 <div class="splitcontent">
 <div class="splitcontentleft">
-<fieldset>
-<legend><%= l(:label_inventory) %></legend>
+<fieldset class="wk-ref-card wk-form-card">
+	<div class="wk-ref-head">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+		<span><%= l(:label_inventory) %></span>
+	</div>
+	<div class="wk-ref-body">
 	<% ratePerHash = {  'm' => l(:label_monthly), 'q' => l(:label_quarterly), 'sa' => l(:label_semi_annually), 'a' => l(:label_annually) } %>
 	<% wkinv_helper = Object.new.extend(WkinventoryHelper) %>
 	<% depType = wkinv_helper.getDepreciationTypeHash(false) %>
@@ -38,15 +42,17 @@
 	
 	<p><label><%= l(:label_debit_with_ledger)  %></label>
 	    <%= select_tag 'settings[inventory_db_ledger]', options_for_select(ledgerhash.invert, :selected => @settings['inventory_db_ledger']) %></p>
-		
-	
-	
+	</div>
 </fieldset>
 </div>
 
 <div class="splitcontentright">
-<fieldset>
-	<legend><%= l(:label_asset) %></legend>
+<fieldset class="wk-ref-card wk-form-card">
+	<div class="wk-ref-head">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+		<span><%= l(:label_asset) %></span>
+	</div>
+	<div class="wk-ref-body">
 	<p>
 			<%= check_box_tag('settings[auto_apply_depreciation]', 1, @settings['auto_apply_depreciation'].to_i == 1) %> <label><%= l(:label_dep_auto_apply) %></label>
 	</p>
@@ -71,7 +77,7 @@
 		<%=  select_tag('settings[wktime_depreciation_type]',
 				options_for_select(depType.invert, :selected => @settings['wktime_depreciation_type'].blank? ? "" : @settings['wktime_depreciation_type']))%>
 	</p>
-	<%= l(:label_depreciation_freq_warning) %>
+	<p class="wk-note-line"><%= l(:label_depreciation_freq_warning) %></p>
 	
 	<p>
 		<label><%= l(:label_depreciation_frequency) %></label>
@@ -82,8 +88,7 @@
 		<%= check_box_tag('settings[asset_save_geo_location]', 1, @settings['asset_save_geo_location'].to_i == 1) %>
 		<label for="settings_asset_save_geo_location"><%= l(:label_save_geo_location) %></label>
 	</p>
-
-
+	</div>
 </fieldset>
 </div>
 </div>

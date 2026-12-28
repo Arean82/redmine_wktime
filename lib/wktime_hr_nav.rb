@@ -146,6 +146,10 @@ module WktimeHrNav
     %w[modern both].include?(attendance_clock_style)
   end
 
+  def self.floating_timer_enabled?
+    ((::Setting.plugin_redmine_wktime || {})['wktime_show_floating_timer'].to_s != '0')
+  end
+
   def self.item_allowed?(item, helper)
     return false if item[:expense] && (::Setting.plugin_redmine_wktime || {})['wktime_enable_expense_module'].to_s != '1'
     case item[:gate]

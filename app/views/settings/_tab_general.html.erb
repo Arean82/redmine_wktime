@@ -3,70 +3,67 @@
 	erpModules = wktime_helper.erpModules.invert
 	keys = erpModules.keys
 %>
-	<fieldset style="display: inline-block; vertical-align: top; height:100%; ">
+	<fieldset class="wk-modules-card">
 		<legend><%= l(:label_module_plural) %></legend>
 		<p id="pcheckall">
-			<label style="text-align: left; float:left;" >
+			<label>
 			<%= check_box_tag("ckbCheckAll", 1, false, class: "checkall")%><%= l(:button_check_all) %></label>
 		</p>
 		<p id="puncheckall">
-			<label style="text-align: left; float:left;">
+			<label>
 			<%= check_box_tag("ckbCheckAll", 1, false, class: "checkall")%><%= l(:button_uncheck_all) %></label>
 		</p>
-		<p></p>
 
-		<div class="splitcontent">
-			<div class="splitcontentleft">
-				<% (0..(erpModules.length-1)).each do |index| %>
-					<% if index == 10 %>
-						</div>
-						<div class="splitcontentright">
-						<fieldset>
-						<legend><%= l(:label_hr) %></legend>
-					<% end %>
-					<%
-						translated = erpModules[keys[index]]
-						m = (keys[index]).downcase
-					%>
-					<p><label style="text-align: left; float:left;">
-						<%= check_box_tag "settings[wktime_enable_#{m}_module]", 1, @settings["wktime_enable_#{m}_module"].to_i == 1, :class => 'modules' -%>
-						<%= l_or_humanize(translated, :prefix => "erpmine_module_") %></label>
-					</p>
-				<% end %>
-				</fieldset>
-			</div>
+		<div class="wk-toggle-grid">
+			<% (0..(erpModules.length-1)).each do |index| %>
+				<% if index == 10 %>
 		</div>
+		<fieldset class="wk-hr-section">
+			<legend><%= l(:label_hr) %></legend>
+			<div class="wk-toggle-grid">
+				<% end %>
+				<%
+					translated = erpModules[keys[index]]
+					m = (keys[index]).downcase
+				%>
+				<p><label>
+					<%= check_box_tag "settings[wktime_enable_#{m}_module]", 1, @settings["wktime_enable_#{m}_module"].to_i == 1, :class => 'modules' -%>
+					<%= l_or_humanize(translated, :prefix => "erpmine_module_") %></label>
+				</p>
+			<% end %>
+			</div>
+		</fieldset>
 	</fieldset>
-	<fieldset style="display: inline-block; vertical-align: top; min-width: 600px;">
+	<fieldset class="wk-form-card">
 		<legend><%= l(:label_general) %></legend>
-		<p style="padding-left:220px;"><label><%= l(:label_financial_year_start) %></label>
+		<p><label><%= l(:label_financial_year_start) %></label>
 			<%= select_tag 'settings[wktime_financial_year_start]', options_for_select((l('date.month_names').collect.with_index.to_a), :selected =>  @settings['wktime_financial_year_start']) %>
 	    </p>
 		<% wkexpense_helper = Object.new.extend(WkexpenseHelper) %>
-		<p style="padding-left:220px;">
+		<p>
 			<label><%= l(:field_currency) %></label>
 			<%=h select_tag('settings[wktime_currency]',options_for_select(wkexpense_helper.options_for_currency,:selected => @settings['wktime_currency'])) %>
 		</p>
-		<p style="padding-left:220px;">
+		<p>
 			<%= check_box_tag('settings[label_no_additional_details_for_issue]', 1, @settings['label_no_additional_details_for_issue'].to_i == 1)%> <label><%= l(:label_no_additional_details_for_issue) %> </label>
 		</p>
-		<p style="padding-left:220px;">
+		<p>
 			<%= check_box_tag('settings[label_no_additional_details_for_user]', 1, @settings['label_no_additional_details_for_user'].to_i == 1)%> <label><%= l(:label_no_additional_details_for_user) %> </label>
 		</p>
-		<p style="padding-left:245px;">
+		<p>
 			<label><%= l(:label_enable_issue_logger) %> <%= check_box_tag('settings[label_enable_issue_logger]', 1, @settings['label_enable_issue_logger'].to_i == 1)%></label>
 		</p>
-		<p style="padding-left:220px;">
+		<p>
 			<%= check_box_tag('settings[invoice_auto_round_gl]', 1, @settings['invoice_auto_round_gl'].to_i == 1) %> <label><%= l(:label_auto_round_gl) %></label>
 		</p>
-		<p style="padding-left:220px;">
+		<p>
 			<%= check_box_tag('settings[wktime_hide_amount_in_words]', 1, @settings['wktime_hide_amount_in_words'].to_i == 1) %> <label><%= l(:label_hide_amount_in_words) %></label>
 		</p>
-		<p style="padding-left:220px;">
+		<p>
 			<%= check_box_tag 'settings[wk_dashboard_as_home]', '1', @settings['wk_dashboard_as_home'].to_i == 1, id: "wk_dashboard_as_home" %>
 			<label for="wk_dashboard_as_home"> <%= l(:label_dashboard_as_home) %></label>
 		</p>
-		<p style="padding-left:220px;">
+		<p>
 			<%= check_box_tag 'settings[wktime_show_logo]', '1', @settings['wktime_show_logo'].to_s != '0', id: "wktime_show_logo" %>
 			<label for="wktime_show_logo"> <%= l(:label_wk_branding_show_on_pages) %></label>
 		</p>

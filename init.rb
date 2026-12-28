@@ -372,6 +372,7 @@ require_relative 'lib/wktime_ai_config'
 
 class WktimeDailyLogHook < Redmine::Hook::ViewListener
   render_on :view_layouts_base_body_bottom, :partial => 'wkbase/daily_log_modal'
+  render_on :view_layouts_base_body_bottom, :partial => 'wkbase/rhr_dock_global'
 end
 
 Rails.configuration.to_prepare do

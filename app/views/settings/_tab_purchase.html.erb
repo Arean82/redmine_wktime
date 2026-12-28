@@ -4,7 +4,7 @@
 <%  ledgerhash = Hash[*@ledgers.flatten].invert %>
 <div class="splitcontent">
 <div class="splitcontentleft">
-<fieldset>
+<fieldset class="wk-form-card">
 	<legend><%= l(:label_purchasing) %></legend>
 	<p>
 			<%= check_box_tag('settings[supplier_invoice_auto_post_gl]', 1, @settings['supplier_invoice_auto_post_gl'].to_i == 1) %> <label><%= l(:label_auto_post_gl) %></label>
@@ -43,7 +43,7 @@
 
 <div class="splitcontentright">
 <fieldset>
-	<fieldset>
+	<fieldset class="wk-form-card">
 		<legend><%= l(:label_quote_components) %></legend>
 		<p>
 		<%
@@ -65,15 +65,15 @@
 					options_for_select(invComps, :selected => 'settings[wktime_quote_components]'), :multiple=> true, :style => "min-width:140px; height:100px;", class: 'multi-row')%>	
 
 			</p>			
-			<p>
-				<%= link_to l(:button_add), "javascript:showInvCompDialog('Add', 'settings_wktime_quote_components');", :class => "button"%>  |
-				<%= link_to l(:button_edit), "javascript:showInvCompDialog('Edit', 'settings_wktime_quote_components');", :class => "button"%>  |
+			<p class="wk-form-actions">
+				<%= link_to l(:button_add), "javascript:showInvCompDialog('Add', 'settings_wktime_quote_components');", :class => "button"%>
+				<%= link_to l(:button_edit), "javascript:showInvCompDialog('Edit', 'settings_wktime_quote_components');", :class => "button"%>
 				<%= link_to l(:button_delete), "javascript:removeSelectedValue('settings_wktime_quote_components');", :class => "button" %>
 			</p>
 		
 		
 	</fieldset>
-	<fieldset>
+	<fieldset class="wk-form-card">
 		<legend><%= l(:label_po_components) %></legend>
 		<p>
 		<%
@@ -95,15 +95,15 @@
 					options_for_select(invComps, :selected => 'settings[wktime_po_components]'), :multiple=> true, :style => "min-width:140px; height:100px;", class: 'multi-row')%>	
 
 			</p>			
-			<p>
-				<%= link_to l(:button_add), "javascript:showInvCompDialog('Add', 'settings_wktime_po_components');", :class => "button"%>  |
-				<%= link_to l(:button_edit), "javascript:showInvCompDialog('Edit', 'settings_wktime_po_components');", :class => "button"%>  |
+			<p class="wk-form-actions">
+				<%= link_to l(:button_add), "javascript:showInvCompDialog('Add', 'settings_wktime_po_components');", :class => "button"%>
+				<%= link_to l(:button_edit), "javascript:showInvCompDialog('Edit', 'settings_wktime_po_components');", :class => "button"%>
 				<%= link_to l(:button_delete), "javascript:removeSelectedValue('settings_wktime_po_components');", :class => "button" %>
 			</p>
 		
 		
 	</fieldset>
-	<fieldset>
+	<fieldset class="wk-form-card">
 		<legend><%= l(:label_si_components) %></legend>
 		<p>
 		<%
@@ -125,9 +125,9 @@
 					options_for_select(invComps, :selected => 'settings[wktime_si_components]'), :multiple=> true, :style => "min-width:140px; height:100px;", class: 'multi-row')%>	
 
 			</p>			
-			<p>
-				<%= link_to l(:button_add), "javascript:showInvCompDialog('Add', 'settings_wktime_si_components');", :class => "button"%>  |
-				<%= link_to l(:button_edit), "javascript:showInvCompDialog('Edit', 'settings_wktime_si_components');", :class => "button"%>  |
+			<p class="wk-form-actions">
+				<%= link_to l(:button_add), "javascript:showInvCompDialog('Add', 'settings_wktime_si_components');", :class => "button"%>
+				<%= link_to l(:button_edit), "javascript:showInvCompDialog('Edit', 'settings_wktime_si_components');", :class => "button"%>
 				<%= link_to l(:button_delete), "javascript:removeSelectedValue('settings_wktime_si_components');", :class => "button" %>
 			</p>
 		

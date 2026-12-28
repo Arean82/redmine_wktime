@@ -13,9 +13,13 @@ lblLeaveIssue = "<%=l(:label_wk_leave_issue) %>";
 lblYear = "<%=l(:label_year) %>";
 </script>
 <div class="splitcontent">
-<div class="box tabular settings">
-<fieldset>
-	<legend><%= l(:label_attendance) %></legend>
+<div class="splitcontentleft">
+<fieldset class="wk-ref-card wk-form-card">
+	<div class="wk-ref-head">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+		<span><%= l(:label_attendance) %></span>
+	</div>
+	<div class="wk-ref-body">
 		
 	<p>
 	<%= check_box_tag('settings[wktime_enable_clock_in_out]', 1, @settings['wktime_enable_clock_in_out'].to_i == 1) %> <label><%= l(:label_wk_enable_clock_in_out) %></label>
@@ -27,7 +31,7 @@ lblYear = "<%=l(:label_year) %>";
 	<p>
 	<%= check_box_tag('settings[wktime_work_time_header]', 1, @settings['wktime_work_time_header'].to_i == 1) %> <label><%= l(:label_wk_work_time_header) %></label>
 	</p> 
-	<p>
+	<p class="wk-stacked-field">
 		<%
 		breakTime = []
 		if(@settings['wktime_break_time'].blank?)
@@ -46,12 +50,12 @@ lblYear = "<%=l(:label_year) %>";
 		%>
 	<label><%= l(:label_wk_break_time) %></label>
 		<%=  select_tag('settings[wktime_break_time]',
-			options_for_select(breakTime, :selected => 'settings[wktime_break_time]'), :multiple=> true, :style => "width:200px; height:100px;", class: 'multi-row')%>	
+			options_for_select(breakTime, :selected => 'settings[wktime_break_time]'), :multiple=> true, class: 'multi-row')%>	
 
 	</p>			
-	<p>
-		<%= link_to l(:button_add), "javascript:showBreakTimeDialog('Add');", :class => "button"%>  |
-		<%= link_to l(:button_edit), "javascript:showBreakTimeDialog('Edit');", :class => "button"%>  |
+	<p class="wk-form-actions">
+		<%= link_to l(:button_add), "javascript:showBreakTimeDialog('Add');", :class => "button"%>
+		<%= link_to l(:button_edit), "javascript:showBreakTimeDialog('Edit');", :class => "button"%>
 		<%= link_to l(:button_delete), "javascript:removeSelectedValue('settings_wktime_break_time');", :class => "button" %>
 	</p>
 	
@@ -185,20 +189,23 @@ lblYear = "<%=l(:label_year) %>";
 		<%= check_box_tag('settings[wktime_period_end_process]', 1, @settings['wktime_period_end_process'].to_i == 1) %>
 		<label><%= l(:label_period_end_process) %></label>
 	</p>
+	</div>
 </fieldset>
 </div>
 
  
-<div class="box tabular settings">
-<fieldset class="box">
-       <legend><%= l(:button_import) %></legend>
-		<p><%= l(:label_redmine_restart_warning) %></p>
+<div class="splitcontentright">
+<fieldset class="wk-ref-card wk-form-card">
+	<div class="wk-ref-head">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+		<span><%= l(:button_import) %></span>
+	</div>
+	<div class="wk-ref-body">
+		<p class="wk-note-line"><%= l(:label_redmine_restart_warning) %></p>
 	    <p>
 			<%= check_box_tag('settings[wktime_auto_import]', 1, @settings['wktime_auto_import'].to_i == 1) %> <label><%= l(:label_auto_import) %></label>
 		</p>
-			<p>	
-			<label><%= l(:label_auto_import_time) %></label>
-			<%
+		<%
 			hr = []
 			for i in 0..23
 				if i < 10
@@ -207,13 +214,21 @@ lblYear = "<%=l(:label_year) %>";
 					hr << [i,i]
 				end
 			end
-			%>
-			<%= l(:field_hours) %>&nbsp;<%= select_tag('settings[wktime_auto_import_time_hr]', options_for_select(hr, 
+		%>
+		<p>
+			<label><%= l(:field_hours) %></label>
+			<%= select_tag('settings[wktime_auto_import_time_hr]', options_for_select(hr, 
 			:selected => @settings['wktime_auto_import_time_hr'].blank? ? 23 : @settings['wktime_auto_import_time_hr']))%>
-			<%= l(:label_wk_minutes) %>&nbsp;<%= select_tag('settings[wktime_auto_import_time_min]', options_for_select([['00',0],
+		</p>
+		<p>
+			<label><%= l(:label_wk_minutes) %></label>
+			<%= select_tag('settings[wktime_auto_import_time_min]', options_for_select([['00',0],
 										   [15, 15],
 										   [30, 30],
-										   [45, 45]], :selected => @settings['wktime_auto_import_time_min'].blank? ? 0 : @settings['wktime_auto_import_time_min']))%>								   
+										   [45, 45]], :selected => @settings['wktime_auto_import_time_min'].blank? ? 0 : @settings['wktime_auto_import_time_min']))%>
+		</p>
+		<p>
+			<em class="info">Auto-import runs every <%= @settings['wktime_auto_import_time_hr'].blank? ? 23 : @settings['wktime_auto_import_time_hr'] %> hrs, <%= format('%02d', (@settings['wktime_auto_import_time_min'].blank? ? 0 : @settings['wktime_auto_import_time_min'].to_i)) %> mins.</em>
 		</p>		
         <p>
 			  <label><%= l(:label_path) %></label><%= text_field_tag 'settings[wktime_file_to_import]', @settings['wktime_file_to_import'], :size => 40 %> 
@@ -240,30 +255,21 @@ lblYear = "<%=l(:label_year) %>";
 		  <% wktime_helper = Object.new.extend(WktimeHelper) %>
 		  <%= select_tag 'settings[wktime_field_datetime]', options_for_select(wktime_helper.date_format_options, :selected => @settings['wktime_field_datetime'].blank? ? 0 : @settings['wktime_field_datetime'] ) %>
 		</p>	
-		<table>
-		<thead>
-		<tr align='left'>
-		<td align='left'><%= l(:label_available_fields) %></td>
-		<td></td>
-		<td align='left'><%= l(:label_fields_in_file) %></td>
-		</tr>
-		</thead>
-		<tbody>
-			<tr valign="top">
-				<td>					
-					<%= select_tag('settings[wktime_avialable_fields]', options_for_select(available_fields.invert), :multiple => true, :size=> 10, :style => "width:150px;", class: 'multi-row') %>
-				</td>
-				<td valign="center">
-					<button type="button" data-wk-action="move-across" data-wk-from="settings_wktime_avialable_fields" data-wk-to="settings_wktime_fields_in_file" id="rightmove" style="position:relative; top:40px;">&gt;&gt;</button>
-					<br>
-					<button type="button" data-wk-action="move-across" data-wk-from="settings_wktime_fields_in_file" data-wk-to="settings_wktime_avialable_fields" id="rightmove" style="position:relative; top:50px;">&lt;&lt;</button>
-				</td>
-				<td>					
-					<%= select_tag('settings[wktime_fields_in_file]', options_for_select(fldInFiles.invert, :selected =>  @settings['wktime_fields_in_file'] ), :multiple => true, :size => 10, :style => "width:150px;", class: 'multi-row') %>
-				</td>
-			</tr>
-		</tbody>
-		</table>
+		<div class="wk-dual-list">
+			<div class="wk-dual-list-col">
+				<div class="wk-dual-list-title"><%= l(:label_available_fields) %></div>
+				<%= select_tag('settings[wktime_avialable_fields]', options_for_select(available_fields.invert), :multiple => true, :size => 10, :class => 'multi-row') %>
+			</div>
+			<div class="wk-dual-list-actions">
+				<button type="button" data-wk-action="move-across" data-wk-from="settings_wktime_avialable_fields" data-wk-to="settings_wktime_fields_in_file" id="rightmove">&gt;&gt;</button>
+				<button type="button" data-wk-action="move-across" data-wk-from="settings_wktime_fields_in_file" data-wk-to="settings_wktime_avialable_fields" id="leftmove">&lt;&lt;</button>
+			</div>
+			<div class="wk-dual-list-col">
+				<div class="wk-dual-list-title"><%= l(:label_fields_in_file) %></div>
+				<%= select_tag('settings[wktime_fields_in_file]', options_for_select(fldInFiles.invert, :selected => @settings['wktime_fields_in_file']), :multiple => true, :size => 10, :class => 'multi-row') %>
+			</div>
+		</div>
+	</div>
  </fieldset>
  </div>
  </div>
@@ -273,8 +279,12 @@ lblYear = "<%=l(:label_year) %>";
 	<%=h select_tag('template_projDD', options_for_select(projArr))%>
 </div>
 <% end %>
-<fieldset class="box tabular">
-  <legend><%= l(:label_onboarding_template) %></legend>
+<fieldset class="wk-ref-card wk-form-card">
+	<div class="wk-ref-head">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+		<span><%= l(:label_onboarding_template) %></span>
+	</div>
+	<div class="wk-ref-body">
   <p>
     <label for="settings_wktime_onboarding_template"><%= l(:label_onboarding_template) %></label>
     <%= text_area_tag 'settings[wktime_onboarding_template]',
@@ -282,4 +292,5 @@ lblYear = "<%=l(:label_year) %>";
           rows: 5, style: 'width: 60%; font-family: monospace;' %>
   </p>
   <p><em class="info"><%= l(:label_onboarding_template_hint) %></em></p>
+	</div>
 </fieldset>

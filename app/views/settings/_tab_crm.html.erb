@@ -2,8 +2,12 @@
 	lblInvCompName = "<%=l(:field_name) %>";
 	lblInvCompVal = "<%=l(:field_value) %>";
 </script>
-<fieldset>
-	<legend><%= l(:label_crm) %></legend>
+<fieldset class="wk-ref-card wk-form-card">
+	<div class="wk-ref-head">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+		<span><%= l(:label_crm) %></span>
+	</div>
+	<div class="wk-ref-body">
 	<p>
 		<%= check_box_tag('settings[crm_save_geo_location]', 1, @settings['crm_save_geo_location'].to_i == 1) %>
 		<label for="settings_crm_save_geo_location"><%= l(:label_save_geo_location) %> </label>
@@ -12,8 +16,14 @@
 		<%= check_box_tag('settings[activity_remainder_mail]', 1, @settings['activity_remainder_mail'].to_i == 1) %>
 		<label for="settings_activity_remainder_mail"><%= l(:label_mail_act_reminder) %> </label>
 	</p>
-	<fieldset>
-		<legend><%= l(:label_sales_quote) %></legend>	
+	</div>
+</fieldset>
+<fieldset class="wk-ref-card wk-form-card">
+	<div class="wk-ref-head">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+		<span><%= l(:label_sales_quote) %></span>
+	</div>
+	<div class="wk-ref-body">	
 		<p>
 				<label><%= l(:label_sales_quote_no_prefix) %></label><%= text_field_tag 'settings[wktime_sales_quote_no_prefix]', @settings['wktime_sales_quote_no_prefix'], size: 13 %> 
 		</p>
@@ -21,7 +31,7 @@
 			<%= check_box_tag('settings[wktime_sales_quote_closed_issues]', 1, @settings['wktime_sales_quote_closed_issues'].to_i == 1) %> <label><%= l(:chkbox_sales_quote_closed_issues) %> </label>
 		</p>
 	
-		<p>
+		<p class="wk-stacked-field">
 		<%
 			invComps = []
 			if(@settings['wktime_sq_components'].blank?)
@@ -41,15 +51,13 @@
 					options_for_select(invComps, :selected => 'settings[wktime_sq_components]'), :multiple=> true, :style => "min-width:140px; height:100px;", class: 'multi-row')%>	
 
 			</p>			
-			<p>
-				<%= link_to l(:button_add), "javascript:showInvCompDialog('Add', 'settings_wktime_sq_components');", :class => "button"%>  |
-				<%= link_to l(:button_edit), "javascript:showInvCompDialog('Edit', 'settings_wktime_sq_components');", :class => "button"%>  |
+			<p class="wk-form-actions">
+				<%= link_to l(:button_add), "javascript:showInvCompDialog('Add', 'settings_wktime_sq_components');", :class => "button"%>
+				<%= link_to l(:button_edit), "javascript:showInvCompDialog('Edit', 'settings_wktime_sq_components');", :class => "button"%>
 				<%= link_to l(:button_delete), "javascript:removeSelectedValue('settings_wktime_sq_components');", :class => "button" %>
 			</p>
-		
-		
-	</fieldset>
-  </fieldset>
+	</div>
+</fieldset>
 	
 	<div id="invcomp-dlg" title="<%= l(:label_component) %>">
 		<table>
@@ -67,7 +75,15 @@
 		</table>
 	</div>
 
-<p>
-  <label for="settings_wktime_crm_webhook_url">CRM Webhook URL</label>
-  <%= text_field_tag 'settings[wktime_crm_webhook_url]', @settings['wktime_crm_webhook_url'], style: 'width: 60%;', placeholder: 'https://example.com/webhook' %>
-</p>
+<fieldset class="wk-ref-card wk-form-card">
+	<div class="wk-ref-head">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+		<span>CRM Webhook</span>
+	</div>
+	<div class="wk-ref-body">
+	<p>
+	  <label for="settings_wktime_crm_webhook_url">CRM Webhook URL</label>
+	  <%= text_field_tag 'settings[wktime_crm_webhook_url]', @settings['wktime_crm_webhook_url'], placeholder: 'https://example.com/webhook' %>
+	</p>
+	</div>
+</fieldset>

@@ -1,6 +1,10 @@
-<div class="splitcontentright">
-<fieldset >
-	<legend><%= l(:label_wkexpense) %></legend>
+<div style="flex: 1 1 100%; width: 100%;">
+<fieldset class="wk-ref-card wk-form-card">
+	<div class="wk-ref-head">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+		<span><%= l(:label_wkexpense) %></span>
+	</div>
+	<div class="wk-ref-body">
 	<%
 		trackers = Array.new
 		tracker = Tracker.order('name')
@@ -24,5 +28,6 @@
 		<label><%=l(:label_wkexpense_entry_projects)%></label>
 		<%= select_tag('settings[wkexpense_projects]', options_for_select(projArr, :selected => @settings['wkexpense_projects'].blank? ? "" : @settings['wkexpense_projects']), :multiple => true) %>
 	</p>
+	</div>
 </fieldset>
 </div>

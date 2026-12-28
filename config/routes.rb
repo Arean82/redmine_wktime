@@ -357,6 +357,7 @@ post 'wkpayrolladmin/employee_identifiers/:user_id', :to => 'wkpayrolladmin#assi
 
 
 # Performance
+post 'wkfx/sync', :to => 'wkfx#sync', :as => 'wkfx_sync'
 get 'wkperformance', :to => 'wkperformance#index'
 get 'wkperformance/cycles', :to => 'wkperformance#cycles'
 get 'wkperformance/cycles/new', :to => 'wkperformance#cycle_new'

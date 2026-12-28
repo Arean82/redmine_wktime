@@ -18,8 +18,12 @@ lbldebitLedger = "<%= l(:label_debit_with_ledger) %>";
 		end
 	end	
 %>
-<fieldset>
-<legend><%= l(:label_payroll) %></legend>
+<fieldset class="wk-ref-card wk-form-card">
+	<div class="wk-ref-head">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+		<span><%= l(:label_payroll) %></span>
+	</div>
+	<div class="wk-ref-body">
 	
 	<p>
 			<%= check_box_tag('settings[wktime_auto_generate_salary]', 1, @settings['wktime_auto_generate_salary'].to_i == 1) %> <label><%= l(:label_auto_generate_salary) %></label>
@@ -77,5 +81,5 @@ lbldebitLedger = "<%= l(:label_debit_with_ledger) %>";
 	<p>
 		<%= check_box_tag('settings[approve_reimbursement]', 1, @settings['approve_reimbursement'].to_i == 1) %> <label><%= l(:label_approve_reimbursement) %></label>
 	</p>
-
+	</div>
 </fieldset>

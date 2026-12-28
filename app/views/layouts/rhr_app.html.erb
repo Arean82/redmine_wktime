@@ -155,7 +155,7 @@
             <%= yield %>
             <%= call_hook :view_layouts_base_content %>
           </main>
-          <%= render :partial => 'wkbase/rhr_dock' if WktimeHrNav.modern_clock? %>
+          <%= render :partial => 'wkbase/rhr_dock' if WktimeHrNav.modern_clock? && WktimeHrNav.floating_timer_enabled? %>
         </div>
         <div style="clear:both;"></div>
     </div>

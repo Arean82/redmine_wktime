@@ -35,6 +35,905 @@
   padding: 3px 6px;
 }
 
+/* Override Redmine's .tabular.settings 300px negative-margin label layout
+   inside ERPmine's flex cards so labels, checkboxes, inputs, and selects
+   never collapse or overlap. */
+.tabular.settings .wk-modern fieldset p {
+  padding-inline: 0;
+  padding-block: 4px;
+  margin: 0 0 8px 0;
+  min-block-size: auto;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 13px;
+}
+.tabular.settings .wk-modern fieldset p:last-child {
+  margin-bottom: 0;
+}
+.tabular.settings .wk-modern fieldset p > label {
+  float: none;
+  margin-inline-start: 0;
+  inline-size: auto;
+  min-inline-size: 0;
+  text-align: start;
+  font-weight: 600;
+  color: #334155;
+  line-height: 1.4;
+}
+.tabular.settings .wk-modern fieldset p > input[type="text"],
+.tabular.settings .wk-modern fieldset p > input[type="number"],
+.tabular.settings .wk-modern fieldset p > input[type="password"],
+.tabular.settings .wk-modern fieldset p > input[type="date"],
+.tabular.settings .wk-modern fieldset p > select,
+.tabular.settings .wk-modern fieldset p > textarea {
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  font-size: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+.tabular.settings .wk-modern fieldset p > input[type="text"][size="3"] {
+  inline-size: 72px;
+}
+.tabular.settings .wk-modern fieldset p > select:not([multiple]) {
+  min-inline-size: 90px;
+}
+.tabular.settings .wk-modern fieldset p > select[multiple] {
+  min-inline-size: 180px;
+  min-block-size: 90px;
+  flex: 1 1 180px;
+}
+.tabular.settings .wk-modern fieldset p > input[type="checkbox"],
+.tabular.settings .wk-modern fieldset p > label > input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border-radius: 999px;
+  background: #cbd5e1;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+  flex-shrink: 0;
+}
+.tabular.settings .wk-modern fieldset p > input[type="checkbox"]::before,
+.tabular.settings .wk-modern fieldset p > label > input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+  transition: transform 0.2s ease;
+}
+.tabular.settings .wk-modern fieldset p > input[type="checkbox"]:checked,
+.tabular.settings .wk-modern fieldset p > label > input[type="checkbox"]:checked {
+  background: #2563eb;
+}
+.tabular.settings .wk-modern fieldset p > input[type="checkbox"]:checked::before,
+.tabular.settings .wk-modern fieldset p > label > input[type="checkbox"]:checked::before {
+  transform: translateX(18px);
+}
+.tabular.settings .wk-modern fieldset p > input[type="checkbox"]:focus-visible,
+.tabular.settings .wk-modern fieldset p > label > input[type="checkbox"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+}
+.tabular.settings .wk-modern fieldset p > label:has(> input[type="checkbox"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  float: none !important;
+  font-weight: 500;
+  cursor: pointer;
+}
+/* Billing tab: crisp two-column aligned form layout */
+.tabular.settings .wk-modern fieldset.wk-form-card p {
+  display: grid;
+  grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 10px 0;
+  padding: 2px 0;
+}
+.tabular.settings .wk-modern fieldset.wk-form-card p:has(> input[type="checkbox"]) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+}
+.tabular.settings .wk-modern fieldset.wk-form-card p:has(> input[type="checkbox"]):has(> em.info) {
+  display: grid;
+  grid-template-columns: minmax(200px, 340px) 1fr;
+  align-items: center;
+  gap: 4px 16px;
+}
+.tabular.settings .wk-modern fieldset.wk-form-card p:has(> input[type="checkbox"]):has(> em.info) > input[type="checkbox"] {
+  justify-self: start;
+}
+.tabular.settings .wk-modern fieldset.wk-form-card p:has(> input[type="checkbox"]):has(> em.info) > em.info {
+  grid-column: 1 / -1;
+  text-align: start;
+  margin-top: 2px;
+}
+.tabular.settings .wk-modern fieldset.wk-form-card p > label {
+  text-align: start;
+  font-weight: 600;
+  color: #334155;
+}
+.tabular.settings .wk-modern fieldset.wk-form-card p:has(> input[type="checkbox"]) > label {
+  text-align: start;
+  font-weight: 500;
+}
+.tabular.settings .wk-modern fieldset.wk-form-card p > select,
+.tabular.settings .wk-modern fieldset.wk-form-card p > input[type="text"],
+.tabular.settings .wk-modern fieldset.wk-form-card p > input[type="date"],
+.tabular.settings .wk-modern fieldset.wk-form-card p > textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.tabular.settings .wk-modern fieldset.wk-form-card p.wk-note-line {
+  display: block;
+  width: 100%;
+  margin: 0 0 10px 0;
+  color: #475569;
+  font-size: 12.5px;
+}
+.tabular.settings .wk-modern fieldset.wk-form-card p.wk-form-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: 0;
+}
+.tabular.settings .wk-modern fieldset.wk-form-card p.wk-stacked-field {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.tabular.settings .wk-modern fieldset.wk-form-card p.wk-stacked-field > select[multiple] {
+  width: 100%;
+  min-inline-size: 0;
+  min-block-size: 100px;
+}
+.tabular.settings .wk-modern fieldset.wk-form-card p > em.info {
+  grid-column: 2;
+  text-align: center;
+  font-size: 11.5px;
+  color: #64748b;
+}
+/* Nested component cards (Purchasing / CRM) stack label above full-width list */
+.tabular.settings .wk-modern fieldset fieldset.wk-form-card p {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.tabular.settings .wk-modern fieldset fieldset.wk-form-card p > label {
+  text-align: start;
+}
+.tabular.settings .wk-modern fieldset fieldset.wk-form-card p > select[multiple] {
+  min-inline-size: 0;
+  width: 100%;
+}
+.tabular.settings .wk-modern fieldset p:has(> input[type="checkbox"]) {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.tabular.settings .wk-modern fieldset p:has(> input[type="checkbox"]) > label {
+  font-weight: 500;
+}
+/* Nested .splitcontent blocks (e.g. APPROVAL SYSTEM) span full width */
+.tabular.settings .wk-modern .splitcontent > .splitcontent {
+  flex: 1 1 100%;
+  width: 100%;
+}
+.tabular.settings .wk-modern .splitcontent > .splitcontent > fieldset {
+  width: 100%;
+  box-sizing: border-box;
+}
+/* Auto-aligned toggle card grid (matching branding plugin UI toggles) */
+.tabular.settings .wk-modern .wk-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.tabular.settings .wk-modern .wk-toggle-grid > p {
+  margin: 0 !important;
+  padding: 12px 14px !important;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+.tabular.settings .wk-modern .wk-toggle-grid > p > label {
+  width: 100%;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+}
+.tabular.settings .wk-modern fieldset.wk-hr-section {
+  margin-top: 16px;
+}
+/* Responsive 2-3 column card grid for settings tabs with multiple small cards */
+.tabular.settings .wk-modern .wk-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.tabular.settings .wk-modern .wk-cards-grid > fieldset {
+  margin: 0;
+  min-width: 0;
+  box-sizing: border-box;
+}
+/* Align all labels & controls into crisp vertical columns inside cards */
+.tabular.settings .wk-modern .wk-cards-grid > fieldset p {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(160px, 190px);
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 0 12px 0;
+  padding: 2px 0;
+}
+.tabular.settings .wk-modern .wk-cards-grid > fieldset p:last-child {
+  margin-bottom: 0;
+}
+.tabular.settings .wk-modern .wk-cards-grid > fieldset p > label {
+  text-align: start;
+  font-weight: 600;
+  color: #334155;
+  line-height: 1.35;
+}
+.tabular.settings .wk-modern .wk-cards-grid > fieldset p > select,
+.tabular.settings .wk-modern .wk-cards-grid > fieldset p > input[type="text"],
+.tabular.settings .wk-modern .wk-cards-grid > fieldset p > input[type="number"] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.tabular.settings .wk-modern .wk-cards-grid > fieldset p > input[type="checkbox"] {
+  justify-self: end;
+}
+.tabular.settings .wk-modern .wk-cards-grid > fieldset p > em.info {
+  grid-column: 1 / -1;
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.tabular.settings .wk-modern .wk-inline-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tabular.settings .wk-modern .wk-inline-group select {
+  width: auto;
+  min-width: 70px;
+}
+/* Full-width dual-list selector (Attendance -> Import) */
+.tabular.settings .wk-modern .wk-dual-list {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: stretch;
+  margin-top: 12px;
+  width: 100%;
+}
+.tabular.settings .wk-modern .wk-dual-list-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tabular.settings .wk-modern .wk-dual-list-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 6px;
+}
+.tabular.settings .wk-modern .wk-dual-list select {
+  width: 100%;
+  box-sizing: border-box;
+  height: 210px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 4px;
+}
+.tabular.settings .wk-modern .wk-dual-list-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 22px;
+}
+.tabular.settings .wk-modern .wk-dual-list-actions button {
+  padding: 6px 10px;
+  cursor: pointer;
+}
+/* Modern Save / Apply button on ERPmine settings page */
+#settings.plugin-redmine_wktime input[type="submit"] {
+  margin-top: 14px;
+  padding: 8px 20px;
+  height: auto;
+  line-height: 1.4;
+  box-sizing: border-box;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  border-radius: 7px;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+#settings.plugin-redmine_wktime input[type="submit"]:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+#settings.plugin-redmine_wktime input[type="submit"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+}
+/* Phase 1: Supported Currencies card */
+.wk-cur-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.wk-cur-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.wk-cur-sub {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 2px;
+}
+.wk-cur-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wk-cur-search {
+  width: 240px;
+  max-width: 100%;
+  padding: 6px 10px;
+  font-size: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+.wk-cur-btn-primary {
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wk-cur-btn-primary:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+.wk-cur-status {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+}
+.wk-cur-action-btn {
+  padding: 3px 8px;
+  font-size: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  margin-left: 4px;
+}
+.wk-cur-action-btn:hover {
+  background: #f1f5f9;
+}
+.wk-cur-action-del {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+.wk-cur-action-del:hover {
+  background: #fef2f2;
+}
+.wk-cur-footer {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.wk-cur-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+}
+.wk-cur-modal-card {
+  width: 480px;
+  max-width: 92vw;
+  margin: 0;
+}
+.wk-cur-modal-card .wk-fx-form-grid {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 12px 16px;
+  align-items: center;
+}
+.wk-cur-modal-card .wk-fx-form-grid label {
+  margin: 0 !important;
+  padding: 0 !important;
+  float: none !important;
+  width: auto !important;
+  text-align: left !important;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+.wk-cur-modal-card .wk-fx-form-grid input[type="text"] {
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  font-size: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+.wk-cur-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.wk-cur-modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+/* Phase 2: Exchange Rate Configuration 3-column grid */
+.wk-fx-config-head {
+  margin-bottom: 14px;
+}
+.wk-fx-config-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.15fr) minmax(240px, 1.1fr) minmax(200px, 0.85fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1024px) {
+  .wk-fx-config-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.wk-fx-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.wk-fx-col-mid {
+  border-left: 1px solid #e2e8f0;
+  border-right: 1px solid #e2e8f0;
+  padding: 0 20px;
+}
+@media (max-width: 1024px) {
+  .wk-fx-col-mid {
+    border: none;
+    padding: 0;
+  }
+}
+.wk-fx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.wk-fx-field > label,
+.wk-fx-toggle-row > label,
+.wk-fx-sched-row > label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+  float: none !important;
+  margin: 0 !important;
+  width: auto !important;
+  text-align: left !important;
+}
+.wk-fx-field select,
+.wk-fx-field input[type="text"],
+.wk-fx-sched-row select,
+.wk-fx-sched-row input[type="text"] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  font-size: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+.wk-fx-inline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.wk-fx-inline select {
+  flex: 1;
+}
+.wk-fx-btn-sec {
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wk-fx-btn-sec:hover {
+  background: #f1f5f9;
+}
+.wk-fx-hint {
+  font-size: 11.5px;
+  color: #64748b;
+  font-style: normal;
+}
+.wk-fx-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wk-fx-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border-radius: 999px;
+  background: #cbd5e1;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+}
+.wk-fx-switch::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+  transition: transform 0.2s ease;
+}
+.wk-fx-switch:checked {
+  background: #2563eb;
+}
+.wk-fx-switch:checked::before {
+  transform: translateX(18px);
+}
+.wk-fx-sched-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.wk-fx-status-panel {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wk-fx-status-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.wk-fx-status-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #475569;
+}
+.wk-fx-status-val {
+  font-size: 12.5px;
+  color: #0f172a;
+  margin-top: 2px;
+}
+.wk-fx-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+}
+.wk-fx-badge-ok {
+  background: #dcfce7;
+  color: #166534;
+}
+.wk-fx-badge-idle {
+  background: #e2e8f0;
+  color: #475569;
+}
+.wk-fx-fetch-btn {
+  width: 100%;
+  margin-top: 4px;
+}
+/* Phase 3: Exchange Rates table card */
+.wk-fx-asof-pill {
+  display: inline-block;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+/* Phase 4: Currencies tab card spacing & contrast polish */
+.wk-fx-currencies-card,
+.wk-fx-config-card,
+.wk-fx-rates-card {
+  margin-bottom: 18px !important;
+  padding: 18px 22px !important;
+}
+.wk-fx-currencies-card table.wk-list-table tbody tr:hover,
+.wk-fx-rates-card table.wk-list-table tbody tr:hover {
+  background: #f8fafc;
+}
+/* Clean underline tab strip (matching branding / modern Settings UI) */
+#settings.plugin-redmine_wktime .wk-modern .wk-tabs-shell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 18px 0;
+}
+#settings.plugin-redmine_wktime .wk-modern .wk-tabs-viewport {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+#settings.plugin-redmine_wktime .wk-modern .tabs {
+  margin: 0;
+  border-bottom: 1px solid #e2e8f0;
+  overflow: visible;
+  width: max-content;
+  min-width: 100%;
+}
+#settings.plugin-redmine_wktime .wk-modern .wk-tabs-arrow {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+  color: #334155;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0;
+}
+#settings.plugin-redmine_wktime .wk-modern .wk-tabs-arrow:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+#settings.plugin-redmine_wktime .wk-modern .wk-tabs-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#settings.plugin-redmine_wktime .wk-modern .tabs ul {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px 4px;
+  border: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+#settings.plugin-redmine_wktime .wk-modern .tabs ul li {
+  float: none;
+  margin: 0;
+  list-style: none;
+  flex-shrink: 0;
+}
+#settings.plugin-redmine_wktime .wk-modern .tabs ul li a {
+  display: inline-block;
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+#settings.plugin-redmine_wktime .wk-modern .tabs ul li a:hover {
+  color: #0f172a;
+  background: #f1f5f9;
+  text-decoration: none;
+}
+#settings.plugin-redmine_wktime .wk-modern .tabs ul li a.selected {
+  color: #ffffff;
+  font-weight: 600;
+  background: #2563eb;
+  border-color: #2563eb;
+}
+/* Full-width tinted card header bars (matching reference screenshots) */
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card {
+  padding: 0 !important;
+  border: 1px solid #d7e0eb;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #f0f5ff;
+  border-bottom: 1px solid #dbeafe;
+  color: #1e3a8a;
+  font-size: 13px;
+  font-weight: 700;
+}
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-head svg {
+  width: 16px;
+  height: 16px;
+  stroke: #2563eb;
+  flex-shrink: 0;
+}
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-body {
+  padding: 16px 20px;
+}
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-body > p:last-child {
+  margin-bottom: 0;
+}
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card .wk-ref-toggle-row > select {
+  width: auto;
+  min-width: 72px;
+}
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-body input[type="text"],
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-body select,
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-body textarea {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  padding: 5px 8px;
+  box-sizing: border-box;
+}
+/* Ensure help text (em) in ref cards always spans full width cleanly */
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card p > em {
+  grid-column: 1 / -1;
+  text-align: start;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.45;
+  margin-top: 2px;
+}
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card table.wk-list-table {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-top: 10px;
+}
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card table.wk-list-table tbody th {
+  text-align: left;
+  padding: 8px 12px;
+  color: #1e293b;
+  font-weight: 600;
+  border-bottom: 1px solid #f1f5f9;
+}
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card p.wk-note-line {
+  display: block;
+  width: 100%;
+  text-align: start;
+}
+#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card p.wk-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 0;
+}
+.tabular.settings .wk-modern .wk-ref-toggle-row {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px 0 !important;
+  padding: 2px 0 !important;
+}
+.tabular.settings .wk-modern .wk-ref-toggle-row > input[type="checkbox"],
+.tabular.settings .wk-modern .wk-ref-toggle-row > select {
+  order: 2;
+  margin: 0;
+}
+.tabular.settings .wk-modern .wk-ref-toggle-row > label {
+  order: 1;
+  font-weight: 500;
+  color: #1e293b;
+}
+/* Tinted card header legends + Approval System 2-column split */
+#settings.plugin-redmine_wktime .wk-modern fieldset > legend {
+  background: #eff6ff;
+  color: #1e40af;
+  border: 1px solid #dbeafe;
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+.tabular.settings .wk-modern .wk-approval-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.85fr) minmax(320px, 1.4fr);
+  gap: 16px 28px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .tabular.settings .wk-modern .wk-approval-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.tabular.settings .wk-modern .wk-approval-right > p {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+.tabular.settings .wk-modern .wk-approval-right > p > textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.tabular.settings .wk-modern .wk-approval-right .wk-inline-group {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.tabular.settings .wk-modern .wk-approval-right .wk-inline-group select {
+  min-width: 60px;
+}
+#settings.plugin-redmine_wktime .wk-modern .tabs-buttons {
+  display: none !important;
+}
+
 /* ── Nested fieldsets (CRM > Sales Quote, etc.) ───────────── */
 .wk-modern fieldset fieldset {
   margin: 10px 0 0 0;

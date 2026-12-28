@@ -1,37 +1,46 @@
 <div class="splitcontent">
 <div class="splitcontentleft">
-<fieldset>
-	<legend><%= l(:label_general) %></legend>
-		<p><%= check_box_tag('settings[wktime_closed_issue_ind]', 1, @settings['wktime_closed_issue_ind'].to_i == 1) %> <label><%= l(:chkbox_closed_issues) %></label>
+<fieldset class="wk-ref-card">
+	<div class="wk-ref-head">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+		<span><%= l(:label_general) %></span>
+	</div>
+	<div class="wk-ref-body">
+		<p class="wk-ref-toggle-row"><%= check_box_tag('settings[wktime_closed_issue_ind]', 1, @settings['wktime_closed_issue_ind'].to_i == 1) %> <label><%= l(:chkbox_closed_issues) %></label>
 		</p>				
-		<p>
+		<p class="wk-ref-toggle-row">
 			<label><%= l(:label_wk_previous_template_week) %></label>
 			<%=	select_tag('settings[wktime_previous_template_week]', options_for_select([["", ""], [1, 1],[2, 2],[3, 3],[4, 4],[5, 5]],
 					:selected => @settings['wktime_previous_template_week'])) %>
 		</p>
-		<p>
+		<p class="wk-ref-toggle-row">
 			<%= check_box_tag('settings[wktime_allow_filter_issue]', 1, @settings['wktime_allow_filter_issue'].to_i == 1) %> <label><%= l(:label_wk_allow_filter_issue) %> </label>
 		</p>
-		<p>
+		<p class="wk-ref-toggle-row">
 		<%= check_box_tag('settings[wktime_allow_blank_issue]', 1, @settings['wktime_allow_blank_issue'].to_i == 1) %> <label><%= l(:label_wk_allow_blank_issue) %> </label>
 		</p>
-		<p>	
+		<p class="wk-ref-toggle-row">	
 		<%= check_box_tag('settings[wktime_enter_comment_in_row]', 1, @settings['wktime_enter_comment_in_row'].to_i == 1) %> <label><%= l(:label_wk_enter_comment_in_row) %> </label>
 		</p>
-		<p>
+		<p class="wk-ref-toggle-row">
 		<%= check_box_tag('settings[wktime_use_detail_popup]', 1, @settings['wktime_use_detail_popup'].to_i == 1) %> <label><%= l(:label_wk_use_detail_popup) %> </label>
 		</p>
 
-		<p>
+		<p class="wk-ref-toggle-row">
 			<%= check_box_tag('settings[te_save_geo_location]', 1, @settings['te_save_geo_location'].to_i == 1) %>
 			<label for="settings_te_save_geo_location"><%= l(:label_save_geo_location) %></label>
 		</p>
+	</div>
 </fieldset>
 </div>
 
 <div class="splitcontentright">
-<fieldset>
-	<legend><%= l(:label_wktime) %></legend>
+<fieldset class="wk-ref-card wk-form-card">
+	<div class="wk-ref-head">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+		<span><%= l(:label_wktime) %></span>
+	</div>
+	<div class="wk-ref-body">
 	
 	<p>
 		<label><%= l(:label_wk_default_work_time) %></label><%= text_field_tag 'settings[wktime_default_work_time]', @settings['wktime_default_work_time'], :size => 3 %>
@@ -81,11 +90,10 @@
 		<%=  select_tag('settings[wktime_issues_filter_tracker]',
 				options_for_select(trackers, :selected => @settings['wktime_issues_filter_tracker'].blank? ? 0 : @settings['wktime_issues_filter_tracker']), :multiple=> true)%>
 	</p>
-
+	</div>
 </fieldset>
 </div>
 
-<div style="clear:both"></div>
 <%custom_fields = TimeEntryCustomField.order('name')%>
 <% if !custom_fields.blank? %>
 <div style = "display:none">
@@ -93,6 +101,5 @@
 </div>
 <% end %>
 <%= render :partial => 'settings/tab_expense' %>
-<div style="clear:both"></div>
 <%= render :partial => 'settings/tab_approval' %>
 </div>

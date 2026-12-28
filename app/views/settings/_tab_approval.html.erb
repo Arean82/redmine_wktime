@@ -1,64 +1,75 @@
 <div class="splitcontent">
-	<fieldset class="box tabular">
-		<legend><%= l(:label_wk_approval_system) %></legend>
-		<p>	
-			<%= check_box_tag('settings[ftte_supervisor_based_approval]', 1, @settings['ftte_supervisor_based_approval'].to_i == 1) %> <label><%= l(:label_ftte_supervisor_based_approval) %></label>
-		</p>
-		<p>
-		<%= check_box_tag('settings[wktime_use_approval_system]', 1, @settings['wktime_use_approval_system'].to_i == 1) %> <label><%= l(:label_wk_use_approval_system) %></label>
-		</p>
+	<fieldset class="box tabular wk-ref-card wk-form-card">
+		<div class="wk-ref-head">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+			<span><%= l(:label_wk_approval_system) %></span>
+		</div>
+		<div class="wk-ref-body">
+		<div class="wk-approval-grid">
+			<div class="wk-approval-left">
+				<p>	
+					<%= check_box_tag('settings[ftte_supervisor_based_approval]', 1, @settings['ftte_supervisor_based_approval'].to_i == 1) %> <label><%= l(:label_ftte_supervisor_based_approval) %></label>
+				</p>
+				<p>
+				<%= check_box_tag('settings[wktime_use_approval_system]', 1, @settings['wktime_use_approval_system'].to_i == 1) %> <label><%= l(:label_wk_use_approval_system) %></label>
+				</p>
 
-		<p>
-		<%= check_box_tag('settings[wktime_uuto_approve]', 1, @settings['wktime_uuto_approve'].to_i == 1) %> <label><%= "#{l(:label_auto_approve_with_te)}"%></label>
-		</p>
-		<p>
-		<%= check_box_tag('settings[wktime_own_approval]', 1, @settings['wktime_own_approval'].to_i == 1) %> <label><%= l(:label_wk_own_approve,l(:label_te)) %></label>
-		</p>
-		<p>
-		  <label><%= l(:label_wk_submission_ack) %></label><%= text_area_tag 'settings[wktime_submission_ack]', l(:submission_ack_message_content)%>
-		</p>
-		<%= l(:label_redmine_restart_warning) %>
-		<p>	
-			<label><%= l(:label_wk_submission_deadline) %></label><%= l('date.order')[2] %>
-			<%= select_tag('settings[wktime_submission_deadline]', options_for_select([[l('date.day_names')[0], 0],
-										   [l('date.day_names')[1], 1],
-										   [l('date.day_names')[2], 2],
-										   [l('date.day_names')[3], 3],
-										   [l('date.day_names')[4], 4],
-										   [l('date.day_names')[5], 5],
-										   [l('date.day_names')[6], 6]], :selected => @settings['wktime_submission_deadline']))%>
-			<%
-			hr = []
-			for i in 0..23
-				if i < 10
-					hr << ['0' + i.to_s,i]
-				else
-					hr << [i,i]
-				end
-			end
-			%>
-			<%= l(:field_hours) %>&nbsp;<%= select_tag('settings[wktime_nonsub_sch_hr]', options_for_select(hr, 
-			:selected => @settings['wktime_nonsub_sch_hr'].blank? ? 23 : @settings['wktime_nonsub_sch_hr']))%>
-			<%= l(:label_wk_minutes) %>&nbsp;<%= select_tag('settings[wktime_nonsub_sch_min]', options_for_select([['00',0],
-										   [15, 15],
-										   [30, 30],
-										   [45, 45]], :selected => @settings['wktime_nonsub_sch_min'].blank? ? 0 : @settings['wktime_nonsub_sch_min']))%>								   
-		</p>
-		<p>
-		  <label><%= l(:label_wk_nonsub_mail_message) %></label><%= text_area_tag 'settings[wktime_nonsub_mail_message]', l(:nonsub_mail_message_content)%>
-		</p>
-		<%
-			accountGroups = Array.new
-			accGroup = Group.all.sort
-			unless accGroup.blank?
-				accountGroups = accGroup.collect {|t| [t.name, t.id] }
-			end
-			accountGroups.unshift(["",0])
-		%>
-		<p>
-			<label><%=l(:label_group_non_submission_email)%></label>
-			<%=  select_tag('settings[wktime_approval_groups]',
-					options_for_select(accountGroups, :selected => @settings['wktime_approval_groups'].blank? ? 0 : @settings['wktime_approval_groups']), :multiple=> true)%>
-		</p>
+				<p>
+				<%= check_box_tag('settings[wktime_uuto_approve]', 1, @settings['wktime_uuto_approve'].to_i == 1) %> <label><%= "#{l(:label_auto_approve_with_te)}"%></label>
+				</p>
+				<p>
+				<%= check_box_tag('settings[wktime_own_approval]', 1, @settings['wktime_own_approval'].to_i == 1) %> <label><%= l(:label_wk_own_approve,l(:label_te)) %></label>
+				</p>
+			</div>
+			<div class="wk-approval-right">
+				<p>
+				  <label><%= l(:label_wk_submission_ack) %></label><%= text_area_tag 'settings[wktime_submission_ack]', l(:submission_ack_message_content)%>
+				</p>
+				<p class="wk-note-line"><%= l(:label_redmine_restart_warning) %></p>
+				<p>	
+					<label><%= l(:label_wk_submission_deadline) %></label><span class="wk-inline-group"><%= l('date.order')[2].to_s.capitalize %>
+					<%= select_tag('settings[wktime_submission_deadline]', options_for_select([[l('date.day_names')[0], 0],
+												   [l('date.day_names')[1], 1],
+												   [l('date.day_names')[2], 2],
+												   [l('date.day_names')[3], 3],
+												   [l('date.day_names')[4], 4],
+												   [l('date.day_names')[5], 5],
+												   [l('date.day_names')[6], 6]], :selected => @settings['wktime_submission_deadline']))%>
+					<%
+					hr = []
+					for i in 0..23
+						if i < 10
+							hr << ['0' + i.to_s,i]
+						else
+							hr << [i,i]
+						end
+					end
+					%>
+					<%= l(:field_hours) %>&nbsp;<%= select_tag('settings[wktime_nonsub_sch_hr]', options_for_select(hr, 
+					:selected => @settings['wktime_nonsub_sch_hr'].blank? ? 23 : @settings['wktime_nonsub_sch_hr']))%>
+					<%= l(:label_wk_minutes) %>&nbsp;<%= select_tag('settings[wktime_nonsub_sch_min]', options_for_select([['00',0],
+												   [15, 15],
+												   [30, 30],
+												   [45, 45]], :selected => @settings['wktime_nonsub_sch_min'].blank? ? 0 : @settings['wktime_nonsub_sch_min']))%></span>								   
+				</p>
+				<p>
+				  <label><%= l(:label_wk_nonsub_mail_message) %></label><%= text_area_tag 'settings[wktime_nonsub_mail_message]', l(:nonsub_mail_message_content)%>
+				</p>
+				<%
+					accountGroups = Array.new
+					accGroup = Group.all.sort
+					unless accGroup.blank?
+						accountGroups = accGroup.collect {|t| [t.name, t.id] }
+					end
+					accountGroups.unshift(["",0])
+				%>
+				<p>
+					<label><%=l(:label_group_non_submission_email)%></label>
+					<%=  select_tag('settings[wktime_approval_groups]',
+							options_for_select(accountGroups, :selected => @settings['wktime_approval_groups'].blank? ? 0 : @settings['wktime_approval_groups']), :multiple=> true)%>
+				</p>
+			</div>
+		</div>
+		</div>
 	</fieldset>
 </div>

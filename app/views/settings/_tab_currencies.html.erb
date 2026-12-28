@@ -1,5 +1,6 @@
 <%
   default_currencies = '$, €, £, ₹, ¥, 円, ₩, CHF, DKK, Ft, Rp, kr, R$, руб., Kč, kn, zł, RM, ฿, A$, C$, AED, SGD'
+  current_currencies_str = @settings['wktime_custom_currencies'].presence || default_currencies
   builtin_providers = [
     ['Frankfurter (Free, No Key)', 'frankfurter'],
     ['fawazahmed0 Currency API (Free, 200+ Currencies, No Key)', 'fawazahmed0'],
@@ -13,44 +14,216 @@
   providers = builtin_providers + custom_options
   selected_provider = @settings['wktime_fx_provider'].presence || 'frankfurter'
 %>
-<fieldset class="box tabular wk-settings-card">
+<fieldset class="box tabular wk-settings-card wk-fx-currencies-card">
   <legend><%= l(:label_currencies, default: 'Currencies') %></legend>
-  <p>
-    <label for="settings_wktime_custom_currencies">Supported Currencies (comma-separated)</label>
-    <%= text_area_tag 'settings[wktime_custom_currencies]',
-          (@settings['wktime_custom_currencies'].presence || default_currencies),
-          rows: 3, style: 'width: 75%;' %>
-  </p>
-  <p style="padding-left: 0;">
-    <em class="info">Default: <%= default_currencies %></em>
-  </p>
+  <%= hidden_field_tag 'settings[wktime_custom_currencies]', current_currencies_str, id: 'settings_wktime_custom_currencies' %>
+  <%= hidden_field_tag 'settings[wktime_fx_rates_json]', @settings['wktime_fx_rates_json'].to_s, id: 'settings_wktime_fx_rates_json' %>
+  <%= hidden_field_tag 'settings[wktime_fx_last_sync]', @settings['wktime_fx_last_sync'].to_s, id: 'settings_wktime_fx_last_sync' %>
+
+  <div class="wk-cur-header">
+    <div>
+      <div class="wk-cur-title">Supported Currencies</div>
+      <div class="wk-cur-sub">List of currencies supported in the application.</div>
+    </div>
+    <div class="wk-cur-tools">
+      <input type="text" id="wk_cur_search" class="wk-cur-search" placeholder="Search currency, code or country...">
+      <button type="button" class="wk-cur-btn-primary" id="wk_cur_add_btn">+ Add Currency</button>
+    </div>
+  </div>
+
+  <table class="wk-list-table wk-cur-table" id="wk_cur_table">
+    <thead>
+      <tr>
+        <th scope="col" style="width:44px;">#</th>
+        <th scope="col">Currency</th>
+        <th scope="col">Country / Region</th>
+        <th scope="col" style="width:90px;">Code</th>
+        <th scope="col" style="width:90px;">Symbol</th>
+        <th scope="col" style="width:90px;">Status</th>
+        <th scope="col" style="width:96px; text-align:right;">Actions</th>
+      </tr>
+    </thead>
+    <tbody id="wk_cur_tbody"></tbody>
+  </table>
+  <div class="wk-cur-footer">
+    <span id="wk_cur_count" class="wk-cur-sub"></span>
+  </div>
 </fieldset>
 
-<fieldset class="box tabular wk-settings-card">
-  <legend>Exchange Rate Auto-Sync &amp; Provider</legend>
-  <p>
-    <label for="settings_wktime_fx_provider">Rate Provider</label>
-    <%= select_tag 'settings[wktime_fx_provider]',
-          options_for_select(providers, selected_provider),
-          id: 'settings_wktime_fx_provider',
-          data: { wk_action: 'toggle-fx-key' } %>
-    <button type="button" class="small" data-wk-action="open-provider-modal" style="margin-left:6px;">+ Add Provider</button>
-    <%= hidden_field_tag 'settings[wktime_fx_custom_providers]', custom_providers_json, id: 'settings_wktime_fx_custom_providers' %>
-  </p>
-  <p id="wk_fx_api_key_row" style="<%= %w[er_api_key xe].include?(selected_provider) ? '' : 'display:none;' %>">
-    <label for="settings_wktime_fx_api_key">Provider API Key</label>
-    <%= text_field_tag 'settings[wktime_fx_api_key]',
-          @settings['wktime_fx_api_key'],
-          id: 'settings_wktime_fx_api_key',
-          size: 45,
-          placeholder: 'Enter API Key for selected provider' %>
-  </p>
-  <p>
-    <label for="settings_wktime_fx_auto_sync">Enable Daily Auto-Sync</label>
-    <%= check_box_tag 'settings[wktime_fx_auto_sync]', '1',
-          @settings['wktime_fx_auto_sync'].to_i == 1,
-          id: 'settings_wktime_fx_auto_sync' %>
-  </p>
+<div id="wk-cur-modal" class="wk-cur-modal" style="display:none;">
+  <div class="wk-edit-card wk-cur-modal-card">
+    <h3 id="wk_cur_modal_title">Add Currency</h3>
+    <div class="wk-fx-form-grid">
+      <label for="wk_cur_m_name">Currency Name</label>
+      <input type="text" id="wk_cur_m_name" placeholder="e.g. US Dollar">
+      <label for="wk_cur_m_country">Country / Region</label>
+      <input type="text" id="wk_cur_m_country" placeholder="e.g. United States">
+      <label for="wk_cur_m_code">ISO Code</label>
+      <input type="text" id="wk_cur_m_code" placeholder="e.g. USD">
+      <label for="wk_cur_m_symbol">Symbol</label>
+      <input type="text" id="wk_cur_m_symbol" placeholder="e.g. $">
+    </div>
+    <input type="hidden" id="wk_cur_m_index" value="-1">
+    <div class="wk-cur-modal-actions">
+      <button type="button" class="small" id="wk_cur_modal_cancel">Cancel</button>
+      <button type="button" class="wk-cur-btn-primary" id="wk_cur_modal_save">Save Currency</button>
+    </div>
+  </div>
+</div>
+
+<fieldset class="box tabular wk-settings-card wk-fx-config-card">
+  <legend>Exchange Rate Configuration</legend>
+  <div class="wk-fx-config-head">
+    <div class="wk-cur-title">Exchange Rate Configuration</div>
+    <div class="wk-cur-sub">Configure how exchange rates are fetched and updated.</div>
+  </div>
+  <div class="wk-fx-config-grid">
+    <!-- Column 1: Base Currency & Provider -->
+    <div class="wk-fx-col">
+      <div class="wk-fx-field">
+        <label for="settings_wktime_fx_base_currency">Set exchange rates against (Base Currency)</label>
+        <%= select_tag 'settings[wktime_fx_base_currency]',
+              options_for_select([
+                ['USD – US Dollar', 'USD'],
+                ['EUR – Euro', 'EUR'],
+                ['GBP – British Pound', 'GBP'],
+                ['INR – Indian Rupee', 'INR'],
+                ['JPY – Japanese Yen', 'JPY'],
+                ['AED – UAE Dirham', 'AED'],
+                ['SGD – Singapore Dollar', 'SGD'],
+                ['CHF – Swiss Franc', 'CHF'],
+                ['AUD – Australian Dollar', 'AUD'],
+                ['CAD – Canadian Dollar', 'CAD']
+              ], @settings['wktime_fx_base_currency'].presence || 'USD'),
+              id: 'settings_wktime_fx_base_currency' %>
+        <em class="wk-fx-hint">All other currency rates will be calculated against this currency.</em>
+      </div>
+
+      <div class="wk-fx-field">
+        <label for="settings_wktime_fx_provider">Rate Provider</label>
+        <div class="wk-fx-inline">
+          <%= select_tag 'settings[wktime_fx_provider]',
+                options_for_select(providers, selected_provider),
+                id: 'settings_wktime_fx_provider',
+                data: { wk_action: 'toggle-fx-key' } %>
+          <button type="button" class="wk-fx-btn-sec" data-wk-action="open-provider-modal">+ Add Provider</button>
+        </div>
+        <%= hidden_field_tag 'settings[wktime_fx_custom_providers]', custom_providers_json, id: 'settings_wktime_fx_custom_providers' %>
+      </div>
+
+      <div class="wk-fx-field" id="wk_fx_api_key_row" style="<%= %w[er_api_key xe].include?(selected_provider) ? '' : 'display:none;' %>">
+        <label for="settings_wktime_fx_api_key">Provider API Key</label>
+        <%= text_field_tag 'settings[wktime_fx_api_key]',
+              @settings['wktime_fx_api_key'],
+              id: 'settings_wktime_fx_api_key',
+              placeholder: 'Enter API Key for selected provider' %>
+      </div>
+    </div>
+
+    <!-- Column 2: Auto Sync & Schedule -->
+    <div class="wk-fx-col wk-fx-col-mid">
+      <div class="wk-fx-toggle-row">
+        <label for="settings_wktime_fx_auto_sync">Enable Auto Sync</label>
+        <%= hidden_field_tag 'settings[wktime_fx_auto_sync]', '0' %>
+        <%= check_box_tag 'settings[wktime_fx_auto_sync]', '1',
+              @settings['wktime_fx_auto_sync'].to_i == 1,
+              id: 'settings_wktime_fx_auto_sync',
+              class: 'wk-fx-switch' %>
+      </div>
+
+      <div class="wk-fx-sched-row">
+        <label for="settings_wktime_fx_frequency">Fetch Frequency</label>
+        <%= select_tag 'settings[wktime_fx_frequency]',
+              options_for_select([
+                ['Daily', 'daily'],
+                ['Weekly', 'weekly'],
+                ['Hourly', 'hourly'],
+                ['Custom (Cron)', 'custom']
+              ], @settings['wktime_fx_frequency'].presence || 'daily'),
+              id: 'settings_wktime_fx_frequency' %>
+      </div>
+
+      <div class="wk-fx-sched-row">
+        <label for="settings_wktime_fx_fetch_time">Fetch Time</label>
+        <%= select_tag 'settings[wktime_fx_fetch_time]',
+              options_for_select([
+                ['00:00', '00:00'],
+                ['03:00', '03:00'],
+                ['06:00', '06:00'],
+                ['09:00', '09:00'],
+                ['12:00', '12:00'],
+                ['18:00', '18:00'],
+                ['23:00', '23:00']
+              ], @settings['wktime_fx_fetch_time'].presence || '06:00'),
+              id: 'settings_wktime_fx_fetch_time' %>
+      </div>
+
+      <div class="wk-fx-sched-row" id="wk_fx_cron_row" style="display:none;">
+        <label for="settings_wktime_fx_cron">Custom Schedule (Cron)</label>
+        <%= text_field_tag 'settings[wktime_fx_cron]',
+              @settings['wktime_fx_cron'].presence || '0 6 * * *',
+              id: 'settings_wktime_fx_cron',
+              placeholder: '0 6 * * *',
+              style: 'font-family: monospace;' %>
+      </div>
+      <em class="wk-fx-hint" id="wk_fx_cron_format_hint" style="display:none; text-align:right;">Format: min hour day month weekday</em>
+      <div class="wk-fx-sched-row">
+        <label for="settings_wktime_fx_retention_days">History Retention (days)</label>
+        <%= number_field_tag 'settings[wktime_fx_retention_days]',
+              (@settings['wktime_fx_retention_days'].presence || 90),
+              min: 1, max: 90,
+              id: 'settings_wktime_fx_retention_days' %>
+      </div>
+      <em class="wk-fx-hint" style="text-align:right;">Max 90 days. Older rates are purged on each sync.</em>
+
+      <div class="wk-fx-summary" id="wk_fx_cron_human">Runs: Every day at 06:00</div>
+    </div>
+
+    <!-- Column 3: Sync Status -->
+    <div class="wk-fx-status-panel">
+      <div class="wk-fx-status-title">Sync Status</div>
+      <div class="wk-fx-status-item">
+        <div class="wk-fx-status-label">Last Successful Sync</div>
+        <div class="wk-fx-status-val"><%= @settings['wktime_fx_last_sync'].presence || 'Never' %></div>
+      </div>
+      <div class="wk-fx-status-item">
+        <div class="wk-fx-status-label">Next Scheduled Sync</div>
+        <div class="wk-fx-status-val"><%= @settings['wktime_fx_next_sync'].presence || 'Not scheduled' %></div>
+      </div>
+      <div>
+        <span class="wk-fx-badge <%= @settings['wktime_fx_last_sync'].present? ? 'wk-fx-badge-ok' : 'wk-fx-badge-idle' %>">
+          <%= @settings['wktime_fx_last_sync'].present? ? 'Success' : 'Idle' %>
+        </span>
+      </div>
+      <button type="button" class="wk-cur-btn-primary wk-fx-fetch-btn" id="wk_fx_fetch_now_btn">Fetch Rates Now</button>
+    </div>
+  </div>
+</fieldset>
+
+<fieldset class="box tabular wk-settings-card wk-fx-rates-card">
+  <legend>Exchange Rates</legend>
+  <div class="wk-cur-header">
+    <div>
+      <div class="wk-cur-title">Exchange Rates</div>
+      <div class="wk-cur-sub">Latest exchange rates for supported currencies against <strong id="wk_fx_rates_base_lbl"><%= @settings['wktime_fx_base_currency'].presence || 'USD' %></strong>.</div>
+    </div>
+    <span class="wk-fx-asof-pill" id="wk_fx_asof_pill">
+      As of: <%= @settings['wktime_fx_last_sync'].presence || 'Not synced yet' %> (<%= @settings['wktime_fx_base_currency'].presence || 'USD' %> = 1.0000)
+    </span>
+  </div>
+  <table class="wk-list-table" id="wk_fx_rates_table">
+    <thead>
+      <tr>
+        <th scope="col" style="width:44px;">#</th>
+        <th scope="col">Currency</th>
+        <th scope="col">Country / Region</th>
+        <th scope="col" style="width:90px;">Code</th>
+        <th scope="col" style="width:170px; text-align:right;">Exchange Rate</th>
+        <th scope="col" style="width:170px;">Last Updated</th>
+      </tr>
+    </thead>
+    <tbody id="wk_fx_rates_tbody"></tbody>
+  </table>
 </fieldset>
 
 <style>
@@ -133,4 +306,362 @@
     toggleFxApiKeyField();
     closeCustomProviderModal();
   }
+
+  (function() {
+    var META = {
+      '$':    { name: 'US Dollar',        country: 'United States',        code: 'USD' },
+      '€':    { name: 'Euro',             country: 'Eurozone',             code: 'EUR' },
+      '£':    { name: 'British Pound',    country: 'United Kingdom',       code: 'GBP' },
+      '₹':    { name: 'Indian Rupee',     country: 'India',                code: 'INR' },
+      '¥':    { name: 'Japanese Yen',     country: 'Japan',                code: 'JPY' },
+      '円':   { name: 'Japanese Yen',     country: 'Japan',                code: 'JPY' },
+      '₩':    { name: 'South Korean Won', country: 'South Korea',          code: 'KRW' },
+      'CHF':  { name: 'Swiss Franc',      country: 'Switzerland',          code: 'CHF' },
+      'DKK':  { name: 'Danish Krone',     country: 'Denmark',              code: 'DKK' },
+      'Ft':   { name: 'Hungarian Forint', country: 'Hungary',              code: 'HUF' },
+      'Rp':   { name: 'Indonesian Rupiah',country: 'Indonesia',            code: 'IDR' },
+      'kr':   { name: 'Nordic Krone',     country: 'Norway / Sweden',      code: 'NOK' },
+      'R$':   { name: 'Brazilian Real',   country: 'Brazil',               code: 'BRL' },
+      'руб.': { name: 'Russian Ruble',    country: 'Russia',               code: 'RUB' },
+      'Kč':   { name: 'Czech Koruna',     country: 'Czech Republic',       code: 'CZK' },
+      'kn':   { name: 'Croatian Kuna',    country: 'Croatia',              code: 'HRK' },
+      'zł':   { name: 'Polish Zloty',     country: 'Poland',               code: 'PLN' },
+      'RM':   { name: 'Malaysian Ringgit',country: 'Malaysia',             code: 'MYR' },
+      '฿':    { name: 'Thai Baht',        country: 'Thailand',             code: 'THB' },
+      'A$':   { name: 'Australian Dollar',country: 'Australia',            code: 'AUD' },
+      'C$':   { name: 'Canadian Dollar',  country: 'Canada',               code: 'CAD' },
+      'AED':  { name: 'UAE Dirham',       country: 'United Arab Emirates', code: 'AED' },
+      'SGD':  { name: 'Singapore Dollar', country: 'Singapore',            code: 'SGD' }
+    };
+
+    var hidden = document.getElementById('settings_wktime_custom_currencies');
+    var tbody = document.getElementById('wk_cur_tbody');
+    var ratesTbody = document.getElementById('wk_fx_rates_tbody');
+    var baseSel = document.getElementById('settings_wktime_fx_base_currency');
+    var baseLbl = document.getElementById('wk_fx_rates_base_lbl');
+    var asofPill = document.getElementById('wk_fx_asof_pill');
+    var lastSyncStr = <%= (@settings['wktime_fx_last_sync'].presence || 'Not synced yet').to_json.html_safe %>;
+    var cachedRates = <%= ((JSON.parse(@settings['wktime_fx_rates_json'].presence || '{}') rescue {})).to_json.html_safe %>;
+    var searchInput = document.getElementById('wk_cur_search');
+    var countEl = document.getElementById('wk_cur_count');
+    var modal = document.getElementById('wk-cur-modal');
+    var mTitle = document.getElementById('wk_cur_modal_title');
+    var mName = document.getElementById('wk_cur_m_name');
+    var mCountry = document.getElementById('wk_cur_m_country');
+    var mCode = document.getElementById('wk_cur_m_code');
+    var mSymbol = document.getElementById('wk_cur_m_symbol');
+    var mIndex = document.getElementById('wk_cur_m_index');
+    if (!hidden || !tbody) return;
+
+    function parseList() {
+      return (hidden.value || '').split(',').map(function(s) {
+        return s.trim();
+      }).filter(function(s) {
+        return s.length > 0;
+      }).map(function(sym) {
+        var m = META[sym] || { name: sym, country: '—', code: sym.toUpperCase() };
+        return { name: m.name, country: m.country, code: m.code, symbol: sym };
+      });
+    }
+
+    var items = parseList();
+
+    function syncHidden() {
+      hidden.value = items.map(function(it) { return it.symbol; }).join(', ');
+    }
+
+    function openModal(idx) {
+      if (idx >= 0 && items[idx]) {
+        mTitle.textContent = 'Edit Currency';
+        mName.value = items[idx].name;
+        mCountry.value = items[idx].country === '—' ? '' : items[idx].country;
+        mCode.value = items[idx].code;
+        mSymbol.value = items[idx].symbol;
+        mIndex.value = String(idx);
+      } else {
+        mTitle.textContent = 'Add Currency';
+        mName.value = '';
+        mCountry.value = '';
+        mCode.value = '';
+        mSymbol.value = '';
+        mIndex.value = '-1';
+      }
+      modal.style.display = 'flex';
+    }
+
+    function closeModal() {
+      modal.style.display = 'none';
+    }
+
+    function render() {
+      var q = (searchInput.value || '').trim().toLowerCase();
+      tbody.innerHTML = '';
+      var shown = 0;
+
+      items.forEach(function(it, idx) {
+        if (q) {
+          var hay = (it.name + ' ' + it.country + ' ' + it.code + ' ' + it.symbol).toLowerCase();
+          if (hay.indexOf(q) === -1) return;
+        }
+        shown += 1;
+        var tr = document.createElement('tr');
+
+        var tdNum = document.createElement('td');
+        tdNum.textContent = String(shown);
+        tr.appendChild(tdNum);
+
+        var tdName = document.createElement('td');
+        tdName.textContent = it.name;
+        tr.appendChild(tdName);
+
+        var tdCountry = document.createElement('td');
+        tdCountry.textContent = it.country || '—';
+        tr.appendChild(tdCountry);
+
+        var tdCode = document.createElement('td');
+        tdCode.textContent = it.code;
+        tr.appendChild(tdCode);
+
+        var tdSym = document.createElement('td');
+        tdSym.textContent = it.symbol;
+        tr.appendChild(tdSym);
+
+        var tdStatus = document.createElement('td');
+        var badge = document.createElement('span');
+        badge.className = 'wk-cur-status';
+        badge.textContent = 'Active';
+        tdStatus.appendChild(badge);
+        tr.appendChild(tdStatus);
+
+        var tdAct = document.createElement('td');
+        tdAct.style.textAlign = 'right';
+        var isDefault = Object.prototype.hasOwnProperty.call(META, it.symbol);
+        var editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'wk-cur-action-btn';
+        editBtn.textContent = 'Edit';
+        if (isDefault) {
+          editBtn.disabled = true;
+          editBtn.title = 'System default currency';
+        } else {
+          editBtn.addEventListener('click', function() { openModal(idx); });
+        }
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'wk-cur-action-btn wk-cur-action-del';
+        delBtn.textContent = 'Del';
+        if (isDefault) {
+          delBtn.disabled = true;
+          delBtn.title = 'System default currency';
+        } else {
+          delBtn.addEventListener('click', function() {
+            items.splice(idx, 1);
+            syncHidden();
+            render();
+          });
+        }
+        tdAct.appendChild(editBtn);
+        tdAct.appendChild(delBtn);
+        tr.appendChild(tdAct);
+
+        tbody.appendChild(tr);
+      });
+
+      countEl.textContent = 'Showing ' + shown + ' of ' + items.length + ' currencies';
+      renderRates();
+    }
+
+    function renderRates() {
+      if (!ratesTbody) return;
+      var base = baseSel ? baseSel.value : 'USD';
+      if (baseLbl) baseLbl.textContent = base;
+      if (asofPill) asofPill.textContent = 'As of: ' + lastSyncStr + ' (' + base + ' = 1.0000)';
+      ratesTbody.innerHTML = '';
+
+      items.forEach(function(it, idx) {
+        var tr = document.createElement('tr');
+
+        var tdNum = document.createElement('td');
+        tdNum.textContent = String(idx + 1);
+        tr.appendChild(tdNum);
+
+        var tdName = document.createElement('td');
+        tdName.textContent = it.name;
+        tr.appendChild(tdName);
+
+        var tdCountry = document.createElement('td');
+        tdCountry.textContent = it.country || '—';
+        tr.appendChild(tdCountry);
+
+        var tdCode = document.createElement('td');
+        tdCode.textContent = it.code;
+        tr.appendChild(tdCode);
+
+        var tdRate = document.createElement('td');
+        tdRate.style.textAlign = 'right';
+        tdRate.style.fontVariantNumeric = 'tabular-nums';
+        if (it.code === base) {
+          tdRate.textContent = '1.0000';
+        } else if (cachedRates && cachedRates[it.code] != null) {
+          tdRate.textContent = Number(cachedRates[it.code]).toFixed(4);
+        } else {
+          tdRate.textContent = '—';
+        }
+        tr.appendChild(tdRate);
+
+        var tdUpd = document.createElement('td');
+        tdUpd.textContent = lastSyncStr;
+        tr.appendChild(tdUpd);
+
+        ratesTbody.appendChild(tr);
+      });
+    }
+
+    if (baseSel) baseSel.addEventListener('change', renderRates);
+
+    var cronInp = document.getElementById('settings_wktime_fx_cron');
+    var cronHuman = document.getElementById('wk_fx_cron_human');
+    var DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    function pad2(s) {
+      var n = parseInt(s, 10);
+      if (isNaN(n)) return s;
+      return n < 10 ? '0' + n : String(n);
+    }
+    function describeCron(expr) {
+      var parts = (expr || '').trim().split(' ').filter(function(p) { return p.length > 0; });
+      if (parts.length !== 5) return 'Custom schedule';
+      var min = parts[0], hr = parts[1], dom = parts[2], mon = parts[3], dow = parts[4];
+      if (min.indexOf('*/') === 0 && hr === '*' && dom === '*' && mon === '*' && dow === '*') {
+        return 'Every ' + min.slice(2) + ' minutes';
+      }
+      if (hr === '*' && dom === '*' && mon === '*' && dow === '*') {
+        return 'Every hour at :' + pad2(min);
+      }
+      if (dom === '*' && mon === '*' && dow === '*') {
+        return 'Every day at ' + pad2(hr) + ':' + pad2(min);
+      }
+      if (dom === '*' && mon === '*' && dow !== '*') {
+        var dayIdx = parseInt(dow, 10);
+        var dayName = (!isNaN(dayIdx) && DOW[dayIdx]) ? DOW[dayIdx] : ('day ' + dow);
+        return 'Every ' + dayName + ' at ' + pad2(hr) + ':' + pad2(min);
+      }
+      return 'Runs at ' + pad2(hr) + ':' + pad2(min) + ' (' + expr.trim() + ')';
+    }
+    function updateCronHuman() {
+      if (cronInp && cronHuman) cronHuman.textContent = 'Runs: ' + describeCron(cronInp.value);
+    }
+    if (cronInp) {
+      cronInp.addEventListener('input', updateCronHuman);
+      updateCronHuman();
+    }
+    var freqSel = document.getElementById('settings_wktime_fx_frequency');
+    var timeSel = document.getElementById('settings_wktime_fx_fetch_time');
+    var cronRow = document.getElementById('wk_fx_cron_row');
+    var cronFmtHint = document.getElementById('wk_fx_cron_format_hint');
+    function syncCronFromControls() {
+      if (!freqSel || !timeSel || !cronInp) return;
+      var freq = freqSel.value;
+      var tParts = (timeSel.value || '06:00').split(':');
+      var hr = parseInt(tParts[0], 10);
+      var min = parseInt(tParts[1], 10);
+      if (isNaN(hr)) hr = 6;
+      if (isNaN(min)) min = 0;
+      var isCustom = (freq === 'custom');
+      if (cronRow) cronRow.style.display = isCustom ? 'grid' : 'none';
+      if (cronFmtHint) cronFmtHint.style.display = isCustom ? 'block' : 'none';
+      if (freq === 'hourly') {
+        cronInp.value = '0 * * * *';
+        timeSel.disabled = true;
+      } else if (freq === 'daily') {
+        cronInp.value = min + ' ' + hr + ' * * *';
+        timeSel.disabled = false;
+      } else if (freq === 'weekly') {
+        cronInp.value = min + ' ' + hr + ' * * 1';
+        timeSel.disabled = false;
+      } else {
+        timeSel.disabled = true;
+      }
+      updateCronHuman();
+    }
+    if (freqSel && timeSel) {
+      freqSel.addEventListener('change', syncCronFromControls);
+      timeSel.addEventListener('change', syncCronFromControls);
+      syncCronFromControls();
+    }
+
+    var fetchBtn = document.getElementById('wk_fx_fetch_now_btn');
+    if (fetchBtn) {
+      fetchBtn.addEventListener('click', function() {
+        var origText = fetchBtn.textContent;
+        fetchBtn.disabled = true;
+        fetchBtn.textContent = 'Fetching...';
+        var csrf = document.querySelector('meta[name="csrf-token"]');
+        var body = new URLSearchParams();
+        if (baseSel) body.append('base_currency', baseSel.value);
+        var provSel = document.getElementById('settings_wktime_fx_provider');
+        if (provSel) body.append('provider', provSel.value);
+        var keyInp = document.getElementById('settings_wktime_fx_api_key');
+        if (keyInp) body.append('api_key', keyInp.value);
+
+        fetch('<%= wkfx_sync_path %>', {
+          method: 'POST',
+          headers: {
+            'X-CSRF-Token': csrf ? csrf.content : '',
+            'Accept': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: body.toString()
+        }).then(function(r) { return r.json(); }).then(function(data) {
+          fetchBtn.disabled = false;
+          fetchBtn.textContent = origText;
+          if (!data.ok) {
+            alert('Sync failed: ' + (data.error || 'Unknown error'));
+            return;
+          }
+          cachedRates = data.rates || {};
+          lastSyncStr = data.last_sync || lastSyncStr;
+          var ratesInp = document.getElementById('settings_wktime_fx_rates_json');
+          if (ratesInp) ratesInp.value = JSON.stringify(cachedRates);
+          var lastSyncInp = document.getElementById('settings_wktime_fx_last_sync');
+          if (lastSyncInp) lastSyncInp.value = lastSyncStr;
+          var statusVals = document.querySelectorAll('.wk-fx-status-val');
+          if (statusVals[0]) statusVals[0].textContent = lastSyncStr;
+          var badge = document.querySelector('.wk-fx-badge');
+          if (badge) {
+            badge.textContent = 'Success';
+            badge.className = 'wk-fx-badge wk-fx-badge-ok';
+          }
+          renderRates();
+        }).catch(function() {
+          fetchBtn.disabled = false;
+          fetchBtn.textContent = origText;
+          alert('Sync failed: network or server error.');
+        });
+      });
+    }
+
+    document.getElementById('wk_cur_add_btn').addEventListener('click', function() { openModal(-1); });
+    document.getElementById('wk_cur_modal_cancel').addEventListener('click', closeModal);
+    document.getElementById('wk_cur_modal_save').addEventListener('click', function() {
+      var sym = mSymbol.value.trim();
+      var code = mCode.value.trim().toUpperCase();
+      var name = mName.value.trim();
+      var country = mCountry.value.trim() || '—';
+      if (!sym) { alert('Symbol is required.'); return; }
+      var entry = { name: name || sym, country: country, code: code || sym.toUpperCase(), symbol: sym };
+      var idx = parseInt(mIndex.value, 10);
+      if (idx >= 0 && items[idx]) {
+        items[idx] = entry;
+      } else {
+        items.push(entry);
+      }
+      META[sym] = { name: entry.name, country: entry.country, code: entry.code };
+      syncHidden();
+      render();
+      closeModal();
+    });
+    searchInput.addEventListener('input', render);
+
+    render();
+  })();
 </script>

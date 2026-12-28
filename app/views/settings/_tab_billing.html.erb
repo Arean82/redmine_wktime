@@ -14,7 +14,7 @@ lblInvCompVal = "<%=l(:field_value) %>";
 <% @ledgers = ["", ""] %> 
 <% @ledgers << WkLedger.order(:name).pluck(:name, :id) %> 
 <%  ledgerhash = Hash[*@ledgers.flatten].invert %>
-<fieldset>
+<fieldset class="wk-form-card">
 	<%
 		wktime_helper = Object.new.extend(WktimeHelper)
 		user_custom_fields = UserCustomField.order('name')
@@ -129,7 +129,7 @@ lblInvCompVal = "<%=l(:field_value) %>";
 	-->
 </fieldset>
 
-<fieldset>
+<fieldset class="wk-form-card">
 	<legend><%= l(:label_pay_gateway) %></legend>
 	<p>
 		<label><%= l(:label_pg_timeout) %><%= " [#{l(:label_mins)}]" %></label>
@@ -152,9 +152,9 @@ lblInvCompVal = "<%=l(:field_value) %>";
 		<%= select_tag('settings[wktime_pg_config][]',
 			options_for_select(pgConfigs, :selected => 'settings[wktime_pg_config]'), :multiple=> true, :class => 'pg-config-select multi-row', :id => 'settings_wktime_pg_config')%>
 	</p>
-	<p>
-		<%= link_to l(:button_add), "javascript:showPgConfigDialog('Add', 'settings_wktime_pg_config');", :class => "button"%>  |
-		<%= link_to l(:button_edit), "javascript:showPgConfigDialog('Edit', 'settings_wktime_pg_config');", :class => "button"%>  |
+	<p class="wk-form-actions">
+		<%= link_to l(:button_add), "javascript:showPgConfigDialog('Add', 'settings_wktime_pg_config');", :class => "button"%>
+		<%= link_to l(:button_edit), "javascript:showPgConfigDialog('Edit', 'settings_wktime_pg_config');", :class => "button"%>
 		<%= link_to l(:button_delete), "javascript:removeSelectedPgConfig('settings_wktime_pg_config');", :class => "button" %>
 	</p>
 	<p>
@@ -203,9 +203,12 @@ lblInvCompVal = "<%=l(:field_value) %>";
 	</table>
 </div>
 
-<p>
-  <label for="settings_wktime_invoice_template">Invoice Template (Liquid / Smart Tags)</label>
-  <%= text_area_tag 'settings[wktime_invoice_template]',
-        (@settings['wktime_invoice_template'].presence || "Invoice \#{{invoice_number}}\nClient: {{client_name}}\nAmount: {{total_amount}} {{currency}}\nDue: {{due_date}}"),
-        rows: 4, style: 'width: 70%; font-family: monospace;' %>
-</p>
+<fieldset class="wk-form-card">
+	<legend>Invoice Template</legend>
+	<p>
+	  <label for="settings_wktime_invoice_template">Invoice Template (Liquid / Smart Tags)</label>
+	  <%= text_area_tag 'settings[wktime_invoice_template]',
+	        (@settings['wktime_invoice_template'].presence || "Invoice \#{{invoice_number}}\nClient: {{client_name}}\nAmount: {{total_amount}} {{currency}}\nDue: {{due_date}}"),
+	        rows: 4, style: 'width: 100%; font-family: monospace;' %>
+	</p>
+</fieldset>

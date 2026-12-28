@@ -1,6 +1,10 @@
 <% frequency_hash = { 'm'  => l(:label_monthly), 'w' =>  l(:label_weekly) } %>
-<fieldset>
-	<legend><%= l(:label_shift_scheduling) %></legend>
+<fieldset class="wk-ref-card wk-form-card">
+	<div class="wk-ref-head">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+		<span><%= l(:label_shift_scheduling) %></span>
+	</div>
+	<div class="wk-ref-body">
 	<p>
 		<%= check_box_tag('settings[wk_schedule_on_weekend]', 1, @settings['wk_schedule_on_weekend'].to_i == 1) %> <label><%= l(:label_schedule_on_weekend) %></label>
 	</p>
@@ -31,4 +35,5 @@
 	<p>
 		<%= check_box_tag('settings[wk_auto_shift_scheduling]', 1, @settings['wk_auto_shift_scheduling'].to_i == 1) %> <label><%= l(:label_auto_scheduling) %></label>
 	</p>
+	</div>
 </fieldset>

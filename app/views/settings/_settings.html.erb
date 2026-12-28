@@ -6,5 +6,39 @@
 </script>
 <% wktime_helper = Object.new.extend(WktimeHelper) %>
 <div class="wk-modern">
-<%= render_tabs wktime_helper.settings_tabs %>
+  <div class="wk-tabs-shell">
+    <button type="button" class="wk-tabs-arrow wk-tabs-arrow-left" aria-label="Scroll tabs left">&lsaquo;</button>
+    <div class="wk-tabs-viewport"></div>
+    <button type="button" class="wk-tabs-arrow wk-tabs-arrow-right" aria-label="Scroll tabs right">&rsaquo;</button>
+  </div>
+  <%= render_tabs wktime_helper.settings_tabs %>
 </div>
+<script type="text/javascript">
+  (function() {
+    var shell = document.querySelector('.wk-tabs-shell');
+    if (!shell) return;
+    var viewport = shell.querySelector('.wk-tabs-viewport');
+    var tabs = shell.parentNode.querySelector('.tabs');
+    var leftBtn = shell.querySelector('.wk-tabs-arrow-left');
+    var rightBtn = shell.querySelector('.wk-tabs-arrow-right');
+    if (!viewport || !tabs || !leftBtn || !rightBtn) return;
+
+    viewport.appendChild(tabs);
+
+    function syncArrows() {
+      var maxScroll = viewport.scrollWidth - viewport.clientWidth;
+      leftBtn.disabled = viewport.scrollLeft <= 1;
+      rightBtn.disabled = viewport.scrollLeft >= maxScroll - 1;
+    }
+
+    leftBtn.addEventListener('click', function() {
+      viewport.scrollBy({ left: -240, behavior: 'smooth' });
+    });
+    rightBtn.addEventListener('click', function() {
+      viewport.scrollBy({ left: 240, behavior: 'smooth' });
+    });
+    viewport.addEventListener('scroll', syncArrows);
+    window.addEventListener('resize', syncArrows);
+    setTimeout(syncArrows, 100);
+  })();
+</script>
