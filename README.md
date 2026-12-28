@@ -341,23 +341,48 @@ Still open from the scrap: the `Access roles` heading wording on `/wkaccess` (th
 
 Both lists come from one source: `lib/wktime_hr_nav.rb` (`WktimeHrNav.items` for the HR pages, `WktimeHrNav.module_items` for the module entries) and `wkbase/_rhr_nav.html.erb` / `wkbase/_rhr_tabs.html.erb`, so they cannot drift apart. The module entries are read from the `:wktime_menu` the top layout renders, so the left sidebar carries the same Dashboards · Time & Expense · HR · CRM · Billing · Accounting · Purchasing · Inventory · Survey · Reports · Settings entries under a **Modules** section with the same `:if` gates; the HR list also carries the module-gated **Skills**, **Referrals**, **Shift scheduling** and **Devices** pages. A test asserts the sidebar link set equals the module strip + HR tab link set.
 
-**Planner.** The planner is the Resource Planner of the scrap: one page family on `/planner` (and `/wkplanner`),
-page titles as the scrap has them (`Capacity Planning · <from> – <to>`, `Forecast ·
-Forecast from <date>`, `Balancing · <from> – <to>`, `Dashboard`, `Leave`, `Leave Approvals`, `Request Leave` as `<h2>`
-after the nav; no page title on the grid, as in the scrap) and the section nav — **Dashboard · Resource Planner ·
-Capacity Planning · Leave** (`wkplanner/_section_nav.html.erb`), Dashboard first. `/planner` and `/wkplanner` open the
-**landing page** (the Dashboard by default) and the grid lives on `/planner/grid`; a user picks their own landing page
-from **Open planner on** on the dashboard (`POST /planner/landing`, stored in the user preference
-`wk_planner_landing`: `dashboard` default, `planner`, `capacity`, `leave`), and the plugin setting **Planner landing
-page** (`wktime_planner_landing`, UI preferences) is the landing for users who have not chosen one. The planner has a
-top-menu entry **Planner** (the scrap's own menu; the displayed name is Planner) which opens that landing page; its position is the
-UI preferences setting **Resource planner menu location** (`wktime_planner_menu`: `top` default, `admin`, `hide`), and
-the planner pages render on Redmine's own layout (`#main.nosidebar`) — no ERPmine shell, HR tabs, `wk-modern` or
-`rhr_*` stylesheets. The eight pages are the scrap's own markup and styles: `assets/stylesheets/wk-planner.css` is the
-scrap's `resource_planner.css` byte for byte (asset digest `546a7c1b`), each page embeds the scrap's inline `<style>`
-block (`.rp-cap`, `.rp-dash`, `.rp-lv`), the searchable filters are rendered server side as the scrap's `.rp-ss`
-block (`rp_searchable_select`), the booking dialog is the scrap's `rp-combobox` modal with its field names
-(`item_type`, `title`, `user_id`, `project_id`, `issue_id`, `start_datetime`, `end_datetime`, `description`), and the
+#### Planner
+- **Routes & Landing:** One page family on `/planner` (and `/wkplanner`) with section nav **Dashboard · Resource Planner · Capacity Planning · Leave** (`wkplanner/_section_nav.html.erb`). Default landing is Dashboard; grid lives on `/planner/grid`.
+- **User/Admin Landing Preference:** Per-user via `POST /planner/landing` (`wk_planner_landing`: `dashboard`, `planner`, `capacity`, `leave`), falling back to plugin setting `wktime_planner_landing`.
+- **Menu Position:** Top-menu entry **Planner** controlled by `wktime_planner_menu` (`top`, `admin`, `hide`).
+- **Layout & Assets:** Renders on Redmine's `#main.nosidebar` layout (no ERPmine shell, HR tabs, `wk-modern`, or `rhr_*`). Uses `assets/stylesheets/wk-planner.css`, `assets/javascripts/planner.js`, server-rendered `.rp-ss` filters (`rp_searchable_select`), `rp-combobox` dialog, and bootstrap JSON tags (`rp-i18n-json`, `rp-holidays-json`, `rp-users-json`, `rp-projects-json`, `rp-colors-json`, `rp-text-colors-json`, `rp-auth-json`, `rp-weekend-days-json`).
+- **Bookings API (`GET|POST /planner/items`, `GET /planner/issues`):**
+  - Payload includes `items` (with `spent_hours`, `booking_type`, `booking_value`, `planned_hours`), `users`, `workload`, `spent`, and `settings`.
+  - Returns `409` `{conflicts: [...]}` unless `override_conflict=1`.
+  - Supports **recurring series** (`series_id`, migration `20261224000001_planner_booking_series_id`; `DELETE .../items/:id?scope=future|series`), **per-day times** (`daily[YYYY-MM-DD][start|end]`), and **value bookings** (`booking_type: percent|hours`, `booking_value`, migration `20261224000002_planner_booking_value`).
+  - **Split booking:** `POST /planner/items/:id/split` with `at` returns `{booking, created}`.
+  - **Advisory warnings:** Returned on save (closed issue, past due date, over estimate) without blocking.
+  - **Notifications:** Mails employee (CC planner) via `WkMailer#planner_booking_notification`; controlled by `wk_resource_bookings.notify` (migration `20261224000004_planner_booking_notify`).
+  - **Issue page & Activity:** Shows `Allocated: N h (M booking(s))` (`wkplanner/_issue_allocations.html.erb`) and logs `wk_planner_bookings` activity events.
+- **Leave (`/planner/leave`):**
+  - Screens: **My Leave**, **Leave Approvals**, **Request Leave**.
+  - Approvals show `User · Type · Start date · Due date · Days · Reason · Decision` with booked-hours note and `Approve / Reject` (`POST /planner/leave/:id/approve|reject`).
+  - Types: `Vacation`, `Sick`, `Personal`, `Unpaid`, `Other` (seeded as leave-type issues).
+- **Reports (HTML, JSON, CSV — `wkplanner/_capacity_tabs.html.erb`):**
+  - `GET /planner/allocations` — employee × project hours with row/column totals.
+  - `GET /planner/issues_chart` — booked vs `estimated_hours` per issue.
+  - `GET /planner/utilization` — employee × calendar week utilization bands.
+  - `GET /planner/ghosts` — bookings with neither issue nor project (`ghost: true`, `.rp-ghost`).
+- **Saved Views (`wk_planner_queries`, migration `20261224000003_planner_queries`):** `GET|POST /planner/queries`, `DELETE /planner/queries/:id`. Public views require planner manager to save and owner to delete.
+- **MCP & JSON Routes (`lib/erpmine_mcp_hook.rb`):**
+  - Core: `POST /planner/landing.json`, `GET /wkplanner/grid.json`, `GET|POST /planner/items.json`, `POST /planner/items/:id/split.json`, `GET /planner/issues.json`, `POST /wkplanner/bookings.json`.
+  - Capacity & Dashboards: `GET /wkplanner/capacity.json`, `/wkplanner/forecast.json`, `/wkplanner/balancing.json`, `/wkplanner/dashboard.json`, `POST /wkplanner/dashboard/widgets.json` (`/:widget_key/move.json`), `POST /planner/balancing/stretch.json`.
+  - Reports: `GET /planner/allocations.json`, `/planner/issues_chart.json`, `/planner/utilization.json`, `/planner/ghosts.json`, `/planner/users_chart.json`, `/planner/task_chart.json`.
+  - Gantt & Calendar: `GET /planner/gantt.json`, `POST /planner/gantt/capacity.json`, `POST /planner/gantt/baseline.json`, `POST /planner/gantt/reschedule.json`, `POST /planner/gantt/issues.json`, `POST /planner/gantt/issues/:id/{move,status_note,pin,subtasks,duration,dates}.json`, `DELETE /planner/gantt/issues/:id.json`, `POST /planner/gantt/drag.json`, `POST|DELETE /planner/gantt/relations(/:id).json`, `GET|POST|DELETE /planner/calendar.json`.
+  - Leave, Views & Plans: `GET|POST /planner/requests.json`, `POST /planner/requests/:id/{approve,reject}.json`, `GET|POST /planner/queries.json`, `GET|POST /planner/plan_tasks.json`, `GET /planner/plan_tasks/:id.json`, `POST /planner/plan_tasks/:id/toggle.json`, `GET|POST /planner/plan_groups.json`, `POST /planner/plan_groups/:id/toggle.json`.
+
+#### Planner Gantt (`GET /planner/gantt`)
+- **Four tabs (`tab=timeline|workload|dependencies|baseline`, `#rp-gantt-tabs`):**
+  - **Timeline:** Filters, zoom (`day`/`week`/`month`), export PNG, sort (`start|due|done|subject`), inline add-task, legend (`color=status`), task list, and canvas (`assets/javascripts/planner_gantt.js`, `WkPlannerGantt.rows`).
+  - **Workload:** Planned effort (`WkPlannerGantt.planned`, `WkLeaveRule.working_date?`) vs actual `time_entries` (`WkPlannerGantt.actual`), histogram/heatmap, per-user capacity override (`wk_gantt_capacity`, default `8 h/day`). Fixed layout table with pinned columns (`USER`, `CAPACITY`, `PLANNED`, `ACTUAL`).
+  - **Dependencies:** `precedes`/`follows` scheduling links and `blocks`/`blocked` warnings (`WkPlannerGantt.relations`), cycle detection (`cycle_free?`/`topological_order`), CPM critical path (`WkPlannerGantt.critical_path`, default via `wktime_gantt_critical_path`), `soonest_start`, forward/backward schedule table (`WkPlannerGantt.schedule`).
+  - **Plan vs baseline:** Snapshot capture (`wk_gantt_baselines`, migration `20261224000007_planner_gantt_advanced`, `WkGanttBaseline.capture`), signed drift (`drift`), delayed issues/projects, weighted project progress, and duration reconciler (`duration_verdict`, tolerance via `wktime_gantt_duration_tolerance`).
+- **Project Calendar (`GET|POST|DELETE /planner/calendar`):** Per-project non-working weekdays, holidays, recurring `MM-DD` rules, and heatmap load bands (`wk_planner_project_calendars`, migration `20261224000008_planner_project_calendar`). Overrides `WkLeaveRule` when present.
+- **Cascade, Drag & Audit:**
+  - Dragging a bar moves the issue with calendar-aware cascade (`WkPlannerGantt.cascade_updates`, `POST /planner/gantt/issues/:id/move`); shift-drag moves the project row (`POST /planner/gantt/drag`).
+  - Redmine's after-save cascade is suppressed during planner writes via `WkPlannerCascadeGuard.with_suppressed`.
+  - Clicking a bar opens inline status + note editor (`POST /planner/gantt/issues/:id/status_note`); mail silencer controlled by `silent=1` or `wktime_gantt_mail_silencer`.
+  - Every planner mutation logs one `wk_planner event=...` line via `WkPlannerAudit.record`.
 page loads the scrap's own `assets/javascripts/planner.js` (its `data-items-url` / `data-issues-url` /
 `data-create-url` pointed at `GET|POST /planner/items` and `GET /planner/issues`), together with the
 bootstrap JSON tags (`rp-i18n-json` = the scrap's `rp_js_*` strings, `rp-holidays-json`, `rp-users-json`,
