@@ -339,7 +339,11 @@ Still open from the scrap: the `Access roles` heading wording on `/wkaccess` (th
 - **`left` (HR sidebar):** the scraped HR nav (41 pages) plus the ERPmine module entries (Dashboards · Time & Expense · HR · CRM · Billing · Accounting · Purchasing · Inventory · Survey · Reports · Settings, read from `wktime_menu` with the same `allowed?` gating) and the gated legacy HR pages (Leave, Leave Request, Clock, Scheduling, Skills, Referrals, Devices — shown only when their module/permission is active) are rendered in the sidebar. The module strip (`#main-menu`) and the `render_tabs time_expense_tabs` module tab bars are not rendered.
 - **`top` (Redmine top menu):** the ERPmine module strip is rendered in `#main-menu` and the HR pages are rendered as a tab strip (`wkbase/_rhr_tabs.html.erb`, `#rhr-hr-tabs`) inside every HR page, including `/wkdashboard/hr_hub` and `/wkdashboard`. Non-HR modules keep their `render_tabs time_expense_tabs` tab bars.
 
-Both lists come from one source: `lib/wktime_hr_nav.rb` (`WktimeHrNav.items` for the HR pages, `WktimeHrNav.module_items` for the module entries) and `wkbase/_rhr_nav.html.erb` / `wkbase/_rhr_tabs.html.erb`, so they cannot drift apart. The module entries are read from the `:wktime_menu` the top layout renders, so the left sidebar carries the same Dashboards · Time & Expense · HR · CRM · Billing · Accounting · Purchasing · Inventory · Survey · Reports · Settings entries under a **Modules** section with the same `:if` gates; the HR list also carries the module-gated **Skills**, **Referrals**, **Shift scheduling** and **Devices** pages. A test asserts the sidebar link set equals the module strip + HR tab link set.
+| Nav Source | Details |
+| :--- | :--- |
+| **HR & Module Lists** | Single source of truth in `lib/wktime_hr_nav.rb` (`WktimeHrNav.items`, `WktimeHrNav.module_items`) rendered by `wkbase/_rhr_nav.html.erb` and `wkbase/_rhr_tabs.html.erb`. |
+| **Module Gates** | Reads `:wktime_menu` (`Dashboards · Time & Expense · HR · CRM · Billing · Accounting · Purchasing · Inventory · Survey · Reports · Settings`) with identical `:if` gates. |
+| **Gated HR Pages** | Includes `Skills`, `Referrals`, `Shift scheduling`, and `Devices` when enabled; a test asserts the sidebar link set equals the module strip + HR tab link set. |
 
 #### Planner — Overview
 
@@ -393,33 +397,26 @@ Both lists come from one source: `lib/wktime_hr_nav.rb` (`WktimeHrNav.items` for
 | **Audit Log** | Every mutation writes one `wk_planner event=...` line via `WkPlannerAudit.record`. |
 
 
-**Pinning, plan tasks and booking requests** (migrations `20261224000005_planner_pin_and_tasks` and
-`20261224000006_planner_requests`). A booking carries `pinned` (the grid chips show a `rp-pinned` marker and the
-balancing plan leaves the booking alone), `plan_task_id` and `request_id`. Plan tasks are named work items of a
-project with an owner and an open state (`wk_plan_tasks`, `WkPlanTask`), listed and managed on
-`/planner/plan_tasks` (`GET|POST /planner/plan_tasks`, `POST /planner/plan_tasks/:id/toggle`) and selectable in the
-booking modal. A booking request (`wk_planner_requests`, `WkPlannerRequest`) is raised on `/planner/requests`
-(`GET|POST /planner/requests`): the caller sees their own requests, a planner manager also sees the pending queue and
-approves (`POST /planner/requests/:id/approve` — the booking is created) or rejects
-(`POST /planner/requests/:id/reject`) it. A booking created from a request is locked for its employee
-(`WkResourceBooking#locked_for?`): only a planner manager may move it, and a pinned booking cannot be unpinned by
-anyone else. Levelling offers two modes — `level` (move the surplus to a colleague with a free day) and `smooth`
-(reassign only, never shorten) — and reports why a booking could not be moved (`pinned`, `no_colleague`, `no_free_day`)
-in the `#rp-balancing-unresolved` table of the balancing screen. The grid chips are keyboard reachable
-(`tabindex`, `role="button"`, `aria-label`: Enter/Space opens the booking, Escape closes the card, the arrow keys move
-between chips).
+#### Planner — Pinning, Plan Tasks & Booking Requests
 
-**Bar interaction (the pulse_plan editing surface).** The canvas bars are drag-editable: drag the **middle** of a bar
-to move the issue (with the cascade) and drag its **right edge** to resize it — only the due date moves, the start and
-the estimate stay (`POST /planner/gantt/issues/:id/duration`, `due_date` or `days`; the successors follow; 422 when the
-due would land before the start). Shift-drag moves the whole project row. The keyboard does the same on the focusable
-bar list: **Arrow** moves the issue one day, **Shift+Arrow** resizes it (due ±1 day), **Enter** opens the status panel,
-**Escape** closes it. The **notes drawer** (`#rp-gantt-notes`) shows the last three journal notes of the issue the
-pointer rests on (or the keyboard focus sits on): the rows of `GET /planner/gantt.json` carry
-`notes: [{id, author, created_on, notes}]`, newest first. The **dependency picker** on the *Dependencies* tab
-(`#rp-gantt-relation-form`) creates a link — predecessor, successor, type (`precedes|follows|blocks|blocked`) and the
-delay in working days — through `POST /planner/gantt/relations` (`from_id`, `to_id`, `relation_type`,
-`delay_working_days`): a scheduling link moves the successor to the earliest start the link allows on the project
+| Feature | Model / Endpoint | Migration / Details |
+| :--- | :--- | :--- |
+| **Pinning** | `wk_resource_bookings.pinned` (`.rp-pinned`) | `20261224000005_planner_pin_and_tasks` — left alone by balancing; only planner managers can unpin |
+| **Plan Tasks** | `WkPlanTask` (`wk_plan_tasks`) — `GET\|POST /planner/plan_tasks`, `POST /planner/plan_tasks/:id/toggle` | `20261224000005_planner_pin_and_tasks` — project work item with owner & open state |
+| **Booking Requests** | `WkPlannerRequest` (`wk_planner_requests`) — `GET\|POST /planner/requests`, `POST /planner/requests/:id/approve\|reject` | `20261224000006_planner_requests` — employee sees own; manager sees queue |
+| **Locked Bookings** | `WkResourceBooking#locked_for?` | Request-created bookings can only be moved by planner managers |
+| **Levelling Modes** | `level` (move surplus to free colleague) / `smooth` (reassign only) | Unresolved reasons (`pinned`, `no_colleague`, `no_free_day`) shown in `#rp-balancing-unresolved` |
+| **Keyboard Chips** | `tabindex`, `role="button"`, `aria-label` | `Enter`/`Space` open, `Escape` close, Arrow keys navigate chips |
+
+#### Planner — Bar Interaction & Dependencies
+
+| Action | Trigger / Endpoint | Behavior |
+| :--- | :--- | :--- |
+| **Move bar** | Drag middle / `Arrow` key | Moves issue with calendar-aware cascade (`Shift+drag` moves whole project row) |
+| **Resize bar** | Drag right edge / `Shift+Arrow` → `POST /planner/gantt/issues/:id/duration` | Moves due date only; returns `422` if due lands before start |
+| **Status panel** | `Enter` / `Escape` | Opens/closes inline status panel on focused bar |
+| **Notes drawer** | `#rp-gantt-notes` (`GET /planner/gantt.json` `notes`) | Shows last 3 journal notes (`id`, `author`, `created_on`, `notes`), newest first |
+| **Dependency picker** | `#rp-gantt-relation-form` → `POST /planner/gantt/relations` | Creates `precedes\|follows\|blocks\|blocked` link with `delay_working_days`; scheduling link moves the successor to the earliest start the link allows on the project
 calendar (the pins respected, the successors behind it cascade), a closure link only warns; the same issue on both
 sides is refused. The **issue page panel** now edits both dates (`POST /planner/gantt/issues/:id/dates`,
 `start_date` + `due_date`, 201/422 with the due before the start) in addition to *Move to soonest start*, so the
