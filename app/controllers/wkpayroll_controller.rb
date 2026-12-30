@@ -17,10 +17,10 @@
 
 class WkpayrollController < WkbaseController
 
-	menu_item :wkattendance
+	menu_item :wkhradmin
 	before_action :require_login
 	before_action :check_perm_and_redirect, :only => [:edit, :user_salary_settings]
-	before_action :check_admin_perm_and_redirect, :only => [:index]
+	before_action :check_admin_perm_and_redirect, :only => [:index, :index_legacy]
 	before_action :check_setting_admin_perm_and_redirect, :only => [:payrollsettings, :save_bulk_edit]
 
 	include WkpayrollHelper
@@ -65,7 +65,7 @@ class WkpayrollController < WkbaseController
 		@total_net = @payrollEntries.sum { |k, p| p[:BT] + p[:AT] - p[:DT] }
 		respond_to do |format|
       format.html {
-        render :layout => !request.xhr?
+        render (wk_ui_modern? ? :index : :index_legacy), :layout => !request.xhr?
       }
       format.api
 			format.pdf {
@@ -73,6 +73,37 @@ class WkpayrollController < WkbaseController
 			}
 		end
 
+	end
+
+	def index_legacy
+		payrollEntries()
+		payrollEntriesArr = @payrollEntries.to_a
+		@entry_count = @payrollEntries.length()
+		@payrollEntries = Hash.new
+		setLimitAndOffset()
+		page_no = (params['page'].blank? ? 1 : params['page']).to_i
+		from = @offset.to_i
+		to = (@limit.to_i * page_no)
+
+		payrollEntriesArr.each_with_index do |entry, index|
+			index += 1
+			if index > from && index <= to
+				@payrollEntries[entry.first] = entry.last
+			end
+		end
+		@total_gross = @payrollEntries.sum { |k, p| p[:BT] + p[:AT] }
+		@total_net = @payrollEntries.sum { |k, p| p[:BT] + p[:AT] - p[:DT] }
+		respond_to do |format|
+			format.html {
+				render :index_legacy, :layout => !request.xhr?
+			}
+			format.api {
+				render :action => 'index'
+			}
+			format.pdf {
+				send_data(list_to_pdf(@payrollEntries, l(:label_payroll)), :type => 'application/pdf', :filename => "#{l(:label_payroll)}.pdf")
+			}
+		end
 	end
 
 	def payrollEntries

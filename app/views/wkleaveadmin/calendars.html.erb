@@ -2,49 +2,545 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkleaveadmin/tabs' %>
 
-<div class="rhr-topbar">
-  <div>
-    <h1><%= l(:label_wk_leave_calendars) %></h1>
-    <div class="rhr-muted rhr-small"><%= @calendars.size %> <%= l(:label_wk_calendar_plural) %></div>
+<style>
+  .wklcal-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 14px;
+    flex-wrap: wrap;
+  }
+  .wklcal-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .wklcal-heading svg {
+    width: 28px;
+    height: 28px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wklcal-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wklcal-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+  .wklcal-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 16px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  .wklcal-btn-primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+    color: #fff !important;
+  }
+  .wklcal-btn-primary svg {
+    width: 16px;
+    height: 16px;
+  }
+  .wklcal-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wklcal-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+  }
+  .wklcal-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 280px;
+    max-width: 100%;
+  }
+  .wklcal-search-wrap svg {
+    position: absolute;
+    left: 11px;
+    width: 15px;
+    height: 15px;
+    color: #475569;
+    pointer-events: none;
+  }
+  .wklcal-search-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 11px 0 34px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .wklcal-status-select {
+    height: 36px;
+    min-width: 140px;
+    padding: 0 28px 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+  }
+  .wklcal-search-input:focus,
+  .wklcal-status-select:focus,
+  .wklcal-per-page-select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wklcal-table-wrap {
+    overflow-x: auto;
+  }
+  .wklcal-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .wklcal-table thead th {
+    background: #f1f5f9;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 12.5px;
+    text-align: left;
+    padding: 11px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  .wklcal-table thead th.wklcal-center,
+  .wklcal-table tbody td.wklcal-center {
+    text-align: center;
+  }
+  .wklcal-table thead th.wklcal-actions-col,
+  .wklcal-table tbody td.wklcal-actions-col {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .wklcal-table tbody tr {
+    border-bottom: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  .wklcal-table tbody tr:hover {
+    background: #f8fafc;
+  }
+  .wklcal-table tbody td {
+    padding: 11px 14px;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  .wklcal-name {
+    font-weight: 600;
+    color: #0f172a;
+    white-space: nowrap;
+  }
+  .wklcal-pill-list {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .wklcal-day-pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #1e40af;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .wklcal-loc-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .wklcal-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .wklcal-status-pill--active {
+    background: #dcfce7;
+    color: #166534;
+  }
+  .wklcal-status-pill--inactive {
+    background: #f1f5f9;
+    color: #475569;
+  }
+  .wklcal-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .wklcal-act-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wklcal-act-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    block-size: 30px;
+    padding: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  .wklcal-act-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  .wklcal-act-edit {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #2563eb;
+  }
+  .wklcal-act-edit:hover {
+    background: #dbeafe;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+  }
+  button[type="submit"].wklcal-act-del,
+  .wklcal-act-del {
+    background: #fef2f2;
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #dc2626;
+    block-size: 30px;
+  }
+  button[type="submit"].wklcal-act-del:hover,
+  .wklcal-act-del:hover {
+    background: #fee2e2;
+    background-color: #fee2e2;
+    border-color: #fca5a5;
+    color: #b91c1c;
+  }
+  .wklcal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #334155;
+    flex-wrap: wrap;
+  }
+  .wklcal-pager-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .wklcal-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wklcal-page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+  .wklcal-page-btn:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #94a3b8;
+  }
+  .wklcal-page-btn.is-active {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #fff;
+    font-weight: 600;
+  }
+  .wklcal-page-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .wklcal-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #334155;
+  }
+  .wklcal-per-page-select {
+    height: 30px;
+    padding: 0 22px 0 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+  }
+  .wklcal-empty td {
+    text-align: center;
+    color: #64748b;
+    padding: 26px 14px;
+  }
+</style>
+
+<div class="wklcal-topbar">
+  <div class="wklcal-heading">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
+      <line x1="8" y1="14" x2="8.01" y2="14" />
+      <line x1="12" y1="14" x2="12.01" y2="14" />
+      <line x1="16" y1="14" x2="16.01" y2="14" />
+      <line x1="8" y1="18" x2="8.01" y2="18" />
+      <line x1="12" y1="18" x2="12.01" y2="18" />
+    </svg>
+    <div>
+      <h1><%= l(:label_wk_leave_calendars) %></h1>
+      <p class="wklcal-subtitle">Define working days, daily hours and assigned locations.</p>
+    </div>
   </div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_new_calendar), { controller: 'wkleaveadmin', action: 'calendar_edit' }, icon: :plus, variant: 'primary') %>
-  </div>
+  <%= link_to({ controller: 'wkleaveadmin', action: 'calendar_edit' }, :class => 'wklcal-btn-primary') do %>
+    <%= wk_icon(:plus, 16) %><span><%= l(:label_wk_new_calendar) %></span>
+  <% end %>
 </div>
 
-<div class="rhr-card">
-    <div class="rhr-table-wrap">
-    <table class="rhr-table">
+<div class="wklcal-card">
+  <div class="wklcal-toolbar">
+    <div class="wklcal-search-wrap">
+      <%= wk_icon(:search, 15) %>
+      <input type="text" id="wklcal-search" class="wklcal-search-input" placeholder="Search by calendar name..." aria-label="Search by calendar name">
+    </div>
+    <select id="wklcal-status-filter" class="wklcal-status-select" aria-label="<%= l(:field_status) %>">
+      <option value="">All status</option>
+      <option value="active"><%= l(:label_wk_leave_type_status_active) %></option>
+      <option value="inactive"><%= l(:label_wk_leave_type_status_inactive) %></option>
+    </select>
+  </div>
+
+  <div class="wklcal-table-wrap">
+    <table class="wklcal-table">
       <thead>
         <tr>
+          <th scope="col" class="wklcal-center" style="width:48px;">#</th>
           <th scope="col"><%= l(:field_wk_calendar_name) %></th>
           <th scope="col"><%= l(:field_wk_calendar_working_days) %></th>
-          <th scope="col" style="width:110px;"><%= l(:field_wk_calendar_hours) %></th>
+          <th scope="col"><%= l(:field_wk_calendar_hours) %></th>
           <th scope="col"><%= l(:label_wk_locations) %></th>
-          <th scope="col" style="width:90px;"><%= l(:field_status) %></th>
-          <th scope="col" class="actions"><%= l(:label_wk_actions) %></th>
+          <th scope="col" class="wklcal-center"><%= l(:field_status) %></th>
+          <th scope="col" class="wklcal-actions-col"><%= l(:label_wk_actions) %></th>
         </tr>
       </thead>
-      <tbody>
-        <% @calendars.each do |c| %>
-          <tr>
-            <td><%= c.name %></td>
-            <td><%= c.working_day_label %></td>
-            <td><%= c.hours_per_day %></td>
-            <td><%= WkLocation.where(:id => c.location_id_list).pluck(:name).join(', ') %></td>
-            <td><%= c.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></td>
-            <td class="actions">
-              <%= wk_icon_btn(:edit, { controller: 'wkleaveadmin', action: 'calendar_edit', id: c.id }, title: l(:button_edit)) %>
-              <%= form_tag({ controller: 'wkleaveadmin', action: 'calendar_destroy', id: c.id }, :method => :delete, :style => 'display:inline;') do %>
-                <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete)) do %><%= wk_icon(:trash, 16) %><% end %>
+      <tbody id="wklcal-tbody">
+        <% day_names = I18n.t('date.abbr_day_names') %>
+        <% @calendars.each_with_index do |c, idx| %>
+          <% day_pills = c.working_day_numbers.map { |n| day_names[n % 7] }.compact %>
+          <% loc_names = WkLocation.where(:id => c.location_id_list).order(:name).pluck(:name) %>
+          <% st_key = c.active ? 'active' : 'inactive' %>
+          <tr data-wklcal-row="1"
+              data-wklcal-status="<%= st_key %>"
+              data-wklcal-search="<%= "#{c.name} #{day_pills.join(' ')} #{loc_names.join(' ')}".downcase %>">
+            <td class="wklcal-center" data-wklcal-num><%= "#{idx + 1}." %></td>
+            <td class="wklcal-name"><%= c.name %></td>
+            <td>
+              <% if day_pills.any? %>
+                <span class="wklcal-pill-list">
+                  <% day_pills.each do |d| %><span class="wklcal-day-pill"><%= d %></span><% end %>
+                </span>
+              <% else %>
+                <span class="rhr-muted">—</span>
               <% end %>
+            </td>
+            <td><%= c.hours_per_day.present? ? format('%.1f', c.hours_per_day.to_f) : '—' %></td>
+            <td>
+              <% if loc_names.any? %>
+                <span class="wklcal-pill-list">
+                  <% loc_names.each do |loc| %><span class="wklcal-loc-pill"><%= loc %></span><% end %>
+                </span>
+              <% else %>
+                <span class="rhr-muted">—</span>
+              <% end %>
+            </td>
+            <td class="wklcal-center">
+              <span class="wklcal-status-pill wklcal-status-pill--<%= st_key %>">
+                <span class="wklcal-status-dot" aria-hidden="true"></span>
+                <%= c.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %>
+              </span>
+            </td>
+            <td class="wklcal-actions-col">
+              <span class="wklcal-act-group">
+                <%= link_to({ controller: 'wkleaveadmin', action: 'calendar_edit', id: c.id }, :class => 'wklcal-act-btn wklcal-act-edit', :title => l(:button_edit), 'aria-label' => l(:button_edit)) do %><%= wk_icon(:edit, 15) %><% end %>
+                <%= form_tag({ controller: 'wkleaveadmin', action: 'calendar_destroy', id: c.id }, :method => :delete, :style => 'display:inline; margin:0;') do %>
+                  <%= button_tag(:class => 'wklcal-act-btn wklcal-act-del', :name => nil, :title => l(:button_delete), 'aria-label' => l(:button_delete)) do %><%= wk_icon(:trash, 15) %><% end %>
+                <% end %>
+              </span>
             </td>
           </tr>
         <% end %>
-        <% if @calendars.empty? %>
-          <tr><td colspan="6" class="nodata"><%= l(:label_wk_no_calendars) %></td></tr>
-        <% end %>
+        <tr id="wklcal-empty" class="wklcal-empty" style="<%= @calendars.empty? ? '' : 'display:none;' %>">
+          <td colspan="7"><%= l(:label_wk_no_calendars) %></td>
+        </tr>
       </tbody>
     </table>
+  </div>
+
+  <div class="wklcal-footer">
+    <div id="wklcal-showing">Showing 0 of 0</div>
+    <div class="wklcal-pager-wrap">
+      <div class="wklcal-pager" id="wklcal-pager"></div>
+      <label class="wklcal-per-page">
+        <span>Rows per page:</span>
+        <select id="wklcal-per-page" class="wklcal-per-page-select">
+          <option value="10" selected>10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+        </select>
+      </label>
     </div>
+  </div>
 </div>
+
+<script type="text/javascript">
+  (function() {
+    var tbody = document.getElementById('wklcal-tbody');
+    var searchEl = document.getElementById('wklcal-search');
+    var statusEl = document.getElementById('wklcal-status-filter');
+    var perPageEl = document.getElementById('wklcal-per-page');
+    var pagerEl = document.getElementById('wklcal-pager');
+    var showingEl = document.getElementById('wklcal-showing');
+    var emptyRow = document.getElementById('wklcal-empty');
+    if (!tbody || !searchEl || !statusEl || !perPageEl || !pagerEl || !showingEl) return;
+
+    var allRows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-wklcal-row="1"]'));
+    var currentPage = 1;
+
+    function render() {
+      var q = (searchEl.value || '').trim().toLowerCase();
+      var st = statusEl.value || '';
+      var perPage = parseInt(perPageEl.value, 10) || 10;
+
+      var matched = allRows.filter(function(row) {
+        if (st && (row.getAttribute('data-wklcal-status') || '') !== st) return false;
+        if (q && (row.getAttribute('data-wklcal-search') || '').indexOf(q) === -1) return false;
+        return true;
+      });
+
+      var total = matched.length;
+      var totalPages = Math.max(1, Math.ceil(total / perPage));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      var start = (currentPage - 1) * perPage;
+      var end = Math.min(start + perPage, total);
+
+      allRows.forEach(function(row) { row.style.display = 'none'; });
+      for (var i = start; i < end; i++) {
+        var r = matched[i];
+        r.style.display = '';
+        var numCell = r.querySelector('[data-wklcal-num]');
+        if (numCell) numCell.textContent = String(i + 1) + '.';
+      }
+
+      if (emptyRow) emptyRow.style.display = total === 0 ? '' : 'none';
+      showingEl.textContent = total === 0
+        ? 'Showing 0 of 0'
+        : 'Showing ' + (start + 1) + '–' + end + ' of ' + total;
+
+      pagerEl.innerHTML = '';
+      var prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'wklcal-page-btn';
+      prevBtn.textContent = '‹';
+      prevBtn.disabled = currentPage <= 1;
+      prevBtn.setAttribute('aria-label', 'Previous page');
+      prevBtn.addEventListener('click', function() { currentPage -= 1; render(); });
+      pagerEl.appendChild(prevBtn);
+
+      for (var p = 1; p <= totalPages; p++) {
+        (function(pageNum) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'wklcal-page-btn' + (pageNum === currentPage ? ' is-active' : '');
+          btn.textContent = String(pageNum);
+          btn.addEventListener('click', function() { currentPage = pageNum; render(); });
+          pagerEl.appendChild(btn);
+        })(p);
+      }
+
+      var nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'wklcal-page-btn';
+      nextBtn.textContent = '›';
+      nextBtn.disabled = currentPage >= totalPages;
+      nextBtn.setAttribute('aria-label', 'Next page');
+      nextBtn.addEventListener('click', function() { currentPage += 1; render(); });
+      pagerEl.appendChild(nextBtn);
+    }
+
+    searchEl.addEventListener('input', function() { currentPage = 1; render(); });
+    statusEl.addEventListener('change', function() { currentPage = 1; render(); });
+    perPageEl.addEventListener('change', function() { currentPage = 1; render(); });
+
+    render();
+  })();
+</script>

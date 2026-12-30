@@ -1,4 +1,5 @@
 <% admin = validateERPPermission('A_EMP') || validateERPPermission('A_ATTEND') %>
+<% payroll_admin = validateERPPermission('A_PAYRL') %>
 <% current = "#{controller_name}##{action_name}" %>
 <nav class="rhr-tabs" aria-label="<%= l(:label_payroll) %>">
   <%= link_to l(:label_wk_pay_tab_overview), { controller: 'wkpayroll', action: 'index' },
@@ -10,5 +11,15 @@
                 :'aria-current' => (current == 'wkpayrolladmin#rule_packs' ? 'page' : nil) %>
     <%= link_to l(:label_wk_payroll_ids), { controller: 'wkpayrolladmin', action: 'employee_identifiers' },
                 :'aria-current' => (current == 'wkpayrolladmin#employee_identifiers' ? 'page' : nil) %>
+  <% end %>
+  <%= link_to l(:label_payroll_user_settings), { controller: 'wkpayroll', action: 'usrsettingsindex', tab: 'payroll' },
+              :'aria-current' => (current == 'wkpayroll#usrsettingsindex' ? 'page' : nil) %>
+  <% if payroll_admin %>
+    <%= link_to l(:label_payroll_settings), { controller: 'wkpayroll', action: 'payrollsettings', tab: 'payroll' },
+                :'aria-current' => (current == 'wkpayroll#payrollsettings' ? 'page' : nil) %>
+  <% end %>
+  <% if payroll_admin && getTaxSettings('tax_rule').present? %>
+    <%= link_to l(:label_income_tax_settings), { controller: 'wkpayroll', action: 'income_tax', action_type: 'taxSettings', tab: 'payroll' },
+                :'aria-current' => (current == 'wkpayroll#income_tax' ? 'page' : nil) %>
   <% end %>
 </nav>

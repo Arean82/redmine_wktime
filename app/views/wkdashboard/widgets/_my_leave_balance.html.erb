@@ -1,6 +1,46 @@
 <% rows = @metrics.my_leave_balances %>
+<% issue_by_name = WkUserLeave.leaveCounts.to_a.each_with_object({}) { |r, h| h[r.subject.to_s] = r.issue_id } %>
 <% if rows.empty? %>
   <%= rhr_dash_state(l(:label_wk_no_leave_balance)) %>
 <% else %>
-  <%= rhr_leave_balance_chart(WkDashboardWidgets.title('my_leave_balance'), rows) %>
+  <div class="wkdb-leave-list">
+    <% rows.each do |label, available, used| %>
+      <% avail_f = available.to_f %>
+      <% used_f = used.to_f %>
+      <% total_f = avail_f + used_f %>
+      <% pct = total_f > 0 ? ((avail_f / total_f) * 100).round(1) : 0 %>
+      <% issue_id = issue_by_name[label.to_s] %>
+      <% hist = issue_id.present? ? WkUserLeave.detailReport(issue_id).map { |lv|
+           { date: lv.accrual_on.to_s, available: lv.balance.to_i + lv.accrual.to_i, used: lv.used.to_i,
+             closing: lv.balance.to_i + lv.accrual.to_i - lv.used.to_i }
+         } : [] %>
+      <div class="wkdb-leave-item">
+        <div class="wkdb-leave-top">
+          <span class="wkdb-leave-name"><%= label %></span>
+          <div class="wkdb-leave-track">
+            <span class="wkdb-leave-fill" style="width:<%= pct %>%;"></span>
+          </div>
+          <span class="wkdb-leave-ratio"><%= format('%.1f', avail_f) %> / <%= format('%.1f', total_f) %> days</span>
+        </div>
+        <div class="wkdb-leave-stats">
+          <div class="wkdb-leave-stat">
+            <span class="wkdb-leave-stat-lbl"><span class="wkdb-dot wkdb-dot--blue"></span><%= l(:label_wk_dash_available) %></span>
+            <strong><%= format('%.1f', avail_f) %> days</strong>
+          </div>
+          <div class="wkdb-leave-stat">
+            <span class="wkdb-leave-stat-lbl"><span class="wkdb-dot wkdb-dot--teal"></span><%= l(:label_wk_dash_used) %></span>
+            <strong><%= format('%.1f', used_f) %> days</strong>
+          </div>
+        </div>
+        <p class="wkdb-card-foot-link" style="margin-top:6px;">
+          <a href="#" class="wkdb-open-leave-dlg"
+             data-leave-name="<%= label %>"
+             data-leave-total="<%= format('%.1f', total_f) %>"
+             data-leave-used="<%= format('%.1f', used_f) %>"
+             data-leave-avail="<%= format('%.1f', avail_f) %>"
+             data-leave-history="<%= hist.to_json %>">View leave details &rarr;</a>
+        </p>
+      </div>
+    <% end %>
+  </div>
 <% end %>

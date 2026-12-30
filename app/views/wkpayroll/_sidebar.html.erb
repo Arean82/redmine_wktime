@@ -7,4 +7,9 @@
     <% if validateERPPermission('A_PAYRL') && getTaxSettings('tax_rule').present? %>
         <%= link_to l(:label_income_tax_settings), url_for(controller: "wkpayroll", action: "income_tax", action_type: "taxSettings", tab: "payroll") %>
     <% end %>
+    <% if validateERPPermission('A_EMP') || validateERPPermission('A_ATTEND') %>
+        <%= link_to l(:label_wk_pay_tab_groups), url_for(controller: "wkpayrolladmin", action: "groups") %>
+        <%= link_to l(:label_wk_pay_tab_rule_packs), url_for(controller: "wkpayrolladmin", action: "rule_packs") %>
+        <%= link_to l(:label_wk_payroll_ids), url_for(controller: "wkpayrolladmin", action: "employee_identifiers") %>
+    <% end %>
 <% end %>

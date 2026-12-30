@@ -22,6 +22,10 @@
       <%= text_field_tag 'q', @q, id: 'rhr-q', type: 'search', placeholder: l(:label_wk_directory_search_hint) %>
     </div>
     <div class="rhr-field">
+      <label for="rhr-group"><%= l(:label_group) %></label>
+      <%= select_tag 'group_id', options_for_select([[l(:label_wk_all), '']] + (@groups || []).map { |g| [g.name, g.id] }, @group_id), id: 'rhr-group' %>
+    </div>
+    <div class="rhr-field">
       <label for="rhr-department"><%= l(:field_department) %></label>
       <%= select_tag 'department_id', options_for_select([[l(:label_wk_all), '']] + @departments.map { |d| [d.name, d.id] }, @department_id), id: 'rhr-department' %>
     </div>
@@ -88,12 +92,6 @@
         </tbody>
       </table>
     </div>
-    <% if @employee_pages.present? %>
-      <nav class="rhr-pagination pagination" aria-label="<%= l(:label_wk_pages) %>">
-        <ul class="pages"></ul>
-        <span><span class="items">(<%= @employee_pages.first_item %>-<%= @employee_pages.last_item %>/<%= @employee_pages.item_count %>)</span></span>
-      </nav>
-    <% end %>
     <details class="rhr-card" style="margin-top:16px">
       <summary><%= l(:label_wk_save_filters_as_view) %></summary>
       <%= form_tag({ controller: 'wkuser', action: 'directory_view_save' }, :method => :post, :class => 'rhr-form') do %>

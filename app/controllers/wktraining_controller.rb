@@ -7,7 +7,7 @@
 # of the License, or (at your option) any later version.
 
 class WktrainingController < WkbaseController
-  menu_item :wkattendance
+  menu_item :wkhradmin
   include WktimeHelper
 
   before_action :require_login

@@ -62,7 +62,7 @@
       $("#date_range_wrapper").hide();
       $("#from,#to").attr("disabled", true);
       $("#period_type").val("1");    // set hidden to 1 (dropdown)
-      ctrl_name == "wkreport" ? openReportPopup() : form.submit();
+      if (ctrl_name !== "wkreport") { form.submit(); }
     }
   }
 

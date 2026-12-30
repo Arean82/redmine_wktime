@@ -1,41 +1,288 @@
-<%= form_tag({:action => 'update'}, :method => :post, :id => 'query_form') do %>
-	<h2><b><%=@lead.blank? ? l(:label_new_item, controller.edit_label) : l(:label_edit_item, controller.edit_label) %></b></h2>
-	<% label = controller.is_referral ? l(:label_hire) : l(:button_convert_lead)%>
+<% is_new = @lead.blank? %>
+<% page_title = is_new ? l(:label_new_item, controller.edit_label) : l(:label_edit_item, controller.edit_label) %>
+<% html_title page_title %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<style>
+  .wkle-page-wrap {
+    margin: 6px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkle-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 4px 0 14px;
+  }
+  .wkle-heading svg {
+    width: 32px;
+    height: 32px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wkle-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wkle-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+  .wkle-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  .wkle-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .wkle-page-wrap fieldset.box {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 0 0 14px;
+    margin: 0 0 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+  }
+  .wkle-col fieldset.box {
+    margin-bottom: 0;
+  }
+  .wkle-page-wrap fieldset.box > legend {
+    width: 100%;
+    box-sizing: border-box;
+    display: block;
+    background: #dceafe;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 9px 18px;
+    margin: 0 0 12px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    float: left;
+  }
+  .wkle-page-wrap fieldset.box > table,
+  .wkle-page-wrap fieldset.box > .splitcontent,
+  .wkle-page-wrap fieldset.box > p {
+    clear: both;
+    padding: 0 18px;
+    box-sizing: border-box;
+  }
+  .wkle-page-wrap fieldset.box .splitcontentleft,
+  .wkle-page-wrap fieldset.box .splitcontentright {
+    float: none;
+    width: 100%;
+    padding: 0;
+  }
+  .wkle-page-wrap fieldset.box table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 8px;
+  }
+  .wkle-page-wrap fieldset.box th {
+    width: 155px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    text-align: left;
+    vertical-align: middle;
+    padding: 4px 10px 4px 0;
+  }
+  .wkle-page-wrap fieldset.box td {
+    padding: 0 !important;
+    vertical-align: middle;
+  }
+  .wkle-page-wrap fieldset.box input[type="text"],
+  .wkle-page-wrap fieldset.box select,
+  .wkle-page-wrap fieldset.box textarea {
+    height: 35px;
+    block-size: 35px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+    font-family: inherit;
+    max-width: 100%;
+  }
+  .wkle-page-wrap fieldset.box textarea {
+    height: auto;
+    block-size: auto;
+    min-height: 58px;
+    padding: 8px 10px;
+    width: 100%;
+    resize: vertical;
+  }
+  .wkle-page-wrap fieldset.box input[type="text"] {
+    width: 100%;
+  }
+  .wkle-page-wrap fieldset.box select#salutation {
+    width: 78px;
+    margin-right: 8px;
+  }
+  .wkle-page-wrap fieldset.box input#first_name {
+    width: calc(100% - 88px);
+  }
+  .wkle-page-wrap fieldset.box input:focus,
+  .wkle-page-wrap fieldset.box select:focus,
+  .wkle-page-wrap fieldset.box textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wkle-attach-wrap {
+    margin-top: 14px;
+  }
+  .wkle-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0 16px;
+    flex-wrap: wrap;
+  }
+  input[type="submit"].wkle-btn-primary {
+    height: 38px;
+    block-size: 38px;
+    padding: 0 22px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-sizing: border-box;
+    box-shadow: none;
+  }
+  input[type="submit"].wkle-btn-primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+  }
+  input[type="submit"].wkle-btn-secondary {
+    height: 38px;
+    block-size: 38px;
+    padding: 0 18px;
+    background: #eff6ff;
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 7px;
+    color: #1d4ed8;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-sizing: border-box;
+    box-shadow: none;
+  }
+  input[type="submit"].wkle-btn-secondary:hover {
+    background: #dbeafe;
+    background-color: #dbeafe;
+  }
+  a.wkle-btn-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 18px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  a.wkle-btn-cancel:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    text-decoration: none;
+  }
+  @media (max-width: 960px) {
+    .wkle-grid { grid-template-columns: 1fr; }
+  }
+</style>
 
-	<div id="account_form">
-		<% addrObj = @lead.blank? ? nil : @lead.contact.address %>
-		<%=h hidden_field_tag('lead_id', @lead.blank? ? "" :@lead.id) %>
-		<%=h hidden_field_tag('account_id', @lead.blank? || @lead.account.blank? ? "" :@lead.account.id) %>
-		<%=h hidden_field_tag('address_id', addrObj.blank? ? "" :addrObj.id) %>
-		<div class="splitcontent">
-			<div class="splitcontentleft">
-				<%= render partial: "lead_info", locals: {  contactObj:  @lead.blank? ? nil : @lead.contact, leadObj: @lead,
-					accountObj: @lead.blank? ? nil : @lead.account, addressObj: addrObj, isAccount: false, isContact: false }%>
-				<%= render partial: "other_info" %>
-			</div>
-			<div class="splitcontentright">
-				<%= render partial: "contact_info", locals: { address: addrObj, :disable => false, showMap: true }%>
-			</div>
-		</div>
-		<% if @lead.blank? %>
-			<%= render partial: "wkdocument/attachment_form", locals: { container: @lead, container_type: "WkLead", deletable: validateERPPermission("A_CRM_PRVLG") } %>
-		<% end %>
-		<div style="clear:left;"></div>
-		<div>
-			<%= submit_tag l(:button_save) ,:id => 'wklead_save'%>
-			<% unless @lead.blank? %>
-				<% if !controller.is_referral %>
-					<%= call_hook(:view_additional_lead_info, { moveInObj: @lead }) %>
-				<% end %>
-				<% if @lead.status != "C" && controller.deletePermission %>
-					<%= submit_tag label, :id => 'wklead_save_convert', :name => 'wklead_save_convert' ,
-						:disabled => @lead.blank?, :data => {:confirm => l(:text_are_you_sure_want_to, label)} %>
-					<div style="clear:both;"></div><br/>
-				<% end %>
-				<div><%= render partial: "wkcrm/accordion_section", locals: { currentObj: @lead }%></div>
-				<div><%= render partial: "wkcrmnotes/notes", locals: { noteable: @lead }%></div>
-				<div><%= render partial: "wkcrmtags/tags", locals: { taggable: @lead }%></div>
-			<% end %>
-		</div>
-	</div>
-<% end %>
+<div class="wkle-page-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
+    <%= link_to l(:label_crm), { controller: 'wkcrmdashboard', action: 'index' } %> /
+    <%= link_to l(:label_lead_plural), { controller: controller.controller_name, action: 'index', tab: controller.controller_name } %> /
+    <span><%= is_new ? page_title : (@lead.contact&.name.presence || page_title) %></span>
+  </nav>
+
+  <div class="wkle-heading">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+      <circle cx="9" cy="7" r="4"></circle>
+      <line x1="19" y1="8" x2="19" y2="14"></line>
+      <line x1="16" y1="11" x2="22" y2="11"></line>
+    </svg>
+    <div>
+      <h1><%= page_title %></h1>
+      <p class="wkle-subtitle"><%= is_new ? 'Add a new lead and capture contact and lead details.' : 'Update contact and lead details.' %></p>
+    </div>
+  </div>
+
+  <%= form_tag({:action => 'update'}, :method => :post, :id => 'query_form') do %>
+    <% label = controller.is_referral ? l(:label_hire) : l(:button_convert_lead) %>
+    <div id="account_form">
+      <% addrObj = @lead.blank? ? nil : @lead.contact.address %>
+      <%= hidden_field_tag('lead_id', @lead.blank? ? "" : @lead.id) %>
+      <%= hidden_field_tag('account_id', @lead.blank? || @lead.account.blank? ? "" : @lead.account.id) %>
+      <%= hidden_field_tag('address_id', addrObj.blank? ? "" : addrObj.id) %>
+
+      <div class="wkle-grid">
+        <div class="wkle-col">
+          <%= render partial: "lead_info", locals: { contactObj: @lead.blank? ? nil : @lead.contact, leadObj: @lead,
+              accountObj: @lead.blank? ? nil : @lead.account, addressObj: addrObj, isAccount: false, isContact: false } %>
+          <%= render partial: "other_info" %>
+        </div>
+        <div class="wkle-col">
+          <%= render partial: "contact_info", locals: { address: addrObj, :disable => false, showMap: true } %>
+        </div>
+      </div>
+
+      <% if @lead.blank? %>
+        <div class="wkle-attach-wrap">
+          <%= render partial: "wkdocument/attachment_form", locals: { container: @lead, container_type: "WkLead", deletable: validateERPPermission("A_CRM_PRVLG") } %>
+        </div>
+      <% end %>
+
+      <div class="wkle-actions">
+        <%= submit_tag l(:button_save), :id => 'wklead_save', :class => 'wkle-btn-primary' %>
+        <% if !@lead.blank? && @lead.status != "C" && controller.deletePermission %>
+          <%= submit_tag label, :id => 'wklead_save_convert', :name => 'wklead_save_convert', :class => 'wkle-btn-secondary',
+              :disabled => @lead.blank?, :data => {:confirm => l(:text_are_you_sure_want_to, label)} %>
+        <% end %>
+        <%= link_to({ controller: controller.controller_name, action: 'index', tab: controller.controller_name }, :class => 'wkle-btn-cancel') do %>
+          <span aria-hidden="true">&times;</span>
+          <span><%= l(:button_cancel) %></span>
+        <% end %>
+      </div>
+
+      <% unless @lead.blank? %>
+        <% if !controller.is_referral %>
+          <%= call_hook(:view_additional_lead_info, { moveInObj: @lead }) %>
+        <% end %>
+        <div><%= render partial: "wkcrm/accordion_section", locals: { currentObj: @lead } %></div>
+        <div><%= render partial: "wkcrmnotes/notes", locals: { noteable: @lead } %></div>
+        <div><%= render partial: "wkcrmtags/tags", locals: { taggable: @lead } %></div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

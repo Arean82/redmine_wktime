@@ -1,130 +1,265 @@
 <%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
 <script type="text/javascript">
-	actRelatedUrl="<%= "#{url_for(:controller => "wkcrm", :action => 'get_act_related_ids', :additionalContactType => controller.additionalContactType, :additionalAccountType => controller.additionalAccountType)}" %>";
+  actRelatedUrl="<%= "#{url_for(:controller => "wkcrm", :action => 'get_act_related_ids', :additionalContactType => controller.additionalContactType, :additionalAccountType => controller.additionalAccountType)}" %>";
 </script>
 <% wkexpense_helper = Object.new.extend(WkexpenseHelper) %>
 <%
-	type = 'A'
-	accArr = options_for_wktime_account(false, type, controller.additionalAccountType)
-	if !@oppEditEntry.blank?
-		type = @oppEditEntry[0].present? && @oppEditEntry[0]&.parent_type == 'WkAccount' ? 'A' : 'C'
-		accArr = relatedValues(@oppEditEntry[0].parent_type, @oppEditEntry[0].parent_id, type, false, controller.additionalContactType, controller.additionalAccountType)
-    elsif !params[:parentType].blank?
-		type = params[:parentType].present? && params[:parentType] == 'WkAccount' ? 'A' : 'C'
-		accArr = relatedValues(params[:parentType], params[:parentId], type, false, controller.additionalContactType, controller.additionalAccountType)
-	end
-	relHash = relatedHash
-	relHash.delete("WkOpportunity")
-	relHash.delete("WkLead")
- %>
+  type = 'A'
+  accArr = options_for_wktime_account(false, type, controller.additionalAccountType)
+  if !@oppEditEntry.blank?
+    type = @oppEditEntry[0].present? && @oppEditEntry[0]&.parent_type == 'WkAccount' ? 'A' : 'C'
+    accArr = relatedValues(@oppEditEntry[0].parent_type, @oppEditEntry[0].parent_id, type, false, controller.additionalContactType, controller.additionalAccountType)
+  elsif !params[:parentType].blank?
+    type = params[:parentType].present? && params[:parentType] == 'WkAccount' ? 'A' : 'C'
+    accArr = relatedValues(params[:parentType], params[:parentId], type, false, controller.additionalContactType, controller.additionalAccountType)
+  end
+  relHash = relatedHash
+  relHash.delete("WkOpportunity")
+  relHash.delete("WkLead")
+  selectedSSId = @oppEditEntry.blank? ? nil : get_sales_stage(@oppEditEntry[0])
+  selectedOTId = @oppEditEntry.blank? ? nil : @oppEditEntry[0].opportunity_type_id
+  selectedLsId = (!@oppEditEntry.blank? && !@oppEditEntry[0].lead_source_id.blank? ? @oppEditEntry[0].lead_source_id : nil)
+%>
 <style>
-	/* Keep paired controls on one line: the sidebar-white theme replaces selects with
-	   Fomantic dropdown wrappers (min-width:14em, inline select widths ignored), which
-	   wrap onto a second line in narrow columns. Flex lets them shrink instead. */
-	.wk-field-pair { display: flex; align-items: center; gap: 6px; width: 95%; }
-	.wk-field-pair > select,
-	.wk-field-pair > input[type="text"],
-	.wk-field-pair .ui.selection.dropdown { flex: 1 1 0; min-width: 0; width: auto; }
+  .wkoe-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkoe-card-head {
+    background: #e0edff;
+    border-bottom: 1px solid #d0e1f9;
+    padding: 10px 18px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wkoe-card-body {
+    padding: 18px 20px;
+  }
+  .wkoe-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 36px;
+  }
+  .wkoe-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .wkoe-row {
+    display: grid;
+    grid-template-columns: 165px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+  }
+  .wkoe-row--top {
+    align-items: start;
+  }
+  .wkoe-row label,
+  .wkoe-row .wkoe-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+  .wkoe-req {
+    color: #dc2626;
+    margin-left: 2px;
+  }
+  .wkoe-card input[type="text"],
+  .wkoe-card input[type="date"],
+  .wkoe-card select,
+  .wkoe-card textarea {
+    height: 36px;
+    block-size: 36px;
+    padding: 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+    width: 100%;
+    font-family: inherit;
+  }
+  .wkoe-card textarea {
+    height: auto;
+    block-size: auto;
+    min-height: 64px;
+    padding: 8px 11px;
+    resize: vertical;
+  }
+  .wkoe-card input:focus,
+  .wkoe-card select:focus,
+  .wkoe-card textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wk-field-pair {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .wk-field-pair > select,
+  .wk-field-pair > input[type="text"],
+  .wk-field-pair .ui.selection.dropdown {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+  }
+  .wkoe-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0 18px;
+  }
+  input[type="submit"].wkoe-btn-primary {
+    height: 38px;
+    block-size: 38px;
+    padding: 0 22px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-sizing: border-box;
+    box-shadow: none;
+  }
+  input[type="submit"].wkoe-btn-primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+  }
+  a.wkoe-btn-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 18px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  a.wkoe-btn-cancel:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    text-decoration: none;
+  }
+  @media (max-width: 960px) {
+    .wkoe-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wkoe-row { grid-template-columns: 1fr; gap: 5px; }
+  }
 </style>
+
 <%= form_tag({:controller => 'wkopportunity', :action => 'update'}, :method => :get, :id => 'query_form') do %>
-<%=h hidden_field_tag('opp_id', (!@oppEditEntry.blank? ? @oppEditEntry[0].id : "") ) %>
-<fieldset class="box tabular">
-	<legend><%= l(:label_opportunity_information) %></legend>
-	<%  selectedSSId = @oppEditEntry.blank? ? nil : get_sales_stage(@oppEditEntry[0]) %>
-	<%  selectedOTId = @oppEditEntry.blank? ? nil : @oppEditEntry[0].opportunity_type_id %>
-	<%  selectedLsId = (!@oppEditEntry.blank? && !@oppEditEntry[0].lead_source_id.blank? ? @oppEditEntry[0].lead_source_id : nil) %>
-	<div class="splitcontent">
-		<div class="splitcontentleft">
-			<table width="100%">
-				<colgroup>
-					<col style="width:180px;">
-					<col>
-				</colgroup>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_opportunity_name)  %><span style="color:red;">*</span></th>
-					<td align="left" style="padding-left:40px;"><%=h text_field_tag("opp_name", (!@oppEditEntry.blank? ? @oppEditEntry[0].name : ""), :maxlength => 255, :style => "width:190px;") %></td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_txn_sales_stage) %></th>
-					<td align="left" style="padding-left:40px;"><%=h select_tag('sales_stage', options_for_select(options_for_enum_select('SS', selectedSSId, true))) %></td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_opportunity_amount) %><span style="color:red;">*</span></th>
-					<td align="left" style="padding-left:40px;">
-					<div class="wk-field-pair">
-					<%=h select_tag("currency",options_for_select(wkexpense_helper.options_for_currency, :selected => (!@oppEditEntry.blank? ? @oppEditEntry[0].currency : Setting.plugin_redmine_wktime['wktime_currency']) )) %>
-					<%=h text_field_tag("opp_amount", (!@oppEditEntry.blank? && !@oppEditEntry[0].amount.blank? ? @oppEditEntry[0].amount : ""), :maxlength => 10) %>
-					</div></td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_next_step) %></th>
-					<td align="left" style="padding-left:40px;"><%=h text_field_tag("opp_next_step", (!@oppEditEntry.blank? && !@oppEditEntry[0].next_step.blank? ? @oppEditEntry[0].next_step : ""), :maxlength => 255, :style => "width:190px;") %></td>
-				</tr>
-				<tr>
-					<th scope="row" align="left" ><%= l(:label_relates_to) %></th>
-					<td align="left" style="padding-left:40px;">
-					<div class="wk-field-pair">
-					<%=h select_tag("related_to", options_for_select(relHash.invert, :selected => (!@oppEditEntry.blank? ? @oppEditEntry[0].parent_type : (params[:parentType].blank? ? "" : params[:parentType]))), :data => { :wk_action => 'act-related-dd', :wk_user => User.current.id, :wk_parent_project => false, :wk_blank_type => false, :wk_account => 'A', :wk_contact => 'C', :wk_flag => false }) %>
-					<%=h select_tag("related_parent", options_for_select(accArr, :selected => (!@oppEditEntry.blank? ? @oppEditEntry[0].parent_id : (params[:parentId].blank? ? "" : params[:parentId])))) %>
-					</div></td>
-				</tr>
-				<tr>
-					<th scope="row" align="left" ><%= l(:field_description) %></th>
-					<td align="left" style="padding-left:40px;"><%= text_area_tag 'opp_description', (!@oppEditEntry.blank? && !@oppEditEntry[0].description.blank? ? @oppEditEntry[0].description : ""), :maxlength => 255, :style => "width:95%" %></td>
-				</tr>
-			</table>
-		</div>
-		<div class="splitcontentright">
-			<table width="100%">
-				<colgroup>
-					<col style="width:180px;">
-					<col>
-				</colgroup>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_expected_date_to_close_project) %></th>
-					<td align="left" style="padding-left:40px;"><%= date_field_tag('expected_close_date', (!@oppEditEntry.blank? && !@oppEditEntry[0].close_date.blank? ? @oppEditEntry[0].close_date.to_date : Date.today), {:id => 'expected_close_date', :size => 12, :style => "width:160px;"}) + calendar_for('expected_close_date') %></td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:field_type) %></th>
-					<td align="left" style="padding-left:40px;"><%=h select_tag('opp_type', options_for_select(options_for_enum_select('OT', selectedOTId, true))) %></td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_probability) + " (%)" %> </th>
-					<td align="left" style="padding-left:40px;"><%=h text_field_tag("opp_probability", (!@oppEditEntry.blank? && !@oppEditEntry[0].probability.blank? ? @oppEditEntry[0].probability : ""), :maxlength => 255, :style => "width:190px;") %></td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:field_assigned_to) %></th>
-					<td align="left" style="padding-left:40px;"><%=h select_tag('assigned_user_id', options_for_select(groupOfUsers, :selected => (!@oppEditEntry.blank? && !@oppEditEntry[0].assigned_user_id.blank? ? @oppEditEntry[0].assigned_user_id : "")),:required => true) %></td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_lead_source) %></th>
-					<td align="left" style="padding-left:40px;"><%=h select_tag('lead_source_id', options_for_select(options_for_enum_select('LS', selectedLsId, true)),:required => true) %></td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_created_date) %> </th>
-					<td align="left" style="padding-left:40px;"><%= @oppEditEntry[0]&.created_at&.localtime&.strftime("%Y-%m-%d") || '' if @oppEditEntry.present? %></td>
-				</tr>
-			</table>
-		</div>
-	</div>
-</fieldset>
+  <%= hidden_field_tag('opp_id', (!@oppEditEntry.blank? ? @oppEditEntry[0].id : "")) %>
 
-<%= render partial: 'wkbase/custom_field_values', locals: { object: (!@oppEditEntry.blank? ? @oppEditEntry[0] : WkOpportunity.new), prefix: 'wk_opportunity' } %>
+  <section class="wkoe-card">
+    <div class="wkoe-card-head"><%= l(:label_opportunity_information) %></div>
+    <div class="wkoe-card-body">
+      <div class="wkoe-grid">
+        <div class="wkoe-col">
+          <div class="wkoe-row">
+            <label for="opp_name"><%= l(:label_opportunity_name) %><span class="wkoe-req">*</span></label>
+            <%= text_field_tag("opp_name", (!@oppEditEntry.blank? ? @oppEditEntry[0].name : ""), :maxlength => 255, :id => 'opp_name') %>
+          </div>
+          <div class="wkoe-row">
+            <label for="sales_stage"><%= l(:label_txn_sales_stage) %></label>
+            <%= select_tag('sales_stage', options_for_select(options_for_enum_select('SS', selectedSSId, true)), :id => 'sales_stage') %>
+          </div>
+          <div class="wkoe-row">
+            <label for="opp_amount"><%= l(:label_opportunity_amount) %><span class="wkoe-req">*</span></label>
+            <div class="wk-field-pair">
+              <%= select_tag("currency", options_for_select(wkexpense_helper.options_for_currency, :selected => (!@oppEditEntry.blank? ? @oppEditEntry[0].currency : Setting.plugin_redmine_wktime['wktime_currency']))) %>
+              <%= text_field_tag("opp_amount", (!@oppEditEntry.blank? && !@oppEditEntry[0].amount.blank? ? @oppEditEntry[0].amount : ""), :maxlength => 10, :id => 'opp_amount') %>
+            </div>
+          </div>
+          <div class="wkoe-row">
+            <label for="opp_next_step"><%= l(:label_next_step) %></label>
+            <%= text_field_tag("opp_next_step", (!@oppEditEntry.blank? && !@oppEditEntry[0].next_step.blank? ? @oppEditEntry[0].next_step : ""), :maxlength => 255, :id => 'opp_next_step') %>
+          </div>
+          <div class="wkoe-row">
+            <label for="related_to"><%= l(:label_relates_to) %></label>
+            <div class="wk-field-pair">
+              <%= select_tag("related_to", options_for_select(relHash.invert, :selected => (!@oppEditEntry.blank? ? @oppEditEntry[0].parent_type : (params[:parentType].blank? ? "" : params[:parentType]))), :id => 'related_to', :data => { :wk_action => 'act-related-dd', :wk_user => User.current.id, :wk_parent_project => false, :wk_blank_type => false, :wk_account => 'A', :wk_contact => 'C', :wk_flag => false }) %>
+              <%= select_tag("related_parent", options_for_select(accArr, :selected => (!@oppEditEntry.blank? ? @oppEditEntry[0].parent_id : (params[:parentId].blank? ? "" : params[:parentId]))), :id => 'related_parent') %>
+            </div>
+          </div>
+          <div class="wkoe-row wkoe-row--top">
+            <label for="opp_description"><%= l(:field_description) %></label>
+            <%= text_area_tag 'opp_description', (!@oppEditEntry.blank? && !@oppEditEntry[0].description.blank? ? @oppEditEntry[0].description : ""), :maxlength => 255, :id => 'opp_description' %>
+          </div>
+        </div>
 
-<div>
-	<%= submit_tag l(:button_save) ,:id => 'wkopportunity_save'%>
-</div>
+        <div class="wkoe-col">
+          <div class="wkoe-row">
+            <label for="expected_close_date"><%= l(:label_expected_date_to_close_project) %></label>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <%= date_field_tag('expected_close_date', (!@oppEditEntry.blank? && !@oppEditEntry[0].close_date.blank? ? @oppEditEntry[0].close_date.to_date : Date.today), {:id => 'expected_close_date'}) %>
+              <%= calendar_for('expected_close_date') %>
+            </div>
+          </div>
+          <div class="wkoe-row">
+            <label for="opp_type"><%= l(:field_type) %></label>
+            <%= select_tag('opp_type', options_for_select(options_for_enum_select('OT', selectedOTId, true)), :id => 'opp_type') %>
+          </div>
+          <div class="wkoe-row">
+            <label for="opp_probability"><%= l(:label_probability) + " (%)" %></label>
+            <%= text_field_tag("opp_probability", (!@oppEditEntry.blank? && !@oppEditEntry[0].probability.blank? ? @oppEditEntry[0].probability : ""), :maxlength => 255, :id => 'opp_probability') %>
+          </div>
+          <div class="wkoe-row">
+            <label for="assigned_user_id"><%= l(:field_assigned_to) %></label>
+            <%= select_tag('assigned_user_id', options_for_select(groupOfUsers, :selected => (!@oppEditEntry.blank? && !@oppEditEntry[0].assigned_user_id.blank? ? @oppEditEntry[0].assigned_user_id : "")), :required => true, :id => 'assigned_user_id') %>
+          </div>
+          <div class="wkoe-row">
+            <label for="lead_source_id"><%= l(:label_lead_source) %></label>
+            <%= select_tag('lead_source_id', options_for_select(options_for_enum_select('LS', selectedLsId, true)), :required => true, :id => 'lead_source_id') %>
+          </div>
+          <div class="wkoe-row">
+            <span class="wkoe-label"><%= l(:label_created_date) %></span>
+            <span style="font-size:13px;color:#334155;"><%= (@oppEditEntry[0]&.created_at&.localtime&.strftime("%Y-%m-%d") || '–') if @oppEditEntry.present? %><%= '–' unless @oppEditEntry.present? %></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
+  <%= render partial: 'wkbase/custom_field_values', locals: { object: (!@oppEditEntry.blank? ? @oppEditEntry[0] : WkOpportunity.new), prefix: 'wk_opportunity' } %>
+
+  <div class="wkoe-actions">
+    <%= submit_tag l(:button_save), :id => 'wkopportunity_save', :class => 'wkoe-btn-primary' %>
+    <%= link_to({ controller: 'wkopportunity', action: 'index', tab: 'wkopportunity' }, :class => 'wkoe-btn-cancel') do %>
+      <span aria-hidden="true">&times;</span>
+      <span><%= l(:button_cancel) %></span>
+    <% end %>
+  </div>
 <% end %>
+
 <% unless @oppEditEntry.blank? %>
-	</br>
-	<div>
-		<%= render partial: "wkcrm/accordion_section", locals: { currentObj: @oppEditEntry[0] }%>
-	</div>
-	<div>
-		<%= render partial: "wkcrmnotes/notes", locals: { noteable: @oppEditEntry[0] }%>
-	</div>
-	<div>
-		<%= render partial: "wkcrmtags/tags", locals: { taggable: @oppEditEntry[0] }%>
-	</div>
+  <div style="margin-top:14px;">
+    <%= render partial: "wkcrm/accordion_section", locals: { currentObj: @oppEditEntry[0] } %>
+  </div>
+  <div>
+    <%= render partial: "wkcrmnotes/notes", locals: { noteable: @oppEditEntry[0] } %>
+  </div>
+  <div>
+    <%= render partial: "wkcrmtags/tags", locals: { taggable: @oppEditEntry[0] } %>
+  </div>
 <% end %>

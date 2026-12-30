@@ -1,164 +1,180 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<%= render partial: "wkattendance/render_hr_tabs" %>
-<%= render partial: 'wkexpense/tabs', locals: { :current => 'claims' } %>
-<div class="rhr-topbar">
-  <div>
-    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
-      <%= link_to l(:label_wk_expenses), { controller: 'wkexpense', action: 'index' } %> /
-      <%= link_to l(:label_wk_expense_claims), { controller: 'wkexpenseadmin', action: 'claims' } %> /
-      <%= @report.reference.presence || "##{@report.id}" %>
-    </nav>
-    <h1><%= @report.reference.presence || "##{@report.id}" %> &middot; <%= @report.title %></h1>
+<%= render partial: 'wkexpense/te_header' %>
+<% status_pill = { 'draft' => 'neutral', 'submitted' => 'info', 'approved' => 'success', 'paid' => 'success',
+                   'partially_paid' => 'warning', 'rejected' => 'danger', 'cancelled' => 'danger' } %>
+
+<div class="wkte-wrap">
+  <%= render partial: 'wkexpense/tabs', locals: { :current => 'claims' } %>
+
+  <div class="wkte-head">
+    <div>
+      <nav class="wkte-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to l(:label_wk_expenses), { controller: 'wkexpense', action: 'index' } %>
+        <span class="sep">/</span>
+        <%= link_to l(:label_wk_expense_claims), { controller: 'wkexpenseadmin', action: 'claims' } %>
+        <span class="sep">/</span>
+        <span><%= @report.reference.presence || "##{@report.id}" %></span>
+      </nav>
+      <h1><%= @report.reference.presence || "##{@report.id}" %> &middot; <%= @report.title %></h1>
+    </div>
+    <div class="wkte-actions">
+      <%= link_to l(:label_wk_claim_lines), { controller: 'wkexpenseadmin', action: 'claim_lines', id: @report.id }, :class => 'wkte-btn' %>
+    </div>
   </div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_claim_lines), { controller: 'wkexpenseadmin', action: 'claim_lines', id: @report.id }, icon: :file) %>
-  </div>
-</div>
-<section class="rhr-card" aria-labelledby="rexp-summary">
-  <div class="rhr-card-head">
-    <h2 id="rexp-summary" class="rhr-card-title"><%= l(:label_wk_summary) %></h2>
-    <span class="rhr-pill rhr-pill--success"><%= l("label_wk_expense_claim_status_#{@report.status}") %></span>
-  </div>
-  <dl class="rhr-dl">
-    <dt><%= l(:label_wk_employee) %></dt><dd><%= link_to @report.user&.name, { controller: 'wkuser', action: 'profile', user_id: @report.user_id } %></dd>
-    <dt><%= l(:label_wk_total) %></dt><dd><strong><%= @report.total %> <%= l(:label_wk_eur) %></strong></dd>
-    <dt><%= l(:label_wk_paid) %></dt><dd><%= @report.paid_total %> <%= l(:label_wk_eur) %></dd>
-    <dt><%= l(:label_wk_outstanding) %></dt><dd><strong><%= @report.outstanding_now.round(2) %> <%= l(:label_wk_eur) %></strong></dd>
-    <dt><%= l(:label_wk_revision) %></dt><dd><%= @report.revision %></dd>
-    <dt><%= l(:label_wk_submitted) %></dt><dd><%= @report.submitted_at %></dd>
-    <% if @report.cancel_reason.present? %>
-      <dt><%= l(:label_wk_reason) %></dt><dd><%= @report.cancel_reason %></dd>
+
+  <section class="wkte-panel" aria-labelledby="rexp-summary">
+    <div class="wkte-panel-head">
+      <h2 id="rexp-summary"><%= l(:label_wk_summary) %></h2>
+      <span class="wkte-pill wkte-pill--<%= status_pill[@report.status.to_s] || 'neutral' %>"><%= l("label_wk_expense_claim_status_#{@report.status}") %></span>
+    </div>
+    <dl class="wkte-dl-grid">
+      <div><dt><%= l(:label_wk_employee) %></dt><dd><%= link_to @report.user&.name, { controller: 'wkuser', action: 'profile', user_id: @report.user_id } %></dd></div>
+      <div><dt><%= l(:label_wk_total) %></dt><dd><strong><%= @report.total %> <%= l(:label_wk_eur) %></strong></dd></div>
+      <div><dt><%= l(:label_wk_paid) %></dt><dd><%= @report.paid_total %> <%= l(:label_wk_eur) %></dd></div>
+      <div><dt><%= l(:label_wk_outstanding) %></dt><dd><strong><%= @report.outstanding_now.round(2) %> <%= l(:label_wk_eur) %></strong></dd></div>
+      <div><dt><%= l(:label_wk_revision) %></dt><dd><%= @report.revision %></dd></div>
+      <div><dt><%= l(:label_wk_submitted) %></dt><dd><%= @report.submitted_at %></dd></div>
+      <% if @report.cancel_reason.present? %>
+        <div><dt><%= l(:label_wk_reason) %></dt><dd><%= @report.cancel_reason %></dd></div>
+      <% end %>
+    </dl>
+    <% if @findings.positive? %>
+      <div class="wkte-callout-warn" role="note"><%= l(:label_wk_expense_findings_note, :count => @findings) %></div>
     <% end %>
-  </dl>
-  <% if @findings.positive? %>
-    <div class="rhr-callout rhr-callout--warning" role="note"><%= l(:label_wk_expense_findings_note, :count => @findings) %></div>
-  <% end %>
-</section>
-<section class="rhr-card" aria-labelledby="rexp-history">
-  <h2 id="rexp-history" class="rhr-card-title"><%= l(:label_wk_approval_and_history) %></h2>
-  <ol class="rhr-timeline">
-    <% if %w[approved paid].include?(@report.status.to_s) %>
-      <li><strong><%= l(:label_wk_approval_round, :n => 1) %></strong>
-        <ul class="rhr-small">
-          <li><%= l(:label_wk_step) %> 1 &middot; <%= @report.user&.parent_id.present? ? User.where(:id => @report.user.parent_id).pluck(:firstname, :lastname).map { |f, l| "#{f} #{l}" }.first : '' %> &middot; <%= l(:label_wk_expense_approved) %></li>
-        </ul>
-      </li>
-    <% end %>
-    <li class="rhr-small"><%= @report.created_at %> &middot; <%= @report.user&.name %> &middot; <%= l(:label_wk_claim_created) %></li>
-    <% @lines.each do |line| %>
-      <li class="rhr-small"><%= line.created_at %> &middot; <%= @report.user&.name %> &middot; <%= l(:label_wk_expense_line_added) %></li>
-    <% end %>
-    <% if @report.submitted_at.present? %>
-      <li class="rhr-small"><%= @report.submitted_at %> &middot; <%= @report.user&.name %> &middot; <%= l(:label_wk_claim_submitted) %></li>
-    <% end %>
-    <% if %w[paid partially_paid].include?(@report.status.to_s) %>
-      <li class="rhr-small"><%= @report.updated_at %> &middot; <%= l(:label_wk_payment_recorded) %></li>
-    <% end %>
-  </ol>
-</section>
-<section class="rhr-card" id="rexp-items" aria-labelledby="rexp-items-h">
-  <h2 id="rexp-items-h" class="rhr-card-title"><%= l(:label_wk_items) %> (<%= @lines.size %>)</h2>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <thead><tr>
-        <th scope="col">#</th>
-        <th scope="col"><%= l(:label_wk_date) %></th>
-        <th scope="col"><%= l(:label_wk_category) %></th>
-        <th scope="col"><%= l(:label_wk_merchant) %></th>
-        <th scope="col" class="rhr-num"><%= l(:label_wk_amount) %></th>
-        <th scope="col" class="rhr-num"><%= l(:label_wk_amount_in_eur) %></th>
-        <th scope="col"><%= l(:label_wk_project) %></th>
-        <th scope="col"><%= l(:label_wk_receipts) %></th>
-        <th scope="col"><%= l(:label_wk_policy) %></th>
-      </tr></thead>
-      <tbody>
-        <% @lines.each_with_index do |line, index| %>
-          <% finding = line.policy_finding(@policy) %>
+  </section>
+
+  <section class="wkte-panel" aria-labelledby="rexp-history">
+    <div class="wkte-panel-head"><h2 id="rexp-history"><%= l(:label_wk_approval_and_history) %></h2></div>
+    <ol class="wkte-timeline">
+      <% if %w[approved paid].include?(@report.status.to_s) %>
+        <li><strong><%= l(:label_wk_approval_round, :n => 1) %></strong>
+          <ul style="margin:4px 0 0;padding-left:18px;font-size:12.5px;">
+            <li><%= l(:label_wk_step) %> 1 &middot; <%= @report.user&.parent_id.present? ? User.where(:id => @report.user.parent_id).pluck(:firstname, :lastname).map { |f, l| "#{f} #{l}" }.first : '' %> &middot; <%= l(:label_wk_expense_approved) %></li>
+          </ul>
+        </li>
+      <% end %>
+      <li><%= @report.created_at %> &middot; <%= @report.user&.name %> &middot; <%= l(:label_wk_claim_created) %></li>
+      <% @lines.each do |line| %>
+        <li><%= line.created_at %> &middot; <%= @report.user&.name %> &middot; <%= l(:label_wk_expense_line_added) %></li>
+      <% end %>
+      <% if @report.submitted_at.present? %>
+        <li><%= @report.submitted_at %> &middot; <%= @report.user&.name %> &middot; <%= l(:label_wk_claim_submitted) %></li>
+      <% end %>
+      <% if %w[paid partially_paid].include?(@report.status.to_s) %>
+        <li><%= @report.updated_at %> &middot; <%= l(:label_wk_payment_recorded) %></li>
+      <% end %>
+    </ol>
+  </section>
+
+  <section class="wkte-panel" id="rexp-items" aria-labelledby="rexp-items-h">
+    <div class="wkte-panel-head">
+      <h2 id="rexp-items-h"><%= l(:label_wk_items) %> (<%= @lines.size %>)</h2>
+      <button type="button" class="wkte-btn wkte-btn--primary wkte-btn--sm" data-wkte-open="wkte-line-dialog">+ <%= l(:label_wk_new_claim_line) %></button>
+    </div>
+    <div class="wkte-table-wrap">
+      <table class="wkte-table">
+        <thead>
           <tr>
-            <td><%= index + 1 %></td>
-            <td><%= line.spent_on %></td>
-            <td><%= line.category&.name %></td>
-            <td><%= line.merchant.presence || line.description %></td>
-            <td class="rhr-num"><%= line.amount %> <%= line.currency %></td>
-            <td class="rhr-num"><%= line.amount_eur %></td>
-            <td><%= line.project_id.present? ? Project.where(:id => line.project_id).pluck(:name).first : '–' %></td>
-            <td><%= line.receipts %></td>
-            <td>
-              <% if finding.present? %>
-                <span class="rhr-pill rhr-pill--warning"><%= l(:label_wk_expense_check) %></span>
-                <ul class="rhr-small"><li><%= finding %></li></ul>
-              <% end %>
-            </td>
+            <th scope="col">#</th>
+            <th scope="col"><%= l(:label_wk_date) %></th>
+            <th scope="col"><%= l(:label_wk_category) %></th>
+            <th scope="col"><%= l(:label_wk_merchant) %></th>
+            <th scope="col" class="wkte-num"><%= l(:label_wk_amount) %></th>
+            <th scope="col" class="wkte-num"><%= l(:label_wk_amount_in_eur) %></th>
+            <th scope="col"><%= l(:label_wk_project) %></th>
+            <th scope="col"><%= l(:label_wk_receipts) %></th>
+            <th scope="col"><%= l(:label_wk_policy) %></th>
           </tr>
-        <% end %>
-      </tbody>
-      <tfoot>
-        <tr>
-          <th scope="row" colspan="5"><%= l(:label_wk_total) %></th>
-          <td class="rhr-num"><strong><%= @report.total %> <%= l(:label_wk_eur) %></strong></td>
-          <td colspan="3"></td>
-        </tr>
-      </tfoot>
-    </table>
-  </div>
-</section>
-<section class="rhr-card" aria-labelledby="rexp-pay">
-  <h2 id="rexp-pay" class="rhr-card-title"><%= l(:label_wk_payments) %></h2>
-  <% if @payments.any? %>
-    <div class="rhr-table-wrap">
-      <table class="rhr-table">
-        <thead><tr>
-          <th scope="col"><%= l(:label_wk_date) %></th>
-          <th scope="col"><%= l(:label_wk_expense_payment_method) %></th>
-          <th scope="col"><%= l(:label_wk_expense_payment_reference) %></th>
-          <th scope="col" class="rhr-num"><%= l(:label_wk_amount) %></th>
-        </tr></thead>
+        </thead>
         <tbody>
-          <% @payments.each do |payment| %>
+          <% @lines.each_with_index do |line, index| %>
+            <% finding = line.policy_finding(@policy) %>
             <tr>
-              <td><%= payment.paid_on %></td>
-              <td><%= payment.method_label %></td>
-              <td><%= payment.reference %></td>
-              <td class="rhr-num"><%= payment.amount %> <%= l(:label_wk_eur) %></td>
+              <td><%= index + 1 %></td>
+              <td><%= line.spent_on %></td>
+              <td><%= line.category&.name %></td>
+              <td><%= line.merchant.presence || line.description %></td>
+              <td class="wkte-num"><%= line.amount %> <%= line.currency %></td>
+              <td class="wkte-num"><%= line.amount_eur %></td>
+              <td><%= line.project_id.present? ? Project.where(:id => line.project_id).pluck(:name).first : '–' %></td>
+              <td><%= line.receipts %></td>
+              <td>
+                <% if finding.present? %>
+                  <span class="wkte-pill wkte-pill--warning"><%= l(:label_wk_expense_check) %></span>
+                  <div class="wkte-sub" style="margin-top:4px;"><%= finding %></div>
+                <% end %>
+              </td>
             </tr>
           <% end %>
         </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" colspan="5"><%= l(:label_wk_total) %></th>
+            <td class="wkte-num"><%= @report.total %> <%= l(:label_wk_eur) %></td>
+            <td colspan="3"></td>
+          </tr>
+        </tfoot>
       </table>
     </div>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
-  <% if @report.outstanding_now > 0 && !%w[cancelled rejected].include?(@report.status.to_s) %>
-    <%= form_tag({ controller: 'wkexpenseadmin', action: 'claim_payment', id: @report.id }, :method => :post, :class => 'rhr-form') do %>
-      <%= hidden_field_tag 'idempotency_key', @payment_key, :id => 'idempotency_key' %>
-      <div class="rhr-fields">
-        <div class="rhr-field"><label for="rexp_pay_amount" class="rhr-required"><%= l(:label_wk_amount) %></label>
-          <%= number_field_tag 'payment[amount]', @report.outstanding_now.round(2), :id => 'rexp_pay_amount', :step => '0.01', :min => '0.01', :max => @report.outstanding_now.round(2), :required => true %></div>
-        <div class="rhr-field"><label for="rexp_pay_date"><%= l(:field_wk_paid_on) %></label>
-          <%= date_field_tag 'payment[paid_on]', Date.current, :id => 'rexp_pay_date' %></div>
-        <div class="rhr-field"><label for="rexp_pay_method"><%= l(:label_wk_expense_payment_method) %></label>
-          <%= select_tag 'payment[payment_method]', options_for_select(@payment_methods.map { |m| [l("label_wk_expense_method_#{m}"), m] }, 'bank_transfer'), :id => 'rexp_pay_method' %></div>
-        <div class="rhr-field"><label for="rexp_pay_ref"><%= l(:label_wk_expense_payment_reference) %></label>
-          <%= text_field_tag 'payment[reference]', nil, :id => 'rexp_pay_ref', :maxlength => 100 %></div>
-      </div>
-      <div class="rhr-form-actions">
-        <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:label_wk_record_payment) %></button>
-      </div>
-    <% end %>
-  <% end %>
-</section>
-<% if @report.paid_total.to_f <= 0 && !%w[cancelled rejected].include?(@report.status.to_s) %>
-  <section class="rhr-card" aria-labelledby="rexp-cancel">
-    <details>
-      <summary><%= l(:label_wk_cancel_claim) %></summary>
-      <%= form_tag({ controller: 'wkexpenseadmin', action: 'claim_cancel', id: @report.id }, :method => :post,
-                   :class => 'rhr-form', :data => { :confirm => l(:text_are_you_sure) }) do %>
-        <div class="rhr-field"><label for="rexp_cancel"><%= l(:label_wk_reason) %></label>
-          <%= text_field_tag 'reason', nil, :id => 'rexp_cancel', :maxlength => 500 %></div>
-        <div class="rhr-form-actions">
-          <button type="submit" class="rhr-btn rhr-btn--danger" data-confirm="<%= l(:text_are_you_sure) %>"><%= l(:label_wk_cancel_claim) %></button>
-        </div>
-      <% end %>
-    </details>
   </section>
-<% end %>
+
+  <section class="wkte-panel" aria-labelledby="rexp-pay">
+    <div class="wkte-panel-head"><h2 id="rexp-pay"><%= l(:label_wk_payments) %></h2></div>
+    <% if @payments.any? %>
+      <div class="wkte-table-wrap" style="margin-bottom:14px;">
+        <table class="wkte-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_date) %></th>
+              <th scope="col"><%= l(:label_wk_expense_payment_method) %></th>
+              <th scope="col"><%= l(:label_wk_expense_payment_reference) %></th>
+              <th scope="col" class="wkte-num"><%= l(:label_wk_amount) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @payments.each do |payment| %>
+              <tr>
+                <td><%= payment.paid_on %></td>
+                <td><%= payment.method_label %></td>
+                <td><%= payment.reference %></td>
+                <td class="wkte-num"><%= payment.amount %> <%= l(:label_wk_eur) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="wkte-empty" style="margin-bottom:14px;"><%= l(:label_no_data) %></div>
+    <% end %>
+    <% if @report.outstanding_now > 0 && !%w[cancelled rejected].include?(@report.status.to_s) %>
+      <%= form_tag({ controller: 'wkexpenseadmin', action: 'claim_payment', id: @report.id }, :method => :post) do %>
+        <%= hidden_field_tag 'idempotency_key', @payment_key, :id => 'idempotency_key' %>
+        <div class="wkte-form-grid wkte-form-grid--4">
+          <div class="wkte-field"><label for="rexp_pay_amount"><%= l(:label_wk_amount) %> *</label>
+            <%= number_field_tag 'payment[amount]', @report.outstanding_now.round(2), :id => 'rexp_pay_amount', :step => '0.01', :min => '0.01', :max => @report.outstanding_now.round(2), :required => true %></div>
+          <div class="wkte-field"><label for="rexp_pay_date"><%= l(:field_wk_paid_on) %></label>
+            <%= date_field_tag 'payment[paid_on]', Date.current, :id => 'rexp_pay_date' %></div>
+          <div class="wkte-field"><label for="rexp_pay_method"><%= l(:label_wk_expense_payment_method) %></label>
+            <%= select_tag 'payment[payment_method]', options_for_select(@payment_methods.map { |m| [l("label_wk_expense_method_#{m}"), m] }, 'bank_transfer'), :id => 'rexp_pay_method' %></div>
+          <div class="wkte-field"><label for="rexp_pay_ref"><%= l(:label_wk_expense_payment_reference) %></label>
+            <%= text_field_tag 'payment[reference]', nil, :id => 'rexp_pay_ref', :maxlength => 100 %></div>
+        </div>
+        <button type="submit" class="wkte-btn wkte-btn--primary"><%= l(:label_wk_record_payment) %></button>
+      <% end %>
+    <% end %>
+  </section>
+
+  <% if @report.paid_total.to_f <= 0 && !%w[cancelled rejected].include?(@report.status.to_s) %>
+    <section class="wkte-panel" aria-labelledby="rexp-cancel">
+      <details>
+        <summary><%= l(:label_wk_cancel_claim) %></summary>
+        <%= form_tag({ controller: 'wkexpenseadmin', action: 'claim_cancel', id: @report.id }, :method => :post, :style => 'margin-top:12px;', :data => { :confirm => l(:text_are_you_sure) }) do %>
+          <div class="wkte-field" style="max-width:480px;margin-bottom:12px;"><label for="rexp_cancel"><%= l(:label_wk_reason) %></label>
+            <%= text_field_tag 'reason', nil, :id => 'rexp_cancel', :maxlength => 500 %></div>
+          <button type="submit" class="wkte-btn wkte-btn--danger" data-confirm="<%= l(:text_are_you_sure) %>"><%= l(:label_wk_cancel_claim) %></button>
+        <% end %>
+      </details>
+    </section>
+  <% end %>
+
+  <%= render partial: 'wkexpenseadmin/line_item_dialog' %>
+</div>

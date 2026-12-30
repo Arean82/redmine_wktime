@@ -30,7 +30,6 @@ module WktimeHrNav
   SHELL_PATH_TOKENS = (SHELL_CONTROLLERS + %w[wk_expense_entries pay]).freeze
 
   ITEMS = [
-    { :label => 'Home', :path => '/wkdashboard/home', :icon => 'home' },
     { :label => 'My profile', :path => '/wkuser/profile', :icon => 'user' },
     { :label => 'Directory', :path => '/wkuser/directory', :icon => 'people' },
     { :label => 'Organization', :path => '/wkuser/organization', :icon => 'org' },
@@ -40,7 +39,6 @@ module WktimeHrNav
     { :label => 'Attendance requests', :path => '/wkattendance/requests', :icon => 'clipboard' },
     { :label => 'Approvals', :path => '/wkleaverequest/approvals', :icon => 'check' },
     { :label => 'Checklists', :path => '/wkonboarding/checklists', :icon => 'list' },
-    { :label => 'My expenses', :path => '/wkexpense', :icon => 'receipt', :expense => true },
     { :label => 'My payslips', :path => '/wkmypayslip', :icon => 'banknote' },
     { :label => 'Holidays', :path => '/wkpublicholiday', :icon => 'calendar-star' },
     { :label => 'Project & Workforce', :path => '/wkworkforce', :icon => 'briefcase' },
@@ -52,7 +50,7 @@ module WktimeHrNav
     { :label => 'Recruitment', :path => '/wkrecruitment', :icon => 'briefcase' },
     { :label => 'My training', :path => '/wkuser/training', :icon => 'graduation' },
     { :label => 'Improvement plans', :path => '/wkperformance/plans', :icon => 'trending-up' },
-    { :label => 'Reports', :path => '/wkhrreport', :icon => 'chart' },
+    { :label => 'HR Reports', :path => '/wkhrreport', :icon => 'chart' },
     { :label => 'Skills', :path => '/wkskill', :icon => 'flag', :gate => :skill },
     { :label => 'Referrals', :path => '/wkreferrals', :icon => 'user-plus', :gate => :referrals },
     { :label => 'Shift scheduling', :path => '/wkscheduling', :icon => 'calendar-grid', :gate => :shift_scheduling },

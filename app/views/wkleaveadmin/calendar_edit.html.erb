@@ -2,53 +2,357 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkleaveadmin/tabs' %>
 
-<% day_names = { 1 => l(:label_wk_day_mon), 2 => l(:label_wk_day_tue), 3 => l(:label_wk_day_wed), 4 => l(:label_wk_day_thu), 5 => l(:label_wk_day_fri), 6 => l(:label_wk_day_sat), 7 => l(:label_wk_day_sun) } %>
-<% selected_days = @calendar.new_record? ? [1, 2, 3, 4, 5] : @calendar.working_day_numbers %>
+<style>
+  .wklce-topbar {
+    margin: 4px 0 14px;
+  }
+  .wklce-topbar h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+    border: 0;
+    padding: 0;
+  }
+  .wklce-subtitle {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: #475569;
+  }
+  .wklce-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 16px 20px 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wklce-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+  }
+  .wklce-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    flex-shrink: 0;
+  }
+  .wklce-card-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .wklce-card-head h2 {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #0f172a;
+    border: 0;
+    padding: 0;
+  }
+  .wklce-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 28px;
+  }
+  @media (max-width: 720px) {
+    .wklce-grid-2 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .wklce-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .wklce-field--wide {
+    grid-column: 1 / -1;
+  }
+  .wklce-field label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+  .wklce-req {
+    color: #dc2626;
+    margin-left: 2px;
+  }
+  .wklce-field input[type="text"],
+  .wklce-field input[type="number"],
+  .wklce-field select {
+    width: 100%;
+    height: 36px;
+    padding: 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13.5px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .wklce-field input:focus,
+  .wklce-field select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wklce-days-row {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    padding: 4px 0 2px;
+  }
+  .wklce-day-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #0f172a;
+    margin: 0;
+    cursor: pointer;
+  }
+  .wklce-day-item input[type="checkbox"],
+  .wklce-loc-item input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #1d4ed8;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .wklce-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .wklce-status-dot-wrap {
+    position: absolute;
+    left: 10px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #dcfce7;
+    pointer-events: none;
+  }
+  .wklce-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #16a34a;
+  }
+  .wklce-select-with-dot {
+    padding-left: 36px !important;
+  }
+  .wklce-loc-box {
+    max-width: 300px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    min-height: 54px;
+    max-height: 180px;
+    overflow-y: auto;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-sizing: border-box;
+  }
+  .wklce-loc-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #0f172a;
+    margin: 0;
+    cursor: pointer;
+  }
+  .wklce-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  button[type="submit"].wklce-btn-primary,
+  .rhr-app button.wklce-btn-primary,
+  .wklce-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    block-size: 38px;
+    padding: 0 18px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  button[type="submit"].wklce-btn-primary:hover,
+  .rhr-app button.wklce-btn-primary:hover,
+  .wklce-btn-primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+    color: #fff;
+  }
+  .wklce-btn-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 18px;
+    background: #fff;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  .wklce-btn-cancel:hover {
+    background: #f8fafc;
+    border-color: #64748b;
+  }
+</style>
 
-<div class="rhr-topbar">
-  <div>
-    <h1><%= @calendar.new_record? ? l(:label_wk_new_calendar) : @calendar.name %></h1>
-    <div class="rhr-muted rhr-small"><%= l(:label_wk_leave_calendars) %></div>
-  </div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:button_cancel), { controller: 'wkleaveadmin', action: 'calendars' }, icon: :close, variant: 'ghost') %>
-  </div>
+<% day_names = { 1 => l(:label_wk_day_mon), 2 => l(:label_wk_day_tue), 3 => l(:label_wk_day_wed), 4 => l(:label_wk_day_thu), 5 => l(:label_wk_day_fri), 6 => l(:label_wk_day_sat), 7 => l(:label_wk_day_sun) } %>
+<% is_new = @calendar.new_record? %>
+<% selected_days = is_new ? [1, 2, 3, 4, 5] : @calendar.working_day_numbers %>
+<% sel_locs = @calendar.location_id_list %>
+<% hours_val = @calendar.hours_per_day.present? ? @calendar.hours_per_day : (is_new ? 8.0 : nil) %>
+
+<div class="wklce-topbar">
+  <h1><%= is_new ? l(:label_wk_new_calendar) : @calendar.name %></h1>
+  <p class="wklce-subtitle"><%= l(:label_wk_leave_calendars) %></p>
 </div>
 
 <%= form_tag({ controller: 'wkleaveadmin', action: 'calendar_save', id: @calendar.id }, :method => :post) do %>
-  <section class="rhr-card" aria-labelledby="wk-cal-settings">
-    <h2 id="wk-cal-settings" class="rhr-card-title"><%= l(:label_wk_settings) %></h2>
-    <div class="rhr-field">
-      <label for="calendar_name"><%= l(:field_wk_calendar_name) %></label>
-      <%= text_field_tag 'calendar[name]', @calendar.name, :required => true %>
+  <section class="wklce-card" aria-labelledby="wk-cal-settings">
+    <div class="wklce-card-head">
+      <span class="wklce-card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </span>
+      <h2 id="wk-cal-settings"><%= l(:label_wk_settings) %></h2>
     </div>
-    <div class="rhr-field">
-      <label for="calendar_hours_per_day"><%= l(:field_wk_calendar_hours) %></label>
-      <%= number_field_tag 'calendar[hours_per_day]', @calendar.hours_per_day, :step => '0.01', :min => 0 %>
-    </div>
-    <div class="rhr-field">
-      <label><%= l(:field_wk_calendar_working_days) %></label>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <% day_names.each do |num, lbl| %>
-          <label><%= check_box_tag 'calendar[working_days][]', num, selected_days.include?(num), :id => "wd_#{num}" %> <%= lbl %></label>
-        <% end %>
+
+    <div class="wklce-grid-2">
+      <div class="wklce-field">
+        <label for="calendar_name"><%= l(:field_wk_calendar_name) %><span class="wklce-req">*</span></label>
+        <%= text_field_tag 'calendar[name]', @calendar.name, :id => 'calendar_name', :required => true %>
       </div>
-    </div>
-    <div class="rhr-field">
-      <label for="calendar_active"><%= l(:field_status) %></label>
-      <%= check_box_tag 'calendar[active]', '1', @calendar.active %> <%= l(:label_wk_leave_type_status_active) %>
-    </div>
-  </section>
-  <section class="rhr-card" aria-labelledby="wk-cal-locations">
-    <h2 id="wk-cal-locations" class="rhr-card-title"><%= l(:label_wk_used_by_locations) %></h2>
-    <div class="rhr-field">
-      <label for="calendar_location_ids"><%= l(:label_wk_location) %></label>
-      <%= select_tag 'calendar[location_ids][]', options_for_select(@locations.map { |l| [l.name, l.id] }, @calendar.location_id_list), :multiple => true, :size => 5 %>
+
+      <div class="wklce-field">
+        <label for="calendar_hours_per_day"><%= l(:field_wk_calendar_hours) %><span class="wklce-req">*</span></label>
+        <%= number_field_tag 'calendar[hours_per_day]', hours_val, :id => 'calendar_hours_per_day', :step => '0.1', :min => 0, :required => true %>
+      </div>
+
+      <div class="wklce-field wklce-field--wide">
+        <label><%= l(:field_wk_calendar_working_days) %><span class="wklce-req">*</span></label>
+        <div class="wklce-days-row">
+          <% day_names.each do |num, lbl| %>
+            <label class="wklce-day-item" for="wd_<%= num %>">
+              <%= check_box_tag 'calendar[working_days][]', num, selected_days.include?(num), :id => "wd_#{num}" %>
+              <span><%= lbl %></span>
+            </label>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="wklce-field">
+        <label for="calendar_active"><%= l(:field_status) %></label>
+        <div class="wklce-input-wrap">
+          <span class="wklce-status-dot-wrap" id="wklce-status-dot-wrap">
+            <span class="wklce-status-dot" id="wklce-status-dot"></span>
+          </span>
+          <%= select_tag 'calendar[active]',
+                options_for_select([[l(:label_wk_leave_type_status_active), '1'], [l(:label_wk_leave_type_status_inactive), '0']], (is_new || @calendar.active ? '1' : '0')),
+                :id => 'calendar_active',
+                :class => 'wklce-select-with-dot' %>
+        </div>
+      </div>
     </div>
   </section>
 
-  <div class="rhr-actions">
-    <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:check) %><span><%= @calendar.new_record? ? l(:label_wk_create) : l(:button_save) %></span><% end %>
-    <%= wk_btn(l(:button_cancel), { controller: 'wkleaveadmin', action: 'calendars' }, icon: :close, variant: 'ghost') %>
+  <section class="wklce-card" aria-labelledby="wk-cal-locations">
+    <div class="wklce-card-head">
+      <span class="wklce-card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="2" width="16" height="20" rx="2" />
+          <path d="M9 22v-4h6v4" />
+          <path d="M8 6h.01" />
+          <path d="M16 6h.01" />
+          <path d="M12 6h.01" />
+          <path d="M12 10h.01" />
+          <path d="M12 14h.01" />
+          <path d="M16 10h.01" />
+          <path d="M16 14h.01" />
+          <path d="M8 10h.01" />
+          <path d="M8 14h.01" />
+        </svg>
+      </span>
+      <h2 id="wk-cal-locations"><%= l(:label_wk_used_by_locations) %></h2>
+    </div>
+
+    <div class="wklce-field">
+      <label><%= l(:label_wk_location) %></label>
+      <div class="wklce-loc-box">
+        <% @locations.each do |loc| %>
+          <label class="wklce-loc-item">
+            <%= check_box_tag 'calendar[location_ids][]', loc.id, sel_locs.include?(loc.id) %>
+            <span><%= loc.name %></span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <div class="wklce-actions">
+    <%= button_tag(:class => 'wklce-btn-primary', :name => nil) do %><%= wk_icon(:check, 16) %><span><%= is_new ? l(:label_wk_create) : l(:button_save) %></span><% end %>
+    <%= link_to({ controller: 'wkleaveadmin', action: 'calendars' }, :class => 'wklce-btn-cancel') do %><%= wk_icon(:close, 16) %><span><%= l(:button_cancel) %></span><% end %>
   </div>
 <% end %>
+
+<script type="text/javascript">
+  (function() {
+    var statusSel = document.getElementById('calendar_active');
+    var statusWrap = document.getElementById('wklce-status-dot-wrap');
+    var statusDot = document.getElementById('wklce-status-dot');
+    function syncStatusDot() {
+      if (!statusSel || !statusWrap || !statusDot) return;
+      var active = statusSel.value === '1';
+      statusWrap.style.background = active ? '#dcfce7' : '#e2e8f0';
+      statusDot.style.background = active ? '#16a34a' : '#64748b';
+    }
+    if (statusSel) {
+      statusSel.addEventListener('change', syncStatusDot);
+      syncStatusDot();
+    }
+  })();
+</script>

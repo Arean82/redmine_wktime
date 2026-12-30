@@ -2,7 +2,7 @@
 # Redmine project roles; Redmine administrators see nothing here unless they
 # hold an HR role.
 class WkaccessController < WkbaseController
-  menu_item :wkattendance
+  menu_item :wkhradmin
   include WktimeHelper
 
   before_action :require_login

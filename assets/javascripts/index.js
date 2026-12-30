@@ -483,7 +483,7 @@ function updateUserDD(itemStr, dropdown, userid, needBlankOption, skipFirst, bla
 function changeProp(tab, indexUrl) {
 	var tab_te = document.getElementById(tab);
 	var tabName = tab.split('-');
-	if (tab_te != null) {
+	if (tab_te != null && indexUrl) {
 		tab_te.href = indexUrl;
 		tab_te.onclick = function () {
 			var load = false;

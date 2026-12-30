@@ -1,43 +1,111 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<%= render partial: "wkattendance/render_hr_tabs" %>
-<%= render partial: 'wkexpense/tabs', locals: { :current => 'advances' } %>
-<div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_expense_advances) %></h2><div class="rhr-muted rhr-small"><%= @advances.size %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_expense_admin), { controller: 'wkexpenseadmin', action: 'index' }, icon: :chevron) %></div>
-</div>
-<div class="rhr-card">
-  <h3 class="rhr-card-title"><%= l(:label_wk_new_advance) %></h3>
-  <%= form_tag({ controller: 'wkexpenseadmin', action: 'advance_save' }, :method => :post) do %>
-    <div class="rhr-field"><label for="advance_user_id"><%= l(:label_employee) %></label>
-      <%= select_tag 'advance[user_id]', options_for_select(@users.map { |u| [u.name, u.id] }, User.current.id), :required => true %></div>
-    <div class="rhr-field"><label for="advance_purpose"><%= l(:field_wk_purpose) %></label><%= text_field_tag 'advance[purpose]', nil, :size => 50 %></div>
-    <div class="rhr-field"><label for="advance_amount"><%= l(:field_wk_amount) %></label><%= number_field_tag 'advance[amount]', 0, :step => '0.01' %></div>
-    <div class="rhr-field"><label for="advance_needed_on"><%= l(:field_wk_needed_on) %></label><%= date_field_tag 'advance[needed_on]', nil %></div>
-    <div class="rhr-field"><label for="advance_settle_by"><%= l(:field_wk_settle_by) %></label><%= date_field_tag 'advance[settle_by]', nil %></div>
-    <div class="rhr-field"><label for="advance_status"><%= l(:field_status) %></label>
-      <%= select_tag 'advance[status]', options_for_select(WkExpenseAdvance::STATUSES, 'requested') %></div>
-    <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:check) %><span><%= l(:button_save) %></span><% end %>
-  <% end %>
-</div>
-<div class="rhr-card">
-  <% if @advances.any? %>
-    <table class="rhr-table">
-      <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col"><%= l(:field_wk_purpose) %></th><th scope="col" style="width:110px;"><%= l(:field_wk_amount) %></th><th scope="col" style="width:120px;"><%= l(:field_wk_needed_on) %></th><th scope="col" style="width:120px;"><%= l(:field_wk_settle_by) %></th><th scope="col" style="width:100px;"><%= l(:field_status) %></th><th scope="col" class="actions"></th></tr></thead>
-      <tbody>
-        <% @advances.each do |a| %>
-          <tr>
-            <td><%= a.user&.name %></td><td><%= a.purpose %></td><td><%= a.amount %></td>
-            <td><%= a.needed_on %></td><td><%= a.settle_by %></td><td><%= a.status %></td>
-            <td class="actions">
-              <%= form_tag({ controller: 'wkexpenseadmin', action: 'advance_destroy', id: a.id }, :method => :delete, :style => 'display:inline;') do %>
-                <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete)) do %><%= wk_icon(:trash, 16) %><% end %>
-              <% end %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
+<%= render partial: 'wkexpense/te_header' %>
+<% pill = { 'requested' => 'info', 'approved' => 'success', 'paid' => 'success',
+            'settled' => 'info', 'rejected' => 'danger', 'cancelled' => 'neutral' } %>
+
+<div class="wkte-wrap">
+  <%= render partial: 'wkexpense/tabs', locals: { :current => 'advances' } %>
+
+  <div class="wkte-head">
+    <div>
+      <nav class="wkte-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to l(:label_wk_expenses), { controller: 'wkexpense', action: 'index' } %>
+        <span class="sep">/</span>
+        <span><%= l(:label_wk_exp_tab_advances) %></span>
+      </nav>
+      <h1><%= l(:label_wk_expense_advances) %></h1>
+      <p class="wkte-sub">Request and track employee travel advances (<%= @advances.size %>).</p>
+    </div>
+    <div class="wkte-actions">
+      <%= link_to l(:label_wk_expense_admin), { controller: 'wkexpenseadmin', action: 'index' }, :class => 'wkte-btn' %>
+      <button type="button" class="wkte-btn wkte-btn--primary" data-wkte-open="wkte-advance-dialog">
+        <span aria-hidden="true">+</span><span><%= l(:label_wk_new_advance) %></span>
+      </button>
+    </div>
+  </div>
+
+  <dialog id="wkte-advance-dialog" class="wkte-dialog" aria-labelledby="wkte-adv-dlg-title">
+    <%= form_tag({ controller: 'wkexpenseadmin', action: 'advance_save' }, :method => :post) do %>
+      <div class="wkte-dialog-head">
+        <div>
+          <h2 id="wkte-adv-dlg-title"><%= l(:label_wk_new_advance) %></h2>
+          <p>Enter the travel advance details.</p>
+        </div>
+        <button type="button" class="wkte-dialog-close" data-wkte-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+      </div>
+      <div class="wkte-dialog-body">
+        <div class="wkte-form-grid">
+          <div class="wkte-field">
+            <label for="advance_user_id"><%= l(:label_employee) %> *</label>
+            <%= select_tag 'advance[user_id]', options_for_select(@users.map { |u| [u.name, u.id] }, User.current.id), :id => 'advance_user_id', :required => true %>
+          </div>
+          <div class="wkte-field">
+            <label for="advance_purpose"><%= l(:field_wk_purpose) %></label>
+            <%= text_field_tag 'advance[purpose]', nil, :id => 'advance_purpose' %>
+          </div>
+          <div class="wkte-field">
+            <label for="advance_amount"><%= l(:field_wk_amount) %></label>
+            <%= number_field_tag 'advance[amount]', 0, :step => '0.01', :id => 'advance_amount' %>
+          </div>
+          <div class="wkte-field">
+            <label for="advance_needed_on"><%= l(:field_wk_needed_on) %></label>
+            <%= date_field_tag 'advance[needed_on]', nil, :id => 'advance_needed_on' %>
+          </div>
+          <div class="wkte-field">
+            <label for="advance_settle_by"><%= l(:field_wk_settle_by) %></label>
+            <%= date_field_tag 'advance[settle_by]', nil, :id => 'advance_settle_by' %>
+          </div>
+          <div class="wkte-field">
+            <label for="advance_status"><%= l(:field_status) %></label>
+            <%= select_tag 'advance[status]', options_for_select(WkExpenseAdvance::STATUSES.map { |s| [s.to_s.humanize, s] }, 'requested'), :id => 'advance_status' %>
+          </div>
+        </div>
+      </div>
+      <div class="wkte-dialog-foot">
+        <button type="button" class="wkte-btn" data-wkte-close><%= l(:button_cancel) %></button>
+        <button type="submit" class="wkte-btn wkte-btn--primary"><%= l(:button_save) %></button>
+      </div>
+    <% end %>
+  </dialog>
+
+  <div class="wkte-panel">
+    <div class="wkte-panel-head"><h2><%= l(:label_wk_exp_tab_advances) %></h2></div>
+    <% if @advances.any? %>
+      <div class="wkte-table-wrap">
+        <table class="wkte-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_employee) %></th>
+              <th scope="col"><%= l(:field_wk_purpose) %></th>
+              <th scope="col" class="wkte-num" style="width:110px;"><%= l(:field_wk_amount) %></th>
+              <th scope="col" style="width:120px;"><%= l(:field_wk_needed_on) %></th>
+              <th scope="col" style="width:120px;"><%= l(:field_wk_settle_by) %></th>
+              <th scope="col" style="width:110px;"><%= l(:field_status) %></th>
+              <th scope="col" style="width:90px;"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @advances.each do |a| %>
+              <tr>
+                <td><%= a.user&.name %></td>
+                <td><%= a.purpose %></td>
+                <td class="wkte-num"><%= a.amount %></td>
+                <td><%= a.needed_on %></td>
+                <td><%= a.settle_by %></td>
+                <td><span class="wkte-pill wkte-pill--<%= pill[a.status] || 'neutral' %>"><%= a.status %></span></td>
+                <td>
+                  <div class="wkte-actions" style="justify-content:flex-end;">
+                    <%= form_tag({ controller: 'wkexpenseadmin', action: 'advance_destroy', id: a.id }, :method => :delete, :style => 'display:inline;', :data => { :confirm => l(:text_are_you_sure) }) do %>
+                      <button type="submit" class="wkte-btn wkte-btn--sm wkte-btn--danger" title="<%= l(:button_delete) %>"><%= l(:button_delete) %></button>
+                    <% end %>
+                  </div>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="wkte-empty"><%= l(:label_no_data) %></div>
+    <% end %>
+  </div>
 </div>

@@ -1,0 +1,65 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
+<script type="text/javascript">
+  prevTab = '<%= local_assigns[:prev_tab] || "tab-wkexpense-sub" %>';
+  wktimeIndexUrl = '<%= url_for(:controller => "wktime", :tab => "wktime") %>';
+  wkexpIndexUrl = '<%= url_for(:controller => "wkexpense", :tab => "wkexpense") %>';
+
+  function wkteOpenDialog(id) {
+    var dlg = document.getElementById(id);
+    if (!dlg) return;
+    if (dlg.parentNode !== document.body) {
+      document.body.appendChild(dlg);
+    }
+    var wrap = document.querySelector('.wkte-wrap');
+    if (wrap) wrap.setAttribute('inert', '');
+    document.body.classList.add('wkte-modal-open');
+    if (typeof dlg.showModal === 'function') {
+      dlg.showModal();
+    } else {
+      dlg.setAttribute('open', '');
+    }
+  }
+
+  function wkteCloseDialog(dlg) {
+    if (!dlg) return;
+    if (typeof dlg.close === 'function' && dlg.open) {
+      dlg.close();
+    } else {
+      dlg.removeAttribute('open');
+    }
+    var wrap = document.querySelector('.wkte-wrap');
+    if (wrap) wrap.removeAttribute('inert');
+    document.body.classList.remove('wkte-modal-open');
+  }
+
+  document.addEventListener('click', function (e) {
+    var opener = e.target.closest('[data-wkte-open]');
+    if (opener) {
+      e.preventDefault();
+      wkteOpenDialog(opener.getAttribute('data-wkte-open'));
+      return;
+    }
+    var closer = e.target.closest('[data-wkte-close]');
+    if (closer) {
+      e.preventDefault();
+      wkteCloseDialog(closer.closest('dialog.wkte-dialog'));
+      return;
+    }
+    if (e.target.tagName === 'DIALOG' && e.target.classList.contains('wkte-dialog')) {
+      wkteCloseDialog(e.target);
+    }
+  });
+
+  document.addEventListener('close', function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains('wkte-dialog')) {
+      var wrap = document.querySelector('.wkte-wrap');
+      if (wrap) wrap.removeAttribute('inert');
+      document.body.classList.remove('wkte-modal-open');
+    }
+  }, true);
+</script>
+<% if (Setting.plugin_redmine_wktime || {})['wktime_navigation_layout'].to_s == 'top' %>
+<%= render_tabs time_expense_tabs, 'wkexpense' %>
+<% end %>
+<%= render partial: 'wkexpense/te_styles' %>

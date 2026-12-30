@@ -22,7 +22,7 @@ class WkexchangerateController < WkbillingController
 
   menu_item :wkcrmenumeration
 
-  before_action :check_perm_and_redirect, :only => [:sync_rates]
+  before_action :check_perm_and_redirect, :only => [:index, :update, :sync_rates]
 
 	def index
 		entries = WkExCurrencyRate.all
@@ -54,13 +54,14 @@ class WkexchangerateController < WkbillingController
 			curExchanges.save
 
 			if curExchanges.from_c.present? && curExchanges.to_c.present? && curExchanges.ex_rate.present?
-				WkExchangeRateHistory.create(
-					from_c: curExchanges.from_c,
-					to_c: curExchanges.to_c,
-					ex_rate: curExchanges.ex_rate,
-					rate_date: Date.current,
-					provider: curExchanges.is_manual ? 'manual' : 'updated',
-					is_manual: curExchanges.is_manual
+				retention_days = (Setting.plugin_redmine_wktime['wktime_fx_retention_days'].presence || 90).to_i
+				WkExCurrencyRate.record_history_and_purge(
+					:from_c => curExchanges.from_c,
+					:to_c => curExchanges.to_c,
+					:ex_rate => curExchanges.ex_rate,
+					:provider => curExchanges.is_manual ? 'manual' : 'updated',
+					:is_manual => curExchanges.is_manual,
+					:retention_days => retention_days
 				)
 			end
 		end
@@ -74,79 +75,49 @@ class WkexchangerateController < WkbillingController
 	end
 
 	def sync_rates
-		provider = Setting.plugin_redmine_wktime['wktime_fx_provider'].presence || 'frankfurter'
-		api_key  = Setting.plugin_redmine_wktime['wktime_fx_api_key'].to_s.strip
-		updated  = 0
+		settings = (Setting.plugin_redmine_wktime || {}).dup
+		provider = settings['wktime_fx_provider'].presence || 'frankfurter'
+		api_key  = settings['wktime_fx_api_key'].to_s.strip
+		retention_days = (settings['wktime_fx_retention_days'].presence || 90).to_i
+		retention_days = 90 if retention_days <= 0 || retention_days > 90
+		updated = 0
 
-		WkExCurrencyRate.where(is_manual: false).group_by(&:from_c).each do |from_c, rows|
-			next if from_c.blank?
-			rates = fetch_rates_for(provider, from_c, api_key)
-			next if rates.blank?
+		WkExCurrencyRate.where(is_manual: false).group_by { |r| WkExCurrencyRate.to_iso(r.from_c) }.each do |base_iso, rows|
+			next if base_iso.blank?
+			result = WkExCurrencyRate.fetch_provider_rates(
+				:provider => provider,
+				:base => base_iso,
+				:api_key => api_key,
+				:custom_json => settings['wktime_fx_custom_providers']
+			)
+			next unless result[:ok] && result[:rates].present?
+			rates = result[:rates]
 
 			rows.each do |row|
-				rate_val = rates[row.to_c.to_s.upcase] || rates[row.to_c.to_s.downcase]
+				to_iso = WkExCurrencyRate.to_iso(row.to_c)
+				rate_val = (to_iso == base_iso ? 1.0 : rates[to_iso])
 				next unless rate_val
 				row.update(ex_rate: rate_val)
-				WkExchangeRateHistory.create(
-					from_c: row.from_c,
-					to_c: row.to_c,
-					ex_rate: rate_val,
-					rate_date: Date.current,
-					provider: provider,
-					is_manual: false
+				WkExCurrencyRate.record_history_and_purge(
+					:from_c => row.from_c,
+					:to_c => row.to_c,
+					:ex_rate => rate_val,
+					:provider => provider,
+					:is_manual => false,
+					:retention_days => retention_days
 				)
 				updated += 1
 			end
 		end
+
+		settings['wktime_fx_last_sync'] = Time.current.strftime('%d %b %Y, %H:%M')
+		Setting.plugin_redmine_wktime = settings
 
 		flash[:notice] = "Synced #{updated} exchange rate(s) via #{provider}."
 		redirect_to :controller => 'wkexchangerate', :action => 'index', :tab => 'wkexchangerate'
 	rescue => e
 		flash[:error] = "Sync failed: #{e.message}"
 		redirect_to :controller => 'wkexchangerate', :action => 'index', :tab => 'wkexchangerate'
-	end
-
-	private
-
-	def fetch_rates_for(provider, base_currency, api_key)
-		base = base_currency.to_s.upcase
-		if provider.to_s.start_with?('custom:')
-			cp_name = provider.sub('custom:', '')
-			custom_list = JSON.parse(Setting.plugin_redmine_wktime['wktime_fx_custom_providers'].presence || '[]') rescue []
-			cp = custom_list.find { |p| p['name'] == cp_name }
-			return {} unless cp && cp['url'].present?
-			effective_key = api_key.presence || cp['key'].to_s
-			url = cp['url'].gsub('{base}', base).gsub('{key}', effective_key)
-		else
-			url = case provider
-			when 'fawazahmed0'
-				"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/#{base.downcase}.json"
-			when 'er_api_open'
-				"https://open.er-api.com/v6/latest/#{base}"
-			when 'er_api_key'
-				"https://v6.exchangerate-api.com/v6/#{api_key}/latest/#{base}"
-			else
-				"https://api.frankfurter.app/latest?from=#{base}"
-			end
-		end
-
-		begin
-			uri = URI.parse(url)
-		rescue URI::InvalidURIError
-			return {}
-		end
-		return {} unless uri.is_a?(URI::HTTP)
-
-		resp = WkSafeHttp.get(url)
-		return {} unless resp.is_a?(Net::HTTPSuccess)
-		data = JSON.parse(resp.body)
-		if provider == 'fawazahmed0'
-			data[base.downcase] || {}
-		elsif provider == 'er_api_open' || provider == 'er_api_key'
-			data['rates'] || data['conversion_rates'] || {}
-		else
-			data['rates'] || {}
-		end
 	end
 
 	public

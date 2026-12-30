@@ -1,82 +1,410 @@
+<% is_new = @calendar.new_record? %>
+<% page_title = is_new ? l(:label_wk_new_holiday_calendar) : "#{l(:label_wk_edit)}: #{@calendar.name}" %>
+<% html_title page_title %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<%= stylesheet_link_tag 'wk-modern', plugin: 'redmine_wktime' %>
-<div class="rhr-topbar">
-  <div>
-    <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
-      <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> /
-      <%= link_to l(:label_wk_holiday_calendars), { controller: 'wkpublicholiday', action: 'calendars' } %> /
-      <%= @calendar.new_record? ? l(:label_wk_new) : "#{l(:label_wk_edit)}: #{@calendar.name}" %>
-    </nav>
-    <h1><%= @calendar.new_record? ? l(:label_wk_new_calendar) : "#{l(:label_wk_edit)}: #{@calendar.name}" %></h1>
-  </div>
-</div>
+<%= render partial: 'wkholidayadmin/tabs' %>
 
-<%= form_tag({ controller: 'wkpublicholiday', action: 'calendar_save', id: @calendar.persisted? ? @calendar.id : nil },
-             :method => @calendar.persisted? ? :patch : :post, :class => 'rhr-form') do %>
-  <fieldset class="rhr-fieldset">
-    <legend><%= l(:label_wk_holiday_calendar) %></legend>
-    <div class="rhr-fields">
-      <div class="rhr-field">
-        <label for="cal-name"><%= l(:field_wk_calendar_name) %></label>
-        <%= text_field_tag 'calendar[name]', @calendar.name, :id => 'cal-name', :required => true, :maxlength => 100 %>
+<style>
+  .wkhcf-wrap {
+    margin: 6px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkhcf-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 14px;
+    flex-wrap: wrap;
+  }
+  .wkhcf-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .wkhcf-icon-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #e0edff;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkhcf-icon-badge svg {
+    width: 22px;
+    height: 22px;
+  }
+  .wkhcf-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wkhcf-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+  .wkhcf-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkhcf-card-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    padding: 9px 18px;
+    background: #e0edff;
+    border-bottom: 1px solid #d0e1f9;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+  }
+  .wkhcf-card-body {
+    padding: 14px 18px 16px;
+  }
+  .wkhcf-card-title svg {
+    width: 18px;
+    height: 18px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+  }
+  .wkhcf-row-5 {
+    display: grid;
+    grid-template-columns: 1.7fr 1fr 0.8fr 1.3fr 0.75fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .wkhcf-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 2.8fr;
+    gap: 12px;
+  }
+  .wkhcf-row-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 260px));
+    gap: 14px;
+  }
+  .wkhcf-managed-row {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    flex-wrap: wrap;
+  }
+  .wkhcf-managed-row .wkhcf-field {
+    width: 260px;
+    max-width: 100%;
+  }
+  .wkhcf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .wkhcf-field label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+  .wkhcf-req {
+    color: #dc2626;
+    margin-left: 2px;
+  }
+  .wkhcf-input,
+  .wkhcf-select,
+  .wkhcf-textarea {
+    width: 100%;
+    padding: 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+    font-family: inherit;
+  }
+  .wkhcf-input {
+    height: 36px;
+    block-size: 36px;
+  }
+  .wkhcf-select[multiple] {
+    padding: 6px 8px;
+    min-height: 68px;
+  }
+  .wkhcf-textarea {
+    padding: 8px 11px;
+    min-height: 68px;
+    resize: vertical;
+  }
+  .wkhcf-input:focus,
+  .wkhcf-select:focus,
+  .wkhcf-textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wkhcf-days {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 2px 0;
+  }
+  .wkhcf-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+    user-select: none;
+  }
+  .wkhcf-check input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #1d4ed8;
+    margin: 0;
+  }
+  .wkhcf-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  button.wkhcf-btn-primary,
+  button[type="submit"].wkhcf-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    block-size: 38px;
+    padding: 0 20px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    box-sizing: border-box;
+    box-shadow: none;
+  }
+  button.wkhcf-btn-primary:hover,
+  button[type="submit"].wkhcf-btn-primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+  }
+  a.wkhcf-btn-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 18px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  a.wkhcf-btn-cancel:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+    text-decoration: none;
+  }
+  @media (max-width: 960px) {
+    .wkhcf-row-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wkhcf-row-2 { grid-template-columns: 1fr; }
+    .wkhcf-row-3 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wkhcf-row-5 { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="wkhcf-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
+    <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> /
+    <%= link_to l(:label_wk_holiday_calendars), '/wkholidayadmin/calendars' %> /
+    <span><%= is_new ? l(:label_wk_new) : "#{l(:label_wk_edit)}: #{@calendar.name}" %></span>
+  </nav>
+
+  <div class="wkhcf-topbar">
+    <div class="wkhcf-heading">
+      <span class="wkhcf-icon-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+          <line x1="8" y1="2.5" x2="8" y2="6"></line>
+          <line x1="16" y1="2.5" x2="16" y2="6"></line>
+          <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+          <line x1="12" y1="12.5" x2="12" y2="17.5"></line>
+          <line x1="9.5" y1="15" x2="14.5" y2="15"></line>
+        </svg>
+      </span>
+      <div>
+        <h1><%= page_title %></h1>
+        <p class="wkhcf-subtitle">Create a holiday calendar and define working days and optional holidays.</p>
       </div>
-      <div class="rhr-field">
-        <label for="cal-code"><%= l(:label_wk_code) %></label>
-        <%= text_field_tag 'calendar[code]', @calendar.code, :id => 'cal-code', :required => true, :maxlength => 30 %>
-      </div>
-      <div class="rhr-field">
-        <label for="cal-country"><%= l(:label_wk_country_code_field) %></label>
-        <%= text_field_tag 'calendar[country_code]', @calendar.country_code, :id => 'cal-country', :maxlength => 2, :size => 4 %>
-      </div>
-      <div class="rhr-field">
-        <label for="cal-region"><%= l(:label_wk_region_code_field) %></label>
-        <%= text_field_tag 'calendar[region_code]', @calendar.region_code, :id => 'cal-region', :maxlength => 10 %>
-      </div>
-      <div class="rhr-field rhr-field--wide">
-        <label for="cal-desc"><%= l(:label_wk_description) %></label>
-        <%= text_area_tag 'calendar[description]', @calendar.description, :id => 'cal-desc', :rows => 2 %>
-      </div>
-      <%= hidden_field_tag 'calendar[year]', @calendar.year.presence || Date.current.year %>
     </div>
-  </fieldset>
+  </div>
 
-  <fieldset class="rhr-fieldset">
-    <legend><%= l(:label_wk_working_days) %></legend>
-    <%= hidden_field_tag 'calendar[working_days_submitted]', '1' %>
-    <div class="rha-weekpick" role="group" aria-label="<%= l(:label_wk_working_days) %>">
-      <% WkHolidayCalendar.day_names.each_with_index do |day, index| %>
-        <label class="rhr-check" for="cal-wd-<%= index %>">
-          <%= check_box_tag 'calendar[working_day_list][]', index, @calendar.working_day_list.include?(index), :id => "cal-wd-#{index}" %><%= day %>
+  <%= form_tag({ controller: 'wkpublicholiday', action: 'calendar_save', id: @calendar.persisted? ? @calendar.id : nil },
+               :method => @calendar.persisted? ? :patch : :post) do %>
+
+    <section class="wkhcf-card">
+      <h2 class="wkhcf-card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+          <line x1="8" y1="2.5" x2="8" y2="6"></line>
+          <line x1="16" y1="2.5" x2="16" y2="6"></line>
+          <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+        </svg>
+        <span><%= l(:label_wk_holiday_calendar) %></span>
+      </h2>
+      <div class="wkhcf-card-body">
+      <div class="wkhcf-row-5">
+        <div class="wkhcf-field">
+          <label for="cal-name"><%= l(:field_wk_calendar_name) %><span class="wkhcf-req">*</span></label>
+          <%= text_field_tag 'calendar[name]', @calendar.name, :id => 'cal-name', :required => true, :maxlength => 100, :class => 'wkhcf-input' %>
+        </div>
+        <div class="wkhcf-field">
+          <label for="cal-code"><%= l(:label_wk_code) %><span class="wkhcf-req">*</span></label>
+          <%= text_field_tag 'calendar[code]', @calendar.code, :id => 'cal-code', :required => true, :maxlength => 30, :class => 'wkhcf-input' %>
+        </div>
+        <div class="wkhcf-field">
+          <label for="cal-country"><%= l(:label_wk_country_code_field) %></label>
+          <%= text_field_tag 'calendar[country_code]', @calendar.country_code, :id => 'cal-country', :maxlength => 2, :class => 'wkhcf-input' %>
+        </div>
+        <div class="wkhcf-field">
+          <label for="cal-region"><%= l(:label_wk_region_code_field) %></label>
+          <%= text_field_tag 'calendar[region_code]', @calendar.region_code, :id => 'cal-region', :maxlength => 10, :class => 'wkhcf-input' %>
+        </div>
+        <div class="wkhcf-field">
+          <label for="cal-year"><%= l(:label_year) %></label>
+          <%= number_field_tag 'calendar[year]', @calendar.year.presence || Date.current.year, :id => 'cal-year', :min => 1900, :max => 2200, :class => 'wkhcf-input' %>
+        </div>
+      </div>
+      <div class="wkhcf-row-2">
+        <div class="wkhcf-field">
+          <label for="cal-location-ids"><%= l(:label_wk_location) %></label>
+          <%= select_tag 'calendar[location_ids][]', options_for_select(Array(@locations).map { |loc| [loc.name, loc.id] }, @calendar.location_id_list), :id => 'cal-location-ids', :multiple => true, :size => 3, :class => 'wkhcf-select' %>
+        </div>
+        <div class="wkhcf-field">
+          <label for="cal-desc"><%= l(:label_wk_description) %></label>
+          <%= text_area_tag 'calendar[description]', @calendar.description, :id => 'cal-desc', :rows => 2, :placeholder => 'Enter a description...', :class => 'wkhcf-textarea' %>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="wkhcf-card">
+      <h2 class="wkhcf-card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+          <line x1="8" y1="2.5" x2="8" y2="6"></line>
+          <line x1="16" y1="2.5" x2="16" y2="6"></line>
+          <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+        </svg>
+        <span><%= l(:label_wk_working_days) %></span>
+      </h2>
+      <div class="wkhcf-card-body">
+      <%= hidden_field_tag 'calendar[working_days_submitted]', '1' %>
+      <div class="wkhcf-days" role="group" aria-label="<%= l(:label_wk_working_days) %>">
+        <% WkHolidayCalendar.day_names.each_with_index do |day, index| %>
+          <label class="wkhcf-check" for="cal-wd-<%= index %>">
+            <%= check_box_tag 'calendar[working_day_list][]', index, @calendar.working_day_list.include?(index), :id => "cal-wd-#{index}" %>
+            <span><%= day %></span>
+          </label>
+        <% end %>
+      </div>
+      </div>
+    </section>
+
+    <section class="wkhcf-card">
+      <h2 class="wkhcf-card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+          <line x1="8" y1="2.5" x2="8" y2="6"></line>
+          <line x1="16" y1="2.5" x2="16" y2="6"></line>
+          <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+        </svg>
+        <span><%= l(:label_wk_optional_holidays) %></span>
+      </h2>
+      <div class="wkhcf-card-body">
+      <div class="wkhcf-row-3">
+        <div class="wkhcf-field">
+          <label for="cal-quota"><%= l(:label_wk_optional_holidays_per_year) %></label>
+          <%= number_field_tag 'calendar[optional_holidays_per_year]', @calendar.optional_holidays_per_year, :id => 'cal-quota', :min => 0, :class => 'wkhcf-input' %>
+        </div>
+        <div class="wkhcf-field">
+          <label for="cal-deadline"><%= l(:label_wk_selection_deadline) %></label>
+          <%= number_field_tag 'calendar[selection_deadline_days]', @calendar.selection_deadline_days, :id => 'cal-deadline', :min => 0, :class => 'wkhcf-input' %>
+        </div>
+        <div class="wkhcf-field">
+          <label for="cal-deadline-date"><%= l(:label_wk_selection_deadline) %> (<%= l(:label_date) %>)</label>
+          <%= date_field_tag 'calendar[selection_deadline]', @calendar.selection_deadline, :id => 'cal-deadline-date', :class => 'wkhcf-input' %>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="wkhcf-card">
+      <h2 class="wkhcf-card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span><%= l(:label_wk_managed_by) %></span>
+      </h2>
+      <div class="wkhcf-card-body">
+      <div class="wkhcf-managed-row">
+        <div class="wkhcf-field">
+          <label for="cal-owner"><%= l(:label_wk_managed_by) %></label>
+          <%= text_field_tag 'calendar[managed_by]', @calendar.managed_by, :id => 'cal-owner', :class => 'wkhcf-input' %>
+        </div>
+        <label class="wkhcf-check" for="cal-active" style="margin-top:16px;">
+          <%= check_box_tag 'calendar[active]', '1', is_new ? true : @calendar.active, :id => 'cal-active' %>
+          <span><%= l(:label_wk_leave_type_status_active) %></span>
         </label>
+      </div>
+      </div>
+    </section>
+
+    <div class="wkhcf-actions">
+      <button type="submit" class="wkhcf-btn-primary">
+        <span aria-hidden="true">&#10003;</span>
+        <span><%= is_new ? l(:label_wk_create) : l(:button_save) %></span>
+      </button>
+      <%= link_to '/wkholidayadmin/calendars', class: 'wkhcf-btn-cancel' do %>
+        <span aria-hidden="true">&times;</span>
+        <span><%= l(:button_cancel) %></span>
       <% end %>
     </div>
-  </fieldset>
-
-  <fieldset class="rhr-fieldset">
-    <legend><%= l(:label_wk_optional_holidays) %></legend>
-    <div class="rhr-fields">
-      <div class="rhr-field">
-        <label for="cal-quota"><%= l(:label_wk_optional_holidays_per_year) %></label>
-        <%= number_field_tag 'calendar[optional_holidays_per_year]', @calendar.optional_holidays_per_year, :id => 'cal-quota', :min => 0 %>
-      </div>
-      <div class="rhr-field">
-        <label for="cal-deadline"><%= l(:label_wk_selection_deadline) %></label>
-        <%= number_field_tag 'calendar[selection_deadline_days]', @calendar.selection_deadline_days, :id => 'cal-deadline', :min => 0 %>
-      </div>
-    </div>
-  </fieldset>
-
-  <fieldset class="rhr-fieldset">
-    <legend><%= l(:label_wk_managed_by) %></legend>
-    <div class="rhr-field">
-      <label for="cal-owner"><%= l(:label_wk_managed_by) %></label>
-      <%= text_field_tag 'calendar[managed_by]', @calendar.managed_by, :id => 'cal-owner' %>
-    </div>
-    <%= hidden_field_tag 'calendar[active]', '1' %>
-  </fieldset>
-
-  <div class="rhr-form-actions">
-    <%= button_tag @calendar.persisted? ? l(:button_save) : l(:label_wk_create), :class => 'rhr-btn rhr-btn--primary', :name => nil %>
-    <%= link_to l(:button_cancel), { controller: 'wkpublicholiday', action: 'calendars' }, class: 'rhr-btn rhr-btn--ghost' %>
-  </div>
-<% end %>
+  <% end %>
+</div>

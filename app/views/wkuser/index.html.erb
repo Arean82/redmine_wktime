@@ -1,7 +1,7 @@
 <%
   default_view = (Setting.plugin_redmine_wktime || {})['wktime_employee_default_view'].presence || 'table'
   view_mode = params[:view].present? ? (params[:view] == 'cards' ? 'cards' : 'table') : default_view
-  view_params = params.permit(:status, :group_id, :name, :tab).to_h
+  view_params = params.permit(:status, :group_id, :department_id, :location_id, :employment_type, :name, :tab).to_h
 %>
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs"%>
@@ -17,8 +17,8 @@
       <%= link_to l(:label_wk_view_cards), url_for(view_params.merge(view: 'cards')), class: "rhr-btn rhr-btn--sm #{view_mode == 'cards' ? 'rhr-btn--primary' : ''}" %>
     </div>
     <%= wk_btn(l(:button_wk_export_csv), url_for(view_params.merge(format: 'csv')), icon: :download) %>
-    <% if User.current.allowed_to?(:add_users, nil, :global => true) %>
-      <%= wk_btn(l(:label_wk_new_employee), { controller: 'users', action: 'new' }, icon: :plus, variant: 'primary') %>
+    <% if validateERPPermission('A_EMP') %>
+      <%= wk_btn(l(:label_wk_new_employee), { controller: 'wkuser', action: 'employee_new' }, icon: :plus, variant: 'primary') %>
     <% end %>
     <%= wk_btn('Org Chart', { controller: 'wkuser', action: 'org_chart' }, icon: :users) %>
   </div>
@@ -31,6 +31,12 @@
     <label for='group_id'><%= l(:label_group) %></label>
     <%= select_tag 'group_id', content_tag('option') + options_from_collection_for_select(@groups, :id, :name, controller.getSession(:group_id).to_i),
 				:data => { :wk_action => 'submit-form' } if @groups.present? %>
+    <label for='department_id'><%= l(:field_department) %></label>
+    <%= select_tag 'department_id', options_for_select([[l(:label_wk_all), '']] + (@departments || []).map { |d| [d.name, d.id] }, @department_id), :data => { :wk_action => 'submit-form' } %>
+    <label for='location_id'><%= l(:label_wk_location) %></label>
+    <%= select_tag 'location_id', options_for_select([[l(:label_wk_all), '']] + (@locations || []).map { |x| [x.name, x.id] }, @location_id), :data => { :wk_action => 'submit-form' } %>
+    <label for='employment_type'><%= l(:field_wk_employment_type) %></label>
+    <%= select_tag 'employment_type', options_for_select([[l(:label_wk_all), '']] + WkUser::EMPLOYMENT_TYPES.map { |t| [l("label_wk_employment_type_#{t}"), t] }, @employment_type), :data => { :wk_action => 'submit-form' } %>
     <label for='name'><%= l(:label_search) %></label>
     <%= text_field_tag 'name', controller.getSession(:name), :size => 24 %>
     <div class="rhr-actions">
@@ -52,7 +58,7 @@
       <div class="rhr-card" style="margin:0; display:flex; flex-direction:column; gap:6px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
           <div style="font-weight:700; font-size:14px;">
-            <%= link_to u.name, { action: 'show', id: u.id } %>
+            <%= link_to u.name, { action: 'profile', user_id: u.id } %>
           </div>
           <%= link_to({ action: 'edit', id: u.id, tab: controller_name }, :class => 'rhr-btn rhr-btn--sm rhr-btn--ghost', :title => l(:button_edit), :'aria-label' => l(:button_edit)) do %><%= rhr_icon(:edit) %><% end %>
         </div>

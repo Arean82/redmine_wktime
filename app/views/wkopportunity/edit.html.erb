@@ -1,2 +1,56 @@
-<h2><%= l(:label_opportunity) %></h2>
-<%= render :partial => 'wkopportunity/opportunity_edit'%>
+<% html_title l(:label_opportunity) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<style>
+  .wkoe-page-wrap {
+    margin: 6px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkoe-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 4px 0 14px;
+  }
+  .wkoe-heading svg {
+    width: 32px;
+    height: 32px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wkoe-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wkoe-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+</style>
+<div class="wkoe-page-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
+    <%= link_to l(:label_crm), { controller: 'wkcrmdashboard', action: 'index' } %> /
+    <%= link_to l(:label_opportunity_plural), { controller: 'wkopportunity', action: 'index', tab: 'wkopportunity' } %> /
+    <span><%= @oppEditEntry.present? ? @oppEditEntry[0].name : l(:label_new_item, l(:label_opportunity)) %></span>
+  </nav>
+  <div class="wkoe-heading">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M11 17a2 2 0 1 0 4 0"></path>
+      <path d="M3 11l4-4 4 4"></path>
+      <path d="M21 11l-4-4-4 4"></path>
+      <path d="M7 14l4 4 6-6"></path>
+    </svg>
+    <div>
+      <h1><%= l(:label_opportunity) %></h1>
+      <p class="wkoe-subtitle"><%= @oppEditEntry.present? ? 'Update opportunity information.' : 'Create a new opportunity.' %></p>
+    </div>
+  </div>
+  <%= render :partial => 'wkopportunity/opportunity_edit' %>
+</div>

@@ -1,5 +1,5 @@
 class WkholidayadminController < WkbaseController
-  menu_item :wkattendance
+  menu_item :wkhradmin
   include WktimeHelper
   helper WkpublicholidayHelper
 

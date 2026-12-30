@@ -110,17 +110,20 @@ class WkHrImport
 
   def self.register_leave_type_issue(issue_id)
     setting = WkSetting.where(:name => 'leave_settings').first || WkSetting.new(:name => 'leave_settings')
-    ids = []
+    entries = []
     if setting.value.present?
       begin
-        ids = JSON.parse(setting.value).map { |entry| entry.to_s.split('|').first.to_i }.reject { |id| id <= 0 }
+        entries = JSON.parse(setting.value)
       rescue JSON::ParserError
-        ids = []
+        entries = []
       end
     end
-    ids << issue_id unless ids.include?(issue_id)
-    setting.value = ids.map { |id| "#{id}||" }.to_json
-    setting.save
+    exists = entries.any? { |entry| entry.to_s.split('|').first.to_i == issue_id.to_i }
+    unless exists
+      entries << "#{issue_id}||0|1||1"
+      setting.value = entries.to_json
+      setting.save
+    end
   end
 
   def self.dept_id(name)

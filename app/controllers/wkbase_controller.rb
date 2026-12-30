@@ -473,14 +473,10 @@ class WkbaseController < ApplicationController
 		WkCurrent.location_scope_active = true
 	end
 
-  # A user who picked the legacy interface is sent to the ERPmine classic
-  # screen of the page when the page has one.
+  # Paired HR actions render their Modern or Legacy partial in place based on
+  # wk_ui_modern? so the route, top menu selection, and sub-tabs stay intact.
   def apply_hr_ui_mode
-    return if wk_ui_modern?
-    return unless request.get? && request.format.html? && !request.xhr?
-
-    target = WktimeHrLegacy.legacy_url_for(request.path, User.current)
-    redirect_to target if target.present?
+    nil
   end
 
   # Stores the Modern / Legacy choice of the current user in the database.

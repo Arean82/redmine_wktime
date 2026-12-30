@@ -1,24 +1,16 @@
-<%= render partial: "wkattendance/render_hr_tabs" %>
 <%= stylesheet_link_tag 'wk-modern', plugin: 'redmine_wktime' %>
 <%
   names = %w[executive finance hr_admin hr_operations manager my_dashboard].map { |k| [l("label_wk_dash_name_#{k}"), k] }
   dashboards = names
   tabs = dashboards + %w[performance recruitment].map { |k| [l("label_wk_dash_name_#{k}"), k] }
 %>
-  <div class="rhr-topbar">
-    <div><h1><%= l(:label_dashboards) %></h1></div>
+<%= render :partial => 'wkdashboard/dashboard_tabs', :locals => { :active_dashboard => @tab } %>
+  <div class="rhr-topbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 14px;">
+    <div><h1 style="margin:0;"><%= l(:label_dashboards) %></h1></div>
     <div class="rhr-actions">
       <%= link_to l(:label_wk_admin_dashboards), { controller: 'wkdashboard', action: 'index' }, class: 'rhr-btn' %>
     </div>
   </div>
-
-  <nav class="rhr-tabs" aria-label="<%= l(:label_dashboards) %>">
-    <% tabs.each do |label, key| %>
-      <% path = dashboards.any? { |l, k| k == key } ? { controller: 'wkdashboard', action: key } : { controller: 'wkdashboard', action: 'hr_hub', hub_tab: key } %>
-      <% active = dashboards.any? { |l, k| k == key } ? false : (@tab == key) %>
-      <%= link_to label, path, 'aria-current': (active ? 'page' : nil) %>
-    <% end %>
-  </nav>
 
   <% if @tab == 'performance' %>
     <section class="rhr-card">

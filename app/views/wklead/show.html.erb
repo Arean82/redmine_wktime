@@ -1,4 +1,10 @@
-	<h2><b><%=l(:label_lead)%></b></h2>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
+  <%= link_to l(:label_crm), { controller: 'wkcrmdashboard', action: 'index' } %> /
+  <%= link_to l(:label_lead_plural), { controller: controller.controller_name, action: 'index', tab: controller.controller_name } %> /
+  <span><%= @lead&.contact&.name.presence || l(:label_lead) %></span>
+</nav>
+<h2><b><%=l(:label_lead)%></b></h2>
 <div>
 	<div class="contextual">
 		<span><%= link_to "#{sprite_icon('edit')}#{l(:button_edit)}".html_safe, {:controller => controller.controller_name, :action => 'edit', :lead_id => @lead.id, :tab => controller.controller_name},   :title => l(:button_edit) %></span>

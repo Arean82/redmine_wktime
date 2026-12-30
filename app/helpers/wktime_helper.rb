@@ -684,7 +684,7 @@ end
 	end
 
 	def time_expense_tabs
-		if params[:controller] == "wktime" || params[:controller] == "wkexpense"
+		if params[:controller] == "wktime" || params[:controller] == "wkexpense" || params[:controller] == "wkexpenseadmin"
 			tabs = []
 			tabs << {:name => 'wktime', :partial => 'wktime/tab_content', :label => :label_wktime} if showTime
 			tabs << {:name => 'wkexpense', :partial => 'wktime/tab_content', :label => :label_wkexpense} if showExpense

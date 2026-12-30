@@ -158,14 +158,9 @@ class WkdashboardController < WkbaseController
 		data
 	end
 
-	# ERPmine's employee dashboard. With the modern interface chosen the user
-	# gets the role dashboard for the employee instead; the legacy ERPmine
-	# dashboard stays one switch click away.
+	# ERPmine's legacy employee dashboard. When the user picks Legacy mode,
+	# WkbaseController#apply_hr_ui_mode redirects /wkdashboard/my_dashboard here.
 	def employee_dashboard
-		if wk_ui_modern?
-			render_role_dashboard('employee')
-			return
-		end
 		set_filter_session
 		setMembers
 		retrieve_date_range

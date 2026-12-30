@@ -1,16 +1,26 @@
 <% pending = @metrics.my_pending_leave %>
-<div class="rhr-stat"><%= pending.count %></div>
-<div class="rhr-stat-label"><%= l(:label_wk_approvals_waiting) %></div>
+<div class="wkdb-appr-summary">
+  <span class="wkdb-appr-count-pill"><%= pending.count %></span>
+  <span class="wkdb-muted"><%= l(:label_wk_approvals_waiting) %></span>
+</div>
 <% if pending.any? %>
-  <ul class="rhr-list" style="margin-top:12px">
+  <ul class="wkdb-clean-list">
     <% pending.limit(5).each do |leave| %>
       <li>
-        <span><%= leave.user&.name %> · <%= leave.start_date&.strftime('%m/%d/%Y') %></span>
+        <span class="wkdb-list-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#475569;flex-shrink:0;">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span><%= leave.user&.name %> &middot; <%= leave.start_date&.strftime('%m/%d/%Y') %></span>
+        </span>
         <% if leave.start_date.present? && leave.start_date.to_date < Date.current %>
-          <span class="rhr-pill rhr-pill--danger"><%= l(:label_wk_overdue) %></span>
+          <span class="rhr-pill rhr-pill--danger wkdb-pill-dot"><%= l(:label_wk_overdue) %></span>
         <% end %>
       </li>
     <% end %>
   </ul>
 <% end %>
-<p class="rhr-small" style="margin-top:12px"><a href="<%= url_for(controller: 'wkleaverequest', action: 'approvals') %>"><%= l(:label_wk_approvals) %></a></p>
+<p class="wkdb-card-foot-link">
+  <a href="<%= url_for(controller: 'wkleaverequest', action: 'approvals') %>">View all approvals &rarr;</a>
+</p>

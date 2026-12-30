@@ -3,7 +3,7 @@ require 'base64'
 # HR branding: the company logo shown in the sidebar, as on the scraped
 # hr_branding page (upload, replace, remove).
 class WkbrandingController < WkbaseController
-  menu_item :wkattendance
+  menu_item :wkhradmin
   include WktimeHelper
 
   LOGO_LIMIT = 512 * 1024

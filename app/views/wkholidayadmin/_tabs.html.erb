@@ -1,8 +1,8 @@
 <% current = params[:action].to_s %>
 <nav class="rhr-tabs" aria-label="<%= l(:label_wk_holadmin_tab_overview) %>">
   <% [['index', :label_wk_holadmin_tab_overview, { controller: 'wkholidayadmin', action: 'index' }],
-      ['calendars', :label_wk_holadmin_tab_calendars, { controller: 'wkpublicholiday', action: 'calendars' }],
-      ['categories', :label_wk_holadmin_tab_categories, { controller: 'wkpublicholiday', action: 'categories' }],
+      ['calendars', :label_wk_holadmin_tab_calendars, '/wkholidayadmin/calendars'],
+      ['categories', :label_wk_holadmin_tab_categories, '/wkholidayadmin/categories'],
       ['groups', :label_wk_holadmin_tab_groups, { controller: 'wkholidayadmin', action: 'groups' }],
       ['approvals', :label_wk_holadmin_tab_approvals, { controller: 'wkholidayadmin', action: 'approvals' }],
       ['recalculations', :label_wk_holadmin_tab_recalculations, { controller: 'wkholidayadmin', action: 'recalculations' }],

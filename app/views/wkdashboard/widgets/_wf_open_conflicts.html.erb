@@ -1,6 +1,17 @@
 <% conflicts = @metrics.workforce_leave_conflicts %>
 <% if conflicts.empty? %>
-  <%= rhr_dash_state(l(:label_wk_nothing_to_show)) %>
+  <div class="wkdb-wf-empty">
+    <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#93c5fd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+      <line x1="8" y1="2.5" x2="8" y2="6"></line>
+      <line x1="16" y1="2.5" x2="16" y2="6"></line>
+      <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+      <line x1="9.5" y1="13" x2="14.5" y2="18"></line>
+      <line x1="14.5" y1="13" x2="9.5" y2="18"></line>
+    </svg>
+    <strong>No leave conflicts</strong>
+    <span><%= l(:label_wk_nothing_to_show) %></span>
+  </div>
 <% else %>
   <div class="rhr-table-wrap">
     <table class="rhr-table">
@@ -11,7 +22,7 @@
           <tr>
             <th scope="row"><%= conflict.employee&.name %></th>
             <td><%= conflict.project&.name %></td>
-            <td><%= conflict.severity %></td>
+            <td><span class="rhr-pill rhr-pill--danger"><%= conflict.severity %></span></td>
           </tr>
         <% end %>
       </tbody>

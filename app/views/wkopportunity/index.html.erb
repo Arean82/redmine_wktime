@@ -1,56 +1,256 @@
-<%= title l(:label_opportunity_plural) %>
-<%= render partial: "wkcrm/render_crm_tabs" %>
-<%= render partial: "wkcrmqueries/bar", locals: { target: "wkopportunity" } %>
-<%= render partial: "wkcrmbulk/bar", locals: { kind: "opportunity", statuses: [] } %>
-
-<%= form_tag({:controller => "wkopportunity", :action => 'index', :tab => "wkopportunity"}, :method => :get, :id => 'query_form') do %>
-	<%=h hidden_field_tag('tab', "wkopportunity") %>
-	<%= hidden_field_tag "searchlist", controller_name %>
-	<%
-		accname = session[:wkopportunity].try(:[], :oppname)
-		sales_stage = session[:wkopportunity].try(:[], :sales_stage)
-		contactId =session[controller_name].try(:[], :contact_id)
-		accountId =session[controller_name].try(:[], :account_id)
-		filterSession =session[controller_name].try(:[], :polymorphic_filter)
-	%>
+<% html_title l(:label_opportunity_plural) %>
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-	<div class="wk-filter-bar" style="display:block;">
-		<div style="float:right">
-			<%= link_to sprite_icon('add', l(:label_new_item, l(:label_opportunity))), url_for(:controller => controller_name, :action => 'edit'), :class => 'icon icon-add' %>
-		</div>
-		<div style="display:flex;flex-wrap:wrap;gap:10px;">
-			<div>
-				<%= render partial: "wkbilling/index_filters", locals: { :contact_id => contactId, :account_id => accountId, :filter_session => filterSession, :project_id => nil, :pjtChanged => false, :isapply => false, :isproject => false, :isAll => true, :blankOptionForPjt => false, :blankForActDD => true, :blankForContactDD => true, :isFilter => true, :loadSIDD => false } %>
-			</div>
-			<div style="display:flex; align-items:center; gap:5px; padding-left:5px;">
-				<label><%= l(:label_txn_sales_stage) %></label>
-				<%= select_tag 'sales_stage',
-							options_for_select(options_for_enum_select('SS', sales_stage, true)) %>
-			</div>
+<style>
+  .wkop-wrap {
+    margin: 6px 0 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkop-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 12px;
+    flex-wrap: wrap;
+  }
+  .wkop-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .wkop-heading svg {
+    width: 32px;
+    height: 32px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wkop-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wkop-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+  a.wkop-btn-new {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 16px;
+    background: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  a.wkop-btn-new:hover {
+    background: #1e40af;
+    border-color: #1e40af;
+    color: #fff !important;
+    text-decoration: none;
+  }
+  .wkop-filter-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 0 0 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wkop-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .wkop-filter-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+  }
+  .wkop-filter-item label {
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .wkop-filter-card select,
+  .wkop-filter-card input[type="text"] {
+    height: 34px;
+    block-size: 34px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .wkop-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  a.wkop-btn-apply {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    background: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  a.wkop-btn-apply:hover {
+    background: #1e40af;
+    border-color: #1e40af;
+    color: #fff !important;
+    text-decoration: none;
+  }
+  a.wkop-btn-clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  a.wkop-btn-clear:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    text-decoration: none;
+  }
+  .wkop-footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  a.wkop-kanban-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #1d4ed8;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  a.wkop-kanban-link:hover { text-decoration: underline; }
+</style>
 
-			<div style="display:flex; align-items:center; gap:5px; padding-left:10px;">
-				<label for="oppname"><%= l(:label_opportunity_name) %></label>
-				<%= text_field_tag 'oppname', accname.blank? ? "" : accname, size: 20 %>
-			</div>
+<div class="wkop-wrap">
+  <div class="wkop-topbar">
+    <div class="wkop-heading">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 17a2 2 0 1 0 4 0"></path>
+        <path d="M3 11l4-4 4 4"></path>
+        <path d="M21 11l-4-4-4 4"></path>
+        <path d="M7 14l4 4 6-6"></path>
+      </svg>
+      <div>
+        <h1><%= l(:label_opportunity_plural) %></h1>
+        <p class="wkop-subtitle">Track and manage sales opportunities.</p>
+      </div>
+    </div>
+    <%= link_to url_for(:controller => controller_name, :action => 'edit'), :class => 'wkop-btn-new' do %>
+      <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+      <span><%= l(:label_new_item, l(:label_opportunity)) %></span>
+    <% end %>
+  </div>
 
-			<%= render :partial => 'wktime/date_range' %>
-		</div>
-		<p class="buttons">
-			<%= link_to sprite_icon('checked', l(:button_apply)), '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, :class => 'icon icon-checked' %>
-			<%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, class: 'icon icon-reload' %>
+  <%= render partial: "wkcrm/render_crm_tabs" %>
+  <%= render partial: "wkcrmqueries/bar", locals: { target: "wkopportunity" } %>
+  <%= render partial: "wkcrmbulk/bar", locals: { kind: "opportunity", statuses: [] } %>
 
-		</p>
-	</div>
+  <%= form_tag({:controller => "wkopportunity", :action => 'index', :tab => "wkopportunity"}, :method => :get, :id => 'query_form') do %>
+    <%= hidden_field_tag('tab', "wkopportunity") %>
+    <%= hidden_field_tag "searchlist", controller_name %>
+    <%
+      accname = session[:wkopportunity].try(:[], :oppname)
+      sales_stage = session[:wkopportunity].try(:[], :sales_stage)
+      contactId = session[controller_name].try(:[], :contact_id)
+      accountId = session[controller_name].try(:[], :account_id)
+      filterSession = session[controller_name].try(:[], :polymorphic_filter)
+    %>
+    <div class="wkop-filter-card">
+      <div class="wkop-filter-row">
+        <div>
+          <%= render partial: "wkbilling/index_filters", locals: { :contact_id => contactId, :account_id => accountId, :filter_session => filterSession, :project_id => nil, :pjtChanged => false, :isapply => false, :isproject => false, :isAll => true, :blankOptionForPjt => false, :blankForActDD => true, :blankForContactDD => true, :isFilter => true, :loadSIDD => false } %>
+        </div>
+        <div class="wkop-filter-item">
+          <label for="sales_stage"><%= l(:label_txn_sales_stage) %></label>
+          <%= select_tag 'sales_stage', options_for_select(options_for_enum_select('SS', sales_stage, true)), :id => 'sales_stage' %>
+        </div>
+        <div class="wkop-filter-item">
+          <label for="oppname"><%= l(:label_opportunity_name) %></label>
+          <%= text_field_tag 'oppname', accname.blank? ? "" : accname, :size => 20, :id => 'oppname' %>
+        </div>
+        <div>
+          <%= render :partial => 'wktime/date_range' %>
+        </div>
+      </div>
+      <div class="wkop-filter-actions">
+        <%= link_to '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, :class => 'wkop-btn-apply' do %>
+          <span>&#10003; <%= l(:button_apply) %></span>
+        <% end %>
+        <%= link_to({ tab: controller_name, clear: true }, :class => 'wkop-btn-clear') do %>
+          <span>&#8635; <%= l(:button_clear) %></span>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
 
-<% end %>
-
-<% if @opportunity.present? %>
-	<%= render :partial => 'wkopportunity/opportunity_list', locals: { opportunities: @opportunity} %>
-	<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
-	<% other_formats_links do |f| %>
-		<%= f.link_to_with_query_parameters 'CSV', {} %>
-	<% end %>
-	<%= link_to l(:label_kanban_view, default: 'Kanban View'), { controller: 'wkopportunity', action: 'index', view: 'kanban' }, class: 'icon icon-zoom-in' %>
-<% else %>
-	<p class="nodata"><%= l(:label_no_data) %></p>
-<% end %>
+  <% if @opportunity.present? %>
+    <%= render :partial => 'wkopportunity/opportunity_list', locals: { opportunities: @opportunity } %>
+    <div class="wkop-footer-bar">
+      <div>
+        <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+      </div>
+      <% other_formats_links do |f| %>
+        <%= f.link_to_with_query_parameters 'CSV', {} %>
+      <% end %>
+    </div>
+    <div style="margin-top:6px;">
+      <%= link_to({ controller: 'wkopportunity', action: 'index', view: 'kanban' }, :class => 'wkop-kanban-link') do %>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="6" height="18" rx="1"></rect>
+          <rect x="10" y="3" width="5" height="12" rx="1"></rect>
+          <rect x="16" y="3" width="5" height="15" rx="1"></rect>
+        </svg>
+        <span><%= l(:label_kanban_view, default: 'Kanban View') %></span>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="nodata"><%= l(:label_no_data) %></p>
+  <% end %>
+</div>

@@ -6,7 +6,7 @@
 </script>
 
 <% if (Setting.plugin_redmine_wktime || {})['wktime_navigation_layout'].to_s == 'top' %>
-<%= render :partial => "wkbase/rhr_tabs" %>
+<%= render_tabs time_expense_tabs %>
 <% end %>
 <%= render :partial => 'te_index' %>
 

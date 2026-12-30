@@ -2,106 +2,440 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkleaveadmin/tabs' %>
 
-<div class="rhr-topbar">
-  <div>
-    <h2><%= @policy.new_record? ? l(:label_wk_new_policy) : @policy.name %></h2>
-    <div class="rhr-muted rhr-small"><%= l(:label_wk_leave_policies) %></div>
-  </div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:button_cancel), { controller: 'wkleaveadmin', action: 'policies' }, icon: :close, variant: 'ghost') %>
+<style>
+  .wklp-crumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #334155;
+    margin: 2px 0 10px;
+    flex-wrap: wrap;
+  }
+  .wklp-crumb a {
+    color: #1d4ed8;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .wklp-crumb a:hover {
+    text-decoration: underline;
+  }
+  .wklp-crumb-sep {
+    color: #94a3b8;
+  }
+  .wklp-crumb-cur {
+    color: #0f172a;
+    font-weight: 700;
+  }
+  .wklp-topbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 16px;
+    flex-wrap: wrap;
+  }
+  .wklp-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .wklp-heading svg {
+    width: 24px;
+    height: 24px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wklp-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+    border: 0;
+    padding: 0;
+  }
+  .wklp-subtitle {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: #475569;
+  }
+  .wklp-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 16px 20px 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wklp-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+  }
+  .wklp-card-head svg {
+    width: 19px;
+    height: 19px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+  }
+  .wklp-card-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    border: 0;
+    padding: 0;
+  }
+  .wklp-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 24px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .wklp-grid-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .wklp-grid-3 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .wklp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .wklp-field label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+  .wklp-req {
+    color: #dc2626;
+    margin-left: 2px;
+  }
+  .wklp-field input[type="text"],
+  .wklp-field input[type="number"],
+  .wklp-field input[type="date"],
+  .wklp-field select {
+    width: 100%;
+    height: 36px;
+    padding: 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13.5px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .wklp-field input:focus,
+  .wklp-field select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wklp-check-align {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    margin-top: 21px;
+  }
+  @media (max-width: 640px) {
+    .wklp-check-align {
+      margin-top: 0;
+      height: auto;
+    }
+  }
+  .wklp-check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+    margin: 0;
+  }
+  .wklp-check-label input[type="checkbox"],
+  .wklp-box-item input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #1d4ed8;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .wklp-check-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    min-height: 120px;
+    max-height: 168px;
+    overflow-y: auto;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-sizing: border-box;
+  }
+  .wklp-box-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #0f172a;
+    margin: 0;
+    cursor: pointer;
+  }
+  .wklp-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  button[type="submit"].wklp-btn-primary,
+  .rhr-app button.wklp-btn-primary,
+  .wklp-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    block-size: 38px;
+    padding: 0 18px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  button[type="submit"].wklp-btn-primary:hover,
+  .rhr-app button.wklp-btn-primary:hover,
+  .wklp-btn-primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+    color: #fff;
+  }
+  .wklp-btn-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 18px;
+    background: #fff;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  .wklp-btn-cancel:hover {
+    background: #f8fafc;
+    border-color: #64748b;
+  }
+</style>
+
+<% is_new = @policy.new_record? %>
+<% page_title = is_new ? l(:label_wk_new_policy) : 'Edit policy' %>
+
+<nav class="wklp-crumb" aria-label="Breadcrumb">
+  <%= link_to l(:label_wk_leave_setup), { controller: 'wkleaveadmin', action: 'index' } %>
+  <span class="wklp-crumb-sep">&raquo;</span>
+  <%= link_to l(:label_wk_leaveadmin_tab_policies), { controller: 'wkleaveadmin', action: 'policies' } %>
+  <span class="wklp-crumb-sep">&raquo;</span>
+  <span class="wklp-crumb-cur"><%= page_title %></span>
+</nav>
+
+<div class="wklp-topbar">
+  <div class="wklp-heading">
+    <%= wk_icon(is_new ? :file : :edit, 24) %>
+    <div>
+      <h1><%= page_title %></h1>
+      <p class="wklp-subtitle"><%= is_new ? 'Configure leave policy rules, entitlement and eligibility.' : @policy.name %></p>
+    </div>
   </div>
 </div>
 
 <%= form_tag({ controller: 'wkleaveadmin', action: 'policy_save', id: @policy.id }, :method => :post) do %>
-  <div class="rhr-card">
-    <h3 class="rhr-card-title"><%= l(:label_wk_policy_general) %></h3>
+  <section class="wklp-card">
+    <div class="wklp-card-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="16" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12.01" y2="8" />
+      </svg>
+      <h2><%= l(:label_wk_policy_general) %></h2>
+    </div>
 
-    <div class="rhr-field">
-      <label for="policy_leave_type_id"><%= l(:label_leave_type) %></label>
-      <%= select_tag 'policy[leave_type_id]', options_for_select(@leave_types, @policy.leave_type_id), :include_blank => true %>
-    </div>
-    <div class="rhr-field">
-      <label for="policy_name"><%= l(:field_wk_policy_name) %></label>
-      <%= text_field_tag 'policy[name]', @policy.name, :required => true %>
-    </div>
-    <div class="rhr-field">
-      <label for="policy_effective_from"><%= l(:field_wk_policy_effective_from) %></label>
-      <%= date_field_tag 'policy[effective_from]', @policy.effective_from %>
-    </div>
-    <div class="rhr-field">
-      <label for="policy_effective_to"><%= l(:field_wk_policy_effective_to) %></label>
-      <%= date_field_tag 'policy[effective_to]', @policy.effective_to %>
-    </div>
-    <div class="rhr-field">
-      <label for="policy_priority"><%= l(:field_wk_policy_priority) %></label>
-      <%= number_field_tag 'policy[priority]', @policy.priority, :min => 0 %>
-    </div>
-  </div>
+    <div class="wklp-grid-3">
+      <div class="wklp-field">
+        <label for="policy_leave_type_id"><%= l(:label_leave_type) %><span class="wklp-req">*</span></label>
+        <%= select_tag 'policy[leave_type_id]', options_for_select(@leave_types, @policy.leave_type_id), :id => 'policy_leave_type_id', :include_blank => true %>
+      </div>
 
-  <div class="rhr-card">
-    <h3 class="rhr-card-title"><%= l(:label_wk_policy_entitlement) %></h3>
+      <div class="wklp-field">
+        <label for="policy_name"><%= l(:field_wk_policy_name) %><span class="wklp-req">*</span></label>
+        <%= text_field_tag 'policy[name]', @policy.name, :id => 'policy_name', :required => true %>
+      </div>
 
-    <div class="rhr-field">
-      <label for="policy_entitlement_days"><%= l(:field_wk_policy_entitlement) %></label>
-      <%= number_field_tag 'policy[entitlement_days]', @policy.entitlement_days, :step => '0.01' %>
-    </div>
-    <div class="rhr-field">
-      <label for="policy_accrual_method"><%= l(:field_wk_policy_accrual) %></label>
-      <%= select_tag 'policy[accrual_method]', options_for_select(WkLeavePolicy::ACCRUAL_METHODS.map { |m| [l("label_wk_accrual_#{m}"), m] }, @policy.accrual_method) %>
-    </div>
-    <div class="rhr-field">
-      <label for="policy_proration"><%= l(:label_wk_proration_new_starters) %></label>
-      <%= select_tag 'policy[proration]', options_for_select(WkLeavePolicy::PRORATION.map { |p| [l("label_wk_proration_#{p}"), p] }, @policy.proration), :id => 'policy_proration' %>
-    </div>
-    <div class="rhr-field">
-      <label for="policy_year_start_month"><%= l(:label_wk_leave_year_starts_in) %></label>
-      <%= number_field_tag 'policy[year_start_month]', @policy.year_start_month, :min => 1, :max => 12 %>
-    </div>
-    <div class="rhr-field">
-      <label for="policy_carry_forward_max"><%= l(:field_wk_policy_carry_forward) %></label>
-      <%= number_field_tag 'policy[carry_forward_max]', @policy.carry_forward_max, :step => '0.01' %>
-    </div>
-    <div class="rhr-field">
-      <label for="policy_carry_forward_expiry_months"><%= l(:label_wk_carried_days_expire) %></label>
-      <%= number_field_tag 'policy[carry_forward_expiry_months]', @policy.carry_forward_expiry_months, :min => 0 %>
-    </div>
-    <div class="rhr-field">
-      <label for="policy_max_balance"><%= l(:field_wk_policy_max_balance) %></label>
-      <%= number_field_tag 'policy[max_balance]', @policy.max_balance, :step => '0.01' %>
-    </div>
-    <div class="rhr-field">
-      <label for="policy_allow_negative"><%= l(:label_wk_may_go_below_zero) %></label>
-      <%= check_box_tag 'policy[allow_negative]', '1', @policy.allow_negative, :id => 'policy_allow_negative' %>
-    </div>
-    <div class="rhr-field">
-      <label for="policy_negative_limit"><%= l(:label_wk_negative_limit_days) %></label>
-      <%= number_field_tag 'policy[negative_limit]', @policy.negative_limit, :id => 'policy_negative_limit', :step => '0.01' %>
-    </div>
-  </div>
+      <div class="wklp-field">
+        <label for="policy_priority"><%= l(:field_wk_policy_priority) %></label>
+        <%= number_field_tag 'policy[priority]', @policy.priority, :id => 'policy_priority', :min => 0 %>
+      </div>
 
-  <div class="rhr-card">
-    <h3 class="rhr-card-title"><%= l(:label_wk_policy_eligibility) %></h3>
+      <div class="wklp-field">
+        <label for="policy_effective_from"><%= l(:field_wk_policy_effective_from) %></label>
+        <%= date_field_tag 'policy[effective_from]', @policy.effective_from, :id => 'policy_effective_from' %>
+      </div>
 
-    <div class="rhr-field">
-      <label for="eligibility_employment_types"><%= l(:field_wk_employment_type) %></label>
-      <%= select_tag 'eligibility[employment_types][]', options_for_select(@employment_types, @policy.employment_type_list), :multiple => true, :size => 5 %>
+      <div class="wklp-field">
+        <label for="policy_effective_to"><%= l(:field_wk_policy_effective_to) %></label>
+        <%= date_field_tag 'policy[effective_to]', @policy.effective_to, :id => 'policy_effective_to' %>
+      </div>
     </div>
-    <div class="rhr-field">
-      <label for="eligibility_locations"><%= l(:label_wk_locations) %></label>
-      <%= select_tag 'eligibility[location_ids][]', options_for_select(@locations, @policy.location_id_list), :multiple => true, :size => 5 %>
-    </div>
-    <div class="rhr-field">
-      <label for="eligibility_departments"><%= l(:label_wk_departments) %></label>
-      <%= select_tag 'eligibility[department_ids][]', options_for_select(@departments, @policy.department_id_list), :multiple => true, :size => 5 %>
-    </div>
-    <div class="rhr-field">
-      <label for="eligibility_min_service_days"><%= l(:field_wk_policy_min_service) %></label>
-      <%= number_field_tag 'eligibility[min_service_days]', @policy.min_service_days, :min => 0 %>
-    </div>
-  </div>
+  </section>
 
-  <div class="rhr-actions">
-    <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:check) %><span><%= @policy.new_record? ? l(:label_wk_create) : l(:button_save) %></span><% end %>
-    <%= wk_btn(l(:button_cancel), { controller: 'wkleaveadmin', action: 'policies' }, icon: :close, variant: 'ghost') %>
+  <section class="wklp-card">
+    <div class="wklp-card-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="12 2 2 7 12 12 22 7 12 2" />
+        <polyline points="2 12 12 17 22 12" />
+        <polyline points="2 17 12 22 22 17" />
+      </svg>
+      <h2><%= l(:label_wk_policy_entitlement) %></h2>
+    </div>
+
+    <div class="wklp-grid-3">
+      <div class="wklp-field">
+        <label for="policy_entitlement_days"><%= l(:field_wk_policy_entitlement) %></label>
+        <%= number_field_tag 'policy[entitlement_days]', @policy.entitlement_days, :id => 'policy_entitlement_days', :step => '0.01' %>
+      </div>
+
+      <div class="wklp-field">
+        <label for="policy_accrual_method"><%= l(:field_wk_policy_accrual) %></label>
+        <%= select_tag 'policy[accrual_method]', options_for_select(WkLeavePolicy::ACCRUAL_METHODS.map { |m| [l("label_wk_accrual_#{m}"), m] }, @policy.accrual_method), :id => 'policy_accrual_method' %>
+      </div>
+
+      <div class="wklp-field">
+        <label for="policy_proration"><%= l(:label_wk_proration_new_starters) %></label>
+        <%= select_tag 'policy[proration]', options_for_select(WkLeavePolicy::PRORATION.map { |p| [l("label_wk_proration_#{p}"), p] }, @policy.proration), :id => 'policy_proration' %>
+      </div>
+
+      <div class="wklp-field">
+        <label for="policy_year_start_month"><%= l(:label_wk_leave_year_starts_in) %></label>
+        <%= number_field_tag 'policy[year_start_month]', @policy.year_start_month, :id => 'policy_year_start_month', :min => 1, :max => 12 %>
+      </div>
+
+      <div class="wklp-field">
+        <label for="policy_carry_forward_max"><%= l(:field_wk_policy_carry_forward) %></label>
+        <%= number_field_tag 'policy[carry_forward_max]', @policy.carry_forward_max, :id => 'policy_carry_forward_max', :step => '0.01' %>
+      </div>
+
+      <div class="wklp-field">
+        <label for="policy_carry_forward_expiry_months"><%= l(:label_wk_carried_days_expire) %></label>
+        <%= number_field_tag 'policy[carry_forward_expiry_months]', @policy.carry_forward_expiry_months, :id => 'policy_carry_forward_expiry_months', :min => 0 %>
+      </div>
+
+      <div class="wklp-field">
+        <label for="policy_max_balance"><%= l(:field_wk_policy_max_balance) %></label>
+        <%= number_field_tag 'policy[max_balance]', @policy.max_balance, :id => 'policy_max_balance', :step => '0.01' %>
+      </div>
+
+      <div class="wklp-field">
+        <div class="wklp-check-align">
+          <label class="wklp-check-label" for="policy_allow_negative">
+            <%= check_box_tag 'policy[allow_negative]', '1', @policy.allow_negative, :id => 'policy_allow_negative' %>
+            <span><%= l(:label_wk_may_go_below_zero) %></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="wklp-field">
+        <label for="policy_negative_limit"><%= l(:label_wk_negative_limit_days) %></label>
+        <%= number_field_tag 'policy[negative_limit]', @policy.negative_limit, :id => 'policy_negative_limit', :step => '0.01' %>
+      </div>
+    </div>
+  </section>
+
+  <section class="wklp-card">
+    <div class="wklp-card-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+      <h2><%= l(:label_wk_policy_eligibility) %></h2>
+    </div>
+
+    <% sel_types = @policy.employment_type_list %>
+    <% sel_locs = @policy.location_id_list %>
+    <% sel_depts = @policy.department_id_list %>
+
+    <div class="wklp-grid-3">
+      <div class="wklp-field">
+        <label><%= l(:field_wk_employment_type) %></label>
+        <div class="wklp-check-box">
+          <% @employment_types.each do |label, val| %>
+            <label class="wklp-box-item">
+              <%= check_box_tag 'eligibility[employment_types][]', val, sel_types.include?(val.to_s) %>
+              <span><%= label %></span>
+            </label>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="wklp-field">
+        <label><%= l(:label_wk_locations) %></label>
+        <div class="wklp-check-box">
+          <% @locations.each do |label, val| %>
+            <label class="wklp-box-item">
+              <%= check_box_tag 'eligibility[location_ids][]', val, sel_locs.include?(val.to_i) %>
+              <span><%= label %></span>
+            </label>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="wklp-field">
+        <label><%= l(:label_wk_departments) %></label>
+        <div class="wklp-check-box">
+          <% @departments.each do |label, val| %>
+            <label class="wklp-box-item">
+              <%= check_box_tag 'eligibility[department_ids][]', val, sel_depts.include?(val.to_i) %>
+              <span><%= label %></span>
+            </label>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="wklp-field">
+        <label for="eligibility_min_service_days"><%= l(:field_wk_policy_min_service) %></label>
+        <%= number_field_tag 'eligibility[min_service_days]', @policy.min_service_days, :id => 'eligibility_min_service_days', :min => 0 %>
+      </div>
+    </div>
+  </section>
+
+  <div class="wklp-actions">
+    <%= button_tag(:class => 'wklp-btn-primary', :name => nil) do %><%= wk_icon(:check, 16) %><span><%= is_new ? l(:label_wk_create) : l(:button_update) %></span><% end %>
+    <%= link_to({ controller: 'wkleaveadmin', action: 'policies' }, :class => 'wklp-btn-cancel') do %><%= wk_icon(:close, 16) %><span><%= l(:button_cancel) %></span><% end %>
   </div>
 <% end %>

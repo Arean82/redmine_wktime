@@ -1,0 +1,30 @@
+<dialog id="wkte-line-dialog" class="wkte-dialog wkte-dialog--sm" aria-labelledby="wkte-line-dlg-title">
+  <%= form_tag({ controller: 'wkexpenseadmin', action: 'claim_line_save', report_id: @report.id }, :method => :post) do %>
+    <div class="wkte-dialog-head">
+      <div>
+        <h2 id="wkte-line-dlg-title"><%= l(:label_wk_new_claim_line) %></h2>
+        <p><%= @report.reference.presence || "##{@report.id}" %> &middot; <%= @report.title %></p>
+      </div>
+      <button type="button" class="wkte-dialog-close" data-wkte-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+    </div>
+    <div class="wkte-dialog-body">
+      <div class="wkte-form-grid wkte-form-grid--2">
+        <div class="wkte-field"><label for="dlg_line_date"><%= l(:label_date) %></label><%= date_field_tag 'line[spent_on]', Date.current, :id => 'dlg_line_date' %></div>
+        <div class="wkte-field"><label for="dlg_line_cat"><%= l(:label_wk_expense_categories) %></label>
+          <%= select_tag 'line[category_id]', options_for_select(@categories.map { |c| [c.name, c.id] }), :include_blank => true, :id => 'dlg_line_cat' %></div>
+        <div class="wkte-field"><label for="dlg_line_amount"><%= l(:field_wk_amount) %> *</label><%= number_field_tag 'line[amount]', nil, :step => '0.01', :min => '0.01', :required => true, :id => 'dlg_line_amount' %></div>
+        <div class="wkte-field"><label for="dlg_line_currency"><%= l(:field_currency) %></label><%= text_field_tag 'line[currency]', nil, :id => 'dlg_line_currency', :placeholder => 'EUR' %></div>
+        <div class="wkte-field"><label for="dlg_line_merchant"><%= l(:label_wk_merchant) %></label><%= text_field_tag 'line[merchant]', nil, :id => 'dlg_line_merchant' %></div>
+        <div class="wkte-field"><label for="dlg_line_receipt_no"><%= l(:label_wk_receipt_no) %></label><%= text_field_tag 'line[receipt_no]', nil, :id => 'dlg_line_receipt_no' %></div>
+        <div class="wkte-field"><label for="dlg_line_project"><%= l(:label_wk_project) %></label>
+          <%= select_tag 'line[project_id]', options_for_select((@projects || []).map { |p| [p.name, p.id] }), :include_blank => true, :id => 'dlg_line_project' %></div>
+        <div class="wkte-field"><label for="dlg_line_receipts"><%= l(:label_wk_receipts) %></label><%= text_field_tag 'line[receipts]', nil, :id => 'dlg_line_receipts' %></div>
+        <div class="wkte-field wkte-full"><label for="dlg_line_desc"><%= l(:field_wk_description) %></label><%= text_area_tag 'line[description]', nil, :rows => 2, :id => 'dlg_line_desc' %></div>
+      </div>
+    </div>
+    <div class="wkte-dialog-foot">
+      <button type="button" class="wkte-btn" data-wkte-close><%= l(:button_cancel) %></button>
+      <button type="submit" class="wkte-btn wkte-btn--primary"><%= l(:button_save) %></button>
+    </div>
+  <% end %>
+</dialog>

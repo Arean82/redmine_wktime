@@ -63,6 +63,15 @@ module WkSafeHttp
     end
   end
 
+  def get_following_redirects(url, limit: 3, open_timeout: 5, read_timeout: 10)
+    resp = get(url, open_timeout: open_timeout, read_timeout: read_timeout)
+    if resp.is_a?(Net::HTTPRedirection) && limit > 0 && resp['location'].present?
+      next_url = URI.join(url, resp['location']).to_s
+      return get_following_redirects(next_url, limit: limit - 1, open_timeout: open_timeout, read_timeout: read_timeout)
+    end
+    resp
+  end
+
   def post_json(url, payload, open_timeout: 5, read_timeout: 5)
     return nil unless safe_url?(url)
 

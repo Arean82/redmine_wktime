@@ -1,6 +1,6 @@
 # Outbound HR webhooks and their delivery log.
 class WkwebhooksController < WkbaseController
-  menu_item :wkattendance
+  menu_item :wkhradmin
   include WktimeHelper
 
   before_action :require_login

@@ -1,32 +1,550 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkleaveadmin/tabs' %>
-<div class="rhr-topbar">
-  <div>
-    <h1><%= l(:label_wk_leave_flows) %></h1>
-    <div class="rhr-muted rhr-small"><%= @flows.size %> <%= l(:label_wk_flow_plural) %></div>
+
+<style>
+  .wklf-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 14px;
+    flex-wrap: wrap;
+  }
+  .wklf-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .wklf-heading svg {
+    width: 28px;
+    height: 28px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wklf-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wklf-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+  .wklf-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 16px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  .wklf-btn-primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+    color: #fff !important;
+  }
+  .wklf-btn-primary svg {
+    width: 16px;
+    height: 16px;
+  }
+  .wklf-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wklf-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+  }
+  .wklf-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 300px;
+    max-width: 100%;
+  }
+  .wklf-search-wrap svg {
+    position: absolute;
+    left: 11px;
+    width: 15px;
+    height: 15px;
+    color: #475569;
+    pointer-events: none;
+  }
+  .wklf-search-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 11px 0 34px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .wklf-status-select {
+    height: 36px;
+    min-width: 150px;
+    padding: 0 28px 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+  }
+  .wklf-search-input:focus,
+  .wklf-status-select:focus,
+  .wklf-per-page-select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wklf-table-wrap {
+    overflow-x: auto;
+  }
+  .wklf-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .wklf-table thead th {
+    background: #f1f5f9;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 12.5px;
+    text-align: left;
+    padding: 11px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  .wklf-table thead th.wklf-center,
+  .wklf-table tbody td.wklf-center {
+    text-align: center;
+  }
+  .wklf-table thead th.wklf-actions-col,
+  .wklf-table tbody td.wklf-actions-col {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .wklf-table tbody tr {
+    border-bottom: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  .wklf-table tbody tr:hover {
+    background: #f8fafc;
+  }
+  .wklf-table tbody td {
+    padding: 12px 14px;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  .wklf-name-link {
+    font-weight: 700;
+    color: #1d4ed8;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .wklf-name-link:hover {
+    text-decoration: underline;
+  }
+  .wklf-purpose-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: #e2e8f0;
+    color: #1e293b;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .wklf-steps-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .wklf-step-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #0f172a;
+  }
+  .wklf-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-size: 11.5px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .wklf-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .wklf-status-pill--active {
+    background: #dcfce7;
+    color: #166534;
+  }
+  .wklf-status-pill--inactive {
+    background: #f1f5f9;
+    color: #475569;
+  }
+  .wklf-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .wklf-act-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wklf-act-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    block-size: 30px;
+    padding: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  .wklf-act-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  .wklf-act-edit {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #2563eb;
+  }
+  .wklf-act-edit:hover {
+    background: #dbeafe;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+  }
+  button[type="submit"].wklf-act-del,
+  .wklf-act-del {
+    background: #fef2f2;
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #dc2626;
+    block-size: 30px;
+  }
+  button[type="submit"].wklf-act-del:hover,
+  .wklf-act-del:hover {
+    background: #fee2e2;
+    background-color: #fee2e2;
+    border-color: #fca5a5;
+    color: #b91c1c;
+  }
+  .wklf-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #334155;
+    flex-wrap: wrap;
+  }
+  .wklf-pager-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .wklf-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wklf-page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+  .wklf-page-btn:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #94a3b8;
+  }
+  .wklf-page-btn.is-active {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #fff;
+    font-weight: 600;
+  }
+  .wklf-page-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .wklf-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #334155;
+  }
+  .wklf-per-page-select {
+    height: 30px;
+    padding: 0 22px 0 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+  }
+  .wklf-empty td {
+    text-align: center;
+    color: #64748b;
+    padding: 26px 14px;
+  }
+</style>
+
+<div class="wklf-topbar">
+  <div class="wklf-heading">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="9" y="2" width="6" height="5" rx="1" />
+      <rect x="2" y="17" width="6" height="5" rx="1" />
+      <rect x="16" y="17" width="6" height="5" rx="1" />
+      <path d="M12 7v5" />
+      <path d="M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3" />
+    </svg>
+    <div>
+      <h1><%= l(:label_wk_leave_flows) %></h1>
+      <p class="wklf-subtitle">Manage approval workflows for leave requests.</p>
+    </div>
   </div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_new_flow), { controller: 'wkleaveadmin', action: 'flow_edit' }, icon: :plus, variant: 'primary') %>
+  <%= link_to({ controller: 'wkleaveadmin', action: 'flow_edit' }, :class => 'wklf-btn-primary') do %>
+    <%= wk_icon(:plus, 16) %><span><%= l(:label_wk_new_flow) %></span>
+  <% end %>
+</div>
+
+<div class="wklf-card">
+  <div class="wklf-toolbar">
+    <div class="wklf-search-wrap">
+      <%= wk_icon(:search, 15) %>
+      <input type="text" id="wklf-search" class="wklf-search-input" placeholder="Search by flow name..." aria-label="Search by flow name">
+    </div>
+    <select id="wklf-status-filter" class="wklf-status-select" aria-label="<%= l(:field_status) %>">
+      <option value="">All status</option>
+      <option value="active"><%= l(:label_wk_flow_status_active) %></option>
+      <option value="inactive"><%= l(:label_wk_flow_status_inactive) %></option>
+    </select>
+  </div>
+
+  <div class="wklf-table-wrap">
+    <table class="wklf-table">
+      <thead>
+        <tr>
+          <th scope="col" class="wklf-center" style="width:48px;">#</th>
+          <th scope="col"><%= l(:field_name) %></th>
+          <th scope="col" class="wklf-center"><%= l(:field_wk_flow_purpose) %></th>
+          <th scope="col" class="wklf-center"><%= l(:field_wk_flow_priority) %></th>
+          <th scope="col">Steps</th>
+          <th scope="col" class="wklf-center"><%= l(:field_status) %></th>
+          <th scope="col" class="wklf-actions-col"><%= l(:label_wk_actions) %></th>
+        </tr>
+      </thead>
+      <tbody id="wklf-tbody">
+        <% @flows.each_with_index do |f, idx| %>
+          <% st_key = f.status.to_s == 'active' ? 'active' : 'inactive' %>
+          <% purpose_lbl = f.purpose.to_s.tr('_', ' ').capitalize %>
+          <% step_search = f.steps.map { |s| "#{l("label_wk_flow_approver_#{s.approver_kind}")} #{l("label_wk_flow_rule_#{s.decision_rule}")}" }.join(' ') %>
+          <tr data-wklf-row="1"
+              data-wklf-status="<%= st_key %>"
+              data-wklf-search="<%= "#{f.name} #{purpose_lbl} #{step_search}".downcase %>">
+            <td class="wklf-center" data-wklf-num><%= idx + 1 %></td>
+            <td><%= link_to f.name, { controller: 'wkleaveadmin', action: 'flow_edit', id: f.id }, :class => 'wklf-name-link' %></td>
+            <td class="wklf-center"><span class="wklf-purpose-pill"><%= purpose_lbl %></span></td>
+            <td class="wklf-center"><%= f.priority %></td>
+            <td>
+              <% if f.steps.any? %>
+                <div class="wklf-steps-list">
+                  <% f.steps.each_with_index do |s, sidx| %>
+                    <span class="wklf-step-row">
+                      <span class="wklf-step-num"><%= sidx + 1 %></span>
+                      <span><%= l("label_wk_flow_approver_#{s.approver_kind}") %> &ndash; <%= l("label_wk_flow_rule_#{s.decision_rule}") %></span>
+                    </span>
+                  <% end %>
+                </div>
+              <% else %>
+                <span class="rhr-muted">—</span>
+              <% end %>
+            </td>
+            <td class="wklf-center">
+              <span class="wklf-status-pill wklf-status-pill--<%= st_key %>">
+                <span class="wklf-status-dot" aria-hidden="true"></span>
+                <%= l("label_wk_flow_status_#{f.status}") %>
+              </span>
+            </td>
+            <td class="wklf-actions-col">
+              <span class="wklf-act-group">
+                <%= link_to({ controller: 'wkleaveadmin', action: 'flow_edit', id: f.id }, :class => 'wklf-act-btn wklf-act-edit', :title => l(:button_edit), 'aria-label' => l(:button_edit)) do %><%= wk_icon(:edit, 15) %><% end %>
+                <%= form_tag({ controller: 'wkleaveadmin', action: 'flow_destroy', id: f.id }, :method => :delete, :style => 'display:inline; margin:0;') do %>
+                  <%= button_tag(:class => 'wklf-act-btn wklf-act-del', :name => nil, :title => l(:button_delete), 'aria-label' => l(:button_delete)) do %><%= wk_icon(:trash, 15) %><% end %>
+                <% end %>
+              </span>
+            </td>
+          </tr>
+        <% end %>
+        <tr id="wklf-empty" class="wklf-empty" style="<%= @flows.empty? ? '' : 'display:none;' %>">
+          <td colspan="7"><%= l(:label_wk_no_flows) %></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="wklf-footer">
+    <div id="wklf-showing">Showing 0 of 0</div>
+    <div class="wklf-pager-wrap">
+      <div class="wklf-pager" id="wklf-pager"></div>
+      <label class="wklf-per-page">
+        <span>Rows per page:</span>
+        <select id="wklf-per-page" class="wklf-per-page-select">
+          <option value="10">10</option>
+          <option value="20" selected>20</option>
+          <option value="50">50</option>
+        </select>
+      </label>
+    </div>
   </div>
 </div>
-<% @flows.each do |f| %>
-  <section class="rhr-card">
-    <div class="rhr-card-head">
-      <h2><%= f.name %> <span class="rhr-pill"><%= l("label_wk_flow_status_#{f.status}") %></span></h2>
-      <%= wk_icon_btn(:edit, { controller: 'wkleaveadmin', action: 'flow_edit', id: f.id }, title: l(:button_edit)) %>
-    </div>
-    <p class="rhr-small"><%= l(:field_wk_flow_purpose) %>: <%= f.purpose %> &middot; <%= l(:field_wk_flow_priority) %> <%= f.priority %></p>
-    <ol>
-      <% f.steps.each do |s| %>
-        <li><%= l("label_wk_flow_approver_#{s.approver_kind}") %> &middot; <%= l("label_wk_flow_rule_#{s.decision_rule}") %></li>
-      <% end %>
-    </ol>
-    <%= form_tag({ controller: 'wkleaveadmin', action: 'flow_destroy', id: f.id }, :method => :delete, :style => 'display:inline;') do %>
-      <%= button_tag(:class => 'wk-btn wk-btn-danger', :name => nil, :title => l(:button_delete)) do %><%= wk_icon(:trash, 16) %><span><%= l(:button_delete) %></span><% end %>
-    <% end %>
-  </section>
-<% end %>
-<% if @flows.empty? %>
-  <p class="nodata"><%= l(:label_wk_no_flows) %></p>
-<% end %>
+
+<script type="text/javascript">
+  (function() {
+    var tbody = document.getElementById('wklf-tbody');
+    var searchEl = document.getElementById('wklf-search');
+    var statusEl = document.getElementById('wklf-status-filter');
+    var perPageEl = document.getElementById('wklf-per-page');
+    var pagerEl = document.getElementById('wklf-pager');
+    var showingEl = document.getElementById('wklf-showing');
+    var emptyRow = document.getElementById('wklf-empty');
+    if (!tbody || !searchEl || !statusEl || !perPageEl || !pagerEl || !showingEl) return;
+
+    var allRows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-wklf-row="1"]'));
+    var currentPage = 1;
+
+    function render() {
+      var q = (searchEl.value || '').trim().toLowerCase();
+      var st = statusEl.value || '';
+      var perPage = parseInt(perPageEl.value, 10) || 20;
+
+      var matched = allRows.filter(function(row) {
+        if (st && (row.getAttribute('data-wklf-status') || '') !== st) return false;
+        if (q && (row.getAttribute('data-wklf-search') || '').indexOf(q) === -1) return false;
+        return true;
+      });
+
+      var total = matched.length;
+      var totalPages = Math.max(1, Math.ceil(total / perPage));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      var start = (currentPage - 1) * perPage;
+      var end = Math.min(start + perPage, total);
+
+      allRows.forEach(function(row) { row.style.display = 'none'; });
+      for (var i = start; i < end; i++) {
+        var r = matched[i];
+        r.style.display = '';
+        var numCell = r.querySelector('[data-wklf-num]');
+        if (numCell) numCell.textContent = String(i + 1);
+      }
+
+      if (emptyRow) emptyRow.style.display = total === 0 ? '' : 'none';
+      showingEl.textContent = total === 0
+        ? 'Showing 0 of 0'
+        : 'Showing ' + (start + 1) + '–' + end + ' of ' + total;
+
+      pagerEl.innerHTML = '';
+      var prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'wklf-page-btn';
+      prevBtn.textContent = '‹';
+      prevBtn.disabled = currentPage <= 1;
+      prevBtn.setAttribute('aria-label', 'Previous page');
+      prevBtn.addEventListener('click', function() { currentPage -= 1; render(); });
+      pagerEl.appendChild(prevBtn);
+
+      for (var p = 1; p <= totalPages; p++) {
+        (function(pageNum) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'wklf-page-btn' + (pageNum === currentPage ? ' is-active' : '');
+          btn.textContent = String(pageNum);
+          btn.addEventListener('click', function() { currentPage = pageNum; render(); });
+          pagerEl.appendChild(btn);
+        })(p);
+      }
+
+      var nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'wklf-page-btn';
+      nextBtn.textContent = '›';
+      nextBtn.disabled = currentPage >= totalPages;
+      nextBtn.setAttribute('aria-label', 'Next page');
+      nextBtn.addEventListener('click', function() { currentPage += 1; render(); });
+      pagerEl.appendChild(nextBtn);
+    }
+
+    searchEl.addEventListener('input', function() { currentPage = 1; render(); });
+    statusEl.addEventListener('change', function() { currentPage = 1; render(); });
+    perPageEl.addEventListener('change', function() { currentPage = 1; render(); });
+
+    render();
+  })();
+</script>

@@ -1,5 +1,5 @@
 class WkexpenseadminController < WkbaseController
-  menu_item :wkexpense
+  menu_item :wktime
   include WktimeHelper
 
   before_action :require_login
@@ -15,6 +15,7 @@ class WkexpenseadminController < WkbaseController
     @policies = WkExpensePolicy.order(:priority => :asc, :id => :asc).to_a
     @rates = WkExpenseRate.order(:currency, :effective_on => :desc).to_a
     @approval_chain = WkExpensePolicy.approval_chain
+    load_policy_options
   end
 
   def rate_save
@@ -76,6 +77,8 @@ class WkexpenseadminController < WkbaseController
     @payments = @report.payments.to_a
     @payment_methods = WkExpensePayment::METHODS
     @payment_key = SecureRandom.hex(16)
+    @categories = WkExpenseCategory.where(:status => 'active').order(:sort_order, :name).to_a
+    @projects = Project.active.order(:name).to_a
   end
 
   def advance_new
@@ -194,6 +197,9 @@ class WkexpenseadminController < WkbaseController
     @claims = claims
     @users = User.active.order(:firstname, :lastname).to_a
     @advances = WkExpenseAdvance.order(:id => :desc).to_a
+    @categories = WkExpenseCategory.where(:status => 'active').order(:sort_order, :name).to_a
+    @projects = Project.active.order(:name).to_a
+    @currency_unit = currency_unit
   end
 
   def claim_save
@@ -206,7 +212,7 @@ class WkexpenseadminController < WkbaseController
     report.title = params[:report][:title]
     report.purpose = params[:report][:purpose]
     report.reference = params[:report][:reference]
-    report.total = params[:report][:total].presence || 0
+    report.total = params[:report][:total].presence || params.dig(:line, :amount).presence || 0
     report.outstanding = params[:report][:outstanding].presence || report.total
     report.status = params[:report][:status].presence || 'draft'
     report.advance_id = params[:report][:advance_id].presence
@@ -219,6 +225,19 @@ class WkexpenseadminController < WkbaseController
       return
     end
     if report.save
+      line_attrs = params[:line]
+      if line_attrs.present? && line_attrs[:amount].to_f > 0
+        line = WkExpenseClaimLine.new
+        line.report_id = report.id
+        line.category_id = line_attrs[:category_id].presence
+        line.project_id = line_attrs[:project_id].presence
+        line.currency = line_attrs[:currency].presence || currency_unit
+        line.spent_on = line_attrs[:spent_on].presence || Date.current
+        line.amount = line_attrs[:amount].to_f
+        line.description = line_attrs[:description].presence || report.purpose
+        line.amount_eur = WkExpenseRate.to_eur(line.amount, line.currency, line.spent_on)
+        WkExpenseClaimLine.rollup(report.id) if line.save
+      end
       settle_advance(report)
       flash[:notice] = l(:notice_successful_update)
     else
@@ -236,6 +255,7 @@ class WkexpenseadminController < WkbaseController
     @lines = WkExpenseClaimLine.includes(:category).where(:report_id => @report.id).ordered.to_a
     @categories = WkExpenseCategory.where(:status => 'active').order(:sort_order, :name).to_a
     @advances = WkExpenseAdvance.where(:user_id => @report.user_id).order(:id => :desc).to_a
+    @projects = Project.active.order(:name).to_a
   end
 
   def claim_line_save

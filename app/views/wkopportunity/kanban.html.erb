@@ -1,6 +1,11 @@
 <%= title l(:label_opportunity_plural) %>
 <%= render partial: "wkcrm/render_crm_tabs" %>
 <%= stylesheet_link_tag 'wk-modern', :plugin => 'redmine_wktime' %>
+<nav class="rhr-breadcrumbs" aria-label="Breadcrumbs" style="margin-top:8px;">
+  <%= link_to l(:label_crm), { controller: 'wkcrmdashboard', action: 'index' } %> /
+  <%= link_to l(:label_opportunity_plural), { controller: 'wkopportunity', action: 'index', tab: 'wkopportunity' } %> /
+  <span>Kanban</span>
+</nav>
 
 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin:10px 0;">
   <h2 style="margin:0;"><%= l(:label_opportunity_plural) %> — Kanban</h2>

@@ -1,70 +1,399 @@
+<% is_new = @template.new_record? %>
+<% page_title = is_new ? l(:label_wk_new_template) : @template.name %>
+<% html_title page_title %>
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<div class="rhr-topbar">
-  <div>
-    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
-      <%= link_to l(:label_wk_onboarding_templates), { controller: 'wkonboarding', action: 'templates' } %> / <%= @template.new_record? ? l(:label_wk_new_template) : @template.name %>
-    </nav>
-    <h1><%= @template.new_record? ? l(:label_wk_new_template) : @template.name %></h1>
-  </div>
-</div>
-<%= form_tag({ controller: 'wkonboarding', action: 'save_template' }, :method => :post, :class => 'rhr-form') do %>
-  <%= hidden_field_tag 'template_id', @template.id %>
-  <fieldset class="rhr-fieldset"><legend><%= l(:label_wk_template) %></legend>
-    <div class="rhr-fields">
-      <div class="rhr-field"><label for="template_name"><%= l(:field_wk_policy_name) %></label><%= text_field_tag 'template[name]', @template.name, :id => 'template_name', :required => true %></div>
-      <div class="rhr-field"><label for="template_kind"><%= l(:label_wk_type) %></label>
-      <%= select_tag 'template[kind]', options_for_select([[l(:label_wk_all), '']] + WkOnboardingTemplate::KINDS.map { |k| [l("label_wk_template_kind_#{k}"), k] }, @template.kind), :id => 'template_kind' %></div>
-      <div class="rhr-field"><label for="template_active"><%= check_box_tag 'template[active]', '1', @template.active, :id => 'template_active' %> <%= l(:label_wk_active_for_new_checklists) %></label></div>
-      <div class="rhr-field"><label for="template_description"><%= l(:label_wk_description) %></label><%= text_area_tag 'template[description]', @template.description, :rows => 2, :cols => 60, :id => 'template_description' %></div>
+
+<style>
+  .wkctf-wrap {
+    margin: 6px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkctf-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 14px;
+    flex-wrap: wrap;
+  }
+  .wkctf-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .wkctf-heading svg {
+    width: 32px;
+    height: 32px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wkctf-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wkctf-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+  .wkctf-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkctf-card-head {
+    background: #e8f1fc;
+    border-bottom: 1px solid #dbe4f0;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wkctf-card-head svg {
+    width: 18px;
+    height: 18px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+  }
+  .wkctf-card-body {
+    padding: 16px 18px 18px;
+  }
+  .wkctf-tpl-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 0.9fr auto 1.8fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .wkctf-apply-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 0.8fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .wkctf-task-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .wkctf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .wkctf-field label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+  .wkctf-req {
+    color: #dc2626;
+    margin-left: 2px;
+  }
+  .wkctf-input,
+  .wkctf-select,
+  .wkctf-textarea {
+    width: 100%;
+    padding: 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+    font-family: inherit;
+  }
+  .wkctf-input,
+  .wkctf-select:not([multiple]) {
+    height: 36px;
+    block-size: 36px;
+  }
+  .wkctf-select[multiple] {
+    padding: 6px 8px;
+    min-height: 86px;
+  }
+  .wkctf-textarea {
+    padding: 8px 11px;
+    min-height: 58px;
+    resize: vertical;
+  }
+  .wkctf-input:focus,
+  .wkctf-select:focus,
+  .wkctf-textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wkctf-check-wrap {
+    padding-top: 26px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .wkctf-check-wrap input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #1d4ed8;
+    margin: 0;
+  }
+  .wkctf-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0 18px;
+  }
+  button.wkctf-btn-primary,
+  button[type="submit"].wkctf-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    block-size: 38px;
+    padding: 0 20px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    box-sizing: border-box;
+    box-shadow: none;
+  }
+  button.wkctf-btn-primary:hover,
+  button[type="submit"].wkctf-btn-primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+  }
+  a.wkctf-btn-cancel,
+  button.wkctf-btn-secondary,
+  button[type="submit"].wkctf-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 16px;
+    background: #fff;
+    background-color: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    box-sizing: border-box;
+    box-shadow: none;
+  }
+  a.wkctf-btn-cancel {
+    height: 38px;
+  }
+  a.wkctf-btn-cancel:hover,
+  button.wkctf-btn-secondary:hover,
+  button[type="submit"].wkctf-btn-secondary:hover {
+    background: #f8fafc;
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+    text-decoration: none;
+  }
+  .wkctf-task-box {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    background: #f8fafc;
+  }
+  .wkctf-task-box-title {
+    margin: 0 0 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1e3a8a;
+  }
+  @media (max-width: 1020px) {
+    .wkctf-tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wkctf-check-wrap { padding-top: 0; }
+    .wkctf-apply-grid { grid-template-columns: 1fr; }
+    .wkctf-task-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 580px) {
+    .wkctf-tpl-grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="wkctf-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_onboarding_templates), { controller: 'wkonboarding', action: 'templates' } %> /
+    <span><%= page_title %></span>
+  </nav>
+
+  <div class="wkctf-topbar">
+    <div class="wkctf-heading">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+        <line x1="12" y1="18" x2="12" y2="12"></line>
+        <line x1="9" y1="15" x2="15" y2="15"></line>
+      </svg>
+      <div>
+        <h1><%= page_title %></h1>
+        <p class="wkctf-subtitle">Create a checklist template for onboarding or offboarding.</p>
+      </div>
     </div>
-  </fieldset>
-  <fieldset class="rhr-fieldset"><legend><%= l(:label_wk_applies_to) %></legend>
-    <div class="rhr-fields">
-      <div class="rhr-field"><label for="template_departments"><%= l(:label_wk_departments) %></label>
-      <%= select_tag 'template[departments]', options_for_select(@departments.map { |d| [d.name, d.name] }, @template.departments.to_s.split(',')), :id => 'template_departments', :multiple => true, :size => 4 %></div>
-      <div class="rhr-field"><label for="template_locations"><%= l(:label_wk_locations) %></label>
-      <%= select_tag 'template[locations]', options_for_select(@locations.map { |loc| [loc.name, loc.name] }, @template.locations.to_s.split(',')), :id => 'template_locations', :multiple => true, :size => 4 %></div>
-      <div class="rhr-field"><label for="template_employment_type"><%= l(:label_wk_employment_type) %></label>
-      <%= select_tag 'template[employment_type]', options_for_select([[l(:label_wk_all), '']] + WkUser::EMPLOYMENT_TYPES.map { |t| [l("label_wk_employment_type_#{t}"), t] }, @template.employment_type), :id => 'template_employment_type' %></div>
-    </div>
-  </fieldset>
-  <div class="rhr-form-actions">
-    <%= button_tag(@template.new_record? ? l(:button_create) : l(:button_save), :class => 'rhr-btn rhr-btn--primary', :name => nil) %>
-    <%= link_to l(:button_cancel), { controller: 'wkonboarding', action: 'templates' }, class: 'rhr-btn rhr-btn--ghost' %>
   </div>
-<% end %>
-<% if !@template.new_record? %>
-  <section class="rhr-card">
-    <h2 class="rhr-card-title"><%= l(:label_wk_tasks) %></h2>
-    <% @task_rows.each_with_index do |row, index| %>
-      <%= form_tag({ controller: 'wkonboarding', action: 'template_task_save' }, :method => :post) do %>
-        <%= hidden_field_tag 'template_id', @template.id %>
-        <%= hidden_field_tag 'row', index %>
-        <fieldset class="rhr-fieldset"><legend><%= row['title'].presence || l(:label_wk_task) %></legend>
-          <div class="rhr-fields">
-        <div class="rhr-field"><label for="item_title_<%= index %>"><%= l(:label_wk_title) %></label><%= text_field_tag "item[title]", row['title'], :id => "item_title_#{index}" %></div>
-        <div class="rhr-field"><label for="item_kind_<%= index %>"><%= l(:label_wk_type) %></label>
-          <%= select_tag "item[item_kind]", options_for_select(WkOnboardingTemplate::ITEM_KINDS.map { |k| [l("label_wk_item_kind_#{k}"), k] }, row['item_kind']), :id => "item_kind_#{index}" %></div>
-        <div class="rhr-field"><label for="item_rule_<%= index %>"><%= l(:label_wk_assigned_to) %></label>
-          <%= select_tag "item[assignee_rule]", options_for_select([[l(:label_wk_all), '']] + WkOnboardingTemplate::ASSIGNEE_RULES.map { |r| [l("label_wk_assignee_rule_#{r}"), r] }, row['assignee_rule']), :id => "item_rule_#{index}" %></div>
-        <div class="rhr-field"><label for="item_role_<%= index %>"><%= l(:label_wk_role) %></label>
-          <%= select_tag "item[assignee_role_id]", options_for_select([[l(:label_wk_all), '']] + @roles.map { |r| [r.name, r.id] }, row['assignee_role_id']), :id => "item_role_#{index}" %></div>
-        <div class="rhr-field"><label for="item_user_<%= index %>"><%= l(:label_wk_redmine_login) %></label>
-          <%= select_tag "item[assignee_user_id]", options_for_select([[l(:label_wk_all), '']] + @users.map { |u| [u.name, u.id] }, row['assignee_user_id']), :id => "item_user_#{index}" %></div>
-        <div class="rhr-field"><label for="item_offset_<%= index %>"><%= l(:label_wk_due_days_after_reference) %></label><%= number_field_tag "item[due_offset_days]", row['due_offset_days'], :id => "item_offset_#{index}", :min => -365, :max => 730 %></div>
-        <div class="rhr-field"><label for="item_description_<%= index %>"><%= l(:label_wk_description) %></label><%= text_area_tag "item[description]", row['description'], :rows => 2, :cols => 60, :id => "item_description_#{index}" %></div>
+
+  <%= form_tag({ controller: 'wkonboarding', action: 'save_template' }, :method => :post) do %>
+    <%= hidden_field_tag 'template_id', @template.id %>
+
+    <section class="wkctf-card">
+      <div class="wkctf-card-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+        </svg>
+        <span><%= l(:label_wk_template) %></span>
+      </div>
+      <div class="wkctf-card-body">
+        <div class="wkctf-tpl-grid">
+          <div class="wkctf-field">
+            <label for="template_name"><%= l(:field_wk_policy_name) %><span class="wkctf-req">*</span></label>
+            <%= text_field_tag 'template[name]', @template.name, :id => 'template_name', :required => true, :class => 'wkctf-input' %>
           </div>
-        </fieldset>
-        <%= button_tag(l(:button_save), :class => 'rhr-btn', :name => nil) %>
+          <div class="wkctf-field">
+            <label for="template_kind"><%= l(:label_wk_type) %><span class="wkctf-req">*</span></label>
+            <%= select_tag 'template[kind]', options_for_select([[l(:label_wk_all), '']] + WkOnboardingTemplate::KINDS.map { |k| [l("label_wk_template_kind_#{k}"), k] }, @template.kind), :id => 'template_kind', :class => 'wkctf-select' %>
+          </div>
+          <label class="wkctf-check-wrap" for="template_active">
+            <%= check_box_tag 'template[active]', '1', @template.active, :id => 'template_active' %>
+            <span><%= l(:label_wk_active_for_new_checklists) %></span>
+          </label>
+          <div class="wkctf-field">
+            <label for="template_description"><%= l(:label_wk_description) %></label>
+            <%= text_area_tag 'template[description]', @template.description, :rows => 2, :id => 'template_description', :placeholder => 'Enter a description...', :class => 'wkctf-textarea' %>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wkctf-card">
+      <div class="wkctf-card-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span><%= l(:label_wk_applies_to) %></span>
+      </div>
+      <div class="wkctf-card-body">
+        <div class="wkctf-apply-grid">
+          <div class="wkctf-field">
+            <label for="template_departments"><%= l(:label_wk_departments) %></label>
+            <%= select_tag 'template[departments]', options_for_select(@departments.map { |d| [d.name, d.name] }, @template.departments.to_s.split(',')), :id => 'template_departments', :multiple => true, :size => 4, :class => 'wkctf-select' %>
+          </div>
+          <div class="wkctf-field">
+            <label for="template_locations"><%= l(:label_wk_locations) %></label>
+            <%= select_tag 'template[locations]', options_for_select(@locations.map { |loc| [loc.name, loc.name] }, @template.locations.to_s.split(',')), :id => 'template_locations', :multiple => true, :size => 4, :class => 'wkctf-select' %>
+          </div>
+          <div class="wkctf-field">
+            <label for="template_employment_type"><%= l(:label_wk_employment_type) %></label>
+            <%= select_tag 'template[employment_type]', options_for_select([[l(:label_wk_all), '']] + WkUser::EMPLOYMENT_TYPES.map { |t| [l("label_wk_employment_type_#{t}"), t] }, @template.employment_type), :id => 'template_employment_type', :class => 'wkctf-select' %>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="wkctf-actions">
+      <button type="submit" class="wkctf-btn-primary">
+        <span aria-hidden="true">&#10003;</span>
+        <span><%= is_new ? l(:button_create) : l(:button_save) %></span>
+      </button>
+      <%= link_to({ controller: 'wkonboarding', action: 'templates' }, class: 'wkctf-btn-cancel') do %>
+        <span aria-hidden="true">&times;</span>
+        <span><%= l(:button_cancel) %></span>
       <% end %>
-    <% end %>
-  </section>
-  <section class="rhr-card">
-    <h2 class="rhr-card-title"><%= l(:label_wk_add_a_task) %></h2>
-    <%= form_tag({ controller: 'wkonboarding', action: 'template_task_add' }, :method => :post) do %>
-      <%= hidden_field_tag 'template_id', @template.id %>
-      <%= button_tag(l(:button_add), :class => 'rhr-btn', :name => nil) %>
-    <% end %>
-  </section>
-<% end %>
+    </div>
+  <% end %>
+
+  <% if !is_new %>
+    <section class="wkctf-card">
+      <div class="wkctf-card-head">
+        <span><%= l(:label_wk_tasks) %></span>
+      </div>
+      <div class="wkctf-card-body">
+        <% @task_rows.each_with_index do |row, index| %>
+          <%= form_tag({ controller: 'wkonboarding', action: 'template_task_save' }, :method => :post) do %>
+            <%= hidden_field_tag 'template_id', @template.id %>
+            <%= hidden_field_tag 'row', index %>
+            <div class="wkctf-task-box">
+              <h3 class="wkctf-task-box-title"><%= row['title'].presence || "#{l(:label_wk_task)} #{index + 1}" %></h3>
+              <div class="wkctf-task-grid">
+                <div class="wkctf-field">
+                  <label for="item_title_<%= index %>"><%= l(:label_wk_title) %></label>
+                  <%= text_field_tag "item[title]", row['title'], :id => "item_title_#{index}", :class => 'wkctf-input' %>
+                </div>
+                <div class="wkctf-field">
+                  <label for="item_kind_<%= index %>"><%= l(:label_wk_type) %></label>
+                  <%= select_tag "item[item_kind]", options_for_select(WkOnboardingTemplate::ITEM_KINDS.map { |k| [l("label_wk_item_kind_#{k}"), k] }, row['item_kind']), :id => "item_kind_#{index}", :class => 'wkctf-select' %>
+                </div>
+                <div class="wkctf-field">
+                  <label for="item_rule_<%= index %>"><%= l(:label_wk_assigned_to) %></label>
+                  <%= select_tag "item[assignee_rule]", options_for_select([[l(:label_wk_all), '']] + WkOnboardingTemplate::ASSIGNEE_RULES.map { |r| [l("label_wk_assignee_rule_#{r}"), r] }, row['assignee_rule']), :id => "item_rule_#{index}", :class => 'wkctf-select' %>
+                </div>
+                <div class="wkctf-field">
+                  <label for="item_role_<%= index %>"><%= l(:label_wk_role) %></label>
+                  <%= select_tag "item[assignee_role_id]", options_for_select([[l(:label_wk_all), '']] + @roles.map { |r| [r.name, r.id] }, row['assignee_role_id']), :id => "item_role_#{index}", :class => 'wkctf-select' %>
+                </div>
+                <div class="wkctf-field">
+                  <label for="item_user_<%= index %>"><%= l(:label_wk_redmine_login) %></label>
+                  <%= select_tag "item[assignee_user_id]", options_for_select([[l(:label_wk_all), '']] + @users.map { |u| [u.name, u.id] }, row['assignee_user_id']), :id => "item_user_#{index}", :class => 'wkctf-select' %>
+                </div>
+                <div class="wkctf-field">
+                  <label for="item_offset_<%= index %>"><%= l(:label_wk_due_days_after_reference) %></label>
+                  <%= number_field_tag "item[due_offset_days]", row['due_offset_days'], :id => "item_offset_#{index}", :min => -365, :max => 730, :class => 'wkctf-input' %>
+                </div>
+              </div>
+              <div class="wkctf-field" style="margin-bottom:10px;">
+                <label for="item_description_<%= index %>"><%= l(:label_wk_description) %></label>
+                <%= text_area_tag "item[description]", row['description'], :rows => 2, :id => "item_description_#{index}", :class => 'wkctf-textarea' %>
+              </div>
+              <button type="submit" class="wkctf-btn-secondary"><%= l(:button_save) %></button>
+            </div>
+          <% end %>
+        <% end %>
+
+        <%= form_tag({ controller: 'wkonboarding', action: 'template_task_add' }, :method => :post, :style => 'margin-top:8px;') do %>
+          <%= hidden_field_tag 'template_id', @template.id %>
+          <button type="submit" class="wkctf-btn-secondary">+ <%= l(:label_wk_add_a_task) %></button>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>

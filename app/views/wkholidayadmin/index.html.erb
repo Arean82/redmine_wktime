@@ -1,58 +1,396 @@
+<% html_title l(:label_wk_holiday_setup) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<div class="rhr-topbar">
-  <div>
-    <h1><%= l(:label_wk_holiday_setup) %></h1>
-  </div>
-  <div class="rhr-actions">
-    <%= link_to url_for(controller: 'wkpublicholiday', action: 'calendar_new'), class: 'rhr-btn rhr-btn--primary' do %><%= wk_icon(:plus) %><span><%= l(:label_wk_new_holiday_calendar) %></span><% end %>
-  </div>
-</div>
 <%= render partial: "wkholidayadmin/tabs" %>
 
-<div class="rhr-grid rha-stats" role="list">
-  <section class="rhr-card" role="listitem"><div class="rhr-stat"><%= @active_calendar_count %></div><div class="rhr-stat-label"><%= l(:label_wk_active_holiday_calendars) %></div></section>
-  <section class="rhr-card" role="listitem"><div class="rhr-stat"><%= @year_holiday_count %></div><div class="rhr-stat-label"><%= l(:label_wk_published_holidays_in, :year => Date.current.year) %></div></section>
-  <section class="rhr-card" role="listitem"><div class="rhr-stat"><%= @approval_count %></div><div class="rhr-stat-label"><%= link_to l(:label_wk_waiting_for_approval), { controller: 'wkholidayadmin', action: 'approvals' } %></div></section>
-  <section class="rhr-card" role="listitem"><div class="rhr-stat"><%= @recalculation_count %></div><div class="rhr-stat-label"><%= link_to l(:label_wk_leave_recalculations_to_review), { controller: 'wkholidayadmin', action: 'recalculations' } %></div></section>
-  <section class="rhr-card" role="listitem"><div class="rhr-stat"><%= @failed_count %></div><div class="rhr-stat-label"><%= link_to l(:label_wk_failed_background_updates), { controller: 'wkholidayadmin', action: 'changes' } %></div></section>
-</div>
+<style>
+  .wkhs-wrap {
+    margin: 6px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkhs-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 16px;
+    flex-wrap: wrap;
+  }
+  .wkhs-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .wkhs-heading svg {
+    width: 32px;
+    height: 32px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wkhs-heading h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wkhs-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+  a.wkhs-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 18px;
+    background: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  a.wkhs-btn-primary:hover {
+    background: #1e40af;
+    border-color: #1e40af;
+    color: #fff !important;
+    text-decoration: none;
+  }
+  .wkhs-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .wkhs-stat-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkhs-stat-icon {
+    width: 34px;
+    height: 34px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wkhs-stat-icon svg {
+    width: 28px;
+    height: 28px;
+  }
+  .wkhs-stat-val {
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.1;
+  }
+  .wkhs-stat-label {
+    margin-top: 3px;
+    font-size: 12.5px;
+    color: #334155;
+    line-height: 1.3;
+  }
+  .wkhs-stat-label a {
+    color: #334155;
+    text-decoration: none;
+  }
+  .wkhs-stat-label a:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+  }
+  .wkhs-split {
+    display: grid;
+    grid-template-columns: 1.85fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .wkhs-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 16px 20px 18px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkhs-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .wkhs-card-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+    border: 0;
+    padding: 0;
+  }
+  .wkhs-card-title svg {
+    width: 21px;
+    height: 21px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+  }
+  a.wkhs-all-link {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1d4ed8;
+    text-decoration: underline;
+    white-space: nowrap;
+  }
+  a.wkhs-all-link:hover { color: #1e40af; }
+  .wkhs-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .wkhs-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 0;
+    border-top: 1px solid #e2e8f0;
+    font-size: 13.5px;
+  }
+  .wkhs-cal-link {
+    color: #1d4ed8;
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .wkhs-cal-link:hover { color: #1e40af; }
+  .wkhs-meta {
+    font-size: 13px;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .wkhs-muted {
+    font-size: 12px;
+    color: #64748b;
+    margin-left: 6px;
+  }
+  .wkhs-swatch {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .wkhs-swatch--blue { background: #e0edff; color: #1e3a8a; }
+  .wkhs-swatch--orange { background: #ffedd5; color: #9a3412; }
+  .wkhs-nodata-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 16px;
+    border-radius: 6px;
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: center;
+  }
+  @media (max-width: 1024px) {
+    .wkhs-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wkhs-split { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wkhs-stats { grid-template-columns: 1fr; }
+  }
+</style>
 
-<div class="rhr-split" style="margin-top:16px">
-  <section class="rhr-card" aria-labelledby="rha-cals">
-    <div class="rhr-card-head"><h2 id="rha-cals"><%= l(:label_wk_holiday_calendars) %></h2>
-      <%= link_to l(:label_wk_all_calendars), { controller: 'wkpublicholiday', action: 'calendars' }, class: 'rhr-btn rhr-btn--sm rhr-btn--ghost' %></div>
-    <% if @calendar_rows.any? %>
-      <ul class="rhr-list">
-        <% @calendar_rows.each do |row| %>
-          <% c = row[:calendar] %>
-          <li>
-            <span><%= link_to c.name, { controller: 'wkpublicholiday', action: 'calendar_show', id: c.id } %>
-              <span class="rhr-small rhr-muted"><%= c.country_region_label %></span></span>
-            <span class="rhr-small"><%= l(:label_wk_holidays_and_assignments, :holidays => row[:holiday_count], :assignments => row[:assignment_count]) %></span>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <p class="nodata"><%= l(:label_no_data) %></p>
+<div class="wkhs-wrap">
+  <div class="wkhs-topbar">
+    <div class="wkhs-heading">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+        <line x1="8" y1="2.5" x2="8" y2="6"></line>
+        <line x1="16" y1="2.5" x2="16" y2="6"></line>
+        <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+      </svg>
+      <div>
+        <h1><%= l(:label_wk_holiday_setup) %></h1>
+        <p class="wkhs-subtitle">Manage holiday calendars, holidays and approvals.</p>
+      </div>
+    </div>
+    <%= link_to '/wkholidayadmin/calendars/new', class: 'wkhs-btn-primary' do %>
+      <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+      <span><%= l(:label_wk_new_holiday_calendar) %></span>
     <% end %>
-  </section>
+  </div>
 
-  <section class="rhr-card" aria-labelledby="rha-upcoming">
-    <h2 id="rha-upcoming"><%= l(:label_wk_next_60_days) %></h2>
-    <% if @upcoming.any? %>
-      <ul class="rhr-list">
-        <% @upcoming.each do |h| %>
-          <% category = @categories[h.category_id] %>
-          <li>
-            <span><%= link_to h.description, { controller: 'wkholidayadmin', action: 'holiday_detail', id: h.id } %>
-              <br><span class="rhr-small rhr-muted"><%= @calendar_names[h.calendar_id]&.name %></span></span>
-            <span class="rhr-small"><%= h.holiday_date.present? ? h.holiday_date.strftime('%m/%d/%Y') : '' %>
-              <span class="rha-swatch rha-swatch--<%= h.is_optional ? 'orange' : 'blue' %>"><%= category.present? ? category.name : (h.is_optional ? l(:label_wk_optional_holiday) : l(:label_wk_public_holiday_kind)) %></span></span>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <p class="nodata"><%= l(:label_no_data) %></p>
-    <% end %>
-  </section>
+  <div class="wkhs-stats" role="list">
+    <section class="wkhs-stat-card" role="listitem">
+      <span class="wkhs-stat-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+          <line x1="8" y1="2.5" x2="8" y2="6"></line>
+          <line x1="16" y1="2.5" x2="16" y2="6"></line>
+          <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+          <rect x="7" y="13" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"></rect>
+          <rect x="11" y="13" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"></rect>
+        </svg>
+      </span>
+      <div>
+        <div class="wkhs-stat-val"><%= @active_calendar_count %></div>
+        <div class="wkhs-stat-label"><%= l(:label_wk_active_holiday_calendars) %></div>
+      </div>
+    </section>
+
+    <section class="wkhs-stat-card" role="listitem">
+      <span class="wkhs-stat-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+          <line x1="8" y1="2.5" x2="8" y2="6"></line>
+          <line x1="16" y1="2.5" x2="16" y2="6"></line>
+          <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+          <polyline points="9 15 11 17 15 13"></polyline>
+        </svg>
+      </span>
+      <div>
+        <div class="wkhs-stat-val"><%= @year_holiday_count %></div>
+        <div class="wkhs-stat-label"><%= l(:label_wk_published_holidays_in, :year => Date.current.year) %></div>
+      </div>
+    </section>
+
+    <section class="wkhs-stat-card" role="listitem">
+      <span class="wkhs-stat-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 22h14"></path>
+          <path d="M5 2h14"></path>
+          <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path>
+          <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path>
+        </svg>
+      </span>
+      <div>
+        <div class="wkhs-stat-val"><%= @approval_count %></div>
+        <div class="wkhs-stat-label"><%= link_to l(:label_wk_waiting_for_approval), { controller: 'wkholidayadmin', action: 'approvals' } %></div>
+      </div>
+    </section>
+
+    <section class="wkhs-stat-card" role="listitem">
+      <span class="wkhs-stat-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="9" y1="13" x2="15" y2="13"></line>
+          <line x1="9" y1="17" x2="13" y2="17"></line>
+        </svg>
+      </span>
+      <div>
+        <div class="wkhs-stat-val"><%= @recalculation_count %></div>
+        <div class="wkhs-stat-label"><%= link_to l(:label_wk_leave_recalculations_to_review), { controller: 'wkholidayadmin', action: 'recalculations' } %></div>
+      </div>
+    </section>
+
+    <section class="wkhs-stat-card" role="listitem">
+      <span class="wkhs-stat-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </span>
+      <div>
+        <div class="wkhs-stat-val"><%= @failed_count %></div>
+        <div class="wkhs-stat-label"><%= link_to l(:label_wk_failed_background_updates), { controller: 'wkholidayadmin', action: 'changes' } %></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wkhs-split">
+    <section class="wkhs-card" aria-labelledby="rha-cals">
+      <div class="wkhs-card-head">
+        <h2 id="rha-cals" class="wkhs-card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+            <line x1="8" y1="2.5" x2="8" y2="6"></line>
+            <line x1="16" y1="2.5" x2="16" y2="6"></line>
+            <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+          </svg>
+          <span><%= l(:label_wk_holiday_calendars) %></span>
+        </h2>
+        <%= link_to "#{l(:label_wk_all_calendars)} \u2192", '/wkholidayadmin/calendars', class: 'wkhs-all-link' %>
+      </div>
+      <% if @calendar_rows.any? %>
+        <ul class="wkhs-list">
+          <% @calendar_rows.each do |row| %>
+            <% c = row[:calendar] %>
+            <li>
+              <span>
+                <%= link_to c.name, "/wkholidayadmin/calendars/#{c.id}", class: 'wkhs-cal-link' %>
+                <% if c.country_region_label.present? %>
+                  <span class="wkhs-muted"><%= c.country_region_label %></span>
+                <% end %>
+              </span>
+              <span class="wkhs-meta"><%= l(:label_wk_holidays_and_assignments, :holidays => row[:holiday_count], :assignments => row[:assignment_count]) %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <div class="wkhs-nodata-banner"><%= l(:label_no_data) %></div>
+      <% end %>
+    </section>
+
+    <section class="wkhs-card" aria-labelledby="rha-upcoming">
+      <div class="wkhs-card-head">
+        <h2 id="rha-upcoming" class="wkhs-card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+            <line x1="8" y1="2.5" x2="8" y2="6"></line>
+            <line x1="16" y1="2.5" x2="16" y2="6"></line>
+            <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+          </svg>
+          <span><%= l(:label_wk_next_60_days) %></span>
+        </h2>
+      </div>
+      <% if @upcoming.any? %>
+        <ul class="wkhs-list">
+          <% @upcoming.each do |h| %>
+            <% category = @categories[h.category_id] %>
+            <li>
+              <span>
+                <%= link_to h.description, { controller: 'wkholidayadmin', action: 'holiday_detail', id: h.id }, class: 'wkhs-cal-link' %>
+                <% if @calendar_names[h.calendar_id]&.name.present? %>
+                  <br><span class="wkhs-muted" style="margin-left:0;"><%= @calendar_names[h.calendar_id].name %></span>
+                <% end %>
+              </span>
+              <span class="wkhs-meta">
+                <%= h.holiday_date.present? ? h.holiday_date.strftime('%m/%d/%Y') : '' %>
+                <span class="wkhs-swatch wkhs-swatch--<%= h.is_optional ? 'orange' : 'blue' %>">
+                  <%= category.present? ? category.name : (h.is_optional ? l(:label_wk_optional_holiday) : l(:label_wk_public_holiday_kind)) %>
+                </span>
+              </span>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <div class="wkhs-nodata-banner"><%= l(:label_no_data) %></div>
+      <% end %>
+    </section>
+  </div>
 </div>

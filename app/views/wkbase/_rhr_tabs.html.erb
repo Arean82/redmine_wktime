@@ -2,32 +2,44 @@
   # One active tab: the exact page when there is one, otherwise the longest entry
   # the page sits under (/wkperformance/plans -> its own tab, not "Performance").
   here = request.path.to_s.chomp('/')
-  items = WktimeHrNav.items + WktimeHrNav.admin_items
-  active_path = items.select { |item| item[:path] == here }.map { |item| item[:path] }.first
-  active_path ||= items.select { |item| here.start_with?(item[:path] + '/') }
-                       .map { |item| item[:path] }.max_by { |path| path.length }
+  here = '/wkuser/directory' if here == '/wkuser/index' || (controller_name == 'wkuser' && action_name == 'index')
+  here = '/wkholidayadmin' if controller_name == 'wkpublicholiday' && WkpublicholidayController::HOLIDAY_ADMIN_ACTIONS.include?(action_name.to_sym)
+  here = WktimeHrLegacy.modern_for(here) || here
+  emp_items = WktimeHrNav.items
+  adm_items = WktimeHrNav.admin_items
+  all_items = emp_items + adm_items
+  active_path = all_items.select { |item| item[:path] == here }.map { |item| item[:path] }.first
+  active_path ||= all_items.select { |item| here.start_with?(item[:path] + '/') }
+                           .map { |item| item[:path] }.max_by { |path| path.length }
+  is_admin_active = adm_items.any? { |item| item[:path] == active_path }
+  visible_items = is_admin_active ? adm_items : emp_items
 %>
-<div class="tabs" id="rhr-hr-tabs">
-  <ul>
-    <% items.each do |item| %>
-      <% active = item[:path] == active_path %>
-      <li><%= link_to item[:label], item[:path],
-                      :class => (active ? 'selected' : nil),
-                      :'aria-current' => (active ? 'page' : nil) %></li>
-    <% end %>
-  </ul>
-  <%# The same arrow pair Redmine's own tab strip carries: core moves the tab
-      list with moveTabLeft / moveTabRight and shows the arrows only when the
-      row overflows. The actions are delegated (no inline handlers). %>
+<div class="rhr-tabs-row">
+  <div class="tabs" id="rhr-hr-tabs">
+    <ul>
+      <% visible_items.each do |item| %>
+        <% active = item[:path] == active_path %>
+        <li><%= link_to item[:label], item[:path],
+                        :class => (active ? 'selected' : nil),
+                        :'aria-current' => (active ? 'page' : nil) %></li>
+      <% end %>
+    </ul>
+    <%# The same arrow pair Redmine's own tab strip carries: core moves the tab
+        list with moveTabLeft / moveTabRight and shows the arrows only when the
+        row overflows. The actions are delegated (no inline handlers). %>
+    <div class="tabs-buttons" style="display:none;">
+      <button class="tab-left icon-only" type="button" data-wk-action="move-tab-left">
+        <%= sprite_icon("angle-left", rtl: true) %>
+      </button>
+      <button class="tab-right icon-only" type="button" data-wk-action="move-tab-right">
+        <%= sprite_icon("angle-right", rtl: true) %>
+      </button>
+    </div>
+  </div>
+  <%# The mode switch sits beside the strip, not inside its overflow box: inside
+      it the clipped tab list ran under the buttons and the last tab label was
+      cut off behind them. %>
   <% if respond_to?(:wk_ui_pair) && wk_ui_pair %>
     <div class="rhr-uimode rhr-uimode--tabs"><%= render :partial => 'wkui/toggle' %></div>
   <% end %>
-  <div class="tabs-buttons" style="display:none;">
-    <button class="tab-left icon-only" type="button" data-wk-action="move-tab-left">
-      <%= sprite_icon("angle-left", rtl: true) %>
-    </button>
-    <button class="tab-right icon-only" type="button" data-wk-action="move-tab-right">
-      <%= sprite_icon("angle-right", rtl: true) %>
-    </button>
-  </div>
 </div>

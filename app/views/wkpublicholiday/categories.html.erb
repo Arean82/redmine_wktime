@@ -1,46 +1,827 @@
+<% html_title l(:label_wk_holiday_categories) %>
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkholidayadmin/tabs' %>
-<div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_holiday_categories) %></h2><div class="rhr-muted rhr-small"><%= @categories.size %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_public_holidays), { controller: 'wkpublicholiday', action: 'index' }, icon: :chevron) %></div>
-</div>
-<div class="rhr-card">
-  <h3 class="rhr-card-title"><%= l(:label_wk_new_category) %></h3>
-  <%= form_tag({ controller: 'wkpublicholiday', action: 'category_save' }, :method => :post) do %>
-    <div class="rhr-field"><label for="category_name"><%= l(:field_wk_policy_name) %></label><%= text_field_tag 'category[name]', nil, :required => true %></div>
-    <div class="rhr-field"><label for="category_code"><%= l(:field_wk_leave_type_code) %></label><%= text_field_tag 'category[code]', nil %></div>
-    <div class="rhr-field"><label for="category_color"><%= l(:label_wk_colour) %></label><%= text_field_tag 'category[color]', nil, :id => 'category_color' %></div>
-    <div class="rhr-field"><label for="category_audience"><%= l(:label_wk_default_audience_new) %></label><%= select_tag 'category[default_audience]', options_for_select(WkAnnouncement::AUDIENCE_KINDS.map { |k| [l("label_wk_audience_#{k}"), k] }), :include_blank => true, :id => 'category_audience' %></div>
-    <div class="rhr-field"><label for="category_sort_order"><%= l(:label_wk_sort_order) %></label><%= number_field_tag 'category[sort_order]', nil, :id => 'category_sort_order' %></div>
-    <div class="rhr-field"><label for="category_description"><%= l(:label_wk_description) %></label><%= text_area_tag 'category[description]', nil, :id => 'category_description', :rows => 2, :cols => 50 %></div>
-    <div class="rhr-field"><label><%= check_box_tag 'category[day_off]', '1', false %> <%= l(:label_wk_cat_day_off_label) %></label></div>
-    <div class="rhr-field"><label><%= check_box_tag 'category[not_counted_as_leave]', '1', false %> <%= l(:label_wk_cat_not_counted_label) %></label></div>
-    <div class="rhr-field"><label><%= check_box_tag 'category[chosen_by_employees]', '1', false %> <%= l(:label_wk_cat_chosen_label) %></label></div>
-    <div class="rhr-field"><label><%= l(:field_status) %></label><%= check_box_tag 'category[active]', '1', true %> <%= l(:label_wk_leave_type_status_active) %></div>
-    <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:check) %><span><%= l(:button_save) %></span><% end %>
-  <% end %>
-</div>
-<div class="rhr-card">
-    <table class="rhr-table">
-      <thead><tr><th scope="col"><%= l(:field_wk_policy_name) %></th><th scope="col"><%= l(:label_wk_behaviour) %></th><th scope="col"><%= l(:label_wk_holidays) %></th><th scope="col"><%= l(:field_status) %></th><th scope="col" class="actions"><%= l(:label_wk_actions) %></th></tr></thead>
-      <tbody>
-        <% @categories.each do |c| %>
+
+<% band_colors = {
+     'blue' => '#2563eb', 'green' => '#16a34a', 'teal' => '#0d9488',
+     'amber' => '#d97706', 'orange' => '#f97316', 'red' => '#dc2626',
+     'violet' => '#7c3aed', 'slate' => '#64748b'
+   } %>
+
+<style>
+  .wkhcat-wrap {
+    margin: 6px 0 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkhcat-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 14px;
+    flex-wrap: wrap;
+  }
+  .wkhcat-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .wkhcat-icon-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #e0edff;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkhcat-icon-badge svg {
+    width: 22px;
+    height: 22px;
+  }
+  .wkhcat-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wkhcat-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+  a.wkhcat-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  a.wkhcat-btn-outline:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+    text-decoration: none;
+  }
+  a.wkhcat-btn-outline svg {
+    width: 15px;
+    height: 15px;
+    color: #334155;
+  }
+  .wkhcat-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .wkhcat-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 18px;
+    border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+  }
+  .wkhcat-card-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .wkhcat-mini-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: #e0edff;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkhcat-mini-badge svg {
+    width: 17px;
+    height: 17px;
+  }
+  .wkhcat-card-title-wrap h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wkhcat-card-meta {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #64748b;
+  }
+  .wkhcat-form-body {
+    padding: 16px 18px 18px;
+  }
+  .wkhcat-row-5 {
+    display: grid;
+    grid-template-columns: 1.5fr 0.9fr 0.95fr 1.6fr 0.75fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .wkhcat-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .wkhcat-field label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+  .wkhcat-req {
+    color: #dc2626;
+    margin-left: 2px;
+  }
+  .wkhcat-input,
+  .wkhcat-select,
+  .wkhcat-textarea {
+    width: 100%;
+    padding: 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+    font-family: inherit;
+  }
+  .wkhcat-input,
+  .wkhcat-select {
+    height: 36px;
+    block-size: 36px;
+  }
+  .wkhcat-textarea {
+    padding: 8px 11px;
+    min-height: 54px;
+    resize: vertical;
+  }
+  .wkhcat-input:focus,
+  .wkhcat-select:focus,
+  .wkhcat-textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wkhcat-color-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .wkhcat-color-swatch {
+    position: absolute;
+    left: 10px;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: #2563eb;
+    border: 1px solid rgba(15, 23, 42, 0.15);
+    pointer-events: none;
+  }
+  .wkhcat-color-wrap .wkhcat-select {
+    padding-left: 34px;
+  }
+  .wkhcat-options-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin: 14px 0 16px;
+    flex-wrap: wrap;
+  }
+  .wkhcat-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex: 1 1 360px;
+  }
+  .wkhcat-check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #0f172a;
+    cursor: pointer;
+    line-height: 1.35;
+  }
+  .wkhcat-check-label input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: #1d4ed8;
+    margin: 0;
+  }
+  .wkhcat-status-box {
+    min-width: 170px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .wkhcat-status-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wkhcat-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  button.wkhcat-btn-primary,
+  button[type="submit"].wkhcat-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 18px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    box-sizing: border-box;
+    box-shadow: none;
+  }
+  button.wkhcat-btn-primary:hover,
+  button[type="submit"].wkhcat-btn-primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+  }
+  button.wkhcat-btn-cancel,
+  button[type="reset"].wkhcat-btn-cancel {
+    background: transparent;
+    background-color: transparent;
+    border: 0;
+    padding: 0 6px;
+    height: 36px;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  button.wkhcat-btn-cancel:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+  }
+  .wkhcat-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 260px;
+    max-width: 100%;
+  }
+  .wkhcat-search-wrap svg {
+    position: absolute;
+    left: 11px;
+    width: 15px;
+    height: 15px;
+    color: #475569;
+    pointer-events: none;
+  }
+  .wkhcat-search-wrap .wkhcat-input {
+    padding-left: 34px;
+  }
+  .wkhcat-table-scroll {
+    overflow-x: auto;
+  }
+  table.wkhcat-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 13px;
+  }
+  table.wkhcat-table thead th {
+    background: #eef4fc;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 12.5px;
+    text-align: left;
+    padding: 11px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  table.wkhcat-table thead th.wkhcat-th-actions {
+    text-align: center;
+  }
+  table.wkhcat-table tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  table.wkhcat-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkhcat-table tbody tr:hover td { background: #f8fafc; }
+  .wkhcat-name {
+    font-weight: 600;
+    color: #0f172a;
+  }
+  .wkhcat-beh-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .wkhcat-beh-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .wkhcat-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .wkhcat-status-pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .wkhcat-status-pill--active {
+    background: #dcfce7;
+    color: #15803d;
+  }
+  .wkhcat-status-pill--active::before { background: #16a34a; }
+  .wkhcat-status-pill--inactive {
+    background: #f1f5f9;
+    color: #475569;
+  }
+  .wkhcat-status-pill--inactive::before { background: #64748b; }
+  .wkhcat-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  a.wkhcat-act-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    color: #1d4ed8;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  a.wkhcat-act-edit:hover {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+  button.wkhcat-act-del,
+  button[type="submit"].wkhcat-act-del {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    block-size: 30px;
+    padding: 0;
+    border-radius: 6px;
+    background: #fef2f2;
+    background-color: #fef2f2;
+    border: 1px solid #fee2e2;
+    color: #dc2626;
+    cursor: pointer;
+    box-sizing: border-box;
+    box-shadow: none;
+  }
+  button.wkhcat-act-del:hover,
+  button[type="submit"].wkhcat-act-del:hover {
+    background: #fee2e2;
+    background-color: #fee2e2;
+    border-color: #fecaca;
+    color: #b91c1c;
+  }
+  .wkhcat-nodata {
+    text-align: center;
+    padding: 24px 16px !important;
+    color: #64748b !important;
+  }
+  .wkhcat-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 16px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+    font-size: 13px;
+    color: #334155;
+    flex-wrap: wrap;
+  }
+  .wkhcat-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .wkhcat-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .wkhcat-page-btn {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #fff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wkhcat-page-btn.is-active {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #fff;
+  }
+  .wkhcat-page-btn:disabled { opacity: 0.45; cursor: default; }
+  .wkhcat-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .wkhcat-per-page select {
+    height: 30px;
+    padding: 0 24px 0 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: #0f172a;
+    background: #fff;
+  }
+  @media (max-width: 960px) {
+    .wkhcat-row-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 580px) {
+    .wkhcat-row-5 { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="wkhcat-wrap">
+  <div class="wkhcat-topbar">
+    <div class="wkhcat-heading">
+      <span class="wkhcat-icon-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+          <line x1="8" y1="2.5" x2="8" y2="6"></line>
+          <line x1="16" y1="2.5" x2="16" y2="6"></line>
+          <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+          <line x1="12" y1="12.5" x2="12" y2="17.5"></line>
+          <line x1="9.5" y1="15" x2="14.5" y2="15"></line>
+        </svg>
+      </span>
+      <div>
+        <h1><%= l(:label_wk_holiday_categories) %></h1>
+        <p class="wkhcat-subtitle">Manage holiday types used in holiday calendars.</p>
+      </div>
+    </div>
+    <%= link_to({ controller: 'wkpublicholiday', action: 'index' }, class: 'wkhcat-btn-outline') do %>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+        <polyline points="15 3 21 3 21 9"></polyline>
+        <line x1="10" y1="14" x2="21" y2="3"></line>
+      </svg>
+      <span><%= l(:label_wk_public_holidays) %></span>
+    <% end %>
+  </div>
+
+  <div class="wkhcat-card">
+    <div class="wkhcat-card-head">
+      <div class="wkhcat-card-title-wrap">
+        <span class="wkhcat-mini-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+            <line x1="8" y1="2.5" x2="8" y2="6"></line>
+            <line x1="16" y1="2.5" x2="16" y2="6"></line>
+            <line x1="12" y1="11" x2="12" y2="17"></line>
+            <line x1="9" y1="14" x2="15" y2="14"></line>
+          </svg>
+        </span>
+        <h2><%= l(:label_wk_new_category) %></h2>
+      </div>
+    </div>
+    <div class="wkhcat-form-body">
+      <%= form_tag({ controller: 'wkpublicholiday', action: 'category_save' }, :method => :post, :id => 'wkhcat-new-form') do %>
+        <div class="wkhcat-row-5">
+          <div class="wkhcat-field">
+            <label for="category_name"><%= l(:field_wk_policy_name) %><span class="wkhcat-req">*</span></label>
+            <%= text_field_tag 'category[name]', nil, :id => 'category_name', :required => true, :maxlength => 100, :class => 'wkhcat-input' %>
+          </div>
+          <div class="wkhcat-field">
+            <label for="category_code"><%= l(:field_wk_leave_type_code) %><span class="wkhcat-req">*</span></label>
+            <%= text_field_tag 'category[code]', nil, :id => 'category_code', :required => true, :maxlength => 30, :class => 'wkhcat-input' %>
+          </div>
+          <div class="wkhcat-field">
+            <label for="category_color"><%= l(:label_wk_colour) %></label>
+            <div class="wkhcat-color-wrap">
+              <span class="wkhcat-color-swatch" id="wkhcat-color-swatch" aria-hidden="true"></span>
+              <%= select_tag 'category[color]', options_for_select(WkHolidayCategory::BANDS.map { |b| [b.capitalize, b] }, 'blue'), :id => 'category_color', :class => 'wkhcat-select' %>
+            </div>
+          </div>
+          <div class="wkhcat-field">
+            <label for="category_audience"><%= l(:label_wk_default_audience_new) %></label>
+            <%= select_tag 'category[default_audience]', options_for_select(WkAnnouncement::AUDIENCE_KINDS.map { |k| [l("label_wk_audience_#{k}"), k] }), :include_blank => '-- Select --', :id => 'category_audience', :class => 'wkhcat-select' %>
+          </div>
+          <div class="wkhcat-field">
+            <label for="category_sort_order"><%= l(:label_wk_sort_order) %></label>
+            <%= number_field_tag 'category[sort_order]', 0, :id => 'category_sort_order', :class => 'wkhcat-input' %>
+          </div>
+        </div>
+
+        <div class="wkhcat-field">
+          <label for="category_description"><%= l(:label_wk_description) %></label>
+          <%= text_area_tag 'category[description]', nil, :id => 'category_description', :rows => 2, :placeholder => 'Enter a short description...', :class => 'wkhcat-textarea' %>
+        </div>
+
+        <div class="wkhcat-options-row">
+          <div class="wkhcat-checks">
+            <label class="wkhcat-check-label" for="category_day_off">
+              <%= check_box_tag 'category[day_off]', '1', false, :id => 'category_day_off' %>
+              <span><%= l(:label_wk_cat_day_off_label) %></span>
+            </label>
+            <label class="wkhcat-check-label" for="category_not_counted">
+              <%= check_box_tag 'category[not_counted_as_leave]', '1', false, :id => 'category_not_counted' %>
+              <span><%= l(:label_wk_cat_not_counted_label) %></span>
+            </label>
+            <label class="wkhcat-check-label" for="category_chosen">
+              <%= check_box_tag 'category[chosen_by_employees]', '1', false, :id => 'category_chosen' %>
+              <span><%= l(:label_wk_cat_chosen_label) %></span>
+            </label>
+          </div>
+          <div class="wkhcat-status-box">
+            <span class="wkhcat-status-title"><%= l(:field_status) %></span>
+            <label class="wkhcat-check-label" for="category_active">
+              <%= check_box_tag 'category[active]', '1', true, :id => 'category_active' %>
+              <span><%= l(:label_wk_leave_type_status_active) %></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="wkhcat-form-actions">
+          <button type="submit" class="wkhcat-btn-primary">
+            <span aria-hidden="true">&#10003;</span>
+            <span><%= l(:button_save) %></span>
+          </button>
+          <button type="reset" class="wkhcat-btn-cancel" id="wkhcat-reset"><%= l(:button_cancel) %></button>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="wkhcat-card">
+    <div class="wkhcat-card-head">
+      <div class="wkhcat-card-title-wrap">
+        <span class="wkhcat-mini-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 12 12 17 22 12"></polyline>
+            <polyline points="2 17 12 22 22 17"></polyline>
+          </svg>
+        </span>
+        <div>
+          <h2><%= l(:label_wk_holiday_categories) %></h2>
+          <p class="wkhcat-card-meta"><%= @categories.size %> <%= @categories.size == 1 ? 'category' : 'categories' %></p>
+        </div>
+      </div>
+      <div class="wkhcat-search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+        </svg>
+        <input type="text" id="wkhcat-search" class="wkhcat-input" placeholder="Search by name or code..." autocomplete="off">
+      </div>
+    </div>
+
+    <div class="wkhcat-table-scroll">
+      <table class="wkhcat-table" id="wkhcat-table">
+        <thead>
           <tr>
-            <td><%= c.name %></td>
-            <td><%= [c.day_off ? l(:label_wk_day_off_short) : nil, c.not_counted_as_leave ? l(:label_wk_not_counted_as_leave_short) : nil, c.chosen_by_employees ? l(:label_wk_chosen_by_employees_short) : nil].compact.join(', ') %></td>
-            <td><%= @category_holidays[c.id].to_i %></td>
-            <td><%= c.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></td>
-            <td class="actions">
-              <%= form_tag({ controller: 'wkpublicholiday', action: 'category_destroy', id: c.id }, :method => :delete, :style => 'display:inline;') do %>
-                <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete)) do %><%= wk_icon(:trash, 16) %><% end %>
-              <% end %>
-            </td>
+            <th scope="col" style="width:46px;">#</th>
+            <th scope="col"><%= l(:field_wk_policy_name) %></th>
+            <th scope="col"><%= l(:field_wk_leave_type_code) %></th>
+            <th scope="col"><%= l(:label_wk_behaviour) %></th>
+            <th scope="col"><%= l(:label_wk_holidays) %></th>
+            <th scope="col"><%= l(:field_status) %></th>
+            <th scope="col" class="wkhcat-th-actions" style="width:94px;"><%= l(:label_wk_actions) %></th>
           </tr>
-        <% end %>
-        <% if @categories.empty? %>
-          <tr><td colspan="5" class="nodata"><%= l(:label_no_data) %></td></tr>
-        <% end %>
-      </tbody>
-    </table>
+        </thead>
+        <tbody id="wkhcat-tbody">
+          <% @categories.each_with_index do |c, idx| %>
+            <% status_key = c.active ? 'active' : 'inactive' %>
+            <% dot_hex = band_colors[c.color.to_s] || '#64748b' %>
+            <% beh_parts = [
+                 c.day_off ? l(:label_wk_day_off_short) : nil,
+                 c.not_counted_as_leave ? l(:label_wk_not_counted_as_leave_short) : nil,
+                 c.chosen_by_employees ? l(:label_wk_chosen_by_employees_short) : nil
+               ].compact %>
+            <% beh_label = beh_parts.any? ? beh_parts.join(', ') : c.name %>
+            <tr class="wkhcat-row" data-search="<%= "#{c.name} #{c.code}".downcase %>">
+              <td class="wkhcat-idx"><%= idx + 1 %></td>
+              <td class="wkhcat-name"><%= c.name %></td>
+              <td><%= c.code.presence || '–' %></td>
+              <td>
+                <span class="wkhcat-beh-pill">
+                  <span class="wkhcat-beh-dot" style="background:<%= dot_hex %>;"></span>
+                  <span><%= beh_label %></span>
+                </span>
+              </td>
+              <td><%= @category_holidays[c.id].to_i %></td>
+              <td>
+                <span class="wkhcat-status-pill wkhcat-status-pill--<%= status_key %>">
+                  <%= c.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %>
+                </span>
+              </td>
+              <td>
+                <div class="wkhcat-actions">
+                  <%= link_to "/wkholidayadmin/categories/#{c.id}/edit", class: 'wkhcat-act-edit', title: l(:button_edit), 'aria-label' => l(:button_edit) do %>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 20h9"></path>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                  <% end %>
+                  <%= form_tag({ controller: 'wkpublicholiday', action: 'category_destroy', id: c.id }, :method => :delete, :style => 'display:inline;margin:0;') do %>
+                    <button type="submit" class="wkhcat-act-del" title="<%= l(:button_delete) %>" aria-label="<%= l(:button_delete) %>"
+                            data-confirm="<%= l(:text_are_you_sure) %>">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                        <path d="M10 11v6"></path>
+                        <path d="M14 11v6"></path>
+                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                      </svg>
+                    </button>
+                  <% end %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+          <tr id="wkhcat-empty-row" style="<%= @categories.empty? ? '' : 'display:none;' %>">
+            <td colspan="7" class="wkhcat-nodata"><%= l(:label_no_data) %></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="wkhcat-footer">
+      <div id="wkhcat-showing">Showing 0 of 0</div>
+      <div class="wkhcat-footer-right">
+        <div class="wkhcat-pager" id="wkhcat-pager"></div>
+        <div class="wkhcat-per-page">
+          <label for="wkhcat-per-page">Rows per page:</label>
+          <select id="wkhcat-per-page">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
+
+<script>
+(function () {
+  var bandHex = {
+    blue: '#2563eb', green: '#16a34a', teal: '#0d9488', amber: '#d97706',
+    orange: '#f97316', red: '#dc2626', violet: '#7c3aed', slate: '#64748b'
+  };
+  var colorSel = document.getElementById('category_color');
+  var swatch = document.getElementById('wkhcat-color-swatch');
+  function syncSwatch() {
+    if (colorSel && swatch) swatch.style.background = bandHex[colorSel.value] || '#2563eb';
+  }
+  if (colorSel) {
+    colorSel.addEventListener('change', syncSwatch);
+    syncSwatch();
+  }
+  var resetBtn = document.getElementById('wkhcat-reset');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', function () {
+      window.setTimeout(syncSwatch, 0);
+    });
+  }
+
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#wkhcat-tbody .wkhcat-row'));
+  var emptyRow = document.getElementById('wkhcat-empty-row');
+  var searchEl = document.getElementById('wkhcat-search');
+  var perPageEl = document.getElementById('wkhcat-per-page');
+  var showingEl = document.getElementById('wkhcat-showing');
+  var pagerEl = document.getElementById('wkhcat-pager');
+  var page = 1;
+
+  function render() {
+    var q = (searchEl.value || '').trim().toLowerCase();
+    var perPage = parseInt(perPageEl.value, 10) || 20;
+    var matched = rows.filter(function (tr) {
+      if (q && (tr.getAttribute('data-search') || '').indexOf(q) === -1) return false;
+      return true;
+    });
+    var total = matched.length;
+    var totalPages = Math.max(1, Math.ceil(total / perPage));
+    if (page > totalPages) page = totalPages;
+    var start = (page - 1) * perPage;
+    var end = Math.min(start + perPage, total);
+
+    rows.forEach(function (tr) { tr.style.display = 'none'; });
+    matched.forEach(function (tr, i) {
+      if (i >= start && i < end) {
+        tr.style.display = '';
+        var idxCell = tr.querySelector('.wkhcat-idx');
+        if (idxCell) idxCell.textContent = String(i + 1);
+      }
+    });
+    if (emptyRow) emptyRow.style.display = total === 0 ? '' : 'none';
+    showingEl.textContent = total === 0 ? 'Showing 0 of 0' : ('Showing ' + (start + 1) + ' \u2013 ' + end + ' of ' + total);
+
+    pagerEl.innerHTML = '';
+    var prev = document.createElement('button');
+    prev.type = 'button';
+    prev.className = 'wkhcat-page-btn';
+    prev.textContent = '\u2039';
+    prev.disabled = page <= 1;
+    prev.onclick = function () { if (page > 1) { page--; render(); } };
+    pagerEl.appendChild(prev);
+
+    for (var p = 1; p <= totalPages; p++) {
+      (function (num) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'wkhcat-page-btn' + (num === page ? ' is-active' : '');
+        btn.textContent = String(num);
+        btn.onclick = function () { page = num; render(); };
+        pagerEl.appendChild(btn);
+      })(p);
+    }
+
+    var next = document.createElement('button');
+    next.type = 'button';
+    next.className = 'wkhcat-page-btn';
+    next.textContent = '\u203a';
+    next.disabled = page >= totalPages;
+    next.onclick = function () { if (page < totalPages) { page++; render(); } };
+    pagerEl.appendChild(next);
+  }
+
+  searchEl.addEventListener('input', function () { page = 1; render(); });
+  perPageEl.addEventListener('change', function () { page = 1; render(); });
+  render();
+})();
+</script>

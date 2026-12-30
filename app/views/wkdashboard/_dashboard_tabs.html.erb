@@ -1,0 +1,24 @@
+<% active_kind = local_assigns[:active_dashboard].to_s %>
+<div class="rhr-tabs-row">
+  <div class="tabs" id="rhr-dash-tabs">
+    <ul>
+      <% role_dashboard_kinds.each do |kind| %>
+        <% active = (active_kind == kind.to_s) %>
+        <li><%= link_to WkDashboardLayout.label_for(kind), role_dashboard_url(kind),
+                        :class => (active ? 'selected' : nil),
+                        :'aria-current' => (active ? 'page' : nil) %></li>
+      <% end %>
+    </ul>
+    <div class="tabs-buttons" style="display:none;">
+      <button class="tab-left icon-only" type="button" data-wk-action="move-tab-left">
+        <%= sprite_icon("angle-left", rtl: true) %>
+      </button>
+      <button class="tab-right icon-only" type="button" data-wk-action="move-tab-right">
+        <%= sprite_icon("angle-right", rtl: true) %>
+      </button>
+    </div>
+  </div>
+  <% if WktimeHrNav.top_layout? && respond_to?(:wk_ui_pair) && wk_ui_pair %>
+    <div class="rhr-uimode rhr-uimode--tabs"><%= render :partial => 'wkui/toggle' %></div>
+  <% end %>
+</div>

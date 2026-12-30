@@ -113,13 +113,9 @@ include WkaccountingHelper
 	
 	def getExchangeRate(fromCurency, toCurrency)
 		exchangeRate = nil
-		exchange = WkExCurrencyRate.where("(from_c = '#{fromCurency}' and  to_c = '#{toCurrency}') or (from_c = '#{toCurrency}' and  to_c = '#{fromCurency}')" )
-		unless exchange[0].blank?
-			if exchange[0].from_c == fromCurency
-				exchangeRate = exchange[0].ex_rate
-			else
-				exchangeRate = 1.0/exchange[0].ex_rate
-			end
+		rec, inverted = WkExCurrencyRate.lookup(fromCurency, toCurrency)
+		unless rec.blank?
+			exchangeRate = inverted ? (1.0 / rec.ex_rate) : rec.ex_rate
 		end
 		exchangeRate
 	end

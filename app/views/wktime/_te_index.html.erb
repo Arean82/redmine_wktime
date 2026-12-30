@@ -1,143 +1,153 @@
 <%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
 <%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
+<%= render partial: 'wkexpense/te_styles' %>
 <script type="text/javascript">
-	prevTab = 'tab-<%= "#{controller_name}" %>';
-	grpUrl="<%= "#{url_for(:controller => controller_name, :action => 'get_membersby_group')}" %>";
-	userUrl="<%= "#{url_for(:controller => controller_name, :action => 'getusers')}" %>";
-	rSubEmailUrl="<%= "#{url_for(:controller => controller_name, :action => 'send_sub_reminder_email')}" %>";
-	rAppEmailUrl="<%= "#{url_for(:controller => controller_name, :action => 'send_appr_reminder_email')}" %>";
+  prevTab = 'tab-<%= "#{controller_name}" %>';
+  grpUrl = "<%= "#{url_for(:controller => controller_name, :action => 'get_membersby_group')}" %>";
+  userUrl = "<%= "#{url_for(:controller => controller_name, :action => 'getusers')}" %>";
+  rSubEmailUrl = "<%= "#{url_for(:controller => controller_name, :action => 'send_sub_reminder_email')}" %>";
+  rAppEmailUrl = "<%= "#{url_for(:controller => controller_name, :action => 'send_appr_reminder_email')}" %>";
 </script>
-<fieldset>
-	<% if @currentUser_loggable_projects.present? %>
-		<div class="contextual">
-		<% if (validateERPPermission('A_TE_PRVLG')) %>
-			<%= link_to sprite_icon('lock', l(:label_lock)), url_for(:controller => controller_name, :action => 'lockte'), :class => 'icon icon-lock' %>
-		<% end %>
-		<%= link_to sprite_icon('time-add', l(:"button_new_#{controller_name}")), url_for(action: 'edit', user_id: User.current.id, startday: Date.today, prev_template: true), :class => 'icon icon-time-add' %>
-		</div>
-	<% end %>
-	<% if !@manage_projects.blank? %>
 
-		<div id="reminder-email-dlg">
-			<fieldset>
-				<p>
-					<label><%= l(:label_wk_reminder_notes) %></label>
-					<textarea name="email_notes" id="email_notes" value="" style="width: 300px;min-height: 35px;"> </textarea>
-				</p>
-				<p><%= radio_button_tag 'reminder', '1' %><span><%= l(:label_wk_sub_reminder) %></span></p>
-				<p><%= radio_button_tag 'reminder', '2' %><span><%= l(:label_wk_appr_reminder) %></span></p>
-			</fieldset>
-		</div>
+<div class="wkte-wrap">
+  <div class="wkte-head">
+    <div>
+      <h1><%= l(:"label_#{controller_name}") %></h1>
+      <p class="wkte-sub">Review, submit and manage weekly timesheets.</p>
+    </div>
+    <% if @currentUser_loggable_projects.present? %>
+      <div class="wkte-actions">
+        <% if validateERPPermission('A_TE_PRVLG') %>
+          <%= link_to url_for(:controller => controller_name, :action => 'lockte'), :class => 'wkte-btn' do %>
+            <span><%= l(:label_lock) %></span>
+          <% end %>
+        <% end %>
+        <%= link_to url_for(action: 'edit', user_id: User.current.id, startday: Date.today, prev_template: true), :class => 'wkte-btn wkte-btn--primary' do %>
+          <span aria-hidden="true">+</span><span><%= l(:"button_new_#{controller_name}") %></span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
 
-	<% end %>
-	<%= form_tag({:controller => controller_name, :action => 'index'}, :method => :get, :id => 'query_form') do %>
+  <% if !@manage_projects.blank? %>
+    <div id="reminder-email-dlg">
+      <fieldset>
+        <p>
+          <label><%= l(:label_wk_reminder_notes) %></label>
+          <textarea name="email_notes" id="email_notes" value="" style="width: 300px;min-height: 35px;"> </textarea>
+        </p>
+        <p><%= radio_button_tag 'reminder', '1' %><span><%= l(:label_wk_sub_reminder) %></span></p>
+        <p><%= radio_button_tag 'reminder', '2' %><span><%= l(:label_wk_appr_reminder) %></span></p>
+      </fieldset>
+    </div>
+  <% end %>
 
-		<%=h hidden_field_tag('tab', controller_name) %>
-		<%= hidden_field_tag "searchlist", controller_name %>
+  <%= form_tag({:controller => controller_name, :action => 'index'}, :method => :get, :id => 'query_form') do %>
+    <%= hidden_field_tag('tab', controller_name) %>
+    <%= hidden_field_tag "searchlist", controller_name %>
+    <%
+      projectid = session[controller_name].try(:[], :project_id)
+      groupid = session[controller_name].try(:[], :group_id)
+      userid = session[controller_name].try(:[], :user_id)
+      status = session[controller_name].try(:[], :status)
+      filter_type = session[controller_name].try(:[], :filter_type)
+      projGrp = (filter_type == '1' || filter_type.blank?)
+    %>
 
-		<%
-			projectid = session[controller_name].try(:[], :project_id)
-			groupid =session[controller_name].try(:[], :group_id)
-			userid = session[controller_name].try(:[], :user_id)
-			status = session[controller_name].try(:[], :status)
-			filter_type = session[controller_name].try(:[], :filter_type)
-			projGrp =false
-			if filter_type == '1' || filter_type.blank?
-				projGrp = true
-			end
-		%>
+    <div class="wkte-panel">
+      <% if isSupervisorApproval %>
+        <%= render :partial => 'wktime/supervisor_index' %>
+      <% else %>
+        <% if !@manage_view_spenttime_projects.blank? %>
+          <script type="text/javascript">
+            $(document).ready(function() {
+              <% if projGrp %>
+                $("#group_id").attr("disabled", true);
+                $("#project_id").removeAttr("disabled");
+              <% else %>
+                $("#project_id").attr("disabled", true);
+                $("#group_id").removeAttr("disabled");
+              <% end %>
+            });
+          </script>
+          <div class="wkte-filters" style="margin-bottom:12px;">
+            <div class="wkte-field" style="flex:0 0 auto;min-width:170px;">
+              <label>View by</label>
+              <div class="wkte-radio-row">
+                <label><%= radio_button_tag 'filter_type', '1', projGrp, :data => { :wk_action => 'progrp-project-mode', :wk_user => User.current.id } %> <%= l(:field_project) %></label>
+                <% if !@groups.blank? %>
+                  <label><%= radio_button_tag 'filter_type', '2', !projGrp, :data => { :wk_action => 'progrp-group-mode', :wk_user => User.current.id } %> <%= l(:label_group_plural) %></label>
+                <% end %>
+              </div>
+            </div>
+            <div class="wkte-field" style="flex:1 1 220px;">
+              <label for="project_id"><%= l(:field_project) %></label>
+              <%= select_tag('project_id',
+                options_for_select(options_for_wktime_project(@manage_view_spenttime_projects),
+                :selected => !projectid.nil? ? projectid.to_i : @selected_project.id),
+                :disabled => @use_group,
+                :data => { :wk_action => 'proj-changed', :wk_user => User.current.id }) %>
+            </div>
+            <% if !@groups.blank? %>
+              <div class="wkte-field" style="flex:1 1 200px;">
+                <label for="group_id"><%= l(:label_group_plural) %></label>
+                <%= select_tag('group_id',
+                  options_for_select(@groups.collect { |p| [p.name, p.id] },
+                  :selected => (groupid.nil? ? 0 : groupid)),
+                  :disabled => !@use_group,
+                  :data => { :wk_action => 'grp-changed', :wk_user => User.current.id }) %>
+              </div>
+              <div class="wkte-field" style="flex:1 1 180px;">
+                <label for="user_id"><%= l(:label_member) %></label>
+                <%= select_tag('user_id',
+                  options_for_select([[l(:all_users_for_select), "0"]] + (@members.blank? ? [] : @members),
+                  :selected => userid.nil? ? (@user.nil? ? User.current.id : @user.id) : userid),
+                  :data => { :wk_action => 'submit-form' }) %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
 
+      <div class="wkte-filters">
+        <%= render :partial => 'wktime/date_range' %>
+        <div class="wkte-field" style="min-width:160px;">
+          <label for="status"><%= l(:field_status) %></label>
+          <%= select_tag('status',
+            options_for_select(options_wk_status_select(status),
+            :selected => status.nil? ? 0 : status.to_s),
+            :multiple => true) %>
+        </div>
+        <div class="wkte-actions" style="margin-left:auto;">
+          <%= link_to '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, :class => 'wkte-btn wkte-btn--primary' do %>
+            <span><%= l(:button_apply) %></span>
+          <% end %>
+          <%= link_to({ project_id: @project, issue_id: @issue, tab: controller_name, clear: true }, :class => 'wkte-btn') do %>
+            <span><%= l(:button_clear) %></span>
+          <% end %>
+          <% if !Setting.plugin_redmine_wktime['wktime_use_approval_system'].blank? && Setting.plugin_redmine_wktime['wktime_use_approval_system'].to_i == 1 && !@manage_projects.blank? %>
+            <%= link_to l(:label_wk_reminder), "javascript:showReminderEmailDlg('Send Reminder Email');", :class => 'wkte-btn' %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
 
-		<% #filters = call_hook(:view_te_filter) %>
-		<% if isSupervisorApproval %>
-			<%#=	filters %>
-			<%= render :partial => 'wktime/supervisor_index' %>
-		<% else %>
-			<% if !@manage_view_spenttime_projects.blank? %>
-				<div>
-					<table>
-						<script type="text/javascript">
-						$(document).ready(function()
-						{
-							<% if projGrp %>
-								$("#group_id").attr("disabled", true);
-								$("#project_id").removeAttr("disabled");
-							<% else %>
-								$("#project_id").attr("disabled", true);
-								$("#group_id").removeAttr("disabled");
-							<% end %>
-
-						});
-						</script>
-						<tr>
-							<th scope="row"><%= radio_button_tag 'filter_type', '1', projGrp,
-							:data => { :wk_action => 'progrp-project-mode', :wk_user => User.current.id } %>
-							<%=l(:field_project)%></th>
-							<td class="project" align="left"><%=h select_tag('project_id',
-							options_for_select(options_for_wktime_project(@manage_view_spenttime_projects),
-							:selected => !projectid.nil? ? projectid.to_i: @selected_project.id),:disabled => @use_group,
-							:data => { :wk_action => 'proj-changed', :wk_user => User.current.id }, :style=> "width:300px;") %></td>
-
-							<% if !@groups.blank? %>
-								<th scope="col"><%= radio_button_tag 'filter_type', '2', !projGrp,
-								:data => { :wk_action => 'progrp-group-mode', :wk_user => User.current.id } %>
-								<%=l(:label_group_plural)%></th>
-								<td>
-									<%=h select_tag('group_id',
-									options_for_select( @groups.collect {|p| [p.name, p.id ]},
-									:selected => (groupid.nil? ? 0 : groupid)),:disabled => !@use_group,
-									:data => { :wk_action => 'grp-changed', :wk_user => User.current.id }, :style=> "width:300px;") %>
-								</td>
-
-								<th scope="col"><%=l(:label_member)%></th>
-								<td>
-								<%# show the blank value if more than one user is in the list %>
-								<%=h select_tag('user_id',
-									options_for_select( [[l(:all_users_for_select),"0"]] + (@members.blank? ? [] : @members),
-										:selected => userid.nil? ? (@user.nil? ? User.current.id : @user.id) : userid),
-									:data => { :wk_action => 'submit-form' }, :style=> "width:200px;") %></td>
-							<% end %>
-						</tr>
-					</table>
-				</div>
-			<% end %>
-		<% end %>
-
-		<div style="display: flex; align-items: center; gap: 10px;padding-top: 5px;">
-			<%= render :partial => 'wktime/date_range' %>
-
-			<!-- Status -->
-			<label style="font-weight: bold; margin: 0 5px 0 0;">
-				<%= l(:field_status) %>
-			</label>
-			<div class="status">
-				<%= h select_tag('status',
-					options_for_select(options_wk_status_select(status),
-					:selected => status.nil? ? 0 : status.to_s),
-					:multiple => true) %>
-			</div>
-		</div>
-		<p class="buttons">
-			<%= link_to sprite_icon('checked', l(:button_apply)), '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, :class => 'icon icon-checked' %>
-			<%= link_to sprite_icon('reload', l(:button_clear)), {project_id: @project, issue_id: @issue, tab: controller_name, clear: true}, class: 'icon icon-reload' %>
-			<% if (!Setting.plugin_redmine_wktime['wktime_use_approval_system'].blank? && Setting.plugin_redmine_wktime['wktime_use_approval_system'].to_i == 1) %>
-				<% if !@manage_projects.blank? %>
-					<%= link_to sprite_icon('email', l(:label_wk_reminder)), "javascript:showReminderEmailDlg('Send Reminder Email');", :class => 'icon icon-email-add'%>
-				<% end %>
-			<% end %>
-		</p>
-	<% end %>
-</fieldset>
-<% if @entries.present? %>
-	<div class="total-hours">
-		<p><%= l(:label_total) %>: <%= "#{@unit}" %>&nbsp;<%= controller.total_all(@total_hours) %></p>
-	</div>
-	<%= render :partial => 'wktime/list', :locals => { :entries => @entries }%>
-	<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
-	<% other_formats_links do |f| %>
-		<%= f.link_to_with_query_parameters 'CSV' %>
-		<%= f.link_to_with_query_parameters 'PDF' %>
-	<% end %>
-<% else %>
-	<p class="nodata"><%= l(:label_no_data) %></p>
-<% end %>
+  <% if @entries.present? %>
+    <div class="wkte-total"><%= l(:label_total) %>: <%= "#{@unit}" %>&nbsp;<%= controller.total_all(@total_hours) %></div>
+    <div class="wkte-panel" style="padding:14px 16px;">
+      <div class="wkte-table-wrap">
+        <%= render :partial => 'wktime/list', :locals => { :entries => @entries } %>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:12px;">
+        <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+        <% other_formats_links do |f| %>
+          <%= f.link_to_with_query_parameters 'CSV' %>
+          <%= f.link_to_with_query_parameters 'PDF' %>
+        <% end %>
+      </div>
+    </div>
+  <% else %>
+    <div class="wkte-empty"><%= l(:label_no_data) %></div>
+  <% end %>
+</div>

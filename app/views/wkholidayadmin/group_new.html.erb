@@ -1,6 +1,14 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= stylesheet_link_tag 'wk-modern', plugin: 'redmine_wktime' %>
   <div class="rhr-topbar">
-    <div><h1><%= l(:label_wk_new_holiday_group) %></h1></div>
+    <div>
+      <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
+        <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> /
+        <%= link_to l(:label_wk_holiday_groups), { controller: 'wkholidayadmin', action: 'groups' } %> /
+        <%= l(:label_wk_new) %>
+      </nav>
+      <h1><%= l(:label_wk_new_holiday_group) %></h1>
+    </div>
   </div>
   <section class="rhr-card">
     <%= form_tag({ controller: 'wkholidayadmin', action: 'group_save' }, method: :post) do %>

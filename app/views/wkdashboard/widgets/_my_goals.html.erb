@@ -12,10 +12,19 @@
       </tr></thead>
       <tbody>
         <% rows.each do |goal| %>
+          <% pct = [[goal.progress.to_i, 0].max, 100].min %>
+          <% bar_color = pct >= 100 ? '#16a34a' : '#2563eb' %>
+          <% st = goal.status.to_s.downcase %>
+          <% pill_cls = %w[active completed done].include?(st) ? 'rhr-pill--success' : 'rhr-pill--info' %>
           <tr>
             <td><a href="<%= url_for(controller: 'wkperformance', action: 'goal', id: goal.id) %>"><%= goal.title %></a></td>
-            <td class="rhr-num"><%= goal.progress.to_i %>%</td>
-            <td><%= goal.status %></td>
+            <td>
+              <div class="wkdb-goal-prog">
+                <div class="wkdb-goal-track"><span style="width:<%= pct %>%;background:<%= bar_color %>;"></span></div>
+                <span><%= pct %>%</span>
+              </div>
+            </td>
+            <td><span class="rhr-pill <%= pill_cls %>"><%= goal.status.to_s.capitalize %></span></td>
           </tr>
         <% end %>
       </tbody>

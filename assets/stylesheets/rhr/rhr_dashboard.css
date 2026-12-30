@@ -1,8 +1,9 @@
 /* RedmineKit HR – dashboard engine. Uses the plugin's design tokens
    (redmine_hr.css); chart colours are defined here for light and dark. */
+:root,
 .rhr-app {
-  --rhr-chart-1: #3d63dd; --rhr-chart-2: #12a39a; --rhr-chart-3: #e0892b; --rhr-chart-4: #8b5cf6;
-  --rhr-chart-5: #d64570; --rhr-chart-6: #4a9d3f; --rhr-chart-7: #6b7a90; --rhr-chart-8: #c9a227;
+  --rhr-chart-1: #2563eb; --rhr-chart-2: #12a39a; --rhr-chart-3: #e0892b; --rhr-chart-4: #8b5cf6;
+  --rhr-chart-5: #d64570; --rhr-chart-6: #16a34a; --rhr-chart-7: #6b7a90; --rhr-chart-8: #c9a227;
   --rhr-chart-grid: rgba(27, 34, 48, .09);
 }
 .rhr-app[data-theme="dark"] {

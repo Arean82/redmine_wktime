@@ -1,60 +1,662 @@
+<% html_title l(:label_wk_holiday_calendars) %>
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkholidayadmin/tabs' %>
-<div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_holiday_calendars) %></h2><div class="rhr-muted rhr-small"><%= @calendars.size %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_public_holidays), { controller: 'wkpublicholiday', action: 'index' }, icon: :chevron) %></div>
-</div>
-<div class="rhr-card">
-  <h3 class="rhr-card-title"><%= l(:label_wk_new) %></h3>
-  <%= form_tag({ controller: 'wkpublicholiday', action: 'calendar_save' }, :method => :post) do %>
-    <div class="rhr-field"><label for="calendar_name"><%= l(:field_wk_calendar_name) %></label><%= text_field_tag 'calendar[name]', nil, :required => true %></div>
-    <div class="rhr-field"><label for="calendar_code"><%= l(:label_wk_code) %></label><%= text_field_tag 'calendar[code]', nil, :id => 'calendar_code' %></div>
-    <div class="rhr-field"><label for="calendar_year"><%= l(:label_year) %></label><%= number_field_tag 'calendar[year]', Date.current.year, :min => 1900, :max => 2200 %></div>
-    <div class="rhr-field"><label for="calendar_country_code"><%= l(:label_wk_country_code) %></label><%= text_field_tag 'calendar[country_code]', nil, :id => 'calendar_country_code' %></div>
-    <div class="rhr-field"><label for="calendar_region_code"><%= l(:label_wk_region_code) %></label><%= text_field_tag 'calendar[region_code]', nil, :id => 'calendar_region_code' %></div>
-    <div class="rhr-field"><label for="calendar_description"><%= l(:label_wk_description) %></label><%= text_area_tag 'calendar[description]', nil, :id => 'calendar_description', :rows => 2, :cols => 50 %></div>
-    <div class="rhr-field"><label for="calendar_location_ids"><%= l(:label_wk_location) %></label>
-      <%= select_tag 'calendar[location_ids][]', options_for_select(@locations.map { |l| [l.name, l.id] }), :multiple => true, :size => 4 %></div>
-    <div class="rhr-field">
-      <label><%= l(:field_wk_calendar_working_days) %></label>
-      <span class="rhr-day-set">
-        <% { 1 => :label_wk_day_mon, 2 => :label_wk_day_tue, 3 => :label_wk_day_wed, 4 => :label_wk_day_thu,
-             5 => :label_wk_day_fri, 6 => :label_wk_day_sat, 7 => :label_wk_day_sun }.each do |num, key| %>
-          <span class="rhr-day"><%= check_box_tag 'calendar[working_days][]', num, [1, 2, 3, 4, 5].include?(num), :id => "cal_wd_#{num}" %><label for="cal_wd_<%= num %>"><%= l(key) %></label></span>
-        <% end %>
-      </span>
+
+<style>
+  .wkhc-wrap {
+    margin: 6px 0 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkhc-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 14px;
+    flex-wrap: wrap;
+  }
+  .wkhc-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .wkhc-heading svg {
+    width: 30px;
+    height: 30px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wkhc-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wkhc-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+  a.wkhc-btn-primary,
+  button.wkhc-btn-primary,
+  button[type="button"].wkhc-btn-primary,
+  button[type="submit"].wkhc-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 16px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  a.wkhc-btn-primary:hover,
+  button.wkhc-btn-primary:hover,
+  button[type="button"].wkhc-btn-primary:hover,
+  button[type="submit"].wkhc-btn-primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+    color: #fff !important;
+    text-decoration: none;
+  }
+  .wkhc-btn-primary svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+  a.wkhc-btn-clear,
+  button.wkhc-btn-clear,
+  button[type="button"].wkhc-btn-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 14px;
+    background: #fff;
+    background-color: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  button.wkhc-btn-clear:hover,
+  button[type="button"].wkhc-btn-clear:hover {
+    background: #f8fafc;
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+  }
+  .wkhc-filter-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wkhc-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 135px;
+  }
+  .wkhc-filter-field--search {
+    flex: 1 1 240px;
+    min-width: 210px;
+  }
+  .wkhc-filter-field label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+  .wkhc-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .wkhc-search-wrap svg {
+    position: absolute;
+    left: 11px;
+    width: 15px;
+    height: 15px;
+    color: #475569;
+    pointer-events: none;
+  }
+  .wkhc-input,
+  .wkhc-select {
+    height: 36px;
+    block-size: 36px;
+    padding: 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  .wkhc-input--search {
+    padding-left: 34px;
+  }
+  .wkhc-input:focus,
+  .wkhc-select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wkhc-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .wkhc-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkhc-table-scroll {
+    overflow-x: auto;
+  }
+  table.wkhc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 13px;
+  }
+  table.wkhc-table thead th {
+    background: #f1f5f9;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 12.5px;
+    text-align: left;
+    padding: 11px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  table.wkhc-table thead th.wkhc-th-actions {
+    text-align: center;
+  }
+  table.wkhc-table tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  table.wkhc-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  table.wkhc-table tbody tr:hover td {
+    background: #f8fafc;
+  }
+  .wkhc-name-link {
+    color: #1d4ed8;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .wkhc-name-link:hover {
+    text-decoration: underline;
+    color: #1e40af;
+  }
+  .wkhc-days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .wkhc-day-pill {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #e0edff;
+    color: #1e3a8a;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .wkhc-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .wkhc-status-pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .wkhc-status-pill--active {
+    background: #dcfce7;
+    color: #15803d;
+  }
+  .wkhc-status-pill--active::before {
+    background: #16a34a;
+  }
+  .wkhc-status-pill--inactive {
+    background: #f1f5f9;
+    color: #475569;
+  }
+  .wkhc-status-pill--inactive::before {
+    background: #64748b;
+  }
+  .wkhc-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  a.wkhc-act-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    color: #1d4ed8;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  a.wkhc-act-edit:hover {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+  button.wkhc-act-del,
+  button[type="submit"].wkhc-act-del {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    block-size: 30px;
+    padding: 0;
+    border-radius: 6px;
+    background: #fef2f2;
+    background-color: #fef2f2;
+    border: 1px solid #fee2e2;
+    color: #dc2626;
+    cursor: pointer;
+    box-sizing: border-box;
+    box-shadow: none;
+  }
+  button.wkhc-act-del:hover,
+  button[type="submit"].wkhc-act-del:hover {
+    background: #fee2e2;
+    background-color: #fee2e2;
+    border-color: #fecaca;
+    color: #b91c1c;
+  }
+  .wkhc-nodata {
+    text-align: center;
+    padding: 28px 16px !important;
+    color: #64748b !important;
+    font-size: 13.5px;
+  }
+  .wkhc-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 16px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+    font-size: 13px;
+    color: #334155;
+    flex-wrap: wrap;
+  }
+  .wkhc-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .wkhc-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .wkhc-page-btn {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #fff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wkhc-page-btn.is-active {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #fff;
+  }
+  .wkhc-page-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .wkhc-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .wkhc-per-page select {
+    height: 30px;
+    padding: 0 24px 0 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: #0f172a;
+    background: #fff;
+  }
+</style>
+
+<div class="wkhc-wrap">
+  <div class="wkhc-topbar">
+    <div class="wkhc-heading">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+        <line x1="8" y1="2.5" x2="8" y2="6"></line>
+        <line x1="16" y1="2.5" x2="16" y2="6"></line>
+        <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+        <rect x="7" y="13" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"></rect>
+        <rect x="11" y="13" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"></rect>
+        <rect x="15" y="13" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"></rect>
+        <rect x="7" y="16.5" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"></rect>
+        <rect x="11" y="16.5" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"></rect>
+      </svg>
+      <div>
+        <h1><%= l(:label_wk_holiday_calendars) %></h1>
+        <p class="wkhc-subtitle">Manage holiday calendars, working days and optional holidays.</p>
+      </div>
     </div>
-    <div class="rhr-field"><label for="calendar_optional_per_year"><%= l(:label_wk_optional_holidays_per_year) %></label><%= number_field_tag 'calendar[optional_holidays_per_year]', nil, :min => 0, :id => 'calendar_optional_per_year' %></div>
-    <div class="rhr-field"><label for="calendar_selection_deadline"><%= l(:label_wk_selection_deadline) %></label><%= date_field_tag 'calendar[selection_deadline]', nil, :id => 'calendar_selection_deadline' %></div>
-    <div class="rhr-field"><label for="calendar_managed_by"><%= l(:label_wk_managed_by) %></label><%= text_field_tag 'calendar[managed_by]', nil, :id => 'calendar_managed_by' %></div>
-    <div class="rhr-field"><label><%= l(:field_status) %></label><%= check_box_tag 'calendar[active]', '1', true %> <%= l(:label_wk_leave_type_status_active) %></div>
-    <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:check) %><span><%= l(:label_wk_create) %></span><% end %>
-  <% end %>
-</div>
-<div class="rhr-card">
-    <table class="rhr-table">
-      <thead><tr><th scope="col"><%= l(:field_wk_calendar_name) %></th><th scope="col"><%= l(:label_wk_country_region) %></th><th scope="col"><%= l(:label_wk_assigned_to) %></th><th scope="col"><%= l(:label_wk_working_days) %></th><th scope="col"><%= l(:label_wk_holidays) %></th><th scope="col"><%= l(:field_status) %></th><th scope="col" class="actions"><%= l(:label_wk_actions) %></th></tr></thead>
-      <tbody>
-        <% @rows.each do |row| %>
-          <% c = row[:calendar] %>
+    <%= link_to '/wkholidayadmin/calendars/new', class: 'wkhc-btn-primary' do %>
+      <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+      <span><%= l(:label_wk_new_holiday_calendar) %></span>
+    <% end %>
+  </div>
+
+  <div class="wkhc-filter-card" role="search" aria-label="<%= l(:label_wk_holiday_calendars) %>">
+    <div class="wkhc-filter-field wkhc-filter-field--search">
+      <label for="wkhc-search" class="rhr-visually-hidden">Search by name or code</label>
+      <div class="wkhc-search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+        </svg>
+        <input type="text" id="wkhc-search" class="wkhc-input wkhc-input--search" placeholder="Search by name or code..." autocomplete="off">
+      </div>
+    </div>
+    <div class="wkhc-filter-field">
+      <label for="wkhc-country"><%= l(:label_wk_country_code) %></label>
+      <input type="text" id="wkhc-country" class="wkhc-input" maxlength="10" autocomplete="off">
+    </div>
+    <div class="wkhc-filter-field">
+      <label for="wkhc-region"><%= l(:label_wk_region_code) %></label>
+      <input type="text" id="wkhc-region" class="wkhc-input" maxlength="20" autocomplete="off">
+    </div>
+    <div class="wkhc-filter-field">
+      <label for="wkhc-status"><%= l(:field_status) %></label>
+      <select id="wkhc-status" class="wkhc-select">
+        <option value="all"><%= l(:label_wk_all) %></option>
+        <option value="active"><%= l(:label_wk_leave_type_status_active) %></option>
+        <option value="inactive"><%= l(:label_wk_leave_type_status_inactive) %></option>
+      </select>
+    </div>
+    <div class="wkhc-filter-actions">
+      <button type="button" id="wkhc-apply" class="wkhc-btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="3 4 21 4 14 12.5 14 19 10 21 10 12.5 3 4"></polygon>
+        </svg>
+        <span><%= l(:button_apply) %></span>
+      </button>
+      <button type="button" id="wkhc-clear" class="wkhc-btn-clear">
+        <span aria-hidden="true">&times;</span>
+        <span><%= l(:button_clear) %></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="wkhc-card">
+    <div class="wkhc-table-scroll">
+      <table class="wkhc-table" id="wkhc-table">
+        <thead>
           <tr>
-            <td><%= link_to c.name, { controller: 'wkpublicholiday', action: 'calendar_show', id: c.id } %></td>
-            <td><%= row[:country_region] %></td>
-            <td><%= row[:assigned_to] %></td>
-            <td><%= row[:working_days] %></td>
-            <td><%= row[:holidays] %></td>
-            <td><%= c.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></td>
-            <td class="actions">
-              <%= form_tag({ controller: 'wkpublicholiday', action: 'calendar_destroy', id: c.id }, :method => :delete, :style => 'display:inline;') do %>
-                <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete)) do %><%= wk_icon(:trash, 16) %><% end %>
-              <% end %>
-            </td>
+            <th scope="col" style="width:46px;">#</th>
+            <th scope="col"><%= l(:field_wk_calendar_name) %></th>
+            <th scope="col"><%= l(:label_wk_code) %></th>
+            <th scope="col"><%= l(:label_year) %></th>
+            <th scope="col"><%= l(:label_wk_country_code) %></th>
+            <th scope="col"><%= l(:label_wk_region_code) %></th>
+            <th scope="col"><%= l(:label_wk_location) %></th>
+            <th scope="col"><%= l(:label_wk_working_days) %></th>
+            <th scope="col">Optional / Person</th>
+            <th scope="col"><%= l(:field_status) %></th>
+            <th scope="col" class="wkhc-th-actions" style="width:94px;"><%= l(:label_wk_actions) %></th>
           </tr>
-        <% end %>
-        <% if @rows.empty? %>
-          <tr><td colspan="7" class="nodata"><%= l(:label_no_data) %></td></tr>
-        <% end %>
-      </tbody>
-    </table>
+        </thead>
+        <tbody id="wkhc-tbody">
+          <% @rows.each_with_index do |row, idx| %>
+            <% c = row[:calendar] %>
+            <% status_key = c.active ? 'active' : 'inactive' %>
+            <% day_labels = Array(row[:working_day_labels]) %>
+            <% loc_label = row[:location_names].presence || row[:assigned_to].presence || '' %>
+            <tr class="wkhc-row"
+                data-search="<%= "#{c.name} #{c.code}".downcase %>"
+                data-country="<%= c.country_code.to_s.downcase %>"
+                data-region="<%= c.region_code.to_s.downcase %>"
+                data-status="<%= status_key %>">
+              <td class="wkhc-idx"><%= idx + 1 %></td>
+              <td><%= link_to c.name, "/wkholidayadmin/calendars/#{c.id}", class: 'wkhc-name-link' %></td>
+              <td><%= c.code.presence || '–' %></td>
+              <td><%= c.year %></td>
+              <td><%= c.country_code.presence || '–' %></td>
+              <td><%= c.region_code.presence || '–' %></td>
+              <td><%= loc_label.presence || '–' %></td>
+              <td>
+                <% if day_labels.any? %>
+                  <div class="wkhc-days">
+                    <% day_labels.each do |d| %>
+                      <span class="wkhc-day-pill"><%= d %></span>
+                    <% end %>
+                  </div>
+                <% else %>
+                  –
+                <% end %>
+              </td>
+              <td><%= c.optional_holidays_per_year.present? ? c.optional_holidays_per_year : '–' %></td>
+              <td>
+                <span class="wkhc-status-pill wkhc-status-pill--<%= status_key %>">
+                  <%= c.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %>
+                </span>
+              </td>
+              <td>
+                <div class="wkhc-actions">
+                  <%= link_to "/wkholidayadmin/calendars/#{c.id}/edit", class: 'wkhc-act-edit', title: l(:button_edit), 'aria-label' => l(:button_edit) do %>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 20h9"></path>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                  <% end %>
+                  <%= form_tag({ controller: 'wkpublicholiday', action: 'calendar_destroy', id: c.id }, :method => :delete, :style => 'display:inline;margin:0;') do %>
+                    <button type="submit" class="wkhc-act-del" title="<%= l(:button_delete) %>" aria-label="<%= l(:button_delete) %>"
+                            data-confirm="<%= l(:text_are_you_sure) %>">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                        <path d="M10 11v6"></path>
+                        <path d="M14 11v6"></path>
+                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                      </svg>
+                    </button>
+                  <% end %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+          <tr id="wkhc-empty-row" style="<%= @rows.empty? ? '' : 'display:none;' %>">
+            <td colspan="11" class="wkhc-nodata"><%= l(:label_no_data) %></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="wkhc-footer">
+      <div id="wkhc-showing">Showing 0 of 0</div>
+      <div class="wkhc-footer-right">
+        <div class="wkhc-pager" id="wkhc-pager"></div>
+        <div class="wkhc-per-page">
+          <label for="wkhc-per-page">Rows per page:</label>
+          <select id="wkhc-per-page">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
+
+<script>
+(function () {
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#wkhc-tbody .wkhc-row'));
+  var emptyRow = document.getElementById('wkhc-empty-row');
+  var searchEl = document.getElementById('wkhc-search');
+  var countryEl = document.getElementById('wkhc-country');
+  var regionEl = document.getElementById('wkhc-region');
+  var statusEl = document.getElementById('wkhc-status');
+  var applyBtn = document.getElementById('wkhc-apply');
+  var clearBtn = document.getElementById('wkhc-clear');
+  var perPageEl = document.getElementById('wkhc-per-page');
+  var showingEl = document.getElementById('wkhc-showing');
+  var pagerEl = document.getElementById('wkhc-pager');
+  var page = 1;
+
+  function render() {
+    var q = (searchEl.value || '').trim().toLowerCase();
+    var ctry = (countryEl.value || '').trim().toLowerCase();
+    var reg = (regionEl.value || '').trim().toLowerCase();
+    var st = statusEl.value || 'all';
+    var perPage = parseInt(perPageEl.value, 10) || 20;
+
+    var matched = rows.filter(function (tr) {
+      if (q && (tr.getAttribute('data-search') || '').indexOf(q) === -1) return false;
+      if (ctry && (tr.getAttribute('data-country') || '').indexOf(ctry) === -1) return false;
+      if (reg && (tr.getAttribute('data-region') || '').indexOf(reg) === -1) return false;
+      if (st !== 'all' && tr.getAttribute('data-status') !== st) return false;
+      return true;
+    });
+
+    var total = matched.length;
+    var totalPages = Math.max(1, Math.ceil(total / perPage));
+    if (page > totalPages) page = totalPages;
+    var start = (page - 1) * perPage;
+    var end = Math.min(start + perPage, total);
+
+    rows.forEach(function (tr) { tr.style.display = 'none'; });
+    matched.forEach(function (tr, i) {
+      if (i >= start && i < end) {
+        tr.style.display = '';
+        var idxCell = tr.querySelector('.wkhc-idx');
+        if (idxCell) idxCell.textContent = String(i + 1);
+      }
+    });
+    if (emptyRow) emptyRow.style.display = total === 0 ? '' : 'none';
+    showingEl.textContent = total === 0 ? 'Showing 0 of 0' : ('Showing ' + (start + 1) + ' \u2013 ' + end + ' of ' + total);
+
+    pagerEl.innerHTML = '';
+    var prev = document.createElement('button');
+    prev.type = 'button';
+    prev.className = 'wkhc-page-btn';
+    prev.textContent = '\u2039';
+    prev.disabled = page <= 1;
+    prev.onclick = function () { if (page > 1) { page--; render(); } };
+    pagerEl.appendChild(prev);
+
+    for (var p = 1; p <= totalPages; p++) {
+      (function (num) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'wkhc-page-btn' + (num === page ? ' is-active' : '');
+        btn.textContent = String(num);
+        btn.onclick = function () { page = num; render(); };
+        pagerEl.appendChild(btn);
+      })(p);
+    }
+
+    var next = document.createElement('button');
+    next.type = 'button';
+    next.className = 'wkhc-page-btn';
+    next.textContent = '\u203a';
+    next.disabled = page >= totalPages;
+    next.onclick = function () { if (page < totalPages) { page++; render(); } };
+    pagerEl.appendChild(next);
+  }
+
+  function applyFilter() { page = 1; render(); }
+  searchEl.addEventListener('input', applyFilter);
+  countryEl.addEventListener('input', applyFilter);
+  regionEl.addEventListener('input', applyFilter);
+  statusEl.addEventListener('change', applyFilter);
+  perPageEl.addEventListener('change', applyFilter);
+  applyBtn.addEventListener('click', applyFilter);
+  clearBtn.addEventListener('click', function () {
+    searchEl.value = '';
+    countryEl.value = '';
+    regionEl.value = '';
+    statusEl.value = 'all';
+    page = 1;
+    render();
+  });
+
+  render();
+})();
+</script>

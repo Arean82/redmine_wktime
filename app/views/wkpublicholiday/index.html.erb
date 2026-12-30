@@ -1,4 +1,5 @@
 <% html_title l(:label_public_holiday) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <% by_day = Hash.new { |h, k| h[k] = [] } %>
 <% Array(@month_items).each do |item| %>
@@ -9,192 +10,882 @@
 <% month_start = Date.new(@year.to_i, @month.to_i, 1) %>
 <% month_end = month_start.end_of_month %>
 <% view = @view.presence || 'month' %>
+<% subject_name = @employee.present? ? @employee.name : User.current.name %>
+<% prev_month = @month.to_i > 1 ? @month.to_i - 1 : 12 %>
+<% prev_year = @month.to_i > 1 ? @year.to_i : @year.to_i - 1 %>
+<% next_month = @month.to_i < 12 ? @month.to_i + 1 : 1 %>
+<% next_year = @month.to_i < 12 ? @year.to_i : @year.to_i + 1 %>
+<% category_options = [[l(:label_wk_all_categories), '']] + WkHolidayCategory.order(:id).pluck(:name, :id) %>
 
-<div class="rhr-topbar">
-  <div>
-    <h1><%= @employee.present? ? l(:label_wk_holidays_of, :name => @employee.name) : l(:label_wk_holidays_of, :name => User.current.name) %></h1>
-  </div>
-  <div class="rhr-actions">
-    <%= link_to url_for(controller: controller_name, action: 'index', format: 'csv', month: @month, year: @year) , class: 'rhr-btn' do %><%= wk_icon(:download) %><span><%= l(:label_wk_export_csv) %></span><% end %>
-    <%= link_to url_for(controller: 'wkpublicholiday', action: 'calendars'), class: 'rhr-btn rhr-btn--ghost' do %><%= wk_icon(:briefcase) %><span><%= l(:label_wk_holiday_setup) %></span><% end %>
-  </div>
-</div>
+<style>
+  .wkhv-wrap {
+    margin: 6px 0 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkhv-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 14px;
+    flex-wrap: wrap;
+  }
+  .wkhv-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .wkhv-heading svg {
+    width: 30px;
+    height: 30px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wkhv-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wkhv-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+  .wkhv-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  a.wkhv-btn-outline,
+  button.wkhv-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 14px;
+    background: #fff;
+    background-color: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  a.wkhv-btn-outline:hover,
+  button.wkhv-btn-outline:hover {
+    background: #f8fafc;
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+    text-decoration: none;
+  }
+  a.wkhv-btn-outline svg,
+  button.wkhv-btn-outline svg {
+    width: 15px;
+    height: 15px;
+    color: #334155;
+    flex-shrink: 0;
+  }
+  button.wkhv-btn-primary,
+  button[type="submit"].wkhv-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 16px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  button.wkhv-btn-primary:hover,
+  button[type="submit"].wkhv-btn-primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+  }
+  button.wkhv-btn-primary svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+  .wkhv-filter-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .wkhv-filter-row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 10px;
+    align-items: end;
+  }
+  .wkhv-filter-row--bottom {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wkhv-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    position: relative;
+  }
+  .wkhv-field label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .wkhv-info-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid #94a3b8;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: help;
+  }
+  .wkhv-input,
+  .wkhv-select {
+    height: 36px;
+    block-size: 36px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  .wkhv-input:focus,
+  .wkhv-select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wkhv-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .wkhv-search-wrap svg {
+    position: absolute;
+    left: 10px;
+    width: 14px;
+    height: 14px;
+    color: #64748b;
+    pointer-events: none;
+  }
+  .wkhv-search-wrap .wkhv-input {
+    padding-left: 32px;
+  }
+  .wkhv-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .wkhv-views {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  a.wkhv-view-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 16px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  a.wkhv-view-pill:hover {
+    background: #f8fafc;
+    color: #0f172a;
+    text-decoration: none;
+  }
+  a.wkhv-view-pill.is-active {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #fff;
+  }
+  .wkhv-main-grid {
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    margin-bottom: 16px;
+  }
+  .wkhv-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .wkhv-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  a.wkhv-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  a.wkhv-nav-btn:hover {
+    background: #f8fafc;
+    text-decoration: none;
+  }
+  .wkhv-period {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+    flex: 1;
+    text-align: center;
+  }
+  .wkhv-legend-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkhv-legend-title {
+    margin: 0 0 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wkhv-legend-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .wkhv-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .wkhv-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-block;
+  }
+  .wkhv-dot--blue { background: #2563eb; }
+  .wkhv-dot--orange { background: #f97316; }
+  .wkhv-dot--amber { background: #d97706; }
+  .wkhv-dot--violet { background: #7c3aed; }
+  .wkhv-dot--slate { background: #7c3aed; }
+  .wkhv-dot--green { background: #16a34a; }
+  .wkhv-dot--teal { background: #0d9488; }
+  .wkhv-dot--red { background: #dc2626; }
 
-<%= form_tag({:controller => controller_name, :action => 'index'}, :method => :get, :id => 'query_form', :class => 'rhr-filters', 'aria-label' => l(:label_wk_holiday_filters)) do %>
-  <%= hidden_field_tag 'view', view, :id => 'view' %>
-  <div class="rhr-field"><label for="hv_month"><%= l(:label_month) %></label>
-    <%= month_field_tag 'month', format('%04d-%02d', @year.to_i, @month.to_i), :id => 'hv_month' %></div>
-  <div class="rhr-field"><label for="hv_calendar"><%= l(:label_wk_calendar) %></label>
-    <%= select_tag 'calendar_id', options_for_select([[l(:label_wk_my_holidays), '']] + WkHolidayCalendar.order(:year, :name).pluck(:name, :id), params[:calendar_id]), :id => 'hv_calendar' %></div>
-  <div class="rhr-field"><label for="hv_country"><%= l(:label_wk_country_code_field) %></label>
-    <%= text_field_tag 'country', @country_code, :id => 'hv_country', :maxlength => 2, :size => 3, :autocomplete => 'off' %></div>
-  <div class="rhr-field"><label for="hv_region"><%= l(:label_wk_region_code_field) %></label>
-    <%= text_field_tag 'region', @region_code, :id => 'hv_region', :maxlength => 10, :size => 8, :autocomplete => 'off' %></div>
-  <div class="rhr-field"><label for="hv_location"><%= l(:field_location) %></label>
-    <%= select_tag 'location_id', options_for_select([[l(:label_wk_all), '']] + WkLocation.order(:name).pluck(:name, :id), @locationId), :id => 'hv_location' %></div>
-  <div class="rhr-field"><label for="hv_department"><%= l(:field_department) %></label>
-    <%= select_tag 'department_id', options_for_select([[l(:label_wk_all), '']] + WkCrmEnumeration.where(:enum_type => 'DP').order(:name).pluck(:name, :id), @department_id), :id => 'hv_department' %></div>
-  <div class="rhr-field rhr-picker">
-    <label for="rhr-picker-hv_employee"><%= l(:label_employee) %></label>
-    <%= text_field_tag nil, @employee.present? ? "#{@employee.name} (#{@employee.id})" : nil, :id => 'rhr-picker-hv_employee',
-                       :role => 'combobox', 'aria-autocomplete' => 'list', 'aria-expanded' => 'false',
-                       :autocomplete => 'off', :placeholder => l(:label_wk_type_to_search) %>
-    <%= hidden_field_tag 'employee_id', @employee_id %>
-    <ul class="rhr-picker-list" id="rhr-picker-hv_employee-list" role="listbox" hidden></ul>
-    <div class="rhr-hint"><%= l(:label_wk_employee_picker_hint) %></div>
-  </div>
-  <div class="rhr-field"><label for="hv_category"><%= l(:label_wk_category) %></label>
-    <%= select_tag 'category', options_for_select([[l(:label_wk_all_categories), '']] + WkHolidayCategory.order(:id).pluck(:name, :id), @category), :id => 'hv_category' %></div>
-  <div class="rhr-field rhr-field--search"><label for="hv_q"><%= l(:label_wk_search) %></label>
-    <%= search_field_tag 'q', @q, :id => 'hv_q', :maxlength => 100 %></div>
-  <div class="rhr-actions">
-    <%= button_tag(:class => 'rhr-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:filter) %><span><%= l(:button_apply) %></span><% end %>
-    <%= link_to url_for(controller: controller_name, action: 'index', clear: true), class: 'rhr-btn rhr-btn--ghost' do %><span><%= l(:button_clear) %></span><% end %>
-  </div>
-<% end %>
+  .wkhv-cal-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  table.wkhv-cal {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin: 0;
+  }
+  table.wkhv-cal thead th {
+    background: #eef4fc;
+    color: #0f172a;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: center;
+    padding: 9px 6px;
+    border-bottom: 1px solid #dbe4f0;
+    border-right: 1px solid #e2e8f0;
+  }
+  table.wkhv-cal thead th:last-child { border-right: 0; }
+  table.wkhv-cal tbody td {
+    height: 82px;
+    vertical-align: top;
+    padding: 6px;
+    border-bottom: 1px solid #e2e8f0;
+    border-right: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  table.wkhv-cal tbody tr:last-child td { border-bottom: 0; }
+  table.wkhv-cal tbody td:last-child { border-right: 0; }
+  table.wkhv-cal tbody td.is-free { background: #fafcff; }
+  table.wkhv-cal tbody td.is-out { background: #f8fafc; }
+  table.wkhv-cal tbody td.is-out .wkhv-daynum { color: #94a3b8; font-weight: 500; }
+  .wkhv-daynum {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  table.wkhv-cal tbody td.is-today .wkhv-daynum time {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #1d4ed8;
+    color: #fff;
+    font-size: 11.5px;
+  }
+  .wkhv-chips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  a.wkhv-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 6px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  a.wkhv-chip:hover { text-decoration: underline; }
+  a.wkhv-chip::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  a.wkhv-chip--blue { background: #e0edff; color: #1e3a8a; }
+  a.wkhv-chip--blue::before { background: #2563eb; }
+  a.wkhv-chip--orange { background: #ffedd5; color: #9a3412; }
+  a.wkhv-chip--orange::before { background: #f97316; }
+  a.wkhv-chip--amber { background: #fef3c7; color: #92400e; }
+  a.wkhv-chip--amber::before { background: #d97706; }
+  a.wkhv-chip--violet,
+  a.wkhv-chip--slate { background: #f3e8ff; color: #5b21b6; }
+  a.wkhv-chip--violet::before,
+  a.wkhv-chip--slate::before { background: #7c3aed; }
+  a.wkhv-chip--green { background: #dcfce7; color: #166534; }
+  a.wkhv-chip--green::before { background: #16a34a; }
+  a.wkhv-chip--teal { background: #ccfbf1; color: #115e59; }
+  a.wkhv-chip--teal::before { background: #0d9488; }
+  a.wkhv-chip--red { background: #fee2e2; color: #991b1b; }
+  a.wkhv-chip--red::before { background: #dc2626; }
+  a.wkhv-chip--optional { border: 1px dashed rgba(15, 23, 42, 0.25); }
 
-<div class="rhr-hv-toolbar">
-  <div class="rhr-views" role="group" aria-label="<%= l(:label_wk_view) %>">
-    <%= link_to l(:label_wk_view_month), url_for(controller: controller_name, action: 'index', view: 'month', month: @month, year: @year), class: 'rhr-chip', 'aria-current' => (view == 'month' ? 'true' : nil) %>
-    <%= link_to l(:label_wk_view_year), url_for(controller: controller_name, action: 'index', view: 'year', year: @year), class: 'rhr-chip', 'aria-current' => (view == 'year' ? 'true' : nil) %>
-    <%= link_to l(:label_wk_view_list), url_for(controller: controller_name, action: 'index', view: 'list', year: @year), class: 'rhr-chip', 'aria-current' => (view == 'list' ? 'true' : nil) %>
-  </div>
-  <div class="rhr-hv-nav" role="group" aria-label="<%= l(:label_wk_period) %>">
-    <%= link_to url_for(controller: controller_name, action: 'index', view: view, month: (@month.to_i > 1 ? @month.to_i - 1 : 12), year: (@month.to_i > 1 ? @year.to_i : @year.to_i - 1)), class: 'rhr-btn rhr-btn--sm', rel: 'prev' do %><span aria-hidden="true">‹</span><span class="rhr-visually-hidden"><%= l(:label_wk_previous_month) %></span><% end %>
-    <strong class="rhr-hv-period"><%= month_start.strftime('%B %Y') %></strong>
-    <%= link_to url_for(controller: controller_name, action: 'index', view: view, month: (@month.to_i < 12 ? @month.to_i + 1 : 1), year: (@month.to_i < 12 ? @year.to_i : @year.to_i + 1)), class: 'rhr-btn rhr-btn--sm', rel: 'next' do %><span aria-hidden="true">›</span><span class="rhr-visually-hidden"><%= l(:label_wk_next_month) %></span><% end %>
-    <%= link_to l(:label_wk_today), url_for(controller: controller_name, action: 'index', view: view), class: 'rhr-btn rhr-btn--sm rhr-btn--ghost' %>
-  </div>
-</div>
+  .wkhv-list-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkhv-list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+  }
+  .wkhv-list-head h2 {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    border: 0;
+    padding: 0;
+  }
+  .wkhv-list-count {
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .wkhv-table-scroll { overflow-x: auto; }
+  table.wkhv-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 13px;
+  }
+  table.wkhv-table thead th {
+    background: #eef4fc;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 12.5px;
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  table.wkhv-table tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  table.wkhv-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkhv-table tbody tr:hover td { background: #f8fafc; }
+  a.wkhv-name-link {
+    color: #1d4ed8;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  a.wkhv-name-link:hover {
+    text-decoration: underline;
+    color: #1e40af;
+  }
+  .wkhv-cat-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .wkhv-opt-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #e0edff;
+    color: #1e3a8a;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .wkhv-opt-pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #2563eb;
+  }
+  .wkhv-nodata {
+    text-align: center;
+    padding: 24px 16px !important;
+    color: #64748b !important;
+  }
+  .wkhv-dialog {
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    background: #fff;
+    color: #0f172a;
+    padding: 20px 22px;
+    width: min(460px, calc(100vw - 32px));
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.2);
+  }
+  .wkhv-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+  .wkhv-dialog h3 {
+    margin: 0 0 12px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wkhv-dialog dl {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 8px 12px;
+    margin: 0 0 16px;
+    font-size: 13px;
+  }
+  .wkhv-dialog dt { color: #64748b; font-weight: 600; }
+  .wkhv-dialog dd { margin: 0; color: #0f172a; }
+  .wkhv-dialog-actions { display: flex; justify-content: flex-end; }
+  @media (max-width: 1120px) {
+    .wkhv-filter-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .wkhv-main-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .wkhv-filter-row { grid-template-columns: 1fr; }
+    table.wkhv-cal tbody td { height: 60px; padding: 3px; }
+  }
+</style>
 
-<p class="rhr-small rhr-muted"><%= l(:label_wk_holidays_apply_to, :name => @employee.present? ? @employee.name : User.current.name) %></p>
-<ul class="rhr-hv-legend" aria-label="<%= l(:label_wk_legend) %>">
-  <li><span class="rhr-hv-cat rhr-hv-color--blue"><%= l(:label_wk_public_holiday_kind) %></span></li>
-  <li><span class="rhr-hv-cat rhr-hv-color--orange"><%= l(:label_wk_restricted_holiday) %></span></li>
-  <li><span class="rhr-hv-cat rhr-hv-color--slate"><%= l(:label_wk_office_closure) %></span></li>
-  <li><span class="rhr-hv-cat rhr-hv-free"><%= l(:label_wk_non_working_day) %></span></li>
-</ul>
+<div class="wkhv-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
+    <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> /
+    <%= link_to l(:label_wk_holiday_categories), '/wkholidayadmin/categories' %> /
+    <span><%= l(:label_wk_public_holidays) %></span>
+  </nav>
+  <div class="wkhv-topbar">
+    <div class="wkhv-heading">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+        <line x1="8" y1="2.5" x2="8" y2="6"></line>
+        <line x1="16" y1="2.5" x2="16" y2="6"></line>
+        <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+        <rect x="7" y="13" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"></rect>
+        <rect x="11" y="13" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"></rect>
+        <rect x="15" y="13" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"></rect>
+        <rect x="7" y="16.5" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"></rect>
+        <rect x="11" y="16.5" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"></rect>
+      </svg>
+      <div>
+        <h1><%= l(:label_wk_holidays_of, :name => subject_name) %></h1>
+        <p class="wkhv-subtitle">View and manage holidays for the selected user.</p>
+      </div>
+    </div>
+    <div class="wkhv-top-actions">
+      <%= link_to url_for(controller: controller_name, action: 'index', format: 'csv', month: @month, year: @year), class: 'wkhv-btn-outline' do %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span><%= l(:label_wk_export_csv) %></span>
+      <% end %>
+      <%= link_to '/wkholidayadmin/calendars', class: 'wkhv-btn-outline' do %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span><%= l(:label_wk_holiday_setup) %></span>
+      <% end %>
+    </div>
+  </div>
 
-<% if view == 'month' %>
-  <div class="rhr-hv-month-wrap">
-    <table class="rhr-hv-month">
-      <caption class="rhr-visually-hidden"><%= l(:label_wk_month_of, :month => month_start.strftime('%B %Y')) %></caption>
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:label_wk_mon) %></th>
-          <th scope="col"><%= l(:label_wk_tue) %></th>
-          <th scope="col"><%= l(:label_wk_wed) %></th>
-          <th scope="col"><%= l(:label_wk_thu) %></th>
-          <th scope="col"><%= l(:label_wk_fri) %></th>
-          <th scope="col"><%= l(:label_wk_sat) %></th>
-          <th scope="col"><%= l(:label_wk_sun) %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% (month_start.beginning_of_week..month_end.end_of_week).to_a.each_slice(7) do |week| %>
-          <tr>
-            <% week.each do |day| %>
-              <% out = day.month != month_start.month %>
-              <% free = day.saturday? || day.sunday? %>
-              <% items = by_day[day] %>
-              <td class="rhr-hv-day<%= ' rhr-hv-day--out' if out %><%= ' rhr-hv-day--free' if free %><%= ' rhr-hv-day--holiday' if items.any? %><%= ' rhr-hv-day--today' if day == Date.current %>">
-                <div class="rhr-hv-daynum"><time datetime="<%= day.strftime('%Y-%m-%d') %>"><%= day.day %></time></div>
-                <% if items.any? %>
-                  <ul class="rhr-hv-chips">
-                    <% items.each do |item| %>
-                      <% span = if item[:from] == item[:to]
-                                  nil
-                                elsif day == item[:from]
-                                  'rhr-hv-span--start'
-                                elsif day == item[:to]
-                                  'rhr-hv-span--end'
-                                else
-                                  'rhr-hv-span--mid'
-                                end %>
-                      <% classes = ['rhr-hv-chip', "rhr-hv-color--#{item[:colour]}", (item[:optional] ? 'rhr-hv-chip--optional' : nil), 'rhr-hv-chip--month', span].compact.join(' ') %>
-                      <li><a class="<%= classes %>" data-rhr-holiday="<%= item[:id] %>"
-                             title="<%= item[:name] %> &middot; <%= item[:category] %>"
-                             href="#"
-                             data-hv-title="<%= item[:name] %>"
-                             data-hv-date="<%= item[:from].strftime('%m/%d/%Y') %><%= item[:to] != item[:from] ? " – #{item[:to].strftime('%m/%d/%Y')}" : '' %>"
-                             data-hv-cat="<%= item[:category] %>"
-                             data-hv-cal="<%= item[:calendar] %>"><%= item[:name] %></a></li>
+  <%= form_tag({:controller => controller_name, :action => 'index'}, :method => :get, :id => 'query_form', :class => 'wkhv-filter-card', 'aria-label' => l(:label_wk_holiday_filters)) do %>
+    <%= hidden_field_tag 'view', view, :id => 'view' %>
+    <div class="wkhv-filter-row">
+      <div class="wkhv-field">
+        <label for="hv_month"><%= l(:label_month) %></label>
+        <%= month_field_tag 'month', format('%04d-%02d', @year.to_i, @month.to_i), :id => 'hv_month', :class => 'wkhv-input' %>
+      </div>
+      <div class="wkhv-field">
+        <label for="hv_calendar"><%= l(:label_wk_calendar) %></label>
+        <%= select_tag 'calendar_id', options_for_select([[l(:label_wk_my_holidays), '']] + WkHolidayCalendar.order(:year, :name).pluck(:name, :id), params[:calendar_id]), :id => 'hv_calendar', :class => 'wkhv-select' %>
+      </div>
+      <div class="wkhv-field">
+        <label for="hv_country"><%= l(:label_wk_country_code_field) %></label>
+        <%= text_field_tag 'country', @country_code, :id => 'hv_country', :maxlength => 2, :autocomplete => 'off', :class => 'wkhv-input' %>
+      </div>
+      <div class="wkhv-field">
+        <label for="hv_region"><%= l(:label_wk_region_code_field) %></label>
+        <%= text_field_tag 'region', @region_code, :id => 'hv_region', :maxlength => 10, :autocomplete => 'off', :class => 'wkhv-input' %>
+      </div>
+      <div class="wkhv-field">
+        <label for="hv_location"><%= l(:field_location) %></label>
+        <%= select_tag 'location_id', options_for_select([[l(:label_wk_all), 'All']] + WkLocation.order(:name).pluck(:name, :id), @locationId), :id => 'hv_location', :class => 'wkhv-select' %>
+      </div>
+      <div class="wkhv-field">
+        <label for="hv_department"><%= l(:field_department) %></label>
+        <%= select_tag 'department_id', options_for_select([[l(:label_wk_all), '']] + WkCrmEnumeration.where(:enum_type => 'DP').order(:name).pluck(:name, :id), @department_id), :id => 'hv_department', :class => 'wkhv-select' %>
+      </div>
+      <div class="wkhv-field rhr-picker">
+        <label for="rhr-picker-hv_employee">
+          <%= l(:label_employee) %>
+          <span class="wkhv-info-icon" title="<%= l(:label_wk_employee_picker_hint) %>">i</span>
+        </label>
+        <%= text_field_tag nil, @employee.present? ? "#{@employee.name} (#{@employee.id})" : nil, :id => 'rhr-picker-hv_employee',
+                           :role => 'combobox', 'aria-autocomplete' => 'list', 'aria-expanded' => 'false',
+                           :autocomplete => 'off', :placeholder => l(:label_wk_type_to_search), :class => 'wkhv-input' %>
+        <%= hidden_field_tag 'employee_id', @employee_id %>
+        <ul class="rhr-picker-list" id="rhr-picker-hv_employee-list" role="listbox" hidden></ul>
+      </div>
+    </div>
+    <div class="wkhv-filter-row--bottom">
+      <div class="wkhv-field" style="width:210px;max-width:100%;">
+        <label for="hv_category"><%= l(:label_wk_category) %></label>
+        <%= select_tag 'category', options_for_select(category_options, @category), :id => 'hv_category', :class => 'wkhv-select' %>
+      </div>
+      <div class="wkhv-field" style="flex:1 1 260px;max-width:340px;">
+        <label for="hv_q"><%= l(:label_wk_search) %></label>
+        <div class="wkhv-search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+          <%= search_field_tag 'q', @q, :id => 'hv_q', :maxlength => 100, :placeholder => 'Search by holiday name...', :class => 'wkhv-input' %>
+        </div>
+      </div>
+      <div class="wkhv-filter-actions">
+        <button type="submit" class="wkhv-btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="3 4 21 4 14 12.5 14 19 10 21 10 12.5 3 4"></polygon>
+          </svg>
+          <span><%= l(:button_apply) %></span>
+        </button>
+        <%= link_to url_for(controller: controller_name, action: 'index', clear: true), class: 'wkhv-btn-outline' do %>
+          <span aria-hidden="true">&times;</span>
+          <span><%= l(:button_clear) %></span>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="wkhv-views" role="group" aria-label="<%= l(:label_wk_view) %>">
+    <%= link_to l(:label_wk_view_month), url_for(controller: controller_name, action: 'index', view: 'month', month: @month, year: @year), class: "wkhv-view-pill#{' is-active' if view == 'month'}", 'aria-current' => (view == 'month' ? 'true' : nil) %>
+    <%= link_to l(:label_wk_view_year), url_for(controller: controller_name, action: 'index', view: 'year', year: @year), class: "wkhv-view-pill#{' is-active' if view == 'year'}", 'aria-current' => (view == 'year' ? 'true' : nil) %>
+    <%= link_to l(:label_wk_view_list), url_for(controller: controller_name, action: 'index', view: 'list', year: @year), class: "wkhv-view-pill#{' is-active' if view == 'list'}", 'aria-current' => (view == 'list' ? 'true' : nil) %>
+  </div>
+
+  <% if view == 'month' %>
+    <% month_items_list = Array(@month_items) %>
+    <div class="wkhv-main-grid">
+      <div class="wkhv-sidebar">
+        <div class="wkhv-nav" role="group" aria-label="<%= l(:label_wk_period) %>">
+          <%= link_to url_for(controller: controller_name, action: 'index', view: view, month: prev_month, year: prev_year), class: 'wkhv-nav-btn', rel: 'prev', title: l(:label_wk_previous_month) do %>&lsaquo;<% end %>
+          <span class="wkhv-period"><%= month_start.strftime('%B %Y') %></span>
+          <%= link_to url_for(controller: controller_name, action: 'index', view: view, month: next_month, year: next_year), class: 'wkhv-nav-btn', rel: 'next', title: l(:label_wk_next_month) do %>&rsaquo;<% end %>
+          <%= link_to l(:label_wk_today), url_for(controller: controller_name, action: 'index', view: view, month: User.current.today.month, year: User.current.today.year), class: 'wkhv-nav-btn' %>
+        </div>
+
+        <div class="wkhv-legend-card" aria-label="<%= l(:label_wk_legend) %>">
+          <h3 class="wkhv-legend-title">Holiday types</h3>
+          <ul class="wkhv-legend-list">
+            <li class="wkhv-legend-item"><span class="wkhv-dot wkhv-dot--blue"></span><span><%= l(:label_wk_public_holiday_kind) %></span></li>
+            <li class="wkhv-legend-item"><span class="wkhv-dot wkhv-dot--orange"></span><span><%= l(:label_wk_restricted_holiday) %></span></li>
+            <li class="wkhv-legend-item"><span class="wkhv-dot wkhv-dot--violet"></span><span><%= l(:label_wk_office_closure) %></span></li>
+            <li class="wkhv-legend-item"><span class="wkhv-dot wkhv-dot--green"></span><span><%= l(:label_wk_non_working_day) %></span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="wkhv-cal-card">
+        <table class="wkhv-cal">
+          <caption class="rhr-visually-hidden"><%= l(:label_wk_month_of, :month => month_start.strftime('%B %Y')) %></caption>
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_mon) %></th>
+              <th scope="col"><%= l(:label_wk_tue) %></th>
+              <th scope="col"><%= l(:label_wk_wed) %></th>
+              <th scope="col"><%= l(:label_wk_thu) %></th>
+              <th scope="col"><%= l(:label_wk_fri) %></th>
+              <th scope="col"><%= l(:label_wk_sat) %></th>
+              <th scope="col"><%= l(:label_wk_sun) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% (month_start.beginning_of_week..month_end.end_of_week).to_a.each_slice(7) do |week| %>
+              <tr>
+                <% week.each do |day| %>
+                  <% out = day.month != month_start.month %>
+                  <% free = day.saturday? || day.sunday? %>
+                  <% items = by_day[day] %>
+                  <% td_classes = [] %>
+                  <% td_classes << 'is-out' if out %>
+                  <% td_classes << 'is-free' if free %>
+                  <% td_classes << 'is-today' if day == Date.current %>
+                  <td class="<%= td_classes.join(' ') %>">
+                    <div class="wkhv-daynum"><time datetime="<%= day.strftime('%Y-%m-%d') %>"><%= day.day %></time></div>
+                    <% if items.any? %>
+                      <ul class="wkhv-chips">
+                        <% items.each do |item| %>
+                          <li>
+                            <a class="wkhv-chip wkhv-chip--<%= item[:colour] %><%= ' wkhv-chip--optional' if item[:optional] %>"
+                               data-rhr-holiday="<%= item[:id] %>"
+                               title="<%= item[:name] %> - <%= item[:category] %>"
+                               href="#"
+                               data-hv-title="<%= item[:name] %>"
+                               data-hv-date="<%= item[:from].strftime('%m/%d/%Y') %><%= item[:to] != item[:from] ? " - #{item[:to].strftime('%m/%d/%Y')}" : '' %>"
+                               data-hv-cat="<%= item[:category] %>"
+                               data-hv-cal="<%= item[:calendar] %>"><%= item[:name] %></a>
+                          </li>
+                        <% end %>
+                      </ul>
                     <% end %>
-                  </ul>
+                  </td>
                 <% end %>
-              </td>
+              </tr>
             <% end %>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
-  <div class="rhr-table-wrap rhr-hv-list">
-    <table class="rhr-table">
-      <caption><%= l(:label_wk_holidays_this_month, :name => @employee.present? ? @employee.name : User.current.name) %></caption>
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:label_wk_dates) %></th>
-          <th scope="col"><%= l(:field_name) %></th>
-          <th scope="col"><%= l(:label_wk_category) %></th>
-          <th scope="col" class="rhr-hide-sm"><%= l(:label_wk_calendar) %></th>
-          <th scope="col" class="rhr-num"><%= l(:label_wk_days) %></th>
-          <th scope="col"><%= l(:label_wk_notes) %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% Array(@month_items).each do |item| %>
-          <tr>
-            <td><%= item[:from].strftime('%m/%d/%Y') %><%= item[:to] != item[:from] ? " – #{item[:to].strftime('%m/%d/%Y')}" : '' %></td>
-            <td><a class="rhr-hv-chip rhr-hv-color--<%= item[:colour] %><%= ' rhr-hv-chip--optional' if item[:optional] %> rhr-hv-chip--plain"
-                   data-rhr-holiday="<%= item[:id] %>" title="<%= item[:name] %> &middot; <%= item[:category] %>"
-                   href="#"><%= item[:name] %></a></td>
-            <td><span class="rhr-hv-cat rhr-hv-color--<%= item[:colour] %>"><%= item[:category] %></span></td>
-            <td class="rhr-hide-sm"><%= item[:calendar] %></td>
-            <td class="rhr-num"><%= item[:days] %></td>
-            <td><% if item[:optional] %><span class="rhr-pill rhr-pill--info"><%= l(:label_wk_optional_not_selected) %></span><% end %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
-<% else %>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table rhr-hv-list">
-      <caption class="rhr-visually-hidden"><%= l(:label_wk_holidays_this_month, :name => User.current.name) %></caption>
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:label_wk_dates) %></th>
-          <th scope="col"><%= l(:field_name) %></th>
-          <th scope="col"><%= l(:label_wk_category) %></th>
-          <th scope="col"><%= l(:label_wk_calendar) %></th>
-          <th scope="col"><%= l(:label_wk_days) %></th>
-          <th scope="col" class="rhr-hide-sm"><%= l(:label_wk_notes) %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% Array(@phEntry).each do |h| %>
-          <tr>
-            <td><%= h.holiday_date.present? ? h.holiday_date.strftime('%d/%m/%Y') : '' %></td>
-            <td><%= h.description %></td>
-            <td><span class="rhr-pill rhr-pill--<%= h.is_optional ? 'warning' : 'info' %>"><%= h.is_optional ? l(:label_wk_optional_holiday) : l(:label_wk_public_holiday_kind) %></span></td>
-            <td><%= h.location&.name %></td>
-            <td class="rhr-num">1</td>
-            <td class="rhr-hide-sm"></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
-<% end %>
+    <div class="wkhv-list-card">
+      <div class="wkhv-list-head">
+        <h2><%= l(:label_wk_holidays_apply_to, :name => subject_name) %></h2>
+        <span class="wkhv-list-count">
+          <%= month_items_list.empty? ? 'Showing 0 of 0' : "Showing 1 \u2013 #{month_items_list.size} of #{month_items_list.size}" %>
+        </span>
+      </div>
+      <div class="wkhv-table-scroll">
+        <table class="wkhv-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_dates) %></th>
+              <th scope="col"><%= l(:field_name) %></th>
+              <th scope="col"><%= l(:label_wk_category) %></th>
+              <th scope="col"><%= l(:label_wk_calendar) %></th>
+              <th scope="col"><%= l(:label_wk_days) %></th>
+              <th scope="col"><%= l(:label_wk_notes) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% month_items_list.each do |item| %>
+              <tr>
+                <td><%= item[:from].strftime('%m/%d/%Y') %><%= item[:to] != item[:from] ? " \u2013 #{item[:to].strftime('%m/%d/%Y')}" : '' %></td>
+                <td>
+                  <a class="wkhv-name-link"
+                     data-rhr-holiday="<%= item[:id] %>"
+                     href="#"
+                     data-hv-title="<%= item[:name] %>"
+                     data-hv-date="<%= item[:from].strftime('%m/%d/%Y') %><%= item[:to] != item[:from] ? " - #{item[:to].strftime('%m/%d/%Y')}" : '' %>"
+                     data-hv-cat="<%= item[:category] %>"
+                     data-hv-cal="<%= item[:calendar] %>"><%= item[:name] %></a>
+                </td>
+                <td>
+                  <span class="wkhv-cat-cell">
+                    <span class="wkhv-dot wkhv-dot--<%= item[:colour] %>"></span>
+                    <span><%= item[:category] %></span>
+                  </span>
+                </td>
+                <td><%= item[:calendar].presence || '–' %></td>
+                <td><%= item[:days] %></td>
+                <td>
+                  <% if item[:optional] %>
+                    <span class="wkhv-opt-pill"><%= l(:label_wk_optional_not_selected) %></span>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+            <% if month_items_list.empty? %>
+              <tr><td colspan="6" class="wkhv-nodata"><%= l(:label_no_data) %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% else %>
+    <div class="wkhv-list-card">
+      <div class="wkhv-list-head">
+        <h2><%= l(:label_wk_holidays_apply_to, :name => subject_name) %> (<%= @year %>)</h2>
+        <div class="wkhv-nav" role="group" aria-label="<%= l(:label_wk_period) %>">
+          <%= link_to url_for(controller: controller_name, action: 'index', view: view, year: @year.to_i - 1), class: 'wkhv-nav-btn', rel: 'prev' do %>&lsaquo;<% end %>
+          <span class="wkhv-period"><%= @year %></span>
+          <%= link_to url_for(controller: controller_name, action: 'index', view: view, year: @year.to_i + 1), class: 'wkhv-nav-btn', rel: 'next' do %>&rsaquo;<% end %>
+          <%= link_to l(:label_wk_today), url_for(controller: controller_name, action: 'index', view: view, year: User.current.today.year), class: 'wkhv-nav-btn' %>
+        </div>
+      </div>
+      <div class="wkhv-table-scroll">
+        <table class="wkhv-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_dates) %></th>
+              <th scope="col"><%= l(:field_name) %></th>
+              <th scope="col"><%= l(:label_wk_category) %></th>
+              <th scope="col"><%= l(:label_wk_calendar) %></th>
+              <th scope="col"><%= l(:label_wk_days) %></th>
+              <th scope="col"><%= l(:label_wk_notes) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% Array(@phEntry).each do |h| %>
+              <tr>
+                <td><%= h.holiday_date.present? ? h.holiday_date.strftime('%m/%d/%Y') : '' %></td>
+                <td><%= h.description %></td>
+                <td>
+                  <span class="wkhv-cat-cell">
+                    <span class="wkhv-dot wkhv-dot--<%= h.is_optional ? 'orange' : 'blue' %>"></span>
+                    <span><%= h.is_optional ? l(:label_wk_optional_holiday) : l(:label_wk_public_holiday_kind) %></span>
+                  </span>
+                </td>
+                <td><%= h.location&.name || '–' %></td>
+                <td>1</td>
+                <td>
+                  <% if h.is_optional %>
+                    <span class="wkhv-opt-pill"><%= l(:label_wk_optional_not_selected) %></span>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+            <% if Array(@phEntry).empty? %>
+              <tr><td colspan="6" class="wkhv-nodata"><%= l(:label_no_data) %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div style="margin-top:10px;">
+      <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+    </div>
+  <% end %>
+</div>
 
-<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
-
-<dialog class="rhr-hv-dialog" id="rhr-hv-dialog" aria-labelledby="rhr-hv-dialog-title">
-  <div class="rhr-hv-dialog-body" data-rhr-hv-dialog-body></div>
-  <form method="dialog" class="rhr-form-actions">
-    <button type="submit" class="rhr-btn" data-rhr-hv-close><%= l(:button_close) %></button>
+<dialog class="wkhv-dialog" id="rhr-hv-dialog" aria-labelledby="rhr-hv-dialog-title">
+  <div data-rhr-hv-dialog-body></div>
+  <form method="dialog" class="wkhv-dialog-actions">
+    <button type="submit" class="wkhv-btn-outline" data-rhr-hv-close><%= l(:button_close) %></button>
   </form>
 </dialog>
 <script>
@@ -206,18 +897,28 @@
       var chip = e.target.closest ? e.target.closest('[data-rhr-holiday]') : null;
       if (!chip) { return; }
       e.preventDefault();
+      body.innerHTML = '';
+      var h3 = document.createElement('h3');
+      h3.id = 'rhr-hv-dialog-title';
+      h3.textContent = chip.getAttribute('data-hv-title') || '';
+      body.appendChild(h3);
+
+      var dl = document.createElement('dl');
       var rows = [
         ['<%= escape_javascript(l(:label_date)) %>', chip.getAttribute('data-hv-date')],
         ['<%= escape_javascript(l(:field_name)) %>', chip.getAttribute('data-hv-title')],
         ['<%= escape_javascript(l(:label_wk_category)) %>', chip.getAttribute('data-hv-cat')],
         ['<%= escape_javascript(l(:label_wk_calendar)) %>', chip.getAttribute('data-hv-cal')]
       ];
-      var html = '<h3 id="rhr-hv-dialog-title">' + chip.getAttribute('data-hv-title') + '</h3><dl class="rhr-dl">';
       rows.forEach(function (r) {
-        html += '<dt>' + r[0] + '</dt><dd>' + (r[1] || '<span class="rhr-muted">&mdash;</span>') + '</dd>';
+        var dt = document.createElement('dt');
+        dt.textContent = r[0];
+        var dd = document.createElement('dd');
+        dd.textContent = r[1] || '\u2014';
+        dl.appendChild(dt);
+        dl.appendChild(dd);
       });
-      html += '</dl>';
-      body.innerHTML = html;
+      body.appendChild(dl);
       if (typeof dialog.showModal === 'function') { dialog.showModal(); } else { dialog.setAttribute('open', 'open'); }
     });
   })();

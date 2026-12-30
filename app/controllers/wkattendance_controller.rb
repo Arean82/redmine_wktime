@@ -26,7 +26,8 @@ class WkattendanceController < WkbaseController
 	before_action :require_login
 	before_action :check_perm_and_redirect, :only => [:edit, :clockedit]
 	before_action :check_update_permission, :only => [:update, :save_clock_in_out]
-	before_action :check_index_perm, :only => [:index]
+	before_action :check_index_perm, :only => [:index, :index_legacy]
+	before_action :check_leave_settings_perm, :only => [:leavesettings]
 	require 'csv'
 
 	accept_api_auth :clockindex, :clockedit, :save_clock_in_out, :get_clock_hours, :index, :edit, :update
@@ -78,7 +79,8 @@ class WkattendanceController < WkbaseController
 		respond_to do |format|
 			format.html do
 				findBySql(selectStr, sqlStr, orderStr, WkUserLeave)
-				render :layout => !request.xhr?
+				tpl = (action_name == 'index_legacy' || !wk_ui_modern?) ? :index_legacy : :index
+				render tpl, :layout => !request.xhr?
 			end
 			format.api do
 				@leave_entries = WkUserLeave.find_by_sql(selectStr + sqlStr + orderStr)
@@ -101,6 +103,10 @@ class WkattendanceController < WkbaseController
         send_data(csv_export(headers: headers, data: data), type: "text/csv; header=present", filename: "userleave.csv")
       end
 		end
+	end
+
+	def index_legacy
+		index
 	end
 
 	def clockindex
@@ -169,7 +175,8 @@ class WkattendanceController < WkbaseController
 		respond_to do |format|
 			format.html do
 				findBySql(selectStr, sqlQuery, orderStr, WkAttendance)
-				render :layout => !request.xhr?
+				tpl = (action_name == 'clockindex_legacy' || !wk_ui_modern?) ? :clockindex_legacy : :clockindex
+				render tpl, :layout => !request.xhr?
 			end
 			format.api do
 				@clk_entries = WkAttendance.find_by_sql(selectStr + sqlQuery + orderStr)
@@ -184,6 +191,10 @@ class WkattendanceController < WkbaseController
 				send_data(csv_export(headers: headers, data: data), type: "text/csv; header=present", filename: "clock.csv")
 			end
 		end
+	end
+
+	def clockindex_legacy
+		clockindex
 	end
 
 	def clockedit
@@ -656,9 +667,16 @@ class WkattendanceController < WkbaseController
 		render json: clock
 	end
 
+	def check_leave_settings_perm
+		render_403 unless validateERPPermission('A_ATTEND') || validateERPPermission('A_EMP')
+	end
+
 	def leavesettings
+		rule_flags = WkLeaveTypeSetting::RULE_FLAGS
 		if request.post?
-      setting = params[:settings] ? params[:settings].to_unsafe_h : {}
+			setting = params[:settings] ? params[:settings].to_unsafe_h : {}
+			meta_map = (JSON.parse(params[:leave_type_settings_json].to_s) rescue {})
+			meta_map = {} unless meta_map.is_a?(Hash)
 			if setting.present?
 				setting.each do |key, value|
 					leaveSettings = WkSetting.where("name = ?", key ).first
@@ -667,13 +685,41 @@ class WkattendanceController < WkbaseController
 					leaveSettings.value = value
 					leaveSettings.save()
 				end
+				raw_leave = WkSetting.where("name = 'leave_settings'").pluck(:value).first
+				entries = raw_leave.present? ? (JSON.parse(raw_leave) rescue []) : []
+				entries.each do |entry|
+					parts = entry.to_s.split('|')
+					issue_id = parts[0].to_i
+					next if issue_id <= 0
+					lts = WkLeaveTypeSetting.find_or_initialize_by(:issue_id => issue_id)
+					lts.code = parts[4].to_s.strip
+					if (m = meta_map[issue_id.to_s]).is_a?(Hash)
+						lts.color = m['color'].presence if m.key?('color')
+						lts.min_notice_days = m['min_notice_days'].presence if m.key?('min_notice_days')
+						lts.max_consecutive_days = m['max_consecutive_days'].presence if m.key?('max_consecutive_days')
+						lts.sort_order = m['sort_order'].presence || 0 if m.key?('sort_order')
+						lts.status = m['status'].presence || 'active' if m.key?('status')
+						rule_flags.each do |flag|
+							lts.send("#{flag}=", ActiveModel::Type::Boolean.new.cast(m[flag])) if m.key?(flag)
+						end
+					end
+					lts.save
+				end
 			else
 				leaveSettings = WkSetting.where("name = 'leave_settings'").first
 				leaveSettings.destroy if leaveSettings.present?
 			end
-			redirect_to controller: 'wkattendance', action: 'leavesettings', tab: 'leave'
 			flash[:notice] = l(:notice_successful_update)
+			return_to = params[:return_to].to_s
+			if return_to.present? && return_to.start_with?('/') && !return_to.start_with?('//')
+				redirect_to return_to
+			else
+				redirect_to controller: 'wkattendance', action: 'leavesettings', tab: 'leave'
+			end
+			return
 		end
 		@leaveSettings = getLeaveSettings
+		ids = (@leaveSettings || []).map { |el| el.to_s.split('|').first.to_i }.select { |id| id > 0 }
+		@leaveTypeMeta = WkLeaveTypeSetting.meta_map_for(ids)
 	end
 end

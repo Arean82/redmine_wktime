@@ -70,6 +70,10 @@ class WkexpenseController < WktimeController
                                              .where('updated_at >= ?', Date.current.beginning_of_month).sum(:total).to_f
     @currency_unit = number_currency_format_unit
     @finding_counts = expense_finding_counts(@my_claims + @team_claims)
+    @users = User.active.order(:firstname, :lastname).to_a
+    @advances = WkExpenseAdvance.order(:id => :desc).to_a
+    @categories = WkExpenseCategory.where(:status => 'active').order(:sort_order, :name).to_a
+    @projects = Project.active.order(:name).to_a
   end
 
   # Policy findings of each claim shown on the page: one entry per claim id.

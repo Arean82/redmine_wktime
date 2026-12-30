@@ -16,7 +16,14 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 class WkpublicholidayController < WkbaseController
 
-  menu_item :wkattendance
+  HOLIDAY_ADMIN_ACTIONS = [:calendars, :calendar_show, :calendar_new, :calendar_edit,
+                           :calendar_save, :calendar_destroy, :calendar_assign,
+                           :assignment_end, :calendar_archive,
+                           :categories, :category_new, :category_edit,
+                           :category_save, :category_destroy].freeze
+
+  menu_item :wkhradmin, :only => HOLIDAY_ADMIN_ACTIONS
+  menu_item :wkattendance, :except => HOLIDAY_ADMIN_ACTIONS
 
   before_action :check_holiday_setup_perm, :only => [:calendar_show, :calendar_new, :calendar_edit,
                                                      :calendar_assign, :assignment_end, :calendar_archive,
@@ -31,6 +38,18 @@ class WkpublicholidayController < WkbaseController
 	def index
 		@year ||= User.current.today.year
 		@month ||= User.current.today.month
+		if params[:clear].present?
+			session[controller_name] = {} if session[controller_name].is_a?(Hash)
+			params.delete(:location_id)
+			params.delete(:month)
+			params.delete(:year)
+		elsif params[:month].to_s.include?('-')
+			parts = params[:month].to_s.split('-')
+			if parts.length == 2 && parts[0].to_i > 1900 && (1..12).include?(parts[1].to_i)
+				params[:year] = parts[0].to_i.to_s
+				params[:month] = parts[1].to_i.to_s
+			end
+		end
 		set_filter_session
 		if getSession(:year) and getSession(:year).to_i > 1900
 			@year = getSession(:year).to_i
@@ -38,6 +57,7 @@ class WkpublicholidayController < WkbaseController
 				@month = getSession(:month).to_i
 			end
 		end
+		@month = User.current.today.month unless (1..12).include?(@month.to_i)
 		# Permission filtering is applied automatically by the location default_scope
 		# (LocationScoped) on list actions. For restricted users, don't force the org
 		# default location; just honour an explicitly picked location.
@@ -55,7 +75,7 @@ class WkpublicholidayController < WkbaseController
 			entries = WkPublicHoliday.where(:location_id => WkLocation.subtree_ids(locationId))
 		end
 		@locationId = locationId.blank? ? "All" :  locationId
-		if getSession(:month).present?
+		if getSession(:month).present? && (1..12).include?(@month.to_i) && (params[:view].blank? || params[:view] == 'month')
 			month_beginning = Date.new(@year, @month)
 			month_ending = month_beginning.end_of_month
 			entries = entries.where(:holiday_date => month_beginning..month_ending)
@@ -70,18 +90,25 @@ class WkpublicholidayController < WkbaseController
 			entries = entries.where(:holiday_date => startMonth..(endMonth))
 		end
 		@view = params[:view].presence || 'month'
-		@employee = @employee_id.present? ? User.find_by(:id => @employee_id) : nil
-		@country_code = params[:country_code].presence
-		@region_code = params[:region_code].presence
+		@country_code = params[:country_code].presence || params[:country].presence
+		@region_code = params[:region_code].presence || params[:region].presence
 		if @country_code.present? || @region_code.present?
 			addresses = WkAddress.all
-			addresses = addresses.select { |a| a.country.to_s == @country_code } if @country_code.present?
-			addresses = addresses.select { |a| a.state.to_s == @region_code } if @region_code.present?
+			addresses = addresses.select { |a| a.country.to_s.casecmp?(@country_code) } if @country_code.present?
+			addresses = addresses.select { |a| a.state.to_s.casecmp?(@region_code) } if @region_code.present?
 			location_ids = WkLocation.where(:address_id => addresses.map(&:id)).pluck(:id)
 			entries = location_ids.any? ? entries.where(:location_id => location_ids) : entries.where(:id => nil)
 		end
 		@country_codes = WkAddress.where.not(:country => [nil, '']).distinct.order(:country).pluck(:country)
 		@region_codes = WkAddress.where.not(:state => [nil, '']).distinct.order(:state).pluck(:state)
+		@calendar_id = params[:calendar_id].presence
+		if @calendar_id.present?
+			picked_cal = WkHolidayCalendar.find_by(:id => @calendar_id)
+			if picked_cal.present?
+				cal_loc_ids = picked_cal.location_id_list
+				entries = entries.where(:location_id => cal_loc_ids) if cal_loc_ids.any?
+			end
+		end
 		@department_id = params[:department_id].presence
 		@employee_id = params[:employee_id].presence
 		@employee = @employee_id.present? ? User.find_by(:id => @employee_id) : nil
@@ -100,18 +127,24 @@ class WkpublicholidayController < WkbaseController
 		@q = params[:q].to_s.strip
 		@category = params[:category].presence
 		if @q.present?
-			needle = @q.downcase
-			entries = entries.select { |e| e.description.to_s.downcase.include?(needle) }
+			needle = "%#{WkPublicHoliday.sanitize_sql_like(@q.downcase)}%"
+			entries = entries.where("LOWER(description) LIKE ?", needle)
 		end
 		if @category == 'optional'
-			entries = entries.select { |e| e.is_optional }
+			entries = entries.where(:is_optional => true)
 		elsif @category == 'public'
-			entries = entries.select { |e| !e.is_optional }
+			entries = entries.where(:is_optional => false)
+		elsif @category.to_s.to_i > 0
+			entries = entries.where(:category_id => @category.to_i)
 		end
 		entries = entries.order(:holiday_date)
 		@month_start = Date.new(@year.to_i, @month.to_i, 1)
 		@month_end = @month_start.end_of_month
-		@month_items = month_holiday_items(@month_start, @month_end)
+		has_month_filters = @calendar_id.present? || @country_code.present? || @region_code.present? ||
+			@department_id.present? || @employee_id.present? || @q.present? || @category.present? ||
+			(locationId.present? && locationId != 'All')
+		allowed_holiday_ids = has_month_filters ? entries.pluck(:id) : nil
+		@month_items = month_holiday_items(@month_start, @month_end, allowed_holiday_ids)
 
 		respond_to do |format|
 			format.html do
@@ -129,18 +162,22 @@ class WkpublicholidayController < WkbaseController
 	# The holidays and the multi-day occurrences clipped to the given month:
 	# one entry per holiday, with the date range, the day count, the category
 	# colour band and the calendar it belongs to.
-	def month_holiday_items(from, to)
+	def month_holiday_items(from, to, allowed_ids = nil)
 		categories = WkHolidayCategory.pluck(:id, :name, :color).each_with_object({}) { |(id, name, color), h| h[id] = { :name => name, :color => color } }
 		locations = WkLocation.pluck(:id, :name).to_h
 		items = []
-		occurrences = WkHolidayOccurrence.where(:status => 'active').where('start_on <= ? AND end_on >= ?', to, from).to_a
+		occurrences = WkHolidayOccurrence.where(:status => 'active').where('start_on <= ? AND end_on >= ?', to, from)
+		occurrences = occurrences.where(:holiday_id => allowed_ids) unless allowed_ids.nil?
+		occurrences = occurrences.to_a
 		occurrences.each do |occ|
 			holiday = WkPublicHoliday.find_by(:id => occ.holiday_id)
 			next if holiday.nil?
 			items << holiday_item(holiday, occ.start_on.to_date, occ.end_on.to_date, occ.id, categories, locations)
 		end
 		covered = occurrences.map(&:holiday_id)
-		WkPublicHoliday.where(:holiday_date => from..to).where.not(:id => covered).order(:holiday_date).each do |holiday|
+		direct_scope = WkPublicHoliday.where(:holiday_date => from..to).where.not(:id => covered)
+		direct_scope = direct_scope.where(:id => allowed_ids) unless allowed_ids.nil?
+		direct_scope.order(:holiday_date).each do |holiday|
 			items << holiday_item(holiday, holiday.holiday_date.to_date, holiday.holiday_date.to_date, nil, categories, locations)
 		end
 		items.sort_by { |item| [item[:from], item[:name].to_s] }
@@ -315,10 +352,15 @@ class WkpublicholidayController < WkbaseController
 	def calendars
 		@calendars = WkHolidayCalendar.order(:year => :desc, :name => :asc).to_a
 		@locations = WkLocation.order(:name).to_a
+		loc_map = @locations.each_with_object({}) { |l, h| h[l.id] = l }
+		leave_calendars = WkLeaveCalendar.where(:active => true).to_a
+		sun_first_names = I18n.t('date.abbr_day_names')
+		mon_first_names = WkHolidayCalendar.day_names
 		@rows = @calendars.map do |cal|
 			loc_ids = cal.location_id_list
+			loc_names = loc_ids.map { |id| loc_map[id]&.name }.compact
 			countries = loc_ids.map do |id|
-				loc = WkLocation.where(:id => id).first
+				loc = loc_map[id]
 				next nil if loc.nil? || loc.address_id.blank?
 				addr = WkAddress.where(:id => loc.address_id).first
 				next nil if addr.nil?
@@ -329,19 +371,28 @@ class WkpublicholidayController < WkbaseController
 				case a.target_kind
 				when 'global' then l(:label_wk_whole_organization)
 				when 'department' then WkCrmEnumeration.where(:id => a.target_id).pluck(:name).first.to_s
-				when 'location' then WkLocation.where(:id => a.target_id).pluck(:name).first.to_s
+				when 'location' then loc_map[a.target_id.to_i]&.name.to_s
 				when 'group' then WkHolidayGroup.where(:id => a.target_id).pluck(:name).first.to_s
 				when 'employee' then User.where(:id => a.target_id).pluck(:firstname, :lastname).map { |f, l| "#{f} #{l}" }.first.to_s
 				else a.target_value.to_s
 				end
 			end.reject(&:blank?).uniq
-			leave_calendar = WkLeaveCalendar.where(:active => true).to_a.detect { |lc| (lc.location_id_list & loc_ids).any? }
+			leave_calendar = leave_calendars.detect { |lc| (lc.location_id_list & loc_ids).any? }
+			working_day_labels = if cal.working_days.present?
+				cal.working_day_list.map { |idx| mon_first_names[idx] }.compact
+			elsif leave_calendar.present? && leave_calendar.working_day_numbers.any?
+				leave_calendar.working_day_numbers.map { |num| sun_first_names[num % 7] }.compact
+			else
+				cal.working_day_list.map { |idx| mon_first_names[idx] }.compact
+			end
 			holidays = WkPublicHoliday.where(:holiday_date => Date.new(cal.year, 1, 1)..Date.new(cal.year, 12, 31)).to_a.select do |h|
 				loc_ids.empty? ? h.location_id.blank? : loc_ids.include?(h.location_id.to_i)
 			end
 			{ :calendar => cal, :country_region => countries.join(', '),
 			  :assigned_to => assigned.join(', '),
+			  :location_names => loc_names.join(', '),
 			  :working_days => leave_calendar.present? ? leave_calendar.working_days : '',
+			  :working_day_labels => working_day_labels,
 			  :holidays => holidays.size }
 		end
 	end

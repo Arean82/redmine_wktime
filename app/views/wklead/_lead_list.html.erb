@@ -1,70 +1,201 @@
 <%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<div class="autoscroll">
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-	<table class="wk-list-table">
-		<thead>
-			<tr>
-				<th scope="col" class="lbl-txt-align"><input type="checkbox" id="wk_crm_bulk_all" title="<%= l(:label_wk_crm_select_all) %>" /></th>
-				<% if controller.is_referral %>
-					<% activityHeaders = getReferralHeaders(entries) || [] %>
-					<%= sort_header_tag('location_name', :caption => l(:field_location), class: "lbl-txt-align") %>
-					<%= sort_header_tag('lead_name', :caption => l(:field_name), class: "lbl-txt-align") %>
-					<%= sort_header_tag('status', :caption => l(:field_status), class: "lbl-txt-align") %>
-					<th scope="col" class="lbl-txt-align"><%= l(:label_degree) %></th>
-					<%= sort_header_tag('pass_out', :caption => l(:label_pass_out), class: "lbl-txt-align") %>
-					<%= sort_header_tag('referred_by', :caption => l(:label_referred_by), class: "lbl-txt-align") %>
-					<% activityHeaders.map do |col| %>
-						<th scope="col" class="lbl-txt-align"><%= col %></th>
-					<% end %>
-				<% else %>
-					<%= sort_header_tag('lead_name', :caption => l(:field_name), class: "lbl-txt-align") %>
-					<%= sort_header_tag('status', :caption => l(:field_status), class: "lbl-txt-align") %>
-					<%= sort_header_tag('acc_name', :caption => l(:label_account_name), class: "lbl-txt-align") %>
-					<%= sort_header_tag('location_name', :caption => l(:field_location), class: "lbl-txt-align") %>
-					<th scope="col" class="lbl-txt-align"><%= l(:label_work_phone) %></th>
-					<th scope="col" class="lbl-txt-align"><%= l(:field_mail) %></th>
-					<%= sort_header_tag('updated_by_user_id', :caption => l(:field_status_modified_by), class: "lbl-txt-align") %>
-					<%= sort_header_tag('updated_at', :caption => l(:field_updated_on), class: "lbl-txt-align") %>
-				<% end %>
-				<th scope="col"></th>
-			</tr>
-		</thead>
-		<tbody>
-			<% entries.each do |entry| %>
-				<tr>
-					<td class="lbl-txt-align"><input type="checkbox" class="wk-crm-bulk-cb" name="ids[]" value="<%= entry.id %>" /></td>
-					<% if controller.is_referral %>
-						<td class="lbl-txt-align"><%=h entry.contact.location_id.blank? ? "" : entry.contact&.location&.name %></td>
-						<td class="lbl-txt-align"><%= link_to entry.contact&.name, {:action => 'edit', :lead_id => entry.id, :address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit) %></td>
-						<td class="lbl-txt-align colorcode-bg-setup col-status-<%= entry.status %>"><%=h getLeadStatusHash[entry.status] %></td>
-						<td class="lbl-txt-align"><%= entry&.candidate&.degree %></td>
-						<td class="lbl-txt-align"><%= entry&.candidate&.pass_out %></td>
-						<td class="lbl-txt-align"><%= entry&.referred&.name %></td>
-						<% (activityHeaders).map do |col| %>
-							<td>
-								<%= ((entry.activities&.order(updated_at: :desc) || []).map{|act| (act.interview_type&.name&.titleize || act.name.titleize) == col ? act.rating : ""})&.reject(&:blank?)&.first %>
-							</td>
-						<% end %>
-					<% else %>
-						<td class="lbl-txt-align"><%= link_to entry.contact&.name, {:action => 'edit', :lead_id => entry.id, :address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit) %></td>
-						<td class="lbl-txt-align colorcode-bg-setup col-status-<%= entry.status %>"><%=h getLeadStatusHash[entry.status] %></td>
-						<td class="lbl-txt-align"><%=h entry.account.blank? ? "" : entry.account.name %></td>
-						<td class="lbl-txt-align"><%=h entry.contact&.location_id.blank? ? "" : entry.contact&.location&.name %></td>
-						<td class="lbl-txt-align"><%=h entry.contact&.address.blank? ? "" : entry.contact&.address&.work_phone %></td>
-						<td class="lbl-txt-align"><%=h entry.contact&.address.blank? ? "" : entry.contact&.address&.email %></td>
-						<td class="lbl-txt-align"><%=h entry.created_by_user&.name(:firstname_lastname) %></td>
-						<td class="lbl-txt-align"><%=h entry.updated_at.localtime.strftime("%Y-%m-%d %H:%M:%S") %></td>
-					<% end %>
-					<td align="center">
-						<%= link_to sprite_icon('edit'), {:action => 'edit', :lead_id => entry.id,:address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit) %>
-						<% if controller.deletePermission %>
-							&nbsp;&nbsp;<%= link_to sprite_icon('del'), {:action => 'destroy', :lead_id => entry.id, :tab => controller.controller_name, id: entry.id},
-								:data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete) %>
-						<% end %>
-					</td>
-				</tr>
-			<% end %>
-		</tbody>
-	</table>
+<style>
+  .wkld-table-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkld-table-scroll { overflow-x: auto; }
+  table.wkld-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 13px;
+  }
+  table.wkld-table thead th {
+    background: #dceafe;
+    color: #1e3a8a;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    text-align: left;
+    padding: 11px 14px;
+    border-bottom: 1px solid #cbd5e1;
+    white-space: nowrap;
+  }
+  table.wkld-table thead th a {
+    color: #1e3a8a;
+    text-decoration: none;
+  }
+  table.wkld-table thead th a:hover { text-decoration: underline; }
+  table.wkld-table thead th a.sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 18px 0 0;
+    background-repeat: no-repeat !important;
+    background-position: right center !important;
+    background-color: transparent !important;
+  }
+  table.wkld-table thead th a.sort:has(svg) {
+    background-image: none !important;
+    padding: 0 !important;
+  }
+  table.wkld-table thead th a.sort svg.icon-svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+  table.wkld-table tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  table.wkld-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkld-table tbody tr:hover td { background: #f8fafc; }
+  .wkld-name-link {
+    color: #1d4ed8;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .wkld-name-link:hover {
+    color: #1e40af;
+    text-decoration: underline;
+  }
+  .wkld-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #e0edff;
+    color: #1e3a8a;
+    white-space: nowrap;
+  }
+  .wkld-status-pill.is-A { background: #dcfce7; color: #166534; }
+  .wkld-status-pill.is-N { background: #dbeafe; color: #1e40af; }
+  .wkld-status-pill.is-IP { background: #fef3c7; color: #92400e; }
+  .wkld-status-pill.is-R { background: #f1f5f9; color: #475569; }
+  .wkld-status-pill.is-D { background: #fee2e2; color: #991b1b; }
+  .wkld-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  a.wkld-act-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    color: #1d4ed8;
+    text-decoration: none;
+  }
+  a.wkld-act-edit:hover { background: #dbeafe; }
+  a.wkld-act-del {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: #fef2f2;
+    border: 1px solid #fee2e2;
+    color: #dc2626;
+    text-decoration: none;
+  }
+  a.wkld-act-del:hover { background: #fee2e2; }
+</style>
+<div class="wkld-table-card">
+  <div class="wkld-table-scroll">
+    <table class="wkld-table">
+      <thead>
+        <tr>
+          <th scope="col" style="width:40px;"><input type="checkbox" id="wk_crm_bulk_all" title="<%= l(:label_wk_crm_select_all) %>" /></th>
+          <% if controller.is_referral %>
+            <% activityHeaders = getReferralHeaders(entries) || [] %>
+            <%= sort_header_tag('location_name', :caption => l(:field_location)) %>
+            <%= sort_header_tag('lead_name', :caption => l(:field_name)) %>
+            <%= sort_header_tag('status', :caption => l(:field_status)) %>
+            <th scope="col"><%= l(:label_degree) %></th>
+            <%= sort_header_tag('pass_out', :caption => l(:label_pass_out)) %>
+            <%= sort_header_tag('referred_by', :caption => l(:label_referred_by)) %>
+            <% activityHeaders.map do |col| %>
+              <th scope="col"><%= col %></th>
+            <% end %>
+          <% else %>
+            <%= sort_header_tag('lead_name', :caption => l(:field_name)) %>
+            <%= sort_header_tag('status', :caption => l(:field_status)) %>
+            <%= sort_header_tag('acc_name', :caption => l(:label_account_name)) %>
+            <%= sort_header_tag('location_name', :caption => l(:field_location)) %>
+            <th scope="col"><%= l(:label_work_phone) %></th>
+            <th scope="col"><%= l(:field_mail) %></th>
+            <%= sort_header_tag('updated_by_user_id', :caption => l(:field_status_modified_by)) %>
+            <%= sort_header_tag('updated_at', :caption => l(:field_updated_on)) %>
+          <% end %>
+          <th scope="col" style="width:80px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% entries.each do |entry| %>
+          <tr>
+            <td><input type="checkbox" class="wk-crm-bulk-cb" name="ids[]" value="<%= entry.id %>" /></td>
+            <% if controller.is_referral %>
+              <td><%=h entry.contact.location_id.blank? ? "–" : entry.contact&.location&.name %></td>
+              <td><%= link_to entry.contact&.name, {:action => 'edit', :lead_id => entry.id, :address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit), :class => 'wkld-name-link' %></td>
+              <td><span class="wkld-status-pill is-<%= entry.status %>"><%=h getLeadStatusHash[entry.status] %></span></td>
+              <td><%= entry&.candidate&.degree %></td>
+              <td><%= entry&.candidate&.pass_out %></td>
+              <td><%= entry&.referred&.name %></td>
+              <% activityHeaders.map do |col| %>
+                <td>
+                  <%= ((entry.activities&.order(updated_at: :desc) || []).map{|act| (act.interview_type&.name&.titleize || act.name.titleize) == col ? act.rating : ""})&.reject(&:blank?)&.first %>
+                </td>
+              <% end %>
+            <% else %>
+              <td><%= link_to entry.contact&.name, {:action => 'edit', :lead_id => entry.id, :address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit), :class => 'wkld-name-link' %></td>
+              <td><span class="wkld-status-pill is-<%= entry.status %>"><%=h getLeadStatusHash[entry.status] %></span></td>
+              <td><%=h entry.account.blank? ? "–" : entry.account.name %></td>
+              <td><%=h entry.contact&.location_id.blank? ? "–" : entry.contact&.location&.name %></td>
+              <td><%=h entry.contact&.address.blank? ? "–" : entry.contact&.address&.work_phone %></td>
+              <td><%=h entry.contact&.address.blank? ? "–" : entry.contact&.address&.email %></td>
+              <td><%=h entry.created_by_user&.name(:firstname_lastname) %></td>
+              <td><%=h entry.updated_at.localtime.strftime("%Y-%m-%d %H:%M:%S") %></td>
+            <% end %>
+            <td>
+              <div class="wkld-row-actions">
+                <%= link_to({:action => 'edit', :lead_id => entry.id, :address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit), :class => 'wkld-act-edit') do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
+                <% end %>
+                <% if controller.deletePermission %>
+                  <%= link_to({:action => 'destroy', :lead_id => entry.id, :tab => controller.controller_name, id: entry.id}, :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete), :class => 'wkld-act-del') do %>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    </svg>
+                  <% end %>
+                <% end %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
 </div>
-<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+<div style="margin-top:10px;">
+  <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+</div>

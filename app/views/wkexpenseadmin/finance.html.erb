@@ -1,125 +1,153 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<%= render partial: "wkattendance/render_hr_tabs" %>
-<%= render partial: 'wkexpense/tabs', locals: { :current => 'finance' } %>
+<%= render partial: 'wkexpense/te_header' %>
 <% money = lambda { |value| "#{format('%.2f', value.to_f)} #{@currency}" } %>
 <% max_spend = @spend_by_department.map { |row| row[:amount].to_f }.max.to_f %>
 <% claim_pill = { 'approved' => 'success', 'submitted' => 'info', 'draft' => 'neutral', 'rejected' => 'danger',
-                 'paid' => 'success', 'partially_paid' => 'info', 'cancelled' => 'neutral' } %>
+                  'paid' => 'success', 'partially_paid' => 'info', 'cancelled' => 'neutral' } %>
 <% claim_status = { 'approved' => l(:label_wk_claim_approved_not_paid), 'submitted' => l(:label_wk_claim_in_approval),
-                   'draft' => l(:label_wk_status_draft), 'rejected' => l(:label_wk_claim_rejected),
-                   'paid' => l(:label_wk_status_paid), 'partially_paid' => l(:label_wk_claim_partially_paid),
-                   'cancelled' => l(:label_wk_claim_cancelled) } %>
+                    'draft' => l(:label_wk_status_draft), 'rejected' => l(:label_wk_claim_rejected),
+                    'paid' => l(:label_wk_status_paid), 'partially_paid' => l(:label_wk_claim_partially_paid),
+                    'cancelled' => l(:label_wk_claim_cancelled) } %>
 
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_expense_finance) %></h1></div>
-</div>
+<div class="wkte-wrap">
+  <%= render partial: 'wkexpense/tabs', locals: { :current => 'finance' } %>
 
-<div class="rhr-stats" role="list">
-  <div class="rhr-card rexp-stat" role="listitem"><div class="rhr-stat"><%= @claims_to_pay.size %></div><div class="rhr-stat-label"><%= l(:label_wk_claims_to_pay) %></div></div>
-  <div class="rhr-card rexp-stat" role="listitem"><div class="rhr-stat"><%= money.call(@total_outstanding) %></div><div class="rhr-stat-label"><%= l(:label_wk_outstanding_reimbursement) %></div></div>
-  <div class="rhr-card rexp-stat" role="listitem"><div class="rhr-stat"><%= @claims_in_approval.size %></div><div class="rhr-stat-label"><%= l(:label_wk_claims_in_approval) %></div></div>
-  <div class="rhr-card rexp-stat" role="listitem"><div class="rhr-stat"><%= @flagged_claims.size %></div><div class="rhr-stat-label"><%= l(:label_wk_claims_with_policy_findings) %></div></div>
-</div>
-
-<section class="rhr-card" aria-labelledby="rexp-topay">
-  <h2 id="rexp-topay"><%= l(:label_wk_claims_to_pay) %></h2>
-  <% if @claims_to_pay.any? %>
-    <div class="rhr-table-wrap">
-      <table class="rhr-table">
-        <caption class="rhr-visually-hidden"><%= l(:label_wk_claims_to_pay) %></caption>
-        <thead><tr>
-          <th scope="col"><%= l(:label_wk_reference) %></th>
-          <th scope="col"><%= l(:label_employee) %></th>
-          <th scope="col"><%= l(:field_wk_document_title) %></th>
-          <th scope="col" class="rhr-num"><%= l(:label_wk_total) %></th>
-          <th scope="col" class="rhr-num rhr-hide-sm"><%= l(:label_wk_outstanding) %></th>
-          <th scope="col"><%= l(:field_status) %></th>
-          <th scope="col" class="rhr-hide-sm"><%= l(:label_wk_updated) %></th>
-        </tr></thead>
-        <tbody>
-          <% @claims_to_pay.each do |c| %>
-            <tr>
-              <td><%= link_to(c.reference.presence || "##{c.id}", { controller: 'wkexpenseadmin', action: 'claim_show', id: c.id }) %></td>
-              <td><%= c.user&.name %></td>
-              <td><%= c.title %><% if @finding_counts[c.id].to_i > 0 %> <span class="rhr-pill rhr-pill--warning"><%= l(:label_wk_policy_finding_count, :count => @finding_counts[c.id]) %></span><% end %></td>
-              <td class="rhr-num"><%= money.call(c.total) %></td>
-              <td class="rhr-num rhr-hide-sm"><%= c.outstanding.to_f > 0 ? money.call(c.outstanding) : '–' %></td>
-              <td><span class="rhr-pill rhr-pill--<%= claim_pill[c.status] || 'neutral' %>"><%= claim_status[c.status] || c.status %></span></td>
-              <td class="rhr-hide-sm"><%= c.updated_at.present? ? c.updated_at.strftime('%m/%d/%Y') : '' %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
+  <div class="wkte-head">
+    <div>
+      <nav class="wkte-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to l(:label_wk_expenses), { controller: 'wkexpense', action: 'index' } %>
+        <span class="sep">/</span>
+        <span><%= l(:label_wk_exp_tab_finance) %></span>
+      </nav>
+      <h1><%= l(:label_wk_expense_finance) %></h1>
+      <p class="wkte-sub">Payment queue, policy exceptions and expense reporting.</p>
     </div>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
-</section>
+  </div>
 
-<div class="rhr-split">
-  <section class="rhr-card" aria-labelledby="rexp-advpay">
-    <h2 id="rexp-advpay"><%= l(:label_wk_exp_tab_advances) %></h2>
-    <% if @advances.empty? %><p class="rhr-muted"><%= l(:label_wk_no_travel_advances) %></p><% end %>
-    <ul class="rhr-list">
-      <% @advances.each do |a| %>
-        <li><span><%= a.user&.name %> &middot; <%= a.purpose %></span><span><%= money.call(a.amount) %></span></li>
-      <% end %>
-    </ul>
+  <div class="wkte-cards" role="list">
+    <div class="wkte-metric" role="listitem"><div class="wkte-metric-val"><%= @claims_to_pay.size %></div><div class="wkte-metric-lbl"><%= l(:label_wk_claims_to_pay) %></div></div>
+    <div class="wkte-metric" role="listitem"><div class="wkte-metric-val"><%= money.call(@total_outstanding) %></div><div class="wkte-metric-lbl"><%= l(:label_wk_outstanding_reimbursement) %></div></div>
+    <div class="wkte-metric" role="listitem"><div class="wkte-metric-val"><%= @claims_in_approval.size %></div><div class="wkte-metric-lbl"><%= l(:label_wk_claims_in_approval) %></div></div>
+    <div class="wkte-metric" role="listitem"><div class="wkte-metric-val"><%= @flagged_claims.size %></div><div class="wkte-metric-lbl"><%= l(:label_wk_claims_with_policy_findings) %></div></div>
+  </div>
+
+  <section class="wkte-panel" aria-labelledby="rexp-topay">
+    <div class="wkte-panel-head"><h2 id="rexp-topay"><%= l(:label_wk_claims_to_pay) %></h2></div>
+    <% if @claims_to_pay.any? %>
+      <div class="wkte-table-wrap">
+        <table class="wkte-table">
+          <caption class="rhr-visually-hidden"><%= l(:label_wk_claims_to_pay) %></caption>
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_reference) %></th>
+              <th scope="col"><%= l(:label_employee) %></th>
+              <th scope="col"><%= l(:field_wk_document_title) %></th>
+              <th scope="col" class="wkte-num"><%= l(:label_wk_total) %></th>
+              <th scope="col" class="wkte-num"><%= l(:label_wk_outstanding) %></th>
+              <th scope="col"><%= l(:field_status) %></th>
+              <th scope="col"><%= l(:label_wk_updated) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @claims_to_pay.each do |c| %>
+              <tr>
+                <td><%= link_to(c.reference.presence || "##{c.id}", { controller: 'wkexpenseadmin', action: 'claim_show', id: c.id }) %></td>
+                <td><%= c.user&.name %></td>
+                <td>
+                  <%= c.title %>
+                  <% if @finding_counts[c.id].to_i > 0 %>
+                    <span class="wkte-pill wkte-pill--warning"><%= l(:label_wk_policy_finding_count, :count => @finding_counts[c.id]) %></span>
+                  <% end %>
+                </td>
+                <td class="wkte-num"><%= money.call(c.total) %></td>
+                <td class="wkte-num"><%= c.outstanding.to_f > 0 ? money.call(c.outstanding) : '–' %></td>
+                <td><span class="wkte-pill wkte-pill--<%= claim_pill[c.status] || 'neutral' %>"><%= claim_status[c.status] || c.status %></span></td>
+                <td><%= c.updated_at.present? ? c.updated_at.strftime('%m/%d/%Y') : '' %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="wkte-empty"><%= l(:label_no_data) %></div>
+    <% end %>
   </section>
 
-  <section class="rhr-card" aria-labelledby="rexp-dept">
-    <h2 id="rexp-dept"><%= l(:label_wk_approved_spend_by_department, :year => @spend_year) %></h2>
-    <ul class="rhr-list rexp-bars">
+  <div class="wkte-split">
+    <section class="wkte-panel" aria-labelledby="rexp-advpay">
+      <div class="wkte-panel-head"><h2 id="rexp-advpay"><%= l(:label_wk_exp_tab_advances) %></h2></div>
+      <% if @advances.empty? %>
+        <p class="wkte-sub"><%= l(:label_wk_no_travel_advances) %></p>
+      <% else %>
+        <ul class="wkte-list">
+          <% @advances.each do |a| %>
+            <li><span><%= a.user&.name %> &middot; <%= a.purpose %></span><strong><%= money.call(a.amount) %></strong></li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+
+    <section class="wkte-panel" aria-labelledby="rexp-dept">
+      <div class="wkte-panel-head"><h2 id="rexp-dept"><%= l(:label_wk_approved_spend_by_department, :year => @spend_year) %></h2></div>
       <% @spend_by_department.each do |row| %>
         <% width = max_spend > 0 ? (row[:amount].to_f * 100 / max_spend).round : 0 %>
-        <li><span><%= row[:department].to_s.empty? ? l(:label_wk_no_department) : row[:department] %></span><span class="rexp-bar" aria-hidden="true"><span style="width:<%= width %>%"></span></span><span><%= money.call(row[:amount]) %></span></li>
+        <div class="wkte-bar-row">
+          <span><%= row[:department].to_s.empty? ? l(:label_wk_no_department) : row[:department] %></span>
+          <span class="wkte-bar-track" aria-hidden="true"><span class="wkte-bar-fill" style="width:<%= width %>%"></span></span>
+          <strong><%= money.call(row[:amount]) %></strong>
+        </div>
+      <% end %>
+    </section>
+  </div>
+
+  <section class="wkte-panel" aria-labelledby="rexp-flags">
+    <div class="wkte-panel-head"><h2 id="rexp-flags"><%= l(:label_wk_claims_with_policy_findings) %></h2></div>
+    <% if @flagged_claims.any? %>
+      <div class="wkte-table-wrap">
+        <table class="wkte-table">
+          <caption class="rhr-visually-hidden"><%= l(:label_wk_claims_with_policy_findings) %></caption>
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_reference) %></th>
+              <th scope="col"><%= l(:label_employee) %></th>
+              <th scope="col"><%= l(:field_wk_document_title) %></th>
+              <th scope="col" class="wkte-num"><%= l(:label_wk_total) %></th>
+              <th scope="col" class="wkte-num"><%= l(:label_wk_outstanding) %></th>
+              <th scope="col"><%= l(:field_status) %></th>
+              <th scope="col"><%= l(:label_wk_updated) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @flagged_claims.each do |c| %>
+              <tr>
+                <td><%= link_to(c.reference.presence || "##{c.id}", { controller: 'wkexpenseadmin', action: 'claim_show', id: c.id }) %></td>
+                <td><%= c.user&.name %></td>
+                <td><%= c.title %> <span class="wkte-pill wkte-pill--warning"><%= l(:label_wk_policy_finding_count, :count => @finding_counts[c.id]) %></span></td>
+                <td class="wkte-num"><%= money.call(c.total) %></td>
+                <td class="wkte-num"><%= c.outstanding.to_f > 0 ? money.call(c.outstanding) : '–' %></td>
+                <td><span class="wkte-pill wkte-pill--<%= claim_pill[c.status] || 'neutral' %>"><%= claim_status[c.status] || c.status %></span></td>
+                <td><%= c.updated_at.present? ? c.updated_at.strftime('%m/%d/%Y') : '' %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="wkte-empty"><%= l(:label_no_data) %></div>
+    <% end %>
+  </section>
+
+  <section class="wkte-panel" aria-labelledby="rexp-reports">
+    <div class="wkte-panel-head"><h2 id="rexp-reports"><%= l(:label_wk_expense_reports) %></h2></div>
+    <ul class="wkte-list">
+      <% @expense_reports.each do |r| %>
+        <li>
+          <span><%= link_to r.title, { controller: 'wkhrreport', action: 'show', slug: r.slug } %></span>
+          <%= link_to url_for(controller: 'wkhrreport', action: 'show', slug: r.slug, format: :pdf), :class => 'wkte-btn wkte-btn--sm' do %>
+            <span>↓ PDF</span>
+          <% end %>
+        </li>
       <% end %>
     </ul>
+    <p class="wkte-sub" style="margin-top:10px;"><%= l(:label_wk_expense_reports_note) %></p>
   </section>
 </div>
-
-<section class="rhr-card" aria-labelledby="rexp-flags">
-  <h2 id="rexp-flags"><%= l(:label_wk_claims_with_policy_findings) %></h2>
-  <% if @flagged_claims.any? %>
-    <div class="rhr-table-wrap">
-      <table class="rhr-table">
-        <caption class="rhr-visually-hidden"><%= l(:label_wk_claims_with_policy_findings) %></caption>
-        <thead><tr>
-          <th scope="col"><%= l(:label_wk_reference) %></th>
-          <th scope="col"><%= l(:label_employee) %></th>
-          <th scope="col"><%= l(:field_wk_document_title) %></th>
-          <th scope="col" class="rhr-num"><%= l(:label_wk_total) %></th>
-          <th scope="col" class="rhr-num rhr-hide-sm"><%= l(:label_wk_outstanding) %></th>
-          <th scope="col"><%= l(:field_status) %></th>
-          <th scope="col" class="rhr-hide-sm"><%= l(:label_wk_updated) %></th>
-        </tr></thead>
-        <tbody>
-          <% @flagged_claims.each do |c| %>
-            <tr>
-              <td><%= link_to(c.reference.presence || "##{c.id}", { controller: 'wkexpenseadmin', action: 'claim_show', id: c.id }) %></td>
-              <td><%= c.user&.name %></td>
-              <td><%= c.title %> <span class="rhr-pill rhr-pill--warning"><%= l(:label_wk_policy_finding_count, :count => @finding_counts[c.id]) %></span></td>
-              <td class="rhr-num"><%= money.call(c.total) %></td>
-              <td class="rhr-num rhr-hide-sm"><%= c.outstanding.to_f > 0 ? money.call(c.outstanding) : '–' %></td>
-              <td><span class="rhr-pill rhr-pill--<%= claim_pill[c.status] || 'neutral' %>"><%= claim_status[c.status] || c.status %></span></td>
-              <td class="rhr-hide-sm"><%= c.updated_at.present? ? c.updated_at.strftime('%m/%d/%Y') : '' %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
-</section>
-
-<section class="rhr-card" aria-labelledby="rexp-reports">
-  <h2 id="rexp-reports"><%= l(:label_wk_expense_reports) %></h2>
-  <ul class="rhr-list">
-    <% @expense_reports.each do |r| %>
-      <li><span><%= link_to r.title, { controller: 'wkhrreport', action: 'show', slug: r.slug } %></span>
-        <%= link_to url_for(controller: 'wkhrreport', action: 'show', slug: r.slug, format: :pdf), class: 'rhr-btn rhr-btn--sm' do %><%= wk_icon(:download) %><span>PDF</span><% end %></li>
-    <% end %>
-  </ul>
-  <p class="rhr-small rhr-muted"><%= l(:label_wk_expense_reports_note) %></p>
-</section>

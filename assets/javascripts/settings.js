@@ -165,6 +165,31 @@ function dialogAction() {
 					}
 					opt.text = opttext;
 					opt.value = desc;
+					var metaInput = document.getElementById("leave_type_settings_json");
+					if (metaInput && leaveIssue.value != "") {
+						var metaMap = {};
+						try { metaMap = JSON.parse(metaInput.value || "{}"); } catch (e) { metaMap = {}; }
+						var colorEl = document.getElementById("leave_type_color");
+						var minNoticeEl = document.getElementById("leave_type_min_notice_days");
+						var maxConsecEl = document.getElementById("leave_type_max_consecutive_days");
+						var sortOrderEl = document.getElementById("leave_type_sort_order");
+						var statusEl = document.getElementById("leave_type_status");
+						metaMap[String(leaveIssue.value)] = {
+							color: colorEl ? colorEl.value : "",
+							min_notice_days: minNoticeEl ? minNoticeEl.value : "0",
+							max_consecutive_days: maxConsecEl ? maxConsecEl.value : "",
+							sort_order: sortOrderEl ? sortOrderEl.value : "0",
+							status: statusEl ? statusEl.value : "active",
+							is_paid: !!(document.getElementById("leave_type_is_paid") && document.getElementById("leave_type_is_paid").checked),
+							tracks_balance: !!(document.getElementById("leave_type_tracks_balance") && document.getElementById("leave_type_tracks_balance").checked),
+							allow_half_day: !!(document.getElementById("leave_type_allow_half_day") && document.getElementById("leave_type_allow_half_day").checked),
+							sensitive: !!(document.getElementById("leave_type_sensitive") && document.getElementById("leave_type_sensitive").checked),
+							requires_reason: !!(document.getElementById("leave_type_requires_reason") && document.getElementById("leave_type_requires_reason").checked),
+							count_non_working_days: !!(document.getElementById("leave_type_count_non_working_days") && document.getElementById("leave_type_count_non_working_days").checked),
+							allow_self_cancel_approved: !!(document.getElementById("leave_type_allow_self_cancel_approved") && document.getElementById("leave_type_allow_self_cancel_approved").checked)
+						};
+						metaInput.value = JSON.stringify(metaMap);
+					}
 					$(this).dialog("close");
 				}
 				else {
@@ -383,6 +408,20 @@ function showLeaveDialog(action) {
 		selectedIssue = "";
 		resetMonth.value = 0
 		shortName.value = "";
+		if (document.getElementById("leave_type_settings_json")) {
+			document.getElementById("leave_type_color").value = "";
+			document.getElementById("leave_type_min_notice_days").value = "0";
+			document.getElementById("leave_type_max_consecutive_days").value = "";
+			document.getElementById("leave_type_sort_order").value = "0";
+			document.getElementById("leave_type_status").value = "active";
+			document.getElementById("leave_type_is_paid").checked = true;
+			document.getElementById("leave_type_tracks_balance").checked = true;
+			document.getElementById("leave_type_allow_half_day").checked = false;
+			document.getElementById("leave_type_sensitive").checked = false;
+			document.getElementById("leave_type_requires_reason").checked = false;
+			document.getElementById("leave_type_count_non_working_days").checked = false;
+			document.getElementById("leave_type_allow_self_cancel_approved").checked = false;
+		}
 		$("#leave-dlg").dialog("open")
 	}
 	else if ('Edit' == action && listbox != null && listbox.options.selectedIndex >= 0) {
@@ -394,6 +433,24 @@ function showLeaveDialog(action) {
 		resetMonth.value = listboxArr[3];
 		shortName.value = !listboxArr[4] ? "" : listboxArr[4];
 		accrualMultiplier.value = !listboxArr[5] ? "1" : listboxArr[5];
+		var metaInput = document.getElementById("leave_type_settings_json");
+		if (metaInput) {
+			var metaMap = {};
+			try { metaMap = JSON.parse(metaInput.value || "{}"); } catch (e) { metaMap = {}; }
+			var m = metaMap[String(listboxArr[0])] || {};
+			document.getElementById("leave_type_color").value = m.color || "";
+			document.getElementById("leave_type_min_notice_days").value = (m.min_notice_days != null ? m.min_notice_days : "0");
+			document.getElementById("leave_type_max_consecutive_days").value = (m.max_consecutive_days != null ? m.max_consecutive_days : "");
+			document.getElementById("leave_type_sort_order").value = (m.sort_order != null ? m.sort_order : "0");
+			document.getElementById("leave_type_status").value = m.status || "active";
+			document.getElementById("leave_type_is_paid").checked = (m.is_paid !== undefined ? !!m.is_paid : true);
+			document.getElementById("leave_type_tracks_balance").checked = (m.tracks_balance !== undefined ? !!m.tracks_balance : true);
+			document.getElementById("leave_type_allow_half_day").checked = !!m.allow_half_day;
+			document.getElementById("leave_type_sensitive").checked = !!m.sensitive;
+			document.getElementById("leave_type_requires_reason").checked = !!m.requires_reason;
+			document.getElementById("leave_type_count_non_working_days").checked = !!m.count_non_working_days;
+			document.getElementById("leave_type_allow_self_cancel_approved").checked = !!m.allow_self_cancel_approved;
+		}
 		leaveAction = action;
 		$("#leave-dlg").dialog("open")
 	}

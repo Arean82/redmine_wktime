@@ -1,24 +1,137 @@
 <% queries = WkCrmQuery.for_target(target).visible_to(User.current).order(:name).to_a %>
-<div class="wk-crm-queries" id="wk-crm-queries">
+<style>
+  .wkcq-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 0 0 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  .wkcq-list {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #0f172a;
+  }
+  .wkcq-list strong { font-weight: 700; color: #0f172a; }
+  .wkcq-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: #eef4fc;
+    border: 1px solid #dbeafe;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .wkcq-chip a.wkcq-chip-link { color: #1d4ed8; text-decoration: none; }
+  .wkcq-chip a.wkcq-chip-link:hover { text-decoration: underline; }
+  .wkcq-chip-shared {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    background: #e2e8f0;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .wkcq-chip a.wkcq-chip-del {
+    color: #64748b;
+    text-decoration: none;
+    font-size: 12px;
+    line-height: 1;
+  }
+  .wkcq-chip a.wkcq-chip-del:hover { color: #dc2626; }
+  .wkcq-form {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+  .wkcq-input {
+    height: 34px;
+    block-size: 34px;
+    width: 210px;
+    max-width: 100%;
+    padding: 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .wkcq-input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wkcq-shared {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+    margin: 0;
+  }
+  .wkcq-shared input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: #1d4ed8;
+    margin: 0;
+  }
+  input[type="submit"].wkcq-btn-save {
+    height: 34px;
+    block-size: 34px;
+    padding: 0 14px;
+    background: #fff;
+    background-color: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  input[type="submit"].wkcq-btn-save:hover {
+    background: #f8fafc;
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+  }
+</style>
+<div class="wk-crm-queries wkcq-bar" id="wk-crm-queries">
   <% if queries.any? %>
-    <div class="wk-crm-queries-list">
+    <div class="wk-crm-queries-list wkcq-list">
       <strong><%= l(:label_wk_crm_saved_filters) %>:</strong>
       <% queries.each do |query| %>
-        <span class="wk-crm-query">
-          <%= link_to query.name, { :controller => 'wkcrmqueries', :action => 'apply', :id => query.id } %>
-          <% if query.is_shared %><span class="wk-crm-query-shared"><%= l(:label_wk_crm_filter_shared) %></span><% end %>
+        <span class="wk-crm-query wkcq-chip">
+          <%= link_to query.name, { :controller => 'wkcrmqueries', :action => 'apply', :id => query.id }, :class => 'wkcq-chip-link' %>
+          <% if query.is_shared %><span class="wk-crm-query-shared wkcq-chip-shared"><%= l(:label_wk_crm_filter_shared) %></span><% end %>
           <% if query.user_id == User.current.id || validateERPPermission('A_CRM_PRVLG') %>
             <%= link_to '&#10005;'.html_safe, { :controller => 'wkcrmqueries', :action => 'destroy', :id => query.id },
-                        :method => :delete, :data => { :confirm => l(:text_are_you_sure) }, :title => l(:button_delete) %>
+                        :method => :delete, :data => { :confirm => l(:text_are_you_sure) }, :title => l(:button_delete), :class => 'wkcq-chip-del' %>
           <% end %>
         </span>
       <% end %>
     </div>
   <% end %>
-  <%= form_tag({ :controller => 'wkcrmqueries', :action => 'create' }, :method => :post, :class => 'wk-crm-query-form') do %>
+  <%= form_tag({ :controller => 'wkcrmqueries', :action => 'create' }, :method => :post, :class => 'wk-crm-query-form wkcq-form') do %>
     <%= hidden_field_tag 'target', target %>
-    <%= text_field_tag 'name', '', :size => 24, :placeholder => l(:label_wk_crm_filter_name), :required => true %>
-    <label><%= check_box_tag 'is_shared', '1', false %> <%= l(:label_wk_crm_filter_shared) %></label>
-    <%= submit_tag l(:button_save), :class => 'wk-btn wk-btn-sm' %>
+    <%= text_field_tag 'name', '', :size => 24, :placeholder => "#{l(:label_wk_crm_filter_name)}...", :required => true, :class => 'wkcq-input' %>
+    <label class="wkcq-shared"><%= check_box_tag 'is_shared', '1', false %> <%= l(:label_wk_crm_filter_shared) %></label>
+    <%= submit_tag l(:button_save), :class => 'wkcq-btn-save' %>
   <% end %>
 </div>

@@ -1,0 +1,29 @@
+<dialog id="wkte-category-dialog" class="wkte-dialog wkte-dialog--sm" aria-labelledby="wkte-cat-dlg-title">
+  <%= form_tag({ controller: 'wkexpenseadmin', action: 'category_save' }, :method => :post) do %>
+    <div class="wkte-dialog-head">
+      <div>
+        <h2 id="wkte-cat-dlg-title"><%= l(:label_wk_new_expense_category) %></h2>
+        <p>Create an expense category employees can select on a claim.</p>
+      </div>
+      <button type="button" class="wkte-dialog-close" data-wkte-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+    </div>
+    <div class="wkte-dialog-body">
+      <div class="wkte-form-grid wkte-form-grid--2">
+        <div class="wkte-field"><label for="dlg_cat_code"><%= l(:label_wk_code) %></label><%= text_field_tag 'category[code]', nil, :id => 'dlg_cat_code' %></div>
+        <div class="wkte-field"><label for="dlg_cat_name"><%= l(:field_wk_policy_name) %> *</label><%= text_field_tag 'category[name]', nil, :id => 'dlg_cat_name', :required => true %></div>
+        <div class="wkte-field"><label for="dlg_cat_kind"><%= l(:label_wk_type) %></label>
+          <%= select_tag 'category[kind]', options_for_select(WkExpenseCategory::KINDS.map { |k| [l("label_wk_expense_category_kind_#{k}"), k] }, 'expense'), :id => 'dlg_cat_kind' %></div>
+        <div class="wkte-field"><label for="dlg_cat_gl"><%= l(:field_wk_ledger_account) %></label><%= text_field_tag 'category[gl_code]', nil, :id => 'dlg_cat_gl' %></div>
+        <div class="wkte-field"><label for="dlg_cat_receipt"><%= l(:label_wk_receipt_required_above) %></label><%= number_field_tag 'category[receipt_above]', nil, :step => '0.01', :min => 0, :id => 'dlg_cat_receipt' %></div>
+        <div class="wkte-field"><label for="dlg_cat_order"><%= l(:label_wk_order) %></label><%= number_field_tag 'category[sort_order]', 0, :min => 0, :id => 'dlg_cat_order' %></div>
+        <div class="wkte-field"><label for="dlg_cat_status"><%= l(:field_status) %></label>
+          <%= select_tag 'category[status]', options_for_select(WkExpenseCategory::STATUSES.map { |s| [l("label_wk_expense_status_#{s}"), s] }, 'active'), :id => 'dlg_cat_status' %></div>
+        <div class="wkte-field wkte-full"><label for="dlg_cat_desc"><%= l(:field_wk_description) %></label><%= text_area_tag 'category[description]', nil, :rows => 2, :id => 'dlg_cat_desc' %></div>
+      </div>
+    </div>
+    <div class="wkte-dialog-foot">
+      <button type="button" class="wkte-btn" data-wkte-close><%= l(:button_cancel) %></button>
+      <button type="submit" class="wkte-btn wkte-btn--primary"><%= l(:button_save) %></button>
+    </div>
+  <% end %>
+</dialog>

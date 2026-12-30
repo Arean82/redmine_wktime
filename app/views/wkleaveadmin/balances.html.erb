@@ -2,58 +2,492 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkleaveadmin/tabs' %>
 
-<div class="rhr-topbar">
-  <div>
-    <h1><%= l(:label_wk_leave_balances) %></h1>
-    <div class="rhr-muted rhr-small"><%= @employees.size %> <%= l(:label_wk_employees) %></div>
-  </div>
-  <div class="rhr-actions">
-    <%= form_tag({ controller: 'wkleaveadmin', action: 'generate_accruals' }, :method => :post, :style => 'display:inline;') do %>
-      <%= hidden_field_tag 'year', (@on_date.presence ? @on_date.to_date.year : Date.current.year) %>
-      <%= button_tag(:class => 'wk-btn', :name => nil) do %><%= wk_icon(:refresh) %><span><%= l(:label_wk_generate_accruals) %></span><% end %>
-    <% end %>
-  </div>
-</div>
+<style>
+  .wklb-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 14px;
+    flex-wrap: wrap;
+  }
+  .wklb-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .wklb-heading svg {
+    width: 28px;
+    height: 28px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wklb-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wklb-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+  button[type="submit"].wklb-btn-outline,
+  .wklb-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 15px;
+    background: #fff;
+    background-color: #fff;
+    border: 1px solid #94a3b8;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  button[type="submit"].wklb-btn-outline:hover,
+  .wklb-btn-outline:hover {
+    background: #f8fafc;
+    background-color: #f8fafc;
+    border-color: #64748b;
+  }
+  .wklb-btn-outline svg {
+    width: 15px;
+    height: 15px;
+    color: #1d4ed8;
+  }
+  .wklb-filter-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wklb-filter-form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+  .wklb-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 220px;
+    max-width: 100%;
+  }
+  .wklb-search-wrap svg {
+    position: absolute;
+    left: 10px;
+    width: 15px;
+    height: 15px;
+    color: #475569;
+    pointer-events: none;
+  }
+  .wklb-search-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px 0 32px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .wklb-filter-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .wklb-select,
+  .wklb-date {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .wklb-select {
+    min-width: 165px;
+    padding-right: 26px;
+  }
+  .wklb-search-input:focus,
+  .wklb-select:focus,
+  .wklb-date:focus,
+  .wklb-per-page-select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  button[type="submit"].wklb-btn-primary,
+  .rhr-app button.wklb-btn-primary,
+  .wklb-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 16px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  button[type="submit"].wklb-btn-primary:hover,
+  .rhr-app button.wklb-btn-primary:hover,
+  .wklb-btn-primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+    color: #fff;
+  }
+  .wklb-btn-primary svg {
+    width: 15px;
+    height: 15px;
+  }
+  .wklb-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wklb-table-wrap {
+    overflow-x: auto;
+  }
+  .wklb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .wklb-table thead th {
+    background: #eef4fc;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 12.5px;
+    text-align: left;
+    padding: 11px 14px;
+    border-bottom: 1px solid #cbd5e1;
+    white-space: nowrap;
+  }
+  .wklb-table thead th.wklb-center,
+  .wklb-table tbody td.wklb-center {
+    text-align: center;
+  }
+  .wklb-table tbody tr {
+    border-bottom: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  .wklb-table tbody tr:hover {
+    background: #f8fafc;
+  }
+  .wklb-table tbody td {
+    padding: 10px 14px;
+    color: #0f172a;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .wklb-emp-link {
+    font-weight: 600;
+    color: #1d4ed8;
+    text-decoration: none;
+  }
+  .wklb-emp-link:hover {
+    text-decoration: underline;
+  }
+  .wklb-val-link {
+    color: #0f172a;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .wklb-val-link:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+  }
+  .wklb-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #334155;
+    flex-wrap: wrap;
+  }
+  .wklb-pager-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .wklb-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wklb-page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+  .wklb-page-btn:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #94a3b8;
+  }
+  .wklb-page-btn.is-active {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #fff;
+    font-weight: 600;
+  }
+  .wklb-page-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .wklb-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #334155;
+  }
+  .wklb-per-page-select {
+    height: 30px;
+    padding: 0 22px 0 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+  }
+  .wklb-empty td {
+    text-align: center;
+    color: #64748b;
+    padding: 26px 14px;
+  }
+</style>
 
-<%= form_tag({ controller: 'wkleaveadmin', action: 'balances' }, :method => :get) do %>
-  <div class="rhr-filters">
-    <label for="balance_search"><%= l(:label_wk_search) %></label>
-    <%= text_field_tag 'search', @search, :id => 'balance_search' %>
-    <label for="department_id"><%= l(:label_wk_department) %></label>
-    <%= select_tag 'department_id', options_for_select(
-          WkCrmEnumeration.where(:enum_type => 'DP').order(:name).map { |d| [d.name, d.id] }, @department_id), :include_blank => true %>
-    <label for="on_date"><%= l(:label_wk_on_date) %></label>
-    <%= date_field_tag 'on_date', @on_date %>
-    <div class="rhr-actions">
-      <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:filter) %><span><%= l(:button_apply) %></span><% end %>
+<div class="wklb-topbar">
+  <div class="wklb-heading">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
+    </svg>
+    <div>
+      <h1><%= l(:label_wk_leave_balances) %></h1>
+      <p class="wklb-subtitle">View leave balances for employees.</p>
     </div>
   </div>
-<% end %>
+  <%= form_tag({ controller: 'wkleaveadmin', action: 'generate_accruals' }, :method => :post, :style => 'margin:0;') do %>
+    <%= hidden_field_tag 'year', (@on_date.presence ? @on_date.to_date.year : Date.current.year) %>
+    <%= button_tag(:class => 'wklb-btn-outline', :name => nil) do %><%= wk_icon(:refresh, 15) %><span><%= l(:label_wk_generate_accruals) %></span><% end %>
+  <% end %>
+</div>
 
-<div class="rhr-card">
-    <div class="rhr-table-wrap">
-    <table class="rhr-table">
+<div class="wklb-filter-card">
+  <%= form_tag({ controller: 'wkleaveadmin', action: 'balances' }, :method => :get, :class => 'wklb-filter-form') do %>
+    <div class="wklb-search-wrap">
+      <%= wk_icon(:search, 15) %>
+      <%= text_field_tag 'search', @search, :id => 'balance_search', :class => 'wklb-search-input', :placeholder => 'Search employee...', 'aria-label' => l(:label_wk_search) %>
+    </div>
+    <label class="wklb-filter-label" for="department_id"><%= l(:label_wk_department) %></label>
+    <%= select_tag 'department_id', options_for_select(
+          [['All departments', '']] + WkCrmEnumeration.where(:enum_type => 'DP').order(:name).map { |d| [d.name, d.id] }, @department_id),
+          :id => 'department_id', :class => 'wklb-select' %>
+    <label class="wklb-filter-label" for="on_date"><%= l(:label_wk_on_date) %></label>
+    <%= date_field_tag 'on_date', @on_date, :id => 'on_date', :class => 'wklb-date' %>
+    <%= button_tag(:class => 'wklb-btn-primary', :name => nil) do %><%= wk_icon(:filter, 15) %><span><%= l(:button_apply) %></span><% end %>
+  <% end %>
+  <button type="button" class="wklb-btn-outline" id="wklb-export-btn">
+    <%= wk_icon(:download, 15) %><span>Export</span>
+  </button>
+</div>
+
+<div class="wklb-card">
+  <div class="wklb-table-wrap">
+    <table class="wklb-table" id="wklb-table">
       <thead>
         <tr>
+          <th scope="col" class="wklb-center" style="width:46px;">#</th>
           <th scope="col"><%= l(:label_employee) %></th>
           <% @leave_types.each do |lt| %>
-            <th scope="col" style="width:130px;"><%= lt[:issue].subject %></th>
+            <th scope="col"><%= lt[:issue].subject %></th>
           <% end %>
         </tr>
       </thead>
-      <tbody>
-        <% @employees.each do |emp| %>
-          <tr>
-            <td><%= link_to emp.name, { controller: 'wkuser', action: 'show', id: emp.id } %></td>
+      <tbody id="wklb-tbody">
+        <% @employees.each_with_index do |emp, idx| %>
+          <tr data-wklb-row="1">
+            <td class="wklb-center" data-wklb-num><%= idx + 1 %></td>
+            <td><%= link_to emp.name, { controller: 'wkuser', action: 'show', id: emp.id }, :class => 'wklb-emp-link' %></td>
             <% @leave_types.each do |lt| %>
-              <td><%= link_to(@balance_map[[emp.id, lt[:issue].id]] || 0, { controller: 'wkleaveadmin', action: 'balance_detail', user_id: emp.id, leave_type_id: lt[:issue].id }) %></td>
+              <% val = (@balance_map[[emp.id, lt[:issue].id]] || 0).to_f %>
+              <td><%= link_to(format('%.1f', val), { controller: 'wkleaveadmin', action: 'balance_detail', user_id: emp.id, leave_type_id: lt[:issue].id }, :class => 'wklb-val-link') %></td>
             <% end %>
           </tr>
         <% end %>
-        <% if @employees.empty? %>
-          <tr><td colspan="<%= @leave_types.size + 1 %>" class="nodata"><%= l(:label_no_data) %></td></tr>
-        <% end %>
+        <tr id="wklb-empty" class="wklb-empty" style="<%= @employees.empty? ? '' : 'display:none;' %>">
+          <td colspan="<%= @leave_types.size + 2 %>"><%= l(:label_no_data) %></td>
+        </tr>
       </tbody>
     </table>
+  </div>
+
+  <div class="wklb-footer">
+    <div id="wklb-showing">Showing 0 of 0</div>
+    <div class="wklb-pager-wrap">
+      <div class="wklb-pager" id="wklb-pager"></div>
+      <label class="wklb-per-page">
+        <span>Rows per page:</span>
+        <select id="wklb-per-page" class="wklb-per-page-select">
+          <option value="10">10</option>
+          <option value="20" selected>20</option>
+          <option value="50">50</option>
+        </select>
+      </label>
     </div>
+  </div>
 </div>
+
+<script type="text/javascript">
+  (function() {
+    var table = document.getElementById('wklb-table');
+    var tbody = document.getElementById('wklb-tbody');
+    var perPageEl = document.getElementById('wklb-per-page');
+    var pagerEl = document.getElementById('wklb-pager');
+    var showingEl = document.getElementById('wklb-showing');
+    var exportBtn = document.getElementById('wklb-export-btn');
+    if (!table || !tbody || !perPageEl || !pagerEl || !showingEl) return;
+
+    var allRows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-wklb-row="1"]'));
+    var currentPage = 1;
+
+    function render() {
+      var perPage = parseInt(perPageEl.value, 10) || 20;
+      var total = allRows.length;
+      var totalPages = Math.max(1, Math.ceil(total / perPage));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      var start = (currentPage - 1) * perPage;
+      var end = Math.min(start + perPage, total);
+
+      allRows.forEach(function(row) { row.style.display = 'none'; });
+      for (var i = start; i < end; i++) {
+        allRows[i].style.display = '';
+        var numCell = allRows[i].querySelector('[data-wklb-num]');
+        if (numCell) numCell.textContent = String(i + 1);
+      }
+
+      showingEl.textContent = total === 0
+        ? 'Showing 0 of 0'
+        : 'Showing ' + (start + 1) + '–' + end + ' of ' + total;
+
+      pagerEl.innerHTML = '';
+      var prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'wklb-page-btn';
+      prevBtn.textContent = '‹';
+      prevBtn.disabled = currentPage <= 1;
+      prevBtn.setAttribute('aria-label', 'Previous page');
+      prevBtn.addEventListener('click', function() { currentPage -= 1; render(); });
+      pagerEl.appendChild(prevBtn);
+
+      for (var p = 1; p <= totalPages; p++) {
+        (function(pageNum) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'wklb-page-btn' + (pageNum === currentPage ? ' is-active' : '');
+          btn.textContent = String(pageNum);
+          btn.addEventListener('click', function() { currentPage = pageNum; render(); });
+          pagerEl.appendChild(btn);
+        })(p);
+      }
+
+      var nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'wklb-page-btn';
+      nextBtn.textContent = '›';
+      nextBtn.disabled = currentPage >= totalPages;
+      nextBtn.setAttribute('aria-label', 'Next page');
+      nextBtn.addEventListener('click', function() { currentPage += 1; render(); });
+      pagerEl.appendChild(nextBtn);
+    }
+
+    if (exportBtn) {
+      exportBtn.addEventListener('click', function() {
+        function csvCell(text) {
+          var s = String(text || '').trim().split('"').join('""');
+          return '"' + s + '"';
+        }
+        var lines = [];
+        var headers = Array.prototype.slice.call(table.querySelectorAll('thead th')).map(function(th) { return csvCell(th.textContent); });
+        lines.push(headers.join(','));
+        allRows.forEach(function(row, idx) {
+          var cells = Array.prototype.slice.call(row.querySelectorAll('td')).map(function(td, cidx) {
+            return csvCell(cidx === 0 ? String(idx + 1) : td.textContent);
+          });
+          lines.push(cells.join(','));
+        });
+        var blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'leave_balances.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    perPageEl.addEventListener('change', function() { currentPage = 1; render(); });
+    render();
+  })();
+</script>

@@ -1017,11 +1017,32 @@
   color: #555;
   border-bottom: 1px solid #dde3ea;
 }
-.wk-list-table thead th a.sort {
-  display: inline-block;
-  padding-right: 18px;
-  background-repeat: no-repeat;
-  background-position: right center;
+.wk-list-table thead th a.sort,
+.wkld-table thead th a.sort,
+.wkop-table thead th a.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline-end: 16px;
+  background-repeat: no-repeat !important;
+  background-position: right center !important;
+}
+thead th a.sort.icon-sorted-asc,
+thead th a.sort.icon-sorted-desc {
+  background-repeat: no-repeat !important;
+  background-position: right center !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+thead th a.sort:has(svg) {
+  background-image: none !important;
+  padding-inline-end: 0 !important;
+}
+thead th a.sort svg.icon-svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 .wk-list-table tbody tr {
   border-bottom: 1px solid #eef1f5;
@@ -1476,4 +1497,25 @@ body.wk-compact .wk-list-table tbody td {
     font-size: 13px;
     color: #555;
     margin: 2px 0 0 0;
+  }
+
+  /* Shared inner-page breadcrumbs (top & left layouts) */
+  .rhr-breadcrumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 6px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #64748b;
+  }
+  .rhr-breadcrumbs a {
+    color: #1d4ed8;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .rhr-breadcrumbs a:hover {
+    color: #1e40af;
+    text-decoration: underline;
   }

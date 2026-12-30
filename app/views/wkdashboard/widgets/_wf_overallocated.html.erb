@@ -2,12 +2,19 @@
 <% if over.any? %>
   <div class="rhr-table-wrap">
     <table class="rhr-table">
-      <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col"><%= l(:label_wk_wf_utilization) %></th><th scope="col"><%= l(:label_wk_wf_planned_hours) %></th><th scope="col"><%= l(:label_wk_wf_capacity_hours) %></th></tr></thead>
+      <thead>
+        <tr>
+          <th scope="col"><%= l(:label_employee) %></th>
+          <th scope="col" class="rhr-num"><%= l(:label_wk_wf_utilization) %></th>
+          <th scope="col" class="rhr-num"><%= l(:label_wk_wf_planned_hours) %></th>
+          <th scope="col" class="rhr-num"><%= l(:label_wk_wf_capacity_hours) %></th>
+        </tr>
+      </thead>
       <tbody>
         <% over.each do |row| %>
           <tr>
             <th scope="row"><%= row[:name] %></th>
-            <td class="rhr-num"><%= row[:utilization] %>%</td>
+            <td class="rhr-num"><span class="rhr-pill rhr-pill--danger"><%= row[:utilization] %>%</span></td>
             <td class="rhr-num"><%= row[:planned] %></td>
             <td class="rhr-num"><%= row[:available] %></td>
           </tr>
@@ -16,6 +23,8 @@
     </table>
   </div>
 <% else %>
-  <%= rhr_dash_state('<%= l(:label_wk_wf_nothing_to_show') %>) %>
+  <%= rhr_dash_state(l(:label_wk_wf_nothing_to_show)) %>
 <% end %>
-<p><%= link_to l(:label_wk_workforce), { controller: 'wkworkforce', action: 'planning' }, class: 'rhr-btn rhr-btn--ghost rhr-btn--sm' %></p>
+<p style="margin:12px 0 0;">
+  <%= link_to l(:label_wk_workforce), { controller: 'wkworkforce', action: 'planning' }, class: 'rhr-btn rhr-btn--sm' %>
+</p>

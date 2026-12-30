@@ -6,7 +6,10 @@
   <% end %>
 </div>
 <%= form_tag({:controller => "wkexchangerate", :action => 'update', :tab => 'wkexchangerate'}, :method => :post, :id => 'query_form') do %>
-<% wkexpense_helper = Object.new.extend(WkexpenseHelper) %>
+<% wkexpense_helper = Object.new.extend(WkexpenseHelper)
+   base_currency_opts = wkexpense_helper.options_for_currency
+   extra_codes = (WkExCurrencyRate.known_iso_codes + Array(@curentry).flat_map { |e| [e.from_c, e.to_c] }).compact.reject(&:blank?).uniq
+   currency_opts = (base_currency_opts + extra_codes.map { |c| [c, c] }).uniq { |pair| pair[1] } %>
 <div class="autoscroll">
 <table class="wk-list-table" id="commit-keywords">
   <thead>
@@ -28,10 +31,10 @@
 					<%= hidden_field_tag "row_key[]", "ex_#{entry.id}", :class => 'row-key' %>
 				</td>
 			  <td>
-				<%=h select_tag("from_currency[]",options_for_select(wkexpense_helper.options_for_currency,:selected => entry.from_c), :style => "width:200px;", :required => true) %>
+				<%=h select_tag("from_currency[]",options_for_select(currency_opts,:selected => entry.from_c), :style => "width:200px;", :required => true) %>
 			  </td>
 			  <td>
-				<%=h select_tag("to_currency[]",options_for_select(wkexpense_helper.options_for_currency,:selected => entry.to_c), :style => "width:200px;", :required => true) %>
+				<%=h select_tag("to_currency[]",options_for_select(currency_opts,:selected => entry.to_c), :style => "width:200px;", :required => true) %>
 			  </td>
 			   <td>
 				<%= text_field_tag("rate[]", entry.ex_rate, :id => nil, :style => "width:200px;", :required => true) %>
@@ -58,10 +61,10 @@
 			<%= hidden_field_tag "row_key[]", "new_0", :class => 'row-key' %>
 		</td>
 		  <td>
-			<%=h select_tag("from_currency[]",options_for_select(wkexpense_helper.options_for_currency,:selected => ''), :style => "width:200px;", :required => true) %>
+			<%=h select_tag("from_currency[]",options_for_select(currency_opts,:selected => ''), :style => "width:200px;", :required => true) %>
 		 </td>
 		  <td>
-			<%=h select_tag("to_currency[]",options_for_select(wkexpense_helper.options_for_currency,:selected => ''), :style => "width:200px;", :required => true) %>
+			<%=h select_tag("to_currency[]",options_for_select(currency_opts,:selected => ''), :style => "width:200px;", :required => true) %>
 		 </td>
 		  <td>
 			<%= text_field_tag("rate[]",

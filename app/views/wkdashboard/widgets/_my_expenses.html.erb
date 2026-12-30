@@ -12,10 +12,17 @@
       </tr></thead>
       <tbody>
         <% rows.each do |report| %>
+          <% st = report.status.to_s.downcase %>
+          <% pill_cls = case st
+                        when 'approved', 'paid', 'reimbursed' then 'rhr-pill--success'
+                        when 'submitted', 'pending' then 'rhr-pill--info'
+                        when 'rejected', 'declined' then 'rhr-pill--danger'
+                        else ''
+                        end %>
           <tr>
             <td><a href="<%= url_for(controller: 'wkexpense', action: 'index') %>"><%= report.title %></a></td>
             <td class="rhr-num"><%= report.total %></td>
-            <td><%= report.status %></td>
+            <td><span class="rhr-pill <%= pill_cls %>"><%= report.status.to_s.capitalize %></span></td>
           </tr>
         <% end %>
       </tbody>

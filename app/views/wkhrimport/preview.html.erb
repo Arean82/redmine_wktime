@@ -3,6 +3,11 @@
 
 <div class="rhr-topbar">
   <div>
+    <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
+      <%= link_to l(:label_wk_hr_imports), { controller: 'wkhrimport', action: 'index' } %> /
+      <%= link_to @import.title, { controller: 'wkhrimport', action: 'show', slug: @import.slug } %> /
+      <span><%= l(:label_wk_import_preview) %></span>
+    </nav>
     <h1><%= @import.title %></h1>
     <div class="rhr-muted rhr-small"><%= l(:label_wk_import_preview) %> &middot; <%= @rows.size %> <%= l(:label_wk_rows) %></div>
   </div>
@@ -19,7 +24,7 @@
 <% end %>
 
 <div class="rhr-card" style="overflow-x:auto;">
-  <h2 class="rhr-card-title"><%= l(:label_wk_import_preview) %></h3>
+  <h2 class="rhr-card-title"><%= l(:label_wk_import_preview) %></h2>
   <% if @rows.any? %>
     <table class="rhr-table">
       <thead><tr><% @import.columns.each do |c| %><th scope="col"><%= c[0] %></th><% end %></tr></thead>

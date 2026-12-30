@@ -1,70 +1,499 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<%= render partial: 'wkleaveadmin/tabs' %>
 
-<div class="rhr-topbar">
-  <div>
-    <h2><%= @issue.present? ? @issue.subject : l(:label_wk_new_leave_type) %></h2>
-    <div class="rhr-muted rhr-small"><%= l(:label_wk_leave_type_rules) %></div>
-  </div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:button_cancel), { controller: 'wkleaveadmin', action: 'types' }, icon: :close, variant: 'ghost') %>
-  </div>
+<style>
+  .wkle-crumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #334155;
+    margin: 2px 0 10px;
+    flex-wrap: wrap;
+  }
+  .wkle-crumb a {
+    color: #1d4ed8;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .wkle-crumb a:hover {
+    text-decoration: underline;
+  }
+  .wkle-crumb-sep {
+    color: #94a3b8;
+  }
+  .wkle-crumb-cur {
+    color: #0f172a;
+    font-weight: 700;
+  }
+  .wkle-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 16px;
+  }
+  .wkle-heading svg {
+    width: 22px;
+    height: 22px;
+    color: #2563eb;
+    flex-shrink: 0;
+  }
+  .wkle-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+    border: 0;
+    padding: 0;
+  }
+  .wkle-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 16px 20px 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wkle-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+  }
+  .wkle-card-head svg {
+    width: 19px;
+    height: 19px;
+    color: #2563eb;
+    flex-shrink: 0;
+  }
+  .wkle-card-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    border: 0;
+    padding: 0;
+  }
+  .wkle-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 26px;
+  }
+  @media (max-width: 960px) {
+    .wkle-grid-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .wkle-grid-3,
+    .wkle-options-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .wkle-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .wkle-field label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+  .wkle-req {
+    color: #dc2626;
+    margin-left: 2px;
+  }
+  .wkle-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .wkle-field input[type="text"],
+  .wkle-field input[type="number"],
+  .wkle-field select {
+    width: 100%;
+    height: 36px;
+    padding: 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13.5px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .wkle-field input:focus,
+  .wkle-field select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wkle-color-swatch {
+    position: absolute;
+    left: 10px;
+    width: 22px;
+    height: 20px;
+    border-radius: 4px;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    background: transparent;
+    pointer-events: none;
+  }
+  .wkle-select-with-swatch {
+    padding-left: 40px !important;
+  }
+  .wkle-status-dot-wrap {
+    position: absolute;
+    left: 10px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #dcfce7;
+    pointer-events: none;
+  }
+  .wkle-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #16a34a;
+  }
+  .wkle-select-with-dot {
+    padding-left: 36px !important;
+  }
+  .wkle-options-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 32px;
+    align-items: start;
+  }
+  .wkle-opt-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .wkle-opt-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    cursor: pointer;
+    font-weight: normal;
+  }
+  .wkle-opt-row input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    margin: 2px 0 0;
+    accent-color: #2563eb;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .wkle-opt-title {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+  .wkle-opt-hint {
+    display: block;
+    font-size: 12px;
+    color: #475569;
+    line-height: 1.35;
+    margin-top: 2px;
+  }
+  .wkle-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  button[type="submit"].wkle-btn-primary,
+  .rhr-app button.wkle-btn-primary,
+  .wkle-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    block-size: 38px;
+    padding: 0 18px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  button[type="submit"].wkle-btn-primary:hover,
+  .rhr-app button.wkle-btn-primary:hover,
+  .wkle-btn-primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+    color: #fff;
+  }
+  .wkle-btn-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 18px;
+    background: #fff;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  .wkle-btn-cancel:hover {
+    background: #f8fafc;
+    border-color: #64748b;
+  }
+</style>
+
+<% is_edit = @issue_id.present? %>
+<% page_title = is_edit ? 'Edit leave type' : l(:label_wk_new_leave_type) %>
+<% color_hex_map = { 'blue' => '#3B82F6', 'green' => '#10B981', 'teal' => '#14B8A6', 'amber' => '#F59E0B', 'orange' => '#F97316', 'red' => '#EF4444', 'violet' => '#8B5CF6', 'slate' => '#64748B' } %>
+<% pipe = @leave_pipe || {} %>
+
+<nav class="wkle-crumb" aria-label="Breadcrumb">
+  <%= link_to l(:label_wk_leave_setup), { controller: 'wkleaveadmin', action: 'index' } %>
+  <span class="wkle-crumb-sep">&raquo;</span>
+  <%= link_to l(:label_wk_leave_types), { controller: 'wkleaveadmin', action: 'types' } %>
+  <span class="wkle-crumb-sep">&raquo;</span>
+  <span class="wkle-crumb-cur"><%= page_title %></span>
+</nav>
+
+<div class="wkle-heading">
+  <%= wk_icon(is_edit ? :edit : :plus, 22) %>
+  <h1><%= page_title %></h1>
 </div>
 
 <%= form_tag({ controller: 'wkleaveadmin', action: 'type_save' }, :method => :post) do %>
-  <div class="rhr-card">
-    <div class="rhr-field">
-      <label for="leave_type_issue_id"><%= l(:field_wk_leave_type_name) %></label>
-      <%= select_tag 'leave_type[issue_id]', options_for_select(@issues.map { |i| [i.subject, i.id] }, @issue_id), :include_blank => true, :required => true %>
+  <section class="wkle-card">
+    <div class="wkle-card-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <line x1="12" y1="11" x2="12" y2="16" />
+        <circle cx="12" cy="8" r="0.8" fill="currentColor" />
+      </svg>
+      <h2>Basic information</h2>
     </div>
 
-    <div class="rhr-field">
-      <label for="leave_type_code"><%= l(:field_wk_leave_type_code) %></label>
-      <%= text_field_tag 'leave_type[code]', @setting.code %>
-    </div>
+    <div class="wkle-grid-3">
+      <div class="wkle-field">
+        <label for="leave_type_project_id"><%= l(:label_project) %><span class="wkle-req">*</span></label>
+        <%= select_tag 'leave_project', options_for_select(@projects.map { |p| [p.name, p.id] }, @selected_project_id), :id => 'leave_type_project_id', :include_blank => true %>
+      </div>
 
-    <div class="rhr-field">
-      <label for="leave_type_color"><%= l(:field_wk_leave_type_color) %></label>
-      <%= select_tag 'leave_type[color]', options_for_select(WkLeaveTypeSetting::COLORS.map { |c| [c, c] }, @setting.color), :include_blank => true %>
-    </div>
+      <div class="wkle-field">
+        <label for="leave_type_issue_id">Leave name<span class="wkle-req">*</span></label>
+        <%= select_tag 'leave_type[issue_id]', options_for_select(@issues.map { |i| [i.subject, i.id] }, @issue_id), :id => 'leave_type_issue_id', :include_blank => true, :required => true %>
+      </div>
 
-    <div class="rhr-field">
-      <label for="leave_type_min_notice_days"><%= l(:field_wk_leave_type_min_notice) %></label>
-      <%= number_field_tag 'leave_type[min_notice_days]', @setting.min_notice_days, :min => 0 %>
-    </div>
+      <div class="wkle-field">
+        <label for="leave_type_code"><%= l(:label_wk_leave_short_name) %><span class="wkle-req">*</span></label>
+        <%= text_field_tag 'leave_type[code]', @setting.code, :id => 'leave_type_code' %>
+      </div>
 
-    <div class="rhr-field">
-      <label for="leave_type_max_consecutive_days"><%= l(:field_wk_leave_type_max_consecutive) %></label>
-      <%= number_field_tag 'leave_type[max_consecutive_days]', @setting.max_consecutive_days, :min => 0 %>
-    </div>
+      <div class="wkle-field">
+        <label for="leave_type_color"><%= l(:field_wk_leave_type_color) %></label>
+        <div class="wkle-input-wrap">
+          <span class="wkle-color-swatch" id="wkle-color-swatch" style="background:<%= color_hex_map[@setting.color].presence || 'transparent' %>;"></span>
+          <%= select_tag 'leave_type[color]',
+                options_for_select(WkLeaveTypeSetting::COLORS.map { |c| ["#{c.capitalize} (#{color_hex_map[c]})", c] }, @setting.color),
+                :id => 'leave_type_color',
+                :class => 'wkle-select-with-swatch',
+                :include_blank => true %>
+        </div>
+      </div>
 
-    <div class="rhr-field">
-      <label for="leave_type_sort_order"><%= l(:field_wk_leave_type_sort_order) %></label>
-      <%= number_field_tag 'leave_type[sort_order]', @setting.sort_order, :min => 0 %>
-    </div>
+      <div class="wkle-field">
+        <label for="leave_type_status"><%= l(:field_status) %><span class="wkle-req">*</span></label>
+        <div class="wkle-input-wrap">
+          <span class="wkle-status-dot-wrap" id="wkle-status-dot-wrap">
+            <span class="wkle-status-dot" id="wkle-status-dot"></span>
+          </span>
+          <%= select_tag 'leave_type[status]',
+                options_for_select(WkLeaveTypeSetting::STATUSES.map { |s| [l("label_wk_leave_type_status_#{s}"), s] }, @setting.status),
+                :id => 'leave_type_status',
+                :class => 'wkle-select-with-dot' %>
+        </div>
+      </div>
 
-    <div class="rhr-field">
-      <label for="leave_type_status"><%= l(:field_status) %></label>
-      <%= select_tag 'leave_type[status]', options_for_select(WkLeaveTypeSetting::STATUSES.map { |s| [l("label_wk_leave_type_status_#{s}"), s] }, @setting.status) %>
-    </div>
-
-    <div class="rhr-field">
-      <label><%= l(:field_wk_leave_type_options) %></label>
-      <div style="display:flex; flex-direction:column; gap:4px;">
-        <label><%= check_box_tag 'leave_type[is_paid]', '1', @setting.is_paid %> <%= l(:label_wk_rule_paid) %> <span class="rhr-small rhr-muted"><%= l(:label_wk_rule_paid_hint) %></span></label>
-        <label><%= check_box_tag 'leave_type[tracks_balance]', '1', @setting.tracks_balance %> <%= l(:label_wk_rule_balance) %> <span class="rhr-small rhr-muted"><%= l(:label_wk_rule_balance_hint) %></span></label>
-        <label><%= check_box_tag 'leave_type[allow_half_day]', '1', @setting.allow_half_day %> <%= l(:label_wk_rule_half_day) %> <span class="rhr-small rhr-muted"><%= l(:label_wk_rule_half_day_hint) %></span></label>
-        <label><%= check_box_tag 'leave_type[sensitive]', '1', @setting.sensitive %> <%= l(:label_wk_rule_sensitive) %> <span class="rhr-small rhr-muted"><%= l(:label_wk_rule_sensitive_hint) %></span></label>
-        <label><%= check_box_tag 'leave_type[requires_reason]', '1', @setting.requires_reason %> <%= l(:label_wk_rule_reason_required) %> <span class="rhr-small rhr-muted"><%= l(:label_wk_rule_reason_required_hint) %></span></label>
-        <label><%= check_box_tag 'leave_type[count_non_working_days]', '1', @setting.count_non_working_days %> <%= l(:label_wk_rule_calendar_days) %> <span class="rhr-small rhr-muted"><%= l(:label_wk_rule_calendar_days_hint) %></span></label>
-        <label><%= check_box_tag 'leave_type[allow_self_cancel_approved]', '1', @setting.allow_self_cancel_approved %> <%= l(:label_wk_rule_self_cancel) %> <span class="rhr-small rhr-muted"><%= l(:label_wk_rule_self_cancel_hint) %></span></label>
+      <div class="wkle-field">
+        <label for="leave_type_sort_order"><%= l(:field_wk_leave_type_sort_order) %></label>
+        <%= number_field_tag 'leave_type[sort_order]', @setting.sort_order, :id => 'leave_type_sort_order', :min => 0 %>
       </div>
     </div>
-  </div>
+  </section>
 
-  <div class="rhr-actions">
-    <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:check) %><span><%= @issue_id.present? ? l(:button_save) : l(:label_wk_create) %></span><% end %>
-    <%= wk_btn(l(:button_cancel), { controller: 'wkleaveadmin', action: 'types' }, icon: :close, variant: 'ghost') %>
+  <section class="wkle-card">
+    <div class="wkle-card-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="12 2 2 7 12 12 22 7 12 2" />
+        <polyline points="2 12 12 17 22 12" />
+        <polyline points="2 17 12 22 22 17" />
+      </svg>
+      <h2>Accrual configuration</h2>
+    </div>
+
+    <div class="wkle-grid-3">
+      <div class="wkle-field">
+        <label for="leave_type_accrual"><%= l(:label_wk_leave_accrual) %> (<%= l(:label_hours_per_month) %>)</label>
+        <%= text_field_tag 'leave_type[accrual]', pipe[:accrual], :id => 'leave_type_accrual', :maxlength => 10 %>
+      </div>
+
+      <div class="wkle-field">
+        <label for="leave_type_accrual_multiplier"><%= l(:label_accrual_multiplier) %></label>
+        <%= text_field_tag 'leave_type[accrual_multiplier]', (pipe[:accrual_multiplier].presence || '1'), :id => 'leave_type_accrual_multiplier', :maxlength => 10 %>
+      </div>
+
+      <div class="wkle-field">
+        <label for="leave_type_accrual_after"><%= l(:label_wk_leave_accrual_after) %> (<%= l(:label_year) %>)</label>
+        <%= text_field_tag 'leave_type[accrual_after]', pipe[:accrual_after], :id => 'leave_type_accrual_after', :maxlength => 10 %>
+      </div>
+
+      <div class="wkle-field">
+        <label for="leave_type_reset_month"><%= l(:label_reset_month) %><span class="wkle-req">*</span></label>
+        <%= select_tag 'leave_type[reset_month]', options_for_select(l('date.month_names').collect.with_index.to_a, pipe[:reset_month].to_i), :id => 'leave_type_reset_month' %>
+      </div>
+
+      <div class="wkle-field">
+        <label for="leave_type_min_notice_days"><%= l(:field_wk_leave_type_min_notice) %></label>
+        <%= number_field_tag 'leave_type[min_notice_days]', @setting.min_notice_days, :id => 'leave_type_min_notice_days', :min => 0 %>
+      </div>
+
+      <div class="wkle-field">
+        <label for="leave_type_max_consecutive_days"><%= l(:field_wk_leave_type_max_consecutive) %></label>
+        <%= number_field_tag 'leave_type[max_consecutive_days]', @setting.max_consecutive_days, :id => 'leave_type_max_consecutive_days', :min => 0 %>
+      </div>
+    </div>
+  </section>
+
+  <section class="wkle-card">
+    <div class="wkle-card-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+      <h2>Leave options</h2>
+    </div>
+
+    <div class="wkle-options-grid">
+      <div class="wkle-opt-col">
+        <% [
+          ['is_paid', :label_wk_rule_paid, :label_wk_rule_paid_hint],
+          ['tracks_balance', :label_wk_rule_balance, :label_wk_rule_balance_hint],
+          ['allow_half_day', :label_wk_rule_half_day, :label_wk_rule_half_day_hint]
+        ].each do |flag, lbl, hint| %>
+          <label class="wkle-opt-row">
+            <%= check_box_tag "leave_type[#{flag}]", '1', @setting.send(flag) %>
+            <span>
+              <span class="wkle-opt-title"><%= l(lbl) %></span>
+              <span class="wkle-opt-hint"><%= l(hint) %></span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+
+      <div class="wkle-opt-col">
+        <% [
+          ['sensitive', :label_wk_rule_sensitive, :label_wk_rule_sensitive_hint],
+          ['requires_reason', :label_wk_rule_reason_required, :label_wk_rule_reason_required_hint],
+          ['count_non_working_days', :label_wk_rule_calendar_days, :label_wk_rule_calendar_days_hint],
+          ['allow_self_cancel_approved', :label_wk_rule_self_cancel, :label_wk_rule_self_cancel_hint]
+        ].each do |flag, lbl, hint| %>
+          <label class="wkle-opt-row">
+            <%= check_box_tag "leave_type[#{flag}]", '1', @setting.send(flag) %>
+            <span>
+              <span class="wkle-opt-title"><%= l(lbl) %></span>
+              <span class="wkle-opt-hint"><%= l(hint) %></span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <div class="wkle-actions">
+    <%= button_tag(:class => 'wkle-btn-primary', :name => nil) do %><%= wk_icon(:check, 16) %><span><%= is_edit ? l(:button_update) : l(:label_wk_create) %></span><% end %>
+    <%= link_to({ controller: 'wkleaveadmin', action: 'types' }, :class => 'wkle-btn-cancel') do %><%= wk_icon(:close, 16) %><span><%= l(:button_cancel) %></span><% end %>
   </div>
 <% end %>
+
+<script type="text/javascript">
+  (function() {
+    var projSel = document.getElementById('leave_type_project_id');
+    var issueSel = document.getElementById('leave_type_issue_id');
+    var issueUrl = '<%= url_for(:controller => 'wkattendance', :action => 'get_issues_by_project') %>';
+    if (projSel && issueSel) {
+      projSel.addEventListener('change', function() {
+        var pid = projSel.value;
+        var currentId = issueSel.value;
+        if (!pid) return;
+        fetch(issueUrl + '?format=text&project_id=' + encodeURIComponent(pid) + '&issue_id=' + encodeURIComponent(currentId || '-1'), {
+          credentials: 'same-origin'
+        }).then(function(r) { return r.text(); }).then(function(data) {
+          var lines = data.split('\n');
+          var keep = currentId;
+          issueSel.options.length = 0;
+          var blank = document.createElement('option');
+          blank.value = '';
+          blank.text = '';
+          issueSel.appendChild(blank);
+          lines.forEach(function(line) {
+            var idx = line.indexOf(',');
+            if (idx > 0) {
+              var opt = document.createElement('option');
+              opt.value = line.substring(0, idx);
+              opt.text = line.substring(idx + 1);
+              if (opt.value === keep) opt.selected = true;
+              issueSel.appendChild(opt);
+            }
+          });
+        });
+      });
+    }
+
+    var colorMap = <%= color_hex_map.to_json.html_safe %>;
+    var colorSel = document.getElementById('leave_type_color');
+    var colorSwatch = document.getElementById('wkle-color-swatch');
+    function syncColorSwatch() {
+      if (!colorSel || !colorSwatch) return;
+      var hex = colorMap[colorSel.value] || '';
+      colorSwatch.style.background = hex || 'transparent';
+    }
+    if (colorSel) {
+      colorSel.addEventListener('change', syncColorSwatch);
+      syncColorSwatch();
+    }
+
+    var statusSel = document.getElementById('leave_type_status');
+    var statusWrap = document.getElementById('wkle-status-dot-wrap');
+    var statusDot = document.getElementById('wkle-status-dot');
+    function syncStatusDot() {
+      if (!statusSel || !statusWrap || !statusDot) return;
+      var active = statusSel.value === 'active';
+      statusWrap.style.background = active ? '#dcfce7' : '#e2e8f0';
+      statusDot.style.background = active ? '#16a34a' : '#64748b';
+    }
+    if (statusSel) {
+      statusSel.addEventListener('change', syncStatusDot);
+      syncStatusDot();
+    }
+  })();
+</script>

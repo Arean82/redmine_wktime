@@ -1,6 +1,92 @@
-<%= title l(:label_lead_plural) %>
-<%= render partial: "wkcrm/render_crm_tabs" %>
-<%= render partial: "wkcrmqueries/bar", locals: { target: "wklead" } %>
-<%= render partial: "wkcrmbulk/bar", locals: { kind: "lead", statuses: getLeadStatusHash.map { |k, v| [v, k] } } %>
+<% html_title l(:label_lead_plural) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<style>
+  .wkld-wrap {
+    margin: 6px 0 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkld-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 12px;
+    flex-wrap: wrap;
+  }
+  .wkld-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .wkld-heading svg {
+    width: 32px;
+    height: 32px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wkld-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wkld-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+  a.wkld-btn-new {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 16px;
+    background: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  a.wkld-btn-new:hover {
+    background: #1e40af;
+    border-color: #1e40af;
+    color: #fff !important;
+    text-decoration: none;
+  }
+</style>
+<div class="wkld-wrap">
+  <div class="wkld-topbar">
+    <div class="wkld-heading">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+      </svg>
+      <div>
+        <h1><%= l(:label_lead_plural) %></h1>
+        <p class="wkld-subtitle">Track and manage potential customers.</p>
+      </div>
+    </div>
+    <%= link_to url_for(:controller => controller_name, :action => 'edit', id: nil), :class => 'wkld-btn-new' do %>
+      <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+      <span><%= l(:label_new_item, l(:label_lead)) %></span>
+    <% end %>
+  </div>
 
-<%= render :partial => 'lead_index'%>
+  <%= render partial: "wkcrm/render_crm_tabs" %>
+  <%= render partial: "wkcrmqueries/bar", locals: { target: "wklead" } %>
+  <%= render partial: "wkcrmbulk/bar", locals: { kind: "lead", statuses: getLeadStatusHash.map { |k, v| [v, k] } } %>
+
+  <%= render :partial => 'lead_index' %>
+</div>

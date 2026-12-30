@@ -1,21 +1,21 @@
 class WkleaveadminController < WkbaseController
-  menu_item :wkattendance
+  menu_item :wkhradmin
   include WktimeHelper
   helper WkleaverequestHelper
 
   before_action :require_login
   before_action :check_leave_admin_perm
 
-  # Leave setup landing page: the leave types list, as on the scrap's page.
+  # Leave setup landing page: always renders the unified Leave types view.
   def index
-    @leave_types = load_leave_types
-    @issues = Issue.order(:subject).limit(500).to_a
+    types
     render :types
   end
 
   # ---- Leave types (backed by Redmine issues + wk_settings leave_settings) ----
   def types
     @leave_types = load_leave_types
+    @leave_pipe_map = parse_leave_settings_map
     @issues = Issue.order(:subject).limit(500).to_a
   end
 
@@ -23,11 +23,22 @@ class WkleaveadminController < WkbaseController
     @issue_id = params[:id]
     @issue = Issue.find_by(:id => @issue_id)
     @setting = WkLeaveTypeSetting.for(@issue_id.to_i)
-    @issues = Issue.order(:subject).limit(500).to_a
+    @leave_pipe_map = parse_leave_settings_map
+    @leave_pipe = @leave_pipe_map[@issue_id.to_i] || default_leave_pipe
+    @setting.code = @leave_pipe[:short_name] if @leave_pipe[:short_name].present?
+    @projects = Project.where("#{Project.table_name}.status not in(#{Project::STATUS_CLOSED},#{Project::STATUS_ARCHIVED})").order(:name).to_a
+    @selected_project_id = @issue&.project_id || @projects.first&.id
+    @issues = if @selected_project_id.present?
+                Issue.where(:project_id => @selected_project_id).order(:subject).limit(500).to_a
+              else
+                Issue.order(:subject).limit(500).to_a
+              end
+    @issues << @issue if @issue.present? && !@issues.any? { |i| i.id == @issue.id }
   end
 
   def type_save
-    issue_id = params[:leave_type][:issue_id].to_i
+    lt_params = params[:leave_type] || {}
+    issue_id = lt_params[:issue_id].to_i
     issue = Issue.find_by(:id => issue_id)
     if issue.nil?
       flash[:error] = l(:notice_not_authorized)
@@ -35,19 +46,42 @@ class WkleaveadminController < WkbaseController
       return
     end
 
+    accrual = lt_params[:accrual].to_s.strip
+    accrual_after = lt_params[:accrual_after].to_s.strip
+    accrual_multiplier = lt_params[:accrual_multiplier].to_s.strip
+    accrual_multiplier = '1' if accrual_multiplier.blank?
+    reset_month = lt_params[:reset_month].to_s.strip
+    reset_month = '0' if reset_month.blank?
+    numeric_errors = []
+    numeric_errors << "#{l(:label_wk_leave_accrual)} #{l('activerecord.errors.messages.invalid')}" if accrual.present? && Float(accrual, exception: false).nil?
+    numeric_errors << "#{l(:label_wk_leave_accrual_after)} #{l('activerecord.errors.messages.invalid')}" if accrual_after.present? && Float(accrual_after, exception: false).nil?
+    numeric_errors << "#{l(:label_accrual_multiplier)} #{l('activerecord.errors.messages.invalid')}" if Float(accrual_multiplier, exception: false).nil?
+    if numeric_errors.any?
+      flash[:error] = numeric_errors.join('<br>')
+      redirect_to action: 'type_edit', id: issue_id
+      return
+    end
+
     setting = WkLeaveTypeSetting.find_or_initialize_by(:issue_id => issue_id)
-    setting.code = params[:leave_type][:code]
-    setting.color = params[:leave_type][:color].presence
-    setting.min_notice_days = params[:leave_type][:min_notice_days]
-    setting.max_consecutive_days = params[:leave_type][:max_consecutive_days]
-    setting.sort_order = params[:leave_type][:sort_order]
-    setting.status = params[:leave_type][:status].presence || 'active'
+    setting.code = lt_params[:code].to_s.strip
+    setting.color = lt_params[:color].presence
+    setting.min_notice_days = lt_params[:min_notice_days]
+    setting.max_consecutive_days = lt_params[:max_consecutive_days]
+    setting.sort_order = lt_params[:sort_order]
+    setting.status = lt_params[:status].presence || 'active'
     %w[is_paid tracks_balance allow_half_day sensitive requires_reason count_non_working_days allow_self_cancel_approved].each do |flag|
-      setting.send("#{flag}=", params[:leave_type][flag].to_s == '1')
+      setting.send("#{flag}=", lt_params[flag].to_s == '1')
     end
 
     if setting.save
-      add_leave_type(issue_id)
+      upsert_leave_setting_entry(
+        issue_id,
+        :accrual => accrual,
+        :accrual_after => accrual_after,
+        :reset_month => reset_month,
+        :short_name => setting.code.to_s,
+        :accrual_multiplier => accrual_multiplier
+      )
       flash[:notice] = l(:notice_successful_update)
       redirect_to action: 'types'
     else
@@ -344,9 +378,61 @@ class WkleaveadminController < WkbaseController
     write_leave_settings(ids)
   end
 
-  def write_leave_settings(ids)
+  def default_leave_pipe
+    { :accrual => '', :accrual_after => '', :reset_month => '0', :short_name => '', :accrual_multiplier => '1' }
+  end
+
+  def parse_leave_settings_map
+    raw = leave_settings_value
+    return {} if raw.blank?
+    entries = JSON.parse(raw) rescue []
+    entries.each_with_object({}) do |entry, map|
+      parts = entry.to_s.split('|')
+      eid = parts[0].to_i
+      next if eid <= 0
+      map[eid] = {
+        :accrual => parts[1].to_s,
+        :accrual_after => parts[2].to_s,
+        :reset_month => parts[3].presence || '0',
+        :short_name => parts[4].to_s,
+        :accrual_multiplier => parts[5].presence || '1'
+      }
+    end
+  end
+
+  def upsert_leave_setting_entry(issue_id, fields)
+    raw = leave_settings_value
+    entries = raw.present? ? (JSON.parse(raw) rescue []) : []
+    pipe_entry = [
+      issue_id,
+      fields[:accrual].to_s,
+      fields[:accrual_after].to_s,
+      fields[:reset_month].presence || '0',
+      fields[:short_name].to_s,
+      fields[:accrual_multiplier].presence || '1'
+    ].join('|')
+    idx = entries.index { |entry| entry.to_s.split('|').first.to_i == issue_id.to_i }
+    if idx.nil?
+      entries << pipe_entry
+    else
+      entries[idx] = pipe_entry
+    end
     setting = WkSetting.where(:name => 'leave_settings').first || WkSetting.new(:name => 'leave_settings')
-    setting.value = ids.map { |id| "#{id}||" }.to_json
+    setting.value = entries.to_json
+    setting.save
+  end
+
+  def write_leave_settings(ids)
+    existing = {}
+    raw = leave_settings_value
+    if raw.present?
+      (JSON.parse(raw) rescue []).each do |entry|
+        eid = entry.to_s.split('|').first.to_i
+        existing[eid] = entry.to_s if eid > 0
+      end
+    end
+    setting = WkSetting.where(:name => 'leave_settings').first || WkSetting.new(:name => 'leave_settings')
+    setting.value = ids.map { |id| existing[id] || "#{id}||0|1||1" }.to_json
     setting.save
   end
 

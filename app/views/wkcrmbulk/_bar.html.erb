@@ -1,21 +1,153 @@
 <% kind = local_assigns.fetch(:kind) %>
 <% statuses = local_assigns.fetch(:statuses, []) %>
-<div class="wk-crm-bulk" id="wk-crm-bulk">
+<style>
+  .wkcb-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 0 0 10px;
+    padding: 4px 2px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  .wkcb-bar form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+  .wkcb-bar label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+  .wkcb-select {
+    height: 34px;
+    block-size: 34px;
+    min-width: 130px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  button[type="button"].wkcb-btn-apply {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    block-size: 34px;
+    padding: 0 14px;
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  button[type="button"].wkcb-btn-apply:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+  }
+  button[type="button"].wkcb-btn-mail {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    block-size: 34px;
+    padding: 0 14px;
+    background: #fff;
+    background-color: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  button[type="button"].wkcb-btn-mail:hover {
+    background: #f8fafc;
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+  }
+  button[type="submit"].wkcb-btn-del {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    block-size: 34px;
+    padding: 0 14px;
+    background: #fef2f2;
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 7px;
+    color: #dc2626;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  button[type="submit"].wkcb-btn-del:hover {
+    background: #fee2e2;
+    background-color: #fee2e2;
+    border-color: #fca5a5;
+    color: #b91c1c;
+  }
+  .wkcb-count {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    margin-left: 2px;
+  }
+</style>
+<div class="wk-crm-bulk wkcb-bar" id="wk-crm-bulk">
   <%= form_tag({ :controller => 'wkcrmbulk', :action => 'update' }, :method => :post, :id => 'wk_crm_bulk_form') do %>
     <%= hidden_field_tag 'kind', kind %>
     <label for="wk_crm_bulk_assigned"><%= l(:field_assigned_to) %></label>
-    <%= select_tag 'assigned_user_id', options_for_select([[l(:label_no_change), '']] + get_crm_Users.reject { |u| u[1].to_i.zero? }.map { |name, id| [name, id] }), :id => 'wk_crm_bulk_assigned' %>
+    <%= select_tag 'assigned_user_id', options_for_select([[l(:label_no_change), '']] + get_crm_Users.reject { |u| u[1].to_i.zero? }.map { |name, id| [name, id] }), :id => 'wk_crm_bulk_assigned', :class => 'wkcb-select' %>
     <% if statuses.any? %>
       <label for="wk_crm_bulk_status"><%= l(:field_status) %></label>
-      <%= select_tag 'status', options_for_select([[l(:label_no_change), '']] + statuses), :id => 'wk_crm_bulk_status' %>
+      <%= select_tag 'status', options_for_select([[l(:label_no_change), '']] + statuses), :id => 'wk_crm_bulk_status', :class => 'wkcb-select' %>
     <% end %>
-    <button type="button" class="wk-btn" data-wk-action="crm-bulk-submit"><%= l(:button_apply) %></button>
-    <button type="button" class="wk-btn" data-wk-action="crm-bulk-mail"><%= l(:button_wk_crm_bulk_mail) %></button>
+    <button type="button" class="wkcb-btn-apply" data-wk-action="crm-bulk-submit">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="3 4 21 4 14 12.5 14 19 10 21 10 12.5 3 4"></polygon>
+      </svg>
+      <span><%= l(:button_apply) %></span>
+    </button>
+    <button type="button" class="wkcb-btn-mail" data-wk-action="crm-bulk-mail">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+        <polyline points="22,6 12,13 2,6"></polyline>
+      </svg>
+      <span><%= l(:button_wk_crm_bulk_mail) %></span>
+    </button>
     <% if validateERPPermission('A_CRM_PRVLG') %>
-      <button type="submit" name="bulk_action" value="delete" class="wk-btn wk-btn-danger"
-              data-wk-action="confirm" data-wk-confirm="<%= h(l(:text_wk_crm_bulk_delete_confirm)) %>"><%= l(:button_delete) %></button>
+      <button type="submit" name="bulk_action" value="delete" class="wkcb-btn-del"
+              data-wk-action="confirm" data-wk-confirm="<%= h(l(:text_wk_crm_bulk_delete_confirm)) %>">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+        </svg>
+        <span><%= l(:button_delete) %></span>
+      </button>
     <% end %>
-    <span class="wk-crm-bulk-count" id="wk_crm_bulk_count"></span>
+    <span class="wk-crm-bulk-count wkcb-count" id="wk_crm_bulk_count"></span>
   <% end %>
   <script>
     function wkCrmBulkSubmit() {

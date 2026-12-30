@@ -13,11 +13,18 @@
   custom_options = custom_providers.map { |p| ["#{p['name']} (Custom)", "custom:#{p['name']}"] }
   providers = builtin_providers + custom_options
   selected_provider = @settings['wktime_fx_provider'].presence || 'frankfurter'
+  fx_base = (@settings['wktime_fx_base_currency'].presence || 'USD').to_s.upcase
+  db_rates = if defined?(WkExCurrencyRate) && WkExCurrencyRate.table_exists?
+               WkExCurrencyRate.where(from_c: WkExCurrencyRate.equivalents(fx_base)).each_with_object({}) do |r, h|
+                 h[WkExCurrencyRate.to_iso(r.to_c)] = r.ex_rate.to_f
+               end
+             else
+               {}
+             end
 %>
 <fieldset class="box tabular wk-settings-card wk-fx-currencies-card">
   <legend><%= l(:label_currencies, default: 'Currencies') %></legend>
   <%= hidden_field_tag 'settings[wktime_custom_currencies]', current_currencies_str, id: 'settings_wktime_custom_currencies' %>
-  <%= hidden_field_tag 'settings[wktime_fx_rates_json]', @settings['wktime_fx_rates_json'].to_s, id: 'settings_wktime_fx_rates_json' %>
   <%= hidden_field_tag 'settings[wktime_fx_last_sync]', @settings['wktime_fx_last_sync'].to_s, id: 'settings_wktime_fx_last_sync' %>
 
   <div class="wk-cur-header">
@@ -341,7 +348,7 @@
     var baseLbl = document.getElementById('wk_fx_rates_base_lbl');
     var asofPill = document.getElementById('wk_fx_asof_pill');
     var lastSyncStr = <%= (@settings['wktime_fx_last_sync'].presence || 'Not synced yet').to_json.html_safe %>;
-    var cachedRates = <%= ((JSON.parse(@settings['wktime_fx_rates_json'].presence || '{}') rescue {})).to_json.html_safe %>;
+    var cachedRates = <%= db_rates.to_json.html_safe %>;
     var searchInput = document.getElementById('wk_cur_search');
     var countEl = document.getElementById('wk_cur_count');
     var modal = document.getElementById('wk-cur-modal');
@@ -620,8 +627,6 @@
           }
           cachedRates = data.rates || {};
           lastSyncStr = data.last_sync || lastSyncStr;
-          var ratesInp = document.getElementById('settings_wktime_fx_rates_json');
-          if (ratesInp) ratesInp.value = JSON.stringify(cachedRates);
           var lastSyncInp = document.getElementById('settings_wktime_fx_last_sync');
           if (lastSyncInp) lastSyncInp.value = lastSyncStr;
           var statusVals = document.querySelectorAll('.wk-fx-status-val');

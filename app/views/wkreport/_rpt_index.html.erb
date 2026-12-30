@@ -1,78 +1,348 @@
 <%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
 <%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
 <script type="text/javascript">
-	prevTab = 'tab-<%= "wkreport" %>';
-	wkattnReportUrl = '<%=url_for(:controller => "wkreport", :action => "index", :tab => "wkreport")%>';
-	grpUrl="<%= "#{url_for(:controller => "wkreport", :action => 'get_membersby_group')}" %>";
-	//get_membersby_group
+  prevTab = 'tab-<%= "wkreport" %>';
+  wkattnReportUrl = '<%= url_for(:controller => "wkreport", :action => "index", :tab => "wkreport") %>';
+  grpUrl = "<%= "#{url_for(:controller => "wkreport", :action => 'get_membersby_group')}" %>";
 </script>
+<style>
+  .wkrp-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    margin-bottom: 12px;
+  }
+  .wkrp-card-head {
+    background: #dceafe;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wkrp-card-head svg {
+    width: 18px;
+    height: 18px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+  }
+  .wkrp-card-body {
+    padding: 18px 20px;
+  }
+  table.wkrp-table {
+    width: auto;
+    border-collapse: separate;
+    border-spacing: 0 10px;
+    margin: 0;
+  }
+  table.wkrp-table th {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    text-align: left;
+    padding: 4px 16px 4px 0;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  table.wkrp-table th.wkrp-th-member {
+    padding-left: 24px;
+  }
+  table.wkrp-table td {
+    padding: 0 !important;
+    vertical-align: middle;
+  }
+  .wkrp-date-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .wkrp-date-row .wk-date-range {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  .wkrp-date-row .rhr-field {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wkrp-date-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    white-space: nowrap;
+    box-sizing: border-box;
+  }
+  .wkrp-date-summary svg {
+    width: 15px;
+    height: 15px;
+    color: #334155;
+    flex-shrink: 0;
+  }
+  .wkrp-card select,
+  .wkrp-card input[type="text"],
+  .wkrp-card input[type="date"] {
+    height: 36px;
+    block-size: 36px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .wkrp-card select:focus,
+  .wkrp-card input[type="text"]:focus,
+  .wkrp-card input[type="date"]:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wkrp-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  a.wkrp-btn-apply {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 20px;
+    background: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  a.wkrp-btn-apply:hover {
+    background: #1e40af;
+    border-color: #1e40af;
+    color: #fff !important;
+    text-decoration: none;
+  }
+  a.wkrp-btn-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 18px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  a.wkrp-btn-clear:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+    text-decoration: none;
+  }
+  .wkrp-export {
+    margin: 10px 2px 0;
+    font-size: 13px;
+    color: #0f172a;
+  }
+  .wkrp-export a {
+    color: #1d4ed8;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .wkrp-export a:hover {
+    text-decoration: underline;
+  }
+</style>
+
+<%
+  today = Date.today
+  cw_from = getStartDay(today - (today.cwday - 1) % 7)
+  lw_from = getStartDay(today - 7 - (today.cwday - 1) % 7)
+  cm_from = Date.civil(today.year, today.month, 1)
+  lm_from = cm_from << 1
+  cy_from = Date.civil(today.year, 1, 1)
+  period_ranges = {
+    'today' => [today, today],
+    'yesterday' => [today - 1, today - 1],
+    'current_week' => [cw_from, cw_from + 6],
+    'last_week' => [lw_from, lw_from + 6],
+    '7_days' => [today - 7, today],
+    'current_month' => [cm_from, (cm_from >> 1) - 1],
+    'last_month' => [lm_from, (lm_from >> 1) - 1],
+    '30_days' => [today - 30, today],
+    'current_year' => [cy_from, Date.civil(today.year, 12, 31)]
+  }.transform_values do |pair|
+    { from: pair[0].strftime('%Y-%m-%d'), to: pair[1].strftime('%Y-%m-%d'),
+      label: "#{pair[0].strftime('%b %d, %Y')} \u2013 #{pair[1].strftime('%b %d, %Y')}" }
+  end
+%>
 <%= form_tag({:controller => controller_name, :action => "export"}, :method => :get, :id => 'query_form',
-      data: { controller: controller_name}) do %>
-	<%
-		rpttype =session[controller_name].try(:[], :report_type)
-		groupid =session[controller_name].try(:[], :group_id)
-		userid =session[controller_name].try(:[], :user_id)
-		projectId = session[controller_name].try(:[], :project_id)
-		projects = Project.where("#{Project.table_name}.status not in(#{Project::STATUS_CLOSED},#{Project::STATUS_ARCHIVED})").order('name')
-		projArr = options_for_wktime_project(projects,true)
-	%>
-	<div style="clear:both"></div>
-	<table>
-	<tr>
-	<th scope="row" align="left"><%= l(:label_report_type) %> </th>
-	<td style="padding-left:20px;">
-		<%= select_tag 'report_type',
-			options_for_select(getReportType, rpttype),
-			style: "width:200px;"
-		%>
-	</td>
-	</tr>
-	<% filterhook = call_hook :add_report_filters %>
-	<% if filterhook.blank?  %>
-		<% if User.current.admin? || validateERPPermission('A_TE_PRVLG') || validateERPPermission("A_CRM_PRVLG") %>
-		<tr>
-		<th scope="row" align="left"><%=l(:label_group_plural)%> </th>
-		<td style="padding-left:20px;">
-			<%=h select_tag('group_id',
-			options_for_select( [["",0]] + (@groups.collect {|p| [p.name, p.id ]}),
-			:selected => !groupid.nil? ? groupid.to_i: 0), :data => { :wk_action => 'grp-changed', :wk_user => User.current.id }, :style=> "width:300px;") %>
-		</td>
-		<th scope="col" align="left" style="padding-left:10px;"><%=l(:label_member)%></th>
-		<td>
-		<%# show the blank value if more than one user is in the list %>
-		<%=h select_tag('user_id',
-			options_for_select( [[l(:all_users_for_select),"0"]] + @members,
-				:selected => userid.nil? ? (@user.nil? ? User.current.id : @user.id) : userid),
-			:style=> "width:200px;") %></td>
-		</tr>
-		<% end %>
-	<% else %>
-		<%=h filterhook %>
-	<% end %>
-	<tr>
-	<th scope="row" align="left"><label><%= l(:label_project) %></label></th>
-	<td style="padding-left:20px;"><%= h select_tag('project_id', options_for_select(projArr, :selected => projectId.nil? ? projArr : projectId)) %></td>
-	</tr>
-	<tr>
-	<th scope="row" align="left"><label><%= l(:label_date_range) %></label></th>
-	<td style="padding-left:20px;" colspan="3"><%= render :partial => 'wktime/date_range', locals: { hide_label: true } %></td>
-	</tr>
-	<%= render partial: "wklocation/multi_lvl_loc_dropdown",
-		locals: { layout: "vertical", field_name: "location_id",
-			selected_value: session[controller_name].try(:[], :location_id), form_id: "query_form",
-			include_blank: false } %>
-	</table>
+      data: { controller: controller_name }) do %>
+  <%
+    rpttype = session[controller_name].try(:[], :report_type)
+    groupid = session[controller_name].try(:[], :group_id)
+    userid = session[controller_name].try(:[], :user_id)
+    projectId = session[controller_name].try(:[], :project_id)
+    projects = Project.where("#{Project.table_name}.status not in(#{Project::STATUS_CLOSED},#{Project::STATUS_ARCHIVED})").order('name')
+    projArr = options_for_wktime_project(projects, true)
+  %>
 
-	<%= call_hook(:report_additional_filters, report_type: rpttype, controller_name: controller_name) %>
+  <section class="wkrp-card">
+    <div class="wkrp-card-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="3 4 21 4 14 12.5 14 19 10 21 10 12.5 3 4"></polygon>
+      </svg>
+      <span>Report Filters</span>
+    </div>
+    <div class="wkrp-card-body">
+      <table class="wkrp-table">
+        <tr>
+          <th scope="row"><%= l(:label_report_type) %></th>
+          <td>
+            <%= select_tag 'report_type', options_for_select(getReportType, rpttype), style: "min-width:240px;" %>
+          </td>
+        </tr>
+        <% filterhook = call_hook :add_report_filters %>
+        <% if filterhook.blank? %>
+          <% if User.current.admin? || validateERPPermission('A_TE_PRVLG') || validateERPPermission("A_CRM_PRVLG") %>
+            <tr>
+              <th scope="row"><%= l(:label_group_plural) %></th>
+              <td>
+                <%= select_tag('group_id',
+                  options_for_select([["", 0]] + (@groups.collect { |p| [p.name, p.id] }),
+                  :selected => !groupid.nil? ? groupid.to_i : 0),
+                  :data => { :wk_action => 'grp-changed', :wk_user => User.current.id },
+                  :style => "min-width:280px;") %>
+              </td>
+              <th scope="col" class="wkrp-th-member"><%= l(:label_member) %></th>
+              <td>
+                <%= select_tag('user_id',
+                  options_for_select([[l(:all_users_for_select), "0"]] + @members,
+                  :selected => userid.nil? ? (@user.nil? ? User.current.id : @user.id) : userid),
+                  :style => "min-width:220px;") %>
+              </td>
+            </tr>
+          <% end %>
+        <% else %>
+          <%= filterhook %>
+        <% end %>
+        <tr>
+          <th scope="row"><%= l(:label_project) %></th>
+          <td><%= select_tag('project_id', options_for_select(projArr, :selected => projectId.nil? ? projArr : projectId), style: "min-width:200px;") %></td>
+        </tr>
+        <tr>
+          <th scope="row"><%= l(:label_date_range) %></th>
+          <td colspan="3">
+            <%
+              active_period = session[controller_name].try(:[], :period).to_s
+              init_range = period_ranges[active_period] || {
+                from: @from&.strftime('%Y-%m-%d'),
+                to: @to&.strftime('%Y-%m-%d'),
+                label: (@from.present? && @to.present?) ? "#{@from.strftime('%b %d, %Y')} \u2013 #{@to.strftime('%b %d, %Y')}" : ''
+              }
+            %>
+            <div class="wkrp-date-row">
+              <%= render :partial => 'wktime/date_range', locals: { hide_label: true } %>
+              <span class="wkrp-date-summary" id="wkrp-date-summary" style="<%= (active_period == 'custom' || init_range[:label].blank?) ? 'display:none;' : '' %>">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="17" rx="2"></rect>
+                  <line x1="8" y1="2.5" x2="8" y2="6"></line>
+                  <line x1="16" y1="2.5" x2="16" y2="6"></line>
+                  <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+                </svg>
+                <span id="wkrp-date-summary-text"><%= init_range[:label] %></span>
+              </span>
+            </div>
+          </td>
+        </tr>
+        <%= render partial: "wklocation/multi_lvl_loc_dropdown",
+              locals: { layout: "vertical", field_name: "location_id",
+                selected_value: session[controller_name].try(:[], :location_id), form_id: "query_form",
+                include_blank: false } %>
+      </table>
 
-	<%= hidden_field_tag "searchlist",  controller_name%>
-	<p class="buttons">
-		<%= link_to sprite_icon('checked', l(:button_apply)), '#', data: { wk_action: 'open-report-popup' }, class: 'icon icon-checked' %>
-		<%= link_to sprite_icon('reload', l(:button_clear)), {tab: "wkreport", clear: true}, class: 'icon icon-reload' %>
-		<p style="padding-left:5px">
-			<%= l(:label_export_to) %>
-			<%= link_to l(:button_csv), "javascript: exportReport('csv');"%> |
-			<%= link_to l(:button_pdf), "javascript: exportReport('pdf');"%>
-		</p>
-	</p>
+      <%= call_hook(:report_additional_filters, report_type: rpttype, controller_name: controller_name) %>
+      <%= hidden_field_tag "searchlist", controller_name %>
+
+      <div class="wkrp-actions">
+        <%= link_to '#', data: { wk_action: 'open-report-popup' }, class: 'wkrp-btn-apply' do %>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="3 4 21 4 14 12.5 14 19 10 21 10 12.5 3 4"></polygon>
+          </svg>
+          <span><%= l(:button_apply) %></span>
+        <% end %>
+        <%= link_to({ tab: "wkreport", clear: true }, class: 'wkrp-btn-clear') do %>
+          <span>&#8635;</span>
+          <span><%= l(:button_clear) %></span>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <p class="wkrp-export">
+    <%= l(:label_export_to) %>
+    <%= link_to l(:button_csv), "javascript: exportReport('csv');" %> |
+    <%= link_to l(:button_pdf), "javascript: exportReport('pdf');" %>
+  </p>
 <% end %>
+<script>
+  (function () {
+    var ranges = <%= raw period_ranges.to_json %>;
+    var periodEl = document.getElementById('period');
+    var summaryEl = document.getElementById('wkrp-date-summary');
+    var summaryTextEl = document.getElementById('wkrp-date-summary-text');
+    var fromEl = document.getElementById('from');
+    var toEl = document.getElementById('to');
+    if (!periodEl || !summaryEl || !summaryTextEl) return;
+
+    function syncPeriodDates() {
+      var val = periodEl.value;
+      if (val === 'custom') {
+        summaryEl.style.display = 'none';
+        return;
+      }
+      var r = ranges[val];
+      if (r) {
+        summaryTextEl.textContent = r.label;
+        summaryEl.style.display = '';
+        if (fromEl) fromEl.value = r.from;
+        if (toEl) toEl.value = r.to;
+      } else {
+        summaryEl.style.display = 'none';
+      }
+    }
+
+    periodEl.addEventListener('change', syncPeriodDates);
+    syncPeriodDates();
+  })();
+</script>

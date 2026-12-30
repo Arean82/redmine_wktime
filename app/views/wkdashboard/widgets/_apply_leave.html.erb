@@ -1,5 +1,5 @@
-<ul class="rhr-dash-tasks">
-  <li class="">
-    <a class="rhr-btn rhr-btn--primary" href="<%= url_for(controller: 'wkleaverequest', action: 'new') %>"><svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-plus" /></svg><%= l(:label_wk_request_leave) %></a>
-  </li>
-</ul>
+<p class="wkdb-muted" style="margin:0 0 12px;">Submit a new leave request.</p>
+<a class="rhr-btn rhr-btn--primary" href="<%= url_for(controller: 'wkleaverequest', action: 'new') %>">
+  <span aria-hidden="true" style="font-size:15px;line-height:1;">+</span>
+  <span><%= l(:label_wk_request_leave) %></span>
+</a>

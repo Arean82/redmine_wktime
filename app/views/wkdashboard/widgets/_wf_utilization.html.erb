@@ -1,4 +1,23 @@
-<div class="rhr-dash-kpi rhr-dash-kpi--neutral">
-  <div class="rhr-dash-kpi-value"><a href="<%= url_for(controller: 'wkworkforce', action: 'index') %>"><%= @metrics.workforce_utilization_percent %></a><span class="rhr-dash-kpi-unit">%</span></div>
-  <div class="rhr-small rhr-muted"><%= @metrics.workforce_overallocated_count %> <%= l(:label_wk_wf_overallocated) %></div>
+<% util = @metrics.workforce_utilization_percent.to_f %>
+<% ratio = [[util / 200.0, 0.0].max, 1.0].min %>
+<% arc_len = 157.1 %>
+<% dash_offset = (arc_len * (1.0 - ratio)).round(1) %>
+<% gauge_color = util > 100 ? '#ef4444' : (util >= 80 ? '#f59e0b' : '#2563eb') %>
+<div class="wkdb-wf-util">
+  <div>
+    <div class="wkdb-wf-util-val">
+      <a href="<%= url_for(controller: 'wkworkforce', action: 'index') %>"><%= format('%.1f', util) %></a><span>%</span>
+    </div>
+    <div class="wkdb-muted" style="margin-top:4px;"><%= @metrics.workforce_overallocated_count %> <%= l(:label_wk_wf_overallocated) %></div>
+  </div>
+  <div class="wkdb-wf-gauge" aria-hidden="true">
+    <svg viewBox="0 0 120 74" width="150" height="86">
+      <path d="M 10 60 A 50 50 0 0 1 110 60" fill="none" stroke="#e2e8f0" stroke-width="11" stroke-linecap="round"></path>
+      <path d="M 10 60 A 50 50 0 0 1 110 60" fill="none" stroke="<%= gauge_color %>" stroke-width="11" stroke-linecap="round"
+            stroke-dasharray="<%= arc_len %>" stroke-dashoffset="<%= dash_offset %>"></path>
+      <text x="60" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a"><%= format('%.1f', util) %>%</text>
+      <text x="12" y="72" text-anchor="start" font-size="9.5" fill="#475569">0%</text>
+      <text x="108" y="72" text-anchor="end" font-size="9.5" fill="#475569">200%</text>
+    </svg>
+  </div>
 </div>

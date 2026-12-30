@@ -16,20 +16,368 @@
     ['This year', 'year'], ['Last 30 days', 'last30'], ['Last 12 months', 'last12'], ['Custom', 'custom']
   ]
 %>
-  <div class="rhr-topbar">
-    <div>
-      <h1><%= titles[@dashboard] || WkDashboardLayout.label_for(@dashboard) %></h1>
-      <% if @role %>
-        <p class="rhr-small rhr-muted"><%= l(:label_wk_default_layout_of, :name => @role.name) %></p>
-      <% end %>
-    </div>
-    <div class="rhr-actions">
-      <nav class="rhr-dash-switcher" aria-label="Dashboards">
-        <% role_dashboard_kinds.each do |kind| %>
-          <%= link_to WkDashboardLayout.label_for(kind), role_dashboard_url(kind),
-                      class: 'rhr-chip', 'aria-current': (@dashboard == kind ? 'true' : nil) %>
+<%= render :partial => 'wkdashboard/dashboard_tabs', :locals => { :active_dashboard => @dashboard } %>
+<style>
+  .wkdb-wrap {
+    --rhr-chart-1: #2563eb; --rhr-chart-2: #12a39a; --rhr-chart-3: #e0892b; --rhr-chart-4: #8b5cf6;
+    --rhr-chart-5: #d64570; --rhr-chart-6: #16a34a; --rhr-chart-7: #64748b; --rhr-chart-8: #d97706;
+    --rhr-chart-grid: rgba(15, 23, 42, .08);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+    margin: 4px 0 28px;
+  }
+  .wkdb-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 4px 0 14px;
+  }
+  .wkdb-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .wkdb-heading svg {
+    width: 28px;
+    height: 28px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+  }
+  .wkdb-heading h1 {
+    margin: 0;
+    font-size: 23px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wkdb-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .wkdb-wrap a.rhr-btn,
+  .wkdb-wrap button.rhr-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    block-size: 34px;
+    padding: 0 13px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  .wkdb-wrap a.rhr-btn:hover,
+  .wkdb-wrap button.rhr-btn:hover {
+    background: #f8fafc;
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+    text-decoration: none;
+  }
+  .wkdb-wrap a.rhr-btn--primary,
+  .wkdb-wrap button.rhr-btn--primary,
+  .wkdb-wrap button[type="submit"].rhr-btn--primary {
+    background: #1d4ed8;
+    background-color: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #fff !important;
+  }
+  .wkdb-wrap a.rhr-btn--primary:hover,
+  .wkdb-wrap button.rhr-btn--primary:hover,
+  .wkdb-wrap button[type="submit"].rhr-btn--primary:hover {
+    background: #1e40af;
+    background-color: #1e40af;
+    border-color: #1e40af;
+    color: #fff !important;
+  }
+  .wkdb-wrap a.rhr-btn--sm,
+  .wkdb-wrap button.rhr-btn--sm {
+    height: 28px;
+    block-size: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .wkdb-wrap .rhr-dash-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 14px;
+    grid-auto-flow: row dense;
+  }
+  .wkdb-wrap .rhr-dash-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 15px 18px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    grid-column: span var(--d, 6);
+    order: var(--od, 0);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .wkdb-wrap .rhr-dash-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .wkdb-wrap .rhr-dash-card-head h2 {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #0f172a;
+    border: 0;
+    padding: 0;
+  }
+  .wkdb-wrap .rhr-dc-progress {
+    height: 9px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+  }
+  .wkdb-wrap .rhr-dc-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: #2563eb;
+  }
+  .wkdb-wrap .rhr-dc-1 { background: #2563eb; fill: #2563eb; stroke: #2563eb; }
+  .wkdb-wrap .rhr-dc-2 { background: #0d9488; fill: #0d9488; stroke: #0d9488; }
+  .wkdb-wrap .rhr-dc-3 { background: #d97706; fill: #d97706; stroke: #d97706; }
+  .wkdb-wrap .rhr-dc-4 { background: #7c3aed; fill: #7c3aed; stroke: #7c3aed; }
+  .wkdb-wrap .rhr-dc-6 { background: #16a34a; fill: #16a34a; stroke: #16a34a; }
+  .wkdb-wrap .rhr-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+  .wkdb-wrap table.rhr-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 13px;
+  }
+  .wkdb-wrap table.rhr-table thead th {
+    background: #dceafe;
+    color: #1e3a8a;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    padding: 8px 12px;
+    border-bottom: 1px solid #cbd5e1;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .wkdb-wrap table.rhr-table tbody td,
+  .wkdb-wrap table.rhr-table tbody th {
+    padding: 8px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  .wkdb-wrap table.rhr-table tbody tr:last-child td,
+  .wkdb-wrap table.rhr-table tbody tr:last-child th { border-bottom: 0; }
+  .wkdb-wrap table.rhr-table a { color: #1d4ed8; font-weight: 600; text-decoration: none; }
+  .wkdb-wrap table.rhr-table a:hover { text-decoration: underline; }
+  .wkdb-wrap .rhr-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .wkdb-wrap .rhr-pill--success { background: #dcfce7; color: #166534; }
+  .wkdb-wrap .rhr-pill--warning { background: #fef3c7; color: #92400e; }
+  .wkdb-wrap .rhr-pill--danger { background: #fee2e2; color: #991b1b; }
+  .wkdb-wrap .rhr-pill--info { background: #dbeafe; color: #1e40af; }
+  .wkdb-wrap .rhr-dash-alert {
+    padding: 9px 12px;
+    border-radius: 7px;
+    background: #eef4fc;
+    color: #1e3a8a;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .wkdb-wrap .rhr-dash-alert--warning { background: #fef3c7; color: #92400e; }
+  .wkdb-wrap .rhr-dash-alert--danger { background: #fee2e2; color: #991b1b; }
+  .wkdb-wrap .rhr-dash-cal-date {
+    flex: 0 0 46px;
+    text-align: center;
+    border-radius: 8px;
+    background: #e0edff;
+    color: #1d4ed8;
+    padding: 5px 0;
+    line-height: 1.1;
+  }
+  .wkdb-wrap .rhr-dash-cal-date span { display: block; font-size: 16px; font-weight: 700; }
+  .wkdb-wrap .rhr-dash-cal-date small { text-transform: uppercase; font-size: 10px; font-weight: 700; }
+  .wkdb-wrap .rhr-dash-kpi-value { font-size: 30px; font-weight: 700; color: #0f172a; line-height: 1.1; }
+  .wkdb-wrap .rhr-dash-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    align-items: flex-end;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+  }
+  @media (max-width: 1100px) {
+    .wkdb-wrap .rhr-dash-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .wkdb-wrap .rhr-dash-card { grid-column: span var(--t, 6); order: var(--ot, 0); }
+  }
+  @media (max-width: 700px) {
+    .wkdb-wrap .rhr-dash-grid { grid-template-columns: minmax(0, 1fr); }
+    .wkdb-wrap .rhr-dash-card { grid-column: 1 / -1; order: var(--om, 0); }
+  }
+  .wkdb-person { display: flex; align-items: center; gap: 14px; }
+  .wkdb-avatar {
+    width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0;
+    background: #fef3c7; color: #78350f; font-size: 20px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .wkdb-person-meta { min-width: 0; }
+  .wkdb-person-name a { color: #1d4ed8; font-size: 15px; font-weight: 700; text-decoration: none; }
+  .wkdb-person-name a:hover { text-decoration: underline; }
+  .wkdb-muted { font-size: 12.5px; color: #475569; line-height: 1.4; }
+  .wkdb-card-foot-link { margin: 12px 0 0; font-size: 12.5px; }
+  .wkdb-card-foot-link a { color: #1d4ed8; font-weight: 600; text-decoration: none; }
+  .wkdb-card-foot-link a:hover { text-decoration: underline; }
+  .wkdb-leave-list { display: flex; flex-direction: column; gap: 12px; }
+  .wkdb-leave-top { display: flex; align-items: center; gap: 12px; }
+  .wkdb-leave-name { font-size: 13px; font-weight: 700; color: #0f172a; min-width: 96px; }
+  .wkdb-leave-track { flex: 1; height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+  .wkdb-leave-fill { display: block; height: 100%; border-radius: 999px; background: #2563eb; }
+  .wkdb-leave-ratio { font-size: 12.5px; font-weight: 700; color: #0f172a; white-space: nowrap; }
+  .wkdb-leave-stats { display: flex; gap: 18px; margin-top: 8px; flex-wrap: wrap; }
+  .wkdb-leave-stat {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 12px; min-width: 110px;
+    display: flex; flex-direction: column; gap: 2px; font-size: 13px;
+  }
+  .wkdb-leave-stat-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: #475569; }
+  .wkdb-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .wkdb-dot--blue { background: #2563eb; }
+  .wkdb-dot--teal { background: #0d9488; }
+  .wkdb-appr-summary { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .wkdb-appr-count-pill {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; padding: 0 8px;
+    border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: 12.5px; font-weight: 700;
+  }
+  .wkdb-clean-list, .wkdb-wrap ul.rhr-list { list-style: none; margin: 0; padding: 0; }
+  .wkdb-clean-list li, .wkdb-wrap ul.rhr-list li {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px;
+  }
+  .wkdb-clean-list li:last-child, .wkdb-wrap ul.rhr-list li:last-child { border-bottom: 0; }
+  .wkdb-list-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .wkdb-pill-dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .wkdb-wrap .rhr-dash-alerts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+  .wkdb-wrap .rhr-dash-alerts a { color: inherit; text-decoration: none; font-weight: 600; }
+  .wkdb-wrap .rhr-dash-alerts a:hover { text-decoration: underline; }
+  .wkdb-wrap .rhr-dash-calendar { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+  .wkdb-wrap .rhr-dash-calendar li { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .wkdb-goal-prog { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .wkdb-goal-track { flex: 1; min-width: 80px; height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+  .wkdb-goal-track span { display: block; height: 100%; border-radius: 999px; }
+  .wkdb-salary-val { font-size: 26px; font-weight: 700; color: #0f172a; line-height: 1.15; margin-bottom: 6px; }
+  .wkdb-salary-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .wkdb-dialog {
+    position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100vh - 32px); overflow-y: auto;
+    border: 0; border-radius: 12px; background: #fff; color: #0f172a; padding: 18px 22px;
+    width: min(440px, calc(100vw - 32px)); box-shadow: 0 20px 50px rgba(15, 23, 42, 0.32); z-index: 10000;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  .wkdb-dialog::backdrop { background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(1.5px); }
+  body.wkdb-modal-open { overflow: hidden !important; }
+  .wkdb-dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .wkdb-dlg-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: #0f172a; border: 0; padding: 0; }
+  button.wkdb-dlg-x {
+    width: 28px; height: 28px; block-size: 28px; padding: 0; border: 0; border-radius: 6px;
+    background: transparent; background-color: transparent; color: #475569; font-size: 20px; cursor: pointer;
+    box-shadow: none; display: inline-flex; align-items: center; justify-content: center;
+  }
+  button.wkdb-dlg-x:hover { background: #f1f5f9; background-color: #f1f5f9; color: #0f172a; }
+  .wkdb-dlg-rows { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; font-size: 13px; }
+  .wkdb-dlg-row { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 7px; border-bottom: 1px solid #f1f5f9; }
+  .wkdb-dlg-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .wkdb-dlg-row span { color: #475569; }
+  .wkdb-dlg-row strong { color: #0f172a; }
+  .wkdb-dlg-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .wkdb-dlg-hist { margin: 0 0 14px; max-height: 200px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
+  .wkdb-dlg-hist table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .wkdb-dlg-hist thead th { background: #eef4fc; color: #1e3a8a; font-weight: 700; padding: 6px 10px; text-align: left; border-bottom: 1px solid #cbd5e1; }
+  .wkdb-dlg-hist tbody td { padding: 6px 10px; border-bottom: 1px solid #f1f5f9; color: #0f172a; }
+  .wkdb-dlg-hist tbody tr:last-child td { border-bottom: 0; }
+  .wkdb-dlg-hist .wkdb-num { text-align: right; }
+  .wkdb-wrap .rhr-dash-filters {
+    display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end;
+    padding: 12px 16px; margin-bottom: 14px;
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkdb-wrap .rhr-dash-filters .rhr-field { display: flex; flex-direction: column; gap: 4px; margin: 0; min-width: 130px; }
+  .wkdb-wrap .rhr-dash-filters label { font-size: 12px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkdb-wrap .rhr-dash-filters select,
+  .wkdb-wrap .rhr-dash-filters input[type="date"] {
+    height: 34px; block-size: 34px; padding: 0 10px; border: 1px solid #cbd5e1;
+    border-radius: 7px; font-size: 13px; color: #0f172a; background: #fff; box-sizing: border-box;
+  }
+  .wkdb-wrap .rhr-dash-filters .rhr-form-actions { display: flex; align-items: center; gap: 8px; margin: 0 0 0 auto; }
+  .wkdb-wrap .rhr-dash-filters button[type="submit"]:first-child {
+    background: #1d4ed8; background-color: #1d4ed8; border-color: #1d4ed8; color: #fff !important;
+  }
+  .wkdb-wrap .rhr-dash-filters button[type="submit"]:first-child:hover {
+    background: #1e40af; background-color: #1e40af; border-color: #1e40af;
+  }
+  .wkdb-wf-util { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .wkdb-wf-util-val { font-size: 32px; font-weight: 700; color: #1d4ed8; line-height: 1.1; }
+  .wkdb-wf-util-val a { color: #1d4ed8; text-decoration: none; }
+  .wkdb-wf-util-val span { font-size: 18px; color: #0f172a; margin-left: 2px; }
+  .wkdb-wf-gauge { display: inline-flex; align-items: center; justify-content: center; }
+  .wkdb-wf-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 14px 8px; text-align: center; }
+  .wkdb-wf-empty strong { font-size: 14px; color: #0f172a; }
+  .wkdb-wf-empty span { font-size: 12.5px; color: #475569; }
+</style>
+<div class="wkdb-wrap">
+  <div class="wkdb-topbar">
+    <div class="wkdb-heading">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+      </svg>
+      <div>
+        <h1><%= titles[@dashboard] || WkDashboardLayout.label_for(@dashboard) %></h1>
+        <% if @role %>
+          <p class="rhr-small rhr-muted" style="margin:2px 0 0;"><%= l(:label_wk_default_layout_of, :name => @role.name) %></p>
         <% end %>
-      </nav>
+      </div>
+    </div>
+    <div class="wkdb-actions">
       <%= link_to url_for(role_dashboard_url(@dashboard, format: :csv, period: params[:period], from: params[:from], to: params[:to], department_id: params[:department_id], location_id: params[:location_id])),
                   class: 'rhr-btn', title: 'Export CSV' do %>
         <svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-download" /></svg><%= l(:label_wk_export_csv) %>
@@ -243,8 +591,65 @@
       <%= render partial: 'wkdashboard/dash_card', locals: { key: 'team_activity', dashboard: @dashboard } %>
     </div>
   <% else %>
+    <%
+      last_sal = WkSalary.getLastSalary
+      if last_sal.present?
+        sal_history = WkSalary.lastYearSalaries.limit(12).to_a
+        prev_sal = sal_history[1]
+        last_inc = WkSalary.lastIncrementSalary
+        sal_curr = last_sal.currency.to_s
+        sal_net = last_sal.net.to_f
+        prev_net = prev_sal&.net.to_f
+        inc_diff = prev_sal.present? ? (sal_net - prev_net) : nil
+        inc_pct = (inc_diff && prev_net > 0) ? ((inc_diff / prev_net) * 100.0) : nil
+        eff_date = last_inc[:date].presence || last_sal.salary_date&.to_s
+        sal_hist_rows = sal_history.map { |s| { date: s.salary_date.to_s, net: "#{s.currency} #{number_with_precision(s.net.to_f, precision: 2, delimiter: ',')}" } }
+        sal_source = 'salary'
+      else
+        payslips = WkPayslip.where(:user_id => User.current.id).order(payment_date: :desc, issued_on: :desc, id: :desc).limit(12).to_a
+        latest_ps = payslips.first
+        prev_ps = payslips[1]
+        sal_curr = latest_ps&.currency.to_s
+        sal_net = latest_ps&.net.to_f
+        prev_net = prev_ps&.net.to_f
+        inc_diff = (latest_ps.present? && prev_ps.present?) ? (sal_net - prev_net) : nil
+        inc_pct = (inc_diff && prev_net > 0) ? ((inc_diff / prev_net) * 100.0) : nil
+        eff_date = (latest_ps&.payment_date || latest_ps&.issued_on)&.to_s
+        sal_hist_rows = payslips.map { |p| { date: (p.period_name.presence || p.payment_date || p.issued_on).to_s, net: "#{p.currency} #{number_with_precision(p.net.to_f, precision: 2, delimiter: ',')}" } }
+        sal_source = latest_ps.present? ? 'payslip' : nil
+      end
+      has_sal = sal_source.present?
+    %>
     <div class="rhr-dash-grid" data-rhr-dash-grid>
       <%= render partial: 'wkdashboard/dash_card', locals: { key: 'legacy_my_profile', dashboard: @dashboard } %>
+      <section class="rhr-card rhr-dash-card" style="--d:4;--t:6;--od:0;--ot:0;--om:0" aria-labelledby="wkdb-sal-title">
+        <header class="rhr-dash-card-head">
+          <h2 id="wkdb-sal-title"><%= sal_source == 'payslip' ? l(:label_last_salary) : l(:label_last_increment) %></h2>
+        </header>
+        <div class="rhr-dash-body">
+          <% if has_sal %>
+            <div class="wkdb-salary-val"><%= sal_curr %> <%= number_with_precision(sal_net, precision: 2, delimiter: ',') %></div>
+            <div class="wkdb-salary-meta">
+              <span class="wkdb-muted"><%= eff_date.present? ? "Effective: #{eff_date}" : '' %></span>
+              <% if inc_pct.present? %>
+                <span class="rhr-pill <%= inc_diff >= 0 ? 'rhr-pill--success' : 'rhr-pill--danger' %>">
+                  <%= inc_diff >= 0 ? '+' : '' %><%= format('%.1f', inc_pct) %>%
+                </span>
+              <% end %>
+            </div>
+            <p class="wkdb-card-foot-link">
+              <a href="#" id="wkdb-open-salary-dlg"
+                 data-curr-sal="<%= "#{sal_curr} #{number_with_precision(sal_net, precision: 2, delimiter: ',')}" %>"
+                 data-prev-sal="<%= inc_diff.present? ? "#{sal_curr} #{number_with_precision(prev_net, precision: 2, delimiter: ',')}" : '–' %>"
+                 data-inc="<%= inc_diff.present? ? "#{sal_curr} #{number_with_precision(inc_diff, precision: 2, delimiter: ',')} (#{format('%.1f', inc_pct)}%)" : '–' %>"
+                 data-eff="<%= eff_date.presence || '–' %>"
+                 data-history="<%= sal_hist_rows.to_json %>">View details &rarr;</a>
+            </p>
+          <% else %>
+            <%= rhr_dash_state(l(:label_wk_nothing_to_show)) %>
+          <% end %>
+        </div>
+      </section>
       <%= render partial: 'wkdashboard/dash_card', locals: { key: 'my_leave_balance', dashboard: @dashboard } %>
       <%= render partial: 'wkdashboard/dash_card', locals: { key: 'legacy_leave_approvals', dashboard: @dashboard } %>
       <%= render partial: 'wkdashboard/dash_card', locals: { key: 'apply_leave', dashboard: @dashboard } %>
@@ -263,3 +668,128 @@
     </div>
   <% end %>
   </div>
+</div>
+
+<dialog id="wkdb-salary-dlg" class="wkdb-dialog" aria-labelledby="wkdb-salary-dlg-title">
+  <div class="wkdb-dlg-head">
+    <h3 id="wkdb-salary-dlg-title"><%= l(:label_salary) %> detail</h3>
+    <button type="button" class="wkdb-dlg-x" data-wkdb-close="wkdb-salary-dlg" aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <div class="wkdb-dlg-rows">
+    <div class="wkdb-dlg-row"><span>Current salary</span><strong id="wkdb-sal-curr">–</strong></div>
+    <div class="wkdb-dlg-row"><span>Previous salary</span><strong id="wkdb-sal-prev">–</strong></div>
+    <div class="wkdb-dlg-row"><span>Increment</span><strong id="wkdb-sal-inc" style="color:#15803d;">–</strong></div>
+    <div class="wkdb-dlg-row"><span>Effective from</span><strong id="wkdb-sal-eff">–</strong></div>
+  </div>
+  <div class="wkdb-dlg-hist" id="wkdb-sal-hist-wrap" style="display:none;">
+    <table>
+      <thead><tr><th><%= l(:label_salarydate) %></th><th class="wkdb-num"><%= l(:label_net) %></th></tr></thead>
+      <tbody id="wkdb-sal-hist-body"></tbody>
+    </table>
+  </div>
+  <div class="wkdb-dlg-foot">
+    <a href="<%= url_for(controller: 'wkmypayslip', action: 'index') %>" class="rhr-btn rhr-btn--ghost rhr-btn--sm">My payslips &rarr;</a>
+    <button type="button" class="rhr-btn rhr-btn--sm" data-wkdb-close="wkdb-salary-dlg"><%= l(:button_close) %></button>
+  </div>
+</dialog>
+
+<dialog id="wkdb-leave-dlg" class="wkdb-dialog" aria-labelledby="wkdb-leave-dlg-title">
+  <div class="wkdb-dlg-head">
+    <h3 id="wkdb-leave-dlg-title">Leave balance details</h3>
+    <button type="button" class="wkdb-dlg-x" data-wkdb-close="wkdb-leave-dlg" aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <div class="wkdb-dlg-rows">
+    <div class="wkdb-dlg-row"><span>Entitlement</span><strong id="wkdb-lv-total">–</strong></div>
+    <div class="wkdb-dlg-row"><span>Used</span><strong id="wkdb-lv-used">–</strong></div>
+    <div class="wkdb-dlg-row"><span>Available</span><strong id="wkdb-lv-avail">–</strong></div>
+  </div>
+  <div class="wkdb-dlg-hist" id="wkdb-lv-hist-wrap" style="display:none;">
+    <table>
+      <thead><tr><th><%= l(:label_date) %></th><th class="wkdb-num"><%= l(:label_availability) %></th><th class="wkdb-num"><%= l(:wk_field_used) %></th><th class="wkdb-num"><%= l(:wk_label_closing) %></th></tr></thead>
+      <tbody id="wkdb-lv-hist-body"></tbody>
+    </table>
+  </div>
+  <div class="wkdb-dlg-foot">
+    <a href="<%= url_for(controller: 'wkleaverequest', action: 'my_leave') %>" class="rhr-btn rhr-btn--ghost rhr-btn--sm">View leave details &rarr;</a>
+    <button type="button" class="rhr-btn rhr-btn--sm" data-wkdb-close="wkdb-leave-dlg"><%= l(:button_close) %></button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  var bg = document.querySelector('.wkdb-wrap');
+  function setBgDisabled(disabled) {
+    document.body.classList.toggle('wkdb-modal-open', disabled);
+    if (bg) {
+      if (disabled) { bg.setAttribute('inert', ''); } else { bg.removeAttribute('inert'); }
+    }
+  }
+  function openDlg(dlg) {
+    if (!dlg) return;
+    if (dlg.parentNode !== document.body) document.body.appendChild(dlg);
+    setBgDisabled(true);
+    if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); } else { dlg.setAttribute('open', 'open'); }
+  }
+  function closeDlg(dlg) {
+    if (!dlg) return;
+    if (typeof dlg.close === 'function' && dlg.open) { dlg.close(); } else { dlg.removeAttribute('open'); setBgDisabled(false); }
+  }
+  document.querySelectorAll('.wkdb-dialog').forEach(function (dlg) {
+    dlg.addEventListener('close', function () { setBgDisabled(false); });
+  });
+  document.addEventListener('click', function (e) {
+    var closeBtn = e.target.closest ? e.target.closest('[data-wkdb-close]') : null;
+    if (closeBtn) {
+      closeDlg(document.getElementById(closeBtn.getAttribute('data-wkdb-close')));
+      return;
+    }
+    var salLink = e.target.closest ? e.target.closest('#wkdb-open-salary-dlg') : null;
+    if (salLink) {
+      e.preventDefault();
+      document.getElementById('wkdb-sal-curr').textContent = salLink.getAttribute('data-curr-sal') || '–';
+      document.getElementById('wkdb-sal-prev').textContent = salLink.getAttribute('data-prev-sal') || '–';
+      document.getElementById('wkdb-sal-inc').textContent = salLink.getAttribute('data-inc') || '–';
+      document.getElementById('wkdb-sal-eff').textContent = salLink.getAttribute('data-eff') || '–';
+      var sWrap = document.getElementById('wkdb-sal-hist-wrap');
+      var sBody = document.getElementById('wkdb-sal-hist-body');
+      sBody.innerHTML = '';
+      var sRows = [];
+      try { sRows = JSON.parse(salLink.getAttribute('data-history') || '[]'); } catch (err) { sRows = []; }
+      sRows.forEach(function (r) {
+        var tr = document.createElement('tr');
+        var td1 = document.createElement('td'); td1.textContent = r.date || '';
+        var td2 = document.createElement('td'); td2.className = 'wkdb-num'; td2.textContent = r.net || '';
+        tr.appendChild(td1); tr.appendChild(td2); sBody.appendChild(tr);
+      });
+      sWrap.style.display = sRows.length > 0 ? '' : 'none';
+      openDlg(document.getElementById('wkdb-salary-dlg'));
+      return;
+    }
+    var lvLink = e.target.closest ? e.target.closest('.wkdb-open-leave-dlg') : null;
+    if (lvLink) {
+      e.preventDefault();
+      document.getElementById('wkdb-leave-dlg-title').textContent = 'Leave balance details \u2013 ' + (lvLink.getAttribute('data-leave-name') || '');
+      document.getElementById('wkdb-lv-total').textContent = (lvLink.getAttribute('data-leave-total') || '0.0') + ' days';
+      document.getElementById('wkdb-lv-used').textContent = (lvLink.getAttribute('data-leave-used') || '0.0') + ' days';
+      document.getElementById('wkdb-lv-avail').textContent = (lvLink.getAttribute('data-leave-avail') || '0.0') + ' days';
+      var lWrap = document.getElementById('wkdb-lv-hist-wrap');
+      var lBody = document.getElementById('wkdb-lv-hist-body');
+      lBody.innerHTML = '';
+      var lRows = [];
+      try { lRows = JSON.parse(lvLink.getAttribute('data-leave-history') || '[]'); } catch (err) { lRows = []; }
+      lRows.forEach(function (r) {
+        var tr = document.createElement('tr');
+        [r.date, r.available, r.used, r.closing].forEach(function (val, idx) {
+          var td = document.createElement('td');
+          if (idx > 0) td.className = 'wkdb-num';
+          td.textContent = (val === null || val === undefined) ? '' : String(val);
+          tr.appendChild(td);
+        });
+        lBody.appendChild(tr);
+      });
+      lWrap.style.display = lRows.length > 0 ? '' : 'none';
+      openDlg(document.getElementById('wkdb-leave-dlg'));
+    }
+  });
+})();
+</script>

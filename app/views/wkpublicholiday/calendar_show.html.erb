@@ -4,7 +4,7 @@
   <div>
     <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
       <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> /
-      <%= link_to l(:label_wk_holiday_calendars), { controller: 'wkpublicholiday', action: 'calendars' } %> /
+      <%= link_to l(:label_wk_holiday_calendars), '/wkholidayadmin/calendars' %> /
       <%= @calendar.name %>
     </nav>
     <h1><%= @calendar.name %></h1>

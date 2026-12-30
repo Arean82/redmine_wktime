@@ -50,7 +50,7 @@
       <% @recent_decisions.each do |d| %>
         <% req = d.approval&.leave_req %>
         <li>
-          <span><%= req&.user&.name %> &middot; <%= link_to((req.present? ? req.startDate.strftime('%m/%d/%Y') : ''), { controller: 'wkleaverequest', action: 'show', id: req&.id }) %></span>
+          <span><%= req&.user&.name %> &middot; <%= req.present? ? link_to(req.startDate.strftime('%m/%d/%Y'), { controller: 'wkleaverequest', action: 'show', id: req.id }) : '—' %></span>
           <span class="rhr-pill rhr-pill--<%= d.decision == 'A' ? 'success' : 'danger' %>"><%= d.decision == 'A' ? l(:button_wk_approve) : l(:button_wk_reject) %></span>
         </li>
       <% end %>

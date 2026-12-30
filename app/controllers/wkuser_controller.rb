@@ -25,11 +25,19 @@ class WkuserController < WkbaseController
 	before_action :require_login
   before_action :check_perm_and_redirect, :only => [:edit, :save, :show, :employment, :employment_save, :termination_new, :terminate, :export, :rehire, :rehire_save]
   before_action :check_save_perm, :only => [:employment_save, :terminate, :rehire_save]
-  before_action :check_hr_admin_perm, :only => [:directory, :org_chart, :organization, :org_enum_save, :org_enum_destroy]
+  before_action :check_hr_admin_perm, :only => [:org_chart, :organization, :org_enum_save, :org_enum_destroy]
 
   accept_api_auth :index, :edit
 
   def index
+    if wk_ui_modern? && request.format.html? && validateERPPermission('A_EMP')
+      render_directory
+      return
+    end
+    render_employee_index
+  end
+
+  def render_employee_index(template_name = :index)
 		if validateERPPermission('A_EMP')
       sort_init "updated_at", "desc"
       sort_update "user_name" => "CONCAT(users.firstname, users.lastname)",
@@ -39,10 +47,24 @@ class WkuserController < WkbaseController
       @status = getSession(:status) == "0" ? nil : getSession(:status) || 1
 
       entries = User.joins(:email_address).reorder(sort_clause)
+      @departments = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a
+      @locations = WkLocation.order(:name).to_a
+      @department_id = params[:department_id].presence
+      @location_id = params[:location_id].presence
+      @employment_type = params[:employment_type].presence
       loc_ids = WkLocation.accessible_location_ids
       if loc_ids
         entries = entries.joins("INNER JOIN wk_users ON wk_users.user_id = users.id")
                          .where(wk_users: { location_id: loc_ids.presence || [-1] })
+      end
+      if @department_id.present?
+        entries = entries.where(:id => WkUser.where(:department_id => @department_id).pluck(:user_id))
+      end
+      if @location_id.present?
+        entries = entries.where(:id => WkUser.where(:location_id => @location_id).pluck(:user_id))
+      end
+      if @employment_type.present?
+        entries = entries.where(:id => WkUser.where(:employment_type => @employment_type).pluck(:user_id))
       end
       if @status.present?
         entries = entries.where("users.status = ? ", @status)
@@ -63,7 +85,7 @@ class WkuserController < WkbaseController
           @user_count = entries.length
           @user_pages = Paginator.new @user_count, per_page_option, params["page"]
           @userEntries = entries.preload(:wk_user => [:position, :department, :location]).limit(@user_pages.per_page).offset(@user_pages.offset).to_a
-          render :layout => !request.xhr?
+          render template_name, :layout => !request.xhr?
         end
         format.api do
           @entry_count = entries.count
@@ -508,11 +530,20 @@ class WkuserController < WkbaseController
 
   def directory_scope
     @q = params[:q].to_s.strip
+    @group_id = params[:group_id].presence
     @department_id = params[:department_id].presence
     @location_id = params[:location_id].presence
     @employment_type = params[:employment_type].presence
     @directory_status = params[:status].presence
-    scope = User.active.order(:firstname, :lastname)
+    @groups = Group.where(type: 'Group').sorted.to_a
+    scope = User.where(type: 'User').order(:firstname, :lastname)
+    loc_ids = WkLocation.accessible_location_ids
+    if loc_ids
+      scope = scope.where(:id => WkUser.where(:location_id => loc_ids.presence || [-1]).pluck(:user_id))
+    end
+    if @group_id.present?
+      scope = scope.in_group(@group_id)
+    end
     if @q.present?
       like = Redmine::Database.postgresql? ? 'ILIKE' : 'LIKE'
       scope = scope.where("firstname #{like} ? OR lastname #{like} ? OR login #{like} ?", "%#{@q}%", "%#{@q}%", "%#{@q}%")
@@ -529,6 +560,8 @@ class WkuserController < WkbaseController
     if @directory_status.present?
       status_code = { 'current' => 1, 'locked' => 3 }.fetch(@directory_status.to_s, nil)
       scope = status_code.present? ? scope.where(:status => status_code) : scope
+    else
+      scope = scope.where(:status => 1)
     end
     @departments = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a
     @locations = WkLocation.order(:name).to_a
@@ -688,6 +721,18 @@ class WkuserController < WkbaseController
   public
 
   def directory
+    unless validateERPPermission('A_EMP')
+      (api_request? || request.format.csv?) ? render_403 : profile
+      return
+    end
+    if !wk_ui_modern? && request.format.html?
+      render_employee_index(:index)
+      return
+    end
+    render_directory
+  end
+
+  def render_directory
     scope = directory_scope
     if request.format.csv?
       send_data directory_csv(scope), :type => 'text/csv', :filename => 'directory.csv'
@@ -697,6 +742,7 @@ class WkuserController < WkbaseController
     @employee_count = scope.count
     @employee_pages = Paginator.new @employee_count, per_page_option, params["page"]
     @employees = scope.limit(@employee_pages.per_page).offset(@employee_pages.offset).to_a
+    render :action => 'directory', :layout => !request.xhr?
   end
 
   # Saves the directory filters as a named view.

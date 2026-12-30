@@ -1,5 +1,5 @@
 class WkpayrolladminController < WkbaseController
-  menu_item :wkpayroll
+  menu_item :wkhradmin
   include WktimeHelper
 
   before_action :require_login

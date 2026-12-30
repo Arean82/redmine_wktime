@@ -166,6 +166,8 @@ get 'wkattendance', :to => 'wkattendance#index'
 
 post 'wkattendance', :to => 'wkattendance#index'
 
+get 'wkattendance/index_legacy', :to => 'wkattendance#index_legacy'
+
 get 'wkattendance/edit', :to => 'wkattendance#edit'
 
 post 'wkattendance/update', :to => 'wkattendance#update'
@@ -175,6 +177,8 @@ get 'wkattendance/get_issues_by_project', :to => 'wkattendance#get_issues_by_pro
 get 'wkattendance/get_project_by_issue', :to => 'wkattendance#get_project_by_issue'
 
 get 'wkattendance/clockindex', :to => 'wkattendance#clockindex'
+
+get 'wkattendance/clockindex_legacy', :to => 'wkattendance#clockindex_legacy'
 
 get 'wkattendance/:id/clockedit', :to => 'wkattendance#clockedit'
 
@@ -222,6 +226,7 @@ post 'wkattendanceadmin/corrections/:id/decide', :to => 'wkattendanceadmin#corre
 get 'wkattendanceadmin/team', :to => 'wkattendanceadmin#team'
 
 # Payroll administration
+get 'wkpayroll/index_legacy', :to => 'wkpayroll#index_legacy'
 get 'wkpayrolladmin', :to => 'wkpayrolladmin#index'
 get 'wkpayrolladmin/groups', :to => 'wkpayrolladmin#groups'
 post 'wkpayrolladmin/groups', :to => 'wkpayrolladmin#group_save'

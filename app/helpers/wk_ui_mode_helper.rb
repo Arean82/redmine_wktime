@@ -17,12 +17,15 @@ module WkUiModeHelper
     WktimeHrLegacy.pair_for(request.path)
   end
 
-  # The URL the switch lands on for the requested mode: the modern screen or
-  # the ERPmine classic screen of the same feature.
+  # Keep the user on the same URL/menu/sub-tab when toggling Modern / Legacy
+  # so paired actions swap their partial in place. When clicking Modern from an
+  # explicit legacy-only URL (e.g. /wkattendance/leavesettings), move to its
+  # canonical modern URL so the switch always renders the requested mode.
   def wk_ui_mode_path(mode)
-    pair = wk_ui_pair
-    return request.path if pair.nil?
-
-    mode == 'legacy' ? WktimeHrLegacy.legacy_url_for(pair[:modern], User.current) : pair[:modern]
+    if mode.to_s == 'modern'
+      modern = WktimeHrLegacy.modern_for(request.path)
+      return modern if modern.present?
+    end
+    request.fullpath
   end
 end

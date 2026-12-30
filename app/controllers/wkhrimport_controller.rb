@@ -1,7 +1,7 @@
 require 'csv'
 
 class WkhrimportController < WkbaseController
-  menu_item :wkattendance
+  menu_item :wkhradmin
   include WktimeHelper
 
   before_action :require_login

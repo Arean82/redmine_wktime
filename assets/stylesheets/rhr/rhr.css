@@ -160,26 +160,35 @@
 .rhr-grid .rhr-card { margin: 0; }
 .rhr-grid .rhr-card--lg { grid-column: span 2; }
 .rhr-split { display: grid; gap: var(--rhr-space-4); grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-.rhr-btn, .rhr-app input[type="submit"].rhr-btn, .rhr-app button.rhr-btn {
+.rhr-btn, input[type="submit"].rhr-btn, button.rhr-btn,
+.rhr-app input[type="submit"].rhr-btn, .rhr-app button.rhr-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--rhr-space-2); font: inherit; font-weight: 600;
   font-size: var(--rhr-text-sm); min-height: 36px; padding: 7px 14px; border-radius: var(--rhr-radius-sm); cursor: pointer;
   border: 1px solid var(--rhr-border-strong); background: var(--rhr-surface); color: var(--rhr-text); text-decoration: none;
   width: auto; height: auto; margin: 0;
 }
 /* Buttons are often links: these selectors must outrank `.rhr-app a` and
-   Redmine's `a:link` / `a:visited` colours, or the text takes the link colour. */
+   Redmine's `a:link` / `a:visited` colours, or the text takes the link colour.
+   The top layout has no `.rhr-app` wrapper, so the links are matched by their
+   own class there too. */
+a.rhr-btn, a.rhr-btn:link, a.rhr-btn:visited,
 .rhr-app a.rhr-btn, .rhr-app a.rhr-btn:link, .rhr-app a.rhr-btn:visited { color: var(--rhr-text); text-decoration: none; }
-.rhr-btn:hover, .rhr-app a.rhr-btn:hover { background: var(--rhr-surface-hover); text-decoration: none; color: var(--rhr-text); }
+.rhr-btn:hover, a.rhr-btn:hover, .rhr-app a.rhr-btn:hover { background: var(--rhr-surface-hover); text-decoration: none; color: var(--rhr-text); }
 /* `.rhr-app button.…` outranks Redmine's `button[type="submit"]` white background. */
-.rhr-btn--primary, .rhr-app input[type="submit"].rhr-btn--primary, .rhr-app button.rhr-btn--primary { background: var(--rhr-primary); border-color: var(--rhr-primary); color: var(--rhr-on-primary); }
+.rhr-btn--primary, input[type="submit"].rhr-btn--primary, button.rhr-btn--primary,
+.rhr-app input[type="submit"].rhr-btn--primary, .rhr-app button.rhr-btn--primary { background: var(--rhr-primary); border-color: var(--rhr-primary); color: var(--rhr-on-primary); }
+a.rhr-btn--primary, a.rhr-btn--primary:link, a.rhr-btn--primary:visited,
 .rhr-app a.rhr-btn--primary, .rhr-app a.rhr-btn--primary:link, .rhr-app a.rhr-btn--primary:visited { color: var(--rhr-on-primary); }
-.rhr-btn--primary:hover, .rhr-app a.rhr-btn--primary:hover, .rhr-app input[type="submit"].rhr-btn--primary:hover,
+.rhr-btn--primary:hover, a.rhr-btn--primary:hover, .rhr-app a.rhr-btn--primary:hover,
+input[type="submit"].rhr-btn--primary:hover, button.rhr-btn--primary:hover,
+.rhr-app input[type="submit"].rhr-btn--primary:hover,
 .rhr-app button.rhr-btn--primary:hover {
   background: var(--rhr-primary-hover); border-color: var(--rhr-primary-hover); color: var(--rhr-on-primary); }
 .rhr-btn--danger { color: var(--rhr-danger-fg); border-color: var(--rhr-danger-fg); }
+a.rhr-btn--danger, a.rhr-btn--danger:link, a.rhr-btn--danger:visited,
 .rhr-app a.rhr-btn--danger, .rhr-app a.rhr-btn--danger:link, .rhr-app a.rhr-btn--danger:visited { color: var(--rhr-danger-fg); }
-.rhr-btn--danger:hover, .rhr-app a.rhr-btn--danger:hover { background: var(--rhr-danger-bg); color: var(--rhr-danger-fg); }
-.rhr-btn--ghost, .rhr-app button.rhr-btn--ghost { border-color: transparent; background: transparent; }
+.rhr-btn--danger:hover, a.rhr-btn--danger:hover, .rhr-app a.rhr-btn--danger:hover { background: var(--rhr-danger-bg); color: var(--rhr-danger-fg); }
+.rhr-btn--ghost, button.rhr-btn--ghost, .rhr-app button.rhr-btn--ghost { border-color: transparent; background: transparent; }
 .rhr-btn--sm { min-height: 28px; padding: 3px 10px; font-size: var(--rhr-text-xs); }
 .rhr-app form.button_to { display: inline; }
 /* Redmine core makes every form inline; a form that is itself a card (or a full page form) must be a block box,
@@ -413,5 +422,11 @@
 
 /* Modern / Legacy switch */
 .rhr-uimode { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+/* Top layout: the strip and the switch share one row, the strip taking the rest
+   of the width. The switch keeps the strip's bottom margin so the pill sits on
+   the tab baseline. */
+.rhr-tabs-row { display: flex; align-items: flex-end; gap: 12px; }
+.rhr-tabs-row > .tabs { flex: 1 1 auto; min-inline-size: 0; }
+.rhr-uimode--tabs { flex: 0 0 auto; margin-block-end: 1.2em; margin-bottom: 1.2em; white-space: nowrap; }
 .rwk-ui-switch { display: inline-flex; gap: 4px; align-items: center; }
 .rwk-ui-toggle { display: inline; margin: 0; }

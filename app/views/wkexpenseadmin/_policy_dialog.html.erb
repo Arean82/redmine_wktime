@@ -1,0 +1,78 @@
+<dialog id="wkte-policy-dialog" class="wkte-dialog" aria-labelledby="wkte-pol-dlg-title">
+  <%= form_tag({ controller: 'wkexpenseadmin', action: 'policy_save' }, :method => :post) do %>
+    <div class="wkte-dialog-head">
+      <div>
+        <h2 id="wkte-pol-dlg-title"><%= l(:label_wk_new_policy) %></h2>
+        <p>Define where the policy applies and set expense limits.</p>
+      </div>
+      <button type="button" class="wkte-dialog-close" data-wkte-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+    </div>
+    <div class="wkte-dialog-body">
+      <div class="wkte-hint"><%= l(:label_wk_limits_hint) %></div>
+      <div class="wkte-section">
+        <div class="wkte-section-title"><%= l(:label_wk_policy) %></div>
+        <div class="wkte-form-grid">
+          <div class="wkte-field"><label for="dlg_pol_name"><%= l(:field_wk_policy_name) %> *</label><%= text_field_tag 'policy[name]', nil, :id => 'dlg_pol_name', :required => true, :maxlength => 100 %></div>
+          <div class="wkte-field"><label for="dlg_pol_scope"><%= l(:label_wk_show) %></label>
+            <%= select_tag 'policy[scope_kind]', options_for_select(WkExpensePolicy::SCOPE_KINDS.map { |k| [l("label_wk_expense_scope_#{k}"), k] }, 'global'), :id => 'dlg_pol_scope' %></div>
+          <div class="wkte-field"><label for="dlg_pol_scope_id"><%= l(:label_wk_scope_target_field) %></label>
+            <%= select_tag 'policy[scope_id]', grouped_options_for_select({
+                  l(:label_wk_department) => (@scope_options['department'] || []),
+                  l(:label_wk_location) => (@scope_options['location'] || []),
+                  l(:label_wk_expense_scope_job_grade) => (@scope_options['job_grade'] || [])
+                }, nil), :id => 'dlg_pol_scope_id', :include_blank => true %></div>
+          <div class="wkte-field"><label for="dlg_pol_emp"><%= l(:label_wk_employee_record_id) %></label><%= number_field_tag 'policy[scope_employee]', nil, :id => 'dlg_pol_emp', :min => 1 %></div>
+          <div class="wkte-field"><label for="dlg_pol_prio"><%= l(:label_wk_priority) %></label><%= number_field_tag 'policy[priority]', 0, :id => 'dlg_pol_prio' %></div>
+          <div class="wkte-field"><label for="dlg_pol_status"><%= l(:field_status) %></label>
+            <%= select_tag 'policy[status]', options_for_select([[l(:label_wk_expense_status_active), 'active'], [l(:label_wk_expense_status_inactive), 'inactive']], 'active'), :id => 'dlg_pol_status' %></div>
+          <div class="wkte-field"><label for="dlg_pol_from"><%= l(:label_wk_valid_from) %> *</label><%= date_field_tag 'policy[effective_from]', Date.current, :id => 'dlg_pol_from', :required => true %></div>
+          <div class="wkte-field"><label for="dlg_pol_to"><%= l(:label_wk_valid_until) %></label><%= date_field_tag 'policy[effective_to]', nil, :id => 'dlg_pol_to' %></div>
+          <div class="wkte-field"><label for="dlg_pol_cur"><%= l(:label_wk_allowed_currencies) %></label><%= text_field_tag 'policy[allowed_currencies]', nil, :id => 'dlg_pol_cur', :placeholder => 'EUR USD GBP' %></div>
+          <div class="wkte-field"><label for="dlg_pol_mile"><%= l(:label_wk_mileage_rate) %></label><%= number_field_tag 'policy[mileage_rate]', nil, :id => 'dlg_pol_mile', :step => '0.000001', :min => 0 %></div>
+          <div class="wkte-field"><label for="dlg_pol_unit"><%= l(:label_wk_distance_unit) %></label>
+            <%= select_tag 'policy[mileage_unit]', options_for_select([[l(:label_wk_kilometres), 'km'], [l(:label_wk_miles), 'mile']], 'km'), :id => 'dlg_pol_unit' %></div>
+          <div class="wkte-field" style="justify-content:flex-end;">
+            <label style="display:flex;align-items:center;gap:6px;"><%= check_box_tag 'policy[include_subdepartments]', '1', false, :id => 'dlg_pol_sub' %> <%= l(:label_wk_include_subdepartments) %></label>
+            <label style="display:flex;align-items:center;gap:6px;"><%= check_box_tag 'policy[block_duplicates]', '1', false, :id => 'dlg_pol_dup' %> <%= l(:label_wk_block_duplicate_claims) %></label>
+          </div>
+          <div class="wkte-field wkte-full"><label for="dlg_pol_desc"><%= l(:label_wk_description) %></label><%= text_area_tag 'policy[description]', nil, :rows => 2, :id => 'dlg_pol_desc' %></div>
+        </div>
+      </div>
+      <div class="wkte-section">
+        <div class="wkte-section-title"><%= l(:label_wk_limits_and_rates) %></div>
+        <div class="wkte-table-wrap">
+          <table class="wkte-table" style="min-width:680px;">
+            <thead>
+              <tr>
+                <th scope="col"><%= l(:label_wk_category) %></th>
+                <th scope="col"><%= l(:label_wk_per_item) %></th>
+                <th scope="col"><%= l(:label_wk_per_day) %></th>
+                <th scope="col"><%= l(:label_wk_per_month) %></th>
+                <th scope="col"><%= l(:label_wk_receipt_required_above) %></th>
+                <th scope="col"><%= l(:label_wk_per_diem_rate) %></th>
+                <th scope="col"><%= l(:label_wk_per_diem_country) %></th>
+                <th scope="col"><%= l(:label_wk_if_exceeded) %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><%= select_tag 'rules[0][category_id]', options_for_select([[l(:label_wk_all_categories), '']] + @categories.map { |c| [c.name, c.id] }) %></td>
+                <% [['per_item_limit', :label_wk_rule_per_item_limit], ['per_day_limit', :label_wk_rule_per_day_limit],
+                    ['per_month_limit', :label_wk_rule_per_month_limit], ['receipt_above', :label_wk_rule_receipt_above],
+                    ['per_diem_rate', :label_wk_rule_per_diem_rate]].each do |field, key| %>
+                  <td><%= number_field_tag "rules[0][#{field}]", nil, :step => '0.01', :min => 0, :class => 'rexp-num', :title => l(key) %></td>
+                <% end %>
+                <td><%= text_field_tag 'rules[0][per_diem_country]', nil, :maxlength => 2, :size => 3 %></td>
+                <td><%= select_tag 'rules[0][enforcement]', options_for_select([[l(:label_wk_warn_approver), 'warn'], [l(:label_wk_block_submission), 'block']], 'warn') %></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="wkte-dialog-foot">
+      <button type="button" class="wkte-btn" data-wkte-close><%= l(:button_cancel) %></button>
+      <button type="submit" class="wkte-btn wkte-btn--primary"><%= l(:button_save) %></button>
+    </div>
+  <% end %>
+</dialog>
