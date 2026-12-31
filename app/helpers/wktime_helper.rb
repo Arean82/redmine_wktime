@@ -754,7 +754,7 @@ end
 				{:name => 'wkgrouppermission', :partial => 'wktime/tab_content', :label => :label_permissions},
 				{:name => 'wknotification', :partial => 'wktime/tab_content', :label => :label_notification_plural}
 			   ]
-		else
+		elsif %w[wkproduct wkproductitem wkshipment wkdelivery wkasset wkassetdepreciation wkproductattribute wkproductcatagory wkproductmodel wkbrand wkattributegroup wkunitofmeasurement].include?(params[:controller])
 			tabs = [
 				{name: 'wkproduct', partial: 'wktime/tab_content', label: :label_product},
 				{name: 'wkproductitem', partial: 'wktime/tab_content', label: :label_item},
@@ -763,6 +763,8 @@ end
 				{name: 'wkasset', partial: 'wktime/tab_content', label: :label_asset},
 				{name: 'wkassetdepreciation', partial: 'wktime/tab_content', label: :label_depreciation}
 			   ]
+		else
+			tabs = []
 		end
 		tabs
 	end

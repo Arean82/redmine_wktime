@@ -8,6 +8,7 @@
 
 class WkonboardingController < WkbaseController
   menu_item :wkattendance
+  menu_item :wkhradmin, :only => [:templates, :template_new, :template_edit, :template_task_save, :template_task_add, :seed_template]
   include WktimeHelper
 
   before_action :require_login

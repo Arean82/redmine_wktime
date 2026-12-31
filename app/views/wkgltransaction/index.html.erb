@@ -236,56 +236,171 @@
     background: #1e40af !important;
     background-color: #1e40af !important;
   }
+  .wkacc-filter-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin: 12px 0 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wkacc-filter-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .wkacc-filter-group { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .wkacc-divider { width: 1px; height: 24px; background: #cbd5e1; display: inline-block; }
+  @media (max-width: 900px) { .wkacc-divider { display: none; } }
+  .wkacc-field { display: inline-flex; align-items: center; gap: 8px; }
+  .wkacc-field label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; white-space: nowrap; }
+  .wkacc-field select,
+  .wkacc-filter-card input[type="date"],
+  .wkacc-filter-card input[type="text"] {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkacc-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  a.wkacc-btn,
+  button.wkacc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 16px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  a.wkacc-btn:hover,
+  button.wkacc-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; text-decoration: none; }
+  a.wkacc-btn--primary {
+    border-color: #0b46e5;
+    background: #0b46e5;
+    color: #fff;
+  }
+  a.wkacc-btn--primary:hover { border-color: #0939ba; background: #0939ba; color: #fff; }
+  a.wkacc-btn--outline-blue {
+    border-color: #93c5fd;
+    color: #0b46e5;
+    background: #fff;
+  }
+  a.wkacc-btn--outline-blue:hover { background: #eff6ff; border-color: #0b46e5; color: #0939ba; }
+  .wkacc-total { font-size: 15px; font-weight: 700; color: #0f172a; margin: 12px 0 10px; }
+  .wkacc-table-wrap { overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 8px; background: #fff; }
+  table.wkacc-table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13.5px; background: #fff; }
+  table.wkacc-table thead th {
+    background: #eaf1fc;
+    color: #1e3a8a;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 10px 14px;
+    border-bottom: 1px solid #cbd5e1;
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.wkacc-table thead th a { color: #1e3a8a; text-decoration: none; }
+  table.wkacc-table thead th a:hover { text-decoration: underline; }
+  table.wkacc-table tbody td { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: middle; }
+  table.wkacc-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkacc-table tbody tr:hover td { background: #f8fbff; }
+  table.wkacc-table tbody td a { color: #0b46e5; font-weight: 600; text-decoration: none; }
+  table.wkacc-table tbody td a:hover { text-decoration: underline; }
+  .wkacc-meta-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
 </style>
 <%= form_tag({controller: controller_name, action: 'index'}, method: :get, id: 'query_form') do %>
 	<%= hidden_field_tag "searchlist", "#{controller_name}" %>
 	<%	trans_type =session[controller_name].try(:[], :trans_type) %>
 	<% summary_trans =  params[:summary_by].blank? ? session[controller_name].try(:[], :summary_trans) : params[:summary_by] %>
-	<fieldset>
-		<div style="float:right">
-			<a href="<%= url_for(controller: controller_name, action: 'edit') %>" class="icon icon-add" data-wktxn-new><%= sprite_icon('add', l(:label_new_item, l(:label_transaction))) %></a>
+	<div class="wkacc-filter-card">
+		<div class="wkacc-filter-top">
+			<div class="wkacc-filter-group">
+				<div class="wkacc-field">
+					<label for="txn_ledger"><%= l(:label_ledger) %>:</label>
+					<%=h select_tag("txn_ledger", options_for_select([['','']]+@ledgers, selected: ledgerid.nil? ? @ledgers : ledgerid ), style: "min-width:170px;", data: { wk_action: 'submit-form-id', wk_form: 'query_form' }) %>
+				</div>
+				<div class="wkacc-field">
+					<label for="trans_type"><%= l(:field_type) %>:</label>
+					<%=h select_tag("trans_type", options_for_select(transactionType.invert, selected: trans_type ), style: "min-width:140px;") %>
+				</div>
+				<span class="wkacc-field" id="trans_summary">
+					<label for="summary_trans"><%= l(:label_summary_by) %>:</label>
+					<%=h select_tag("summary_trans", options_for_select(detailsTransaction, selected: summary_trans)) %>
+				</span>
+				<span class="wkacc-divider" aria-hidden="true"></span>
+				<div class="wkacc-field">
+					<%= render partial: 'wktime/date_range' %>
+				</div>
+				<%=h hidden_field_tag('generate', false) %>
+			</div>
+			<a href="<%= url_for(controller: controller_name, action: 'edit') %>" class="wkacc-btn wkacc-btn--outline-blue" data-wktxn-new>
+				<span aria-hidden="true">+</span><span><%= l(:label_new_item, l(:label_transaction)) %></span>
+			</a>
 		</div>
-		<div class="wk-contextual" style="display: flex; align-items: center; gap: 10px;flex-wrap:wrap;">
-			<b><label style="padding-top: 5px;"><%= l(:label_ledger) %>:</label></b>
-				<%=h select_tag("txn_ledger", options_for_select([['','']]+@ledgers, selected: ledgerid.nil? ? @ledgers : ledgerid ), style: "width:200px; ", data: { wk_action: 'submit-form-id', wk_form: 'query_form' }) %>
-			<b><label style="padding-left: 10px;padding-top: 5px;"><%= l(:field_type) %>:</label></b>
-			<%=h select_tag("trans_type", options_for_select(transactionType.invert, selected: trans_type ), style: "width:150px;") %>
-			<span id="trans_summary">
-			<b><label  style=" padding-left: 10px;padding-top: 5px;"><%= l(:label_summary_by) %>:</label></b>
-				<%=h select_tag("summary_trans", options_for_select(detailsTransaction, selected: summary_trans)) %>
-			</span>&nbsp;
-			<%= render partial: 'wktime/date_range' %>
-			<%=h hidden_field_tag('generate', false) %>
-		</div>
-		<p class="buttons">
-			<%= link_to sprite_icon('checked', l(:button_apply)), '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, class: 'icon icon-checked' %>
-			<%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, class: 'icon icon-reload' %>
+		<div class="wkacc-filter-actions">
+			<%= link_to '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, class: 'wkacc-btn wkacc-btn--primary' do %>
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+				<span><%= l(:button_apply) %></span>
+			<% end %>
+			<%= link_to({tab: controller_name, clear: true}, class: 'wkacc-btn') do %>
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+				<span><%= l(:button_clear) %></span>
+			<% end %>
 			<% if ledgerid && @from && @to %>
-				<label style="padding-left:5px">
+				<label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#0f172a;margin-left:6px;cursor:pointer;">
 					<%= check_box_tag('show_chart', 1, showChart, data: { wk_action: 'submit-form-id', wk_form: 'query_form' }) %>
 					<%= l(:label_show_on_chart) %>
 				</label>
 			<% end %>
-		</p>
-	</fieldset>
-<% end %>
-<div class="autoscroll">
-	<% if @summaryTransaction == 'days' %>
-		<div class="total-hours">
-			<p><%= l(:label_total) %>: &nbsp;<%= @transEntries[0].transaction_details[0].currency unless @transEntries[0].blank? || @transEntries[0].transaction_details[0].blank?%> <%= html_hours("%.2f" % @totalTransAmt.abs ) unless @totalTransAmt.blank? %> <%= @totalType %></p>
 		</div>
-	<%= render partial: 'wkgltransaction/trans_list', locals: { width: width } %>
-	<% else %>
-		<%= render partial: 'wkgltransaction/summary_trans_list', locals: { width: width }%>
-	<% end %>
-
-	<%= render partial: 'graph', locals: { ledger_id: ledgerid, from: @from, to: @to} if showChart && ledgerid && @from && @to %>
-</div>
-<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count if @summaryTransaction == 'days'%></span>
-
-<% other_formats_links do |f| %>
-		<%= f.link_to_with_query_parameters 'CSV',{}, {id: 'acc_export'} %>
+	</div>
 <% end %>
+<% if @summaryTransaction == 'days' %>
+	<div class="wkacc-total">
+		<%= l(:label_total) %>: <%= @transEntries[0].transaction_details[0].currency unless @transEntries[0].blank? || @transEntries[0].transaction_details[0].blank? %> <%= html_hours("%.2f" % @totalTransAmt.abs) unless @totalTransAmt.blank? %> <%= @totalType %>
+	</div>
+	<%= render partial: 'wkgltransaction/trans_list', locals: { width: width } %>
+<% else %>
+	<div class="autoscroll">
+		<%= render partial: 'wkgltransaction/summary_trans_list', locals: { width: width }%>
+	</div>
+<% end %>
+
+<%= render partial: 'graph', locals: { ledger_id: ledgerid, from: @from, to: @to} if showChart && ledgerid && @from && @to %>
+<div class="wkacc-meta-foot">
+	<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count if @summaryTransaction == 'days' %></span>
+	<% other_formats_links do |f| %>
+		<%= f.link_to_with_query_parameters 'CSV', {}, { id: 'acc_export' } %>
+	<% end %>
+</div>
 
 <div id="acc-export-dialog" style="display:none;">
 	<p style="margin-bottom:10px;"><%= l(:label_select_export_format) %></p>

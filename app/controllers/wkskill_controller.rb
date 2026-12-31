@@ -112,9 +112,8 @@ class WkskillController < WkbaseController
   end
 
 	def check_module_permission
+    @current_menu_item = params[:project_id].present? ? :wkskill : :wkattendance
     if params[:project_id].present?
-      menu_item = menu_items
-      menu_item[controller_name.to_sym][:default] = :wkskill
       find_project_by_project_id
       view_skill = User.current.allowed_to?(:view_skill, @project)
     end

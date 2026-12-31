@@ -61,7 +61,7 @@ module WktimeHrNav
     { :label => 'Holiday setup', :path => '/wkholidayadmin', :icon => 'calendar', :admin => true, :gate => :hr_admin },
     { :label => 'Attendance setup', :path => '/wkattendanceadmin', :icon => 'timer', :admin => true, :gate => :attendance_admin },
     { :label => 'Performance reviews', :path => '/wkperformance/cycles', :icon => 'clipboard', :admin => true, :gate => :hr_admin },
-    { :label => 'Recruitment setup', :path => '/wkrecruitment/requisitions', :icon => 'user-plus', :admin => true, :gate => :hr_admin },
+    { :label => 'Recruitment setup', :path => '/wkrecruitment/stages', :icon => 'user-plus', :admin => true, :gate => :hr_admin },
     { :label => 'Training administration', :path => '/wktraining', :icon => 'book', :admin => true, :gate => :hr_admin },
     { :label => 'Payroll', :path => '/wkpayroll', :icon => 'calculator', :admin => true, :gate => :payroll_admin },
     { :label => 'Compensation', :path => '/wkcompensation', :icon => 'percent', :admin => true, :gate => :comp_admin },

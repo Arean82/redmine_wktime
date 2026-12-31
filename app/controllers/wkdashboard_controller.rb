@@ -17,6 +17,8 @@
 
 require 'csv'
 class WkdashboardController < WkbaseController
+	menu_item :wkdashboard
+	menu_item :wkhradmin, :only => [:admin]
 	helper WkRhrChartHelper
 
 	before_action :require_login

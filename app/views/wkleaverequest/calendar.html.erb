@@ -4,71 +4,268 @@
 <% prev_month = (@start_date - 1.day).strftime('%Y-%m') %>
 <% next_month = (@end_date + 1.day).strftime('%Y-%m') %>
 
-<div class="rhr-topbar">
-  <div>
-    <h1><%= l(:label_wk_team_calendar) %></h1>
-  </div>
-</div>
+<style>
+  .wktcal-wrap {
+    margin: 6px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wktcal-title {
+    margin: 8px 0 14px;
+    padding: 0;
+    border: 0;
+    font-size: 26px;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.2;
+  }
+  .wktcal-filter-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wktcal-filters {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+  .wktcal-field { display: flex; flex-direction: column; gap: 5px; }
+  .wktcal-field label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wktcal-field input[type="month"],
+  .wktcal-field select {
+    height: 36px;
+    min-width: 190px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wktcal-field input[type="month"]:focus,
+  .wktcal-field select:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wktcal-actions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  button.wktcal-btn-primary,
+  button[type="submit"].wktcal-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 20px;
+    border-radius: 7px;
+    border: 1px solid #0b46e5 !important;
+    background: #0b46e5 !important;
+    background-color: #0b46e5 !important;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  button[type="submit"].wktcal-btn-primary:hover {
+    border-color: #0939ba !important;
+    background: #0939ba !important;
+    background-color: #0939ba !important;
+  }
+  a.wktcal-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 18px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  a.wktcal-nav-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; text-decoration: none; }
+  .wktcal-legend {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #0f172a;
+    margin: 0 0 8px 4px;
+  }
+  .wktcal-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .wktcal-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    display: inline-block;
+    background: #0b46e5;
+  }
+  .wktcal-swatch--pending {
+    background: #dbeafe;
+    border: 1.5px solid #0b46e5;
+    box-sizing: border-box;
+  }
+  .wktcal-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  table.wktcal-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 13px;
+    background: #fff;
+  }
+  table.wktcal-table thead th {
+    background: #f1f5f9;
+    color: #0f172a;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: center;
+    padding: 8px 4px;
+    min-width: 28px;
+    border-bottom: 1px solid #cbd5e1;
+    border-right: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  table.wktcal-table thead th:last-child,
+  table.wktcal-table tbody td:last-child { border-right: 0; }
+  table.wktcal-table th.wktcal-name {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    min-width: 165px;
+    text-align: left;
+    padding: 9px 14px;
+    border-right: 1px solid #cbd5e1;
+  }
+  table.wktcal-table tbody th.wktcal-name {
+    background: #fff;
+    font-weight: 700;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  table.wktcal-table tbody th.wktcal-name a { color: #0b46e5; text-decoration: none; }
+  table.wktcal-table tbody th.wktcal-name a:hover { text-decoration: underline; }
+  table.wktcal-table tbody td {
+    text-align: center;
+    padding: 6px 2px;
+    height: 30px;
+    border-bottom: 1px solid #e2e8f0;
+    border-right: 1px solid #e2e8f0;
+    vertical-align: middle;
+  }
+  table.wktcal-table tbody tr:last-child th,
+  table.wktcal-table tbody tr:last-child td { border-bottom: 0; }
+  table.wktcal-table th.wktcal-weekend,
+  table.wktcal-table td.wktcal-weekend { background: #f8fafc; }
+  table.wktcal-table thead th.wktcal-today { background: #dbeafe; color: #1e40af; }
+  table.wktcal-table thead th abbr { text-decoration: none; border: 0; }
+  .wktcal-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
+    background: #0b46e5;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .wktcal-mark--pending {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1.5px solid #0b46e5;
+    box-sizing: border-box;
+  }
+</style>
 
-<%= form_tag({ :controller => 'wkleaverequest', :action => 'calendar' }, :method => :get, :class => 'rhr-filters') do %>
-  <div class="rhr-field">
-    <label for="cal_month"><%= l(:label_wk_month) %></label>
-    <%= month_field_tag 'month', @month, :id => 'cal_month' %>
-  </div>
-  <div class="rhr-field">
-    <label for="cal_dept"><%= l(:field_department) %></label>
-    <%= select_tag 'department_id', options_for_select(@department_options, @department_id), :id => 'cal_dept', :include_blank => true %>
-  </div>
-  <div class="rhr-actions">
-    <%= button_tag(l(:button_apply), :class => 'rhr-btn rhr-btn--primary', :name => nil) %>
-    <%= link_to '‹', { :controller => 'wkleaverequest', :action => 'calendar', :month => prev_month, :department_id => @department_id },
-                :class => 'rhr-btn', :'aria-label' => l(:label_wk_previous_month) %>
-    <%= link_to '›', { :controller => 'wkleaverequest', :action => 'calendar', :month => next_month, :department_id => @department_id },
-                :class => 'rhr-btn', :'aria-label' => l(:label_wk_next_month) %>
-  </div>
-<% end %>
+<div class="wktcal-wrap">
+  <h1 class="wktcal-title"><%= l(:label_wk_team_calendar) %></h1>
 
-<div class="rhr-cal-legend">
-  <span><span class="rhr-cal-cell" style="display:inline-block;width:18px">&nbsp;</span> <%= l(:wk_status_approved) %></span>
-  <span><span class="rhr-cal-cell rhr-cal-cell--pending" style="display:inline-block;width:18px">&nbsp;</span> <%= l(:wk_status_submitted) %></span>
-  <span><%= l(:label_wk_half_day_short) %></span>
-</div>
+  <div class="wktcal-filter-card">
+    <%= form_tag({ :controller => 'wkleaverequest', :action => 'calendar' }, :method => :get, :class => 'wktcal-filters') do %>
+      <div class="wktcal-field">
+        <label for="cal_month"><%= l(:label_wk_month) %></label>
+        <%= month_field_tag 'month', @month, :id => 'cal_month' %>
+      </div>
+      <div class="wktcal-field">
+        <label for="cal_dept"><%= l(:field_department) %></label>
+        <%= select_tag 'department_id', options_for_select(@department_options, @department_id), :id => 'cal_dept', :include_blank => 'Select...' %>
+      </div>
+      <div class="wktcal-actions">
+        <button type="submit" class="wktcal-btn-primary"><%= l(:button_apply) %></button>
+        <%= link_to '‹', { :controller => 'wkleaverequest', :action => 'calendar', :month => prev_month, :department_id => @department_id },
+                    :class => 'wktcal-nav-btn', :'aria-label' => l(:label_wk_previous_month) %>
+        <%= link_to '›', { :controller => 'wkleaverequest', :action => 'calendar', :month => next_month, :department_id => @department_id },
+                    :class => 'wktcal-nav-btn', :'aria-label' => l(:label_wk_next_month) %>
+      </div>
+    <% end %>
+  </div>
 
-<div class="rhr-cal-wrap">
-  <% if @employees.any? %>
-    <table class="rhr-cal">
-      <caption class="rhr-visually-hidden"><%= l(:label_wk_team_calendar) %> <%= @month %></caption>
-      <thead>
-        <tr>
-          <th scope="col" class="rhr-cal-name"><%= l(:label_employee) %></th>
-          <% @days.each do |d| %>
-            <% head_class = d.saturday? || d.sunday? ? 'rhr-cal-weekend ' : ' ' %>
-            <% head_class = " #{head_class.strip} rhr-cal-today" if d == Date.current %>
-            <th scope="col" class="<%= head_class %>"><abbr title="<%= d.strftime('%m/%d/%Y') %>"><%= d.day %></abbr></th>
-          <% end %>
-        </tr>
-      </thead>
-      <tbody>
-        <% @employees.each do |emp| %>
+  <div class="wktcal-legend">
+    <span class="wktcal-legend-item"><span class="wktcal-swatch" aria-hidden="true"></span> <%= l(:wk_status_approved) %></span>
+    <span class="wktcal-legend-item"><span class="wktcal-swatch wktcal-swatch--pending" aria-hidden="true"></span> <%= l(:wk_status_submitted) %></span>
+    <span class="wktcal-legend-item"><%= l(:label_wk_half_day_short) %></span>
+  </div>
+
+  <div class="wktcal-table-wrap">
+    <% if @employees.any? %>
+      <table class="wktcal-table">
+        <caption class="rhr-visually-hidden"><%= l(:label_wk_team_calendar) %> <%= @month %></caption>
+        <thead>
           <tr>
-            <th scope="row" class="rhr-cal-name"><%= link_to emp.name, { :controller => 'wkuser', :action => 'show', :id => emp.id } %></th>
+            <th scope="col" class="wktcal-name"><%= l(:label_employee) %></th>
             <% @days.each do |d| %>
-              <% weekend = d.saturday? || d.sunday? %>
-              <% req = @leave_map[[emp.id, d]] %>
-              <td class="<%= weekend ? 'rhr-cal-weekend' : '' %>">
-                <% if req.present? %>
-                  <% label = wk_leave_type_label(req) %>
-                  <% state = getLeaveStatus[req.try(:status)] %>
-                  <% pending = req.try(:status).to_s != 'A' %>
-                  <span class="rhr-cal-cell rhr-leave-type--<%= wk_leave_type_band(label, req.leave_type_id) %> <%= pending ? 'rhr-cal-cell--pending' : '' %>" title="<%= "#{label} · #{state}" %>"><span aria-hidden="true"><%= half_day_cell?(req, d) ? '½' : '■' %></span><span class="rhr-visually-hidden"><%= "#{label} · #{state}" %></span></span>
-                <% end %>
-              </td>
+              <% th_cls = '' %>
+              <% th_cls += ' wktcal-weekend' if d.saturday? || d.sunday? %>
+              <% th_cls += ' wktcal-today' if d == Date.current %>
+              <th scope="col" class="<%= th_cls.strip %>"><abbr title="<%= d.strftime('%m/%d/%Y') %>"><%= d.day %></abbr></th>
             <% end %>
           </tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
+        </thead>
+        <tbody>
+          <% @employees.each do |emp| %>
+            <tr>
+              <th scope="row" class="wktcal-name"><%= link_to emp.name, { :controller => 'wkuser', :action => 'show', :id => emp.id } %></th>
+              <% @days.each do |d| %>
+                <% weekend = d.saturday? || d.sunday? %>
+                <% req = @leave_map[[emp.id, d]] %>
+                <td class="<%= weekend ? 'wktcal-weekend' : '' %>">
+                  <% if req.present? %>
+                    <% label = wk_leave_type_label(req) %>
+                    <% state = getLeaveStatus[req.try(:status)] %>
+                    <% pending = req.try(:status).to_s != 'A' %>
+                    <% half = half_day_cell?(req, d) %>
+                    <span class="wktcal-mark <%= pending ? 'wktcal-mark--pending' : '' %>" title="<%= "#{label} · #{state}" %>">
+                      <span aria-hidden="true"><%= half ? '½' : '' %></span>
+                      <span class="rhr-visually-hidden"><%= "#{label} · #{state}" %></span>
+                    </span>
+                  <% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <p class="nodata" style="padding:18px;margin:0;"><%= l(:label_no_data) %></p>
+    <% end %>
+  </div>
 </div>

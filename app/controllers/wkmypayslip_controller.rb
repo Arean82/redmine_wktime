@@ -1,5 +1,5 @@
 class WkmypayslipController < WkbaseController
-  menu_item :wkpayroll
+  menu_item :wkattendance
   include WktimeHelper
 
   before_action :require_login

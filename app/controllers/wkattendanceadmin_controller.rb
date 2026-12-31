@@ -1,5 +1,6 @@
 class WkattendanceadminController < WkbaseController
   menu_item :wkhradmin
+  menu_item :wkattendance, :only => [:team]
   include WktimeHelper
 
   before_action :require_login

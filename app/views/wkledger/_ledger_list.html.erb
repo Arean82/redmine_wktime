@@ -2,15 +2,14 @@
 <% typeHash = { 'C'  => l(:label_txn_contra), 'P' =>  l(:label_txn_payment),  } %>
 <% wkaccounting_helper = Object.new.extend(WkaccountingHelper) %>
 <% ledgerType = wkaccounting_helper.getLedgerTypeHash %>
-<div class="autoscroll">
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<table class="wk-list-table">
+<div class="wkacc-table-wrap">
+<table class="wkacc-table">
   <thead>
          <tr>
 				<%= sort_header_tag('name', :caption => l(:field_name), class: "lbl-txt-align") %>
 				<%= sort_header_tag('type', :caption => l(:field_type), class: "lbl-txt-align") %>
 			<!--	<th class="lbl-txt-align"><%= l(:field_amount) %></th> -->
-				<th scope="col"></th>
+				<th scope="col" style="width:90px;"></th>
          </tr>
   </thead>
    <tbody>
@@ -29,4 +28,3 @@
    </tbody>
 </table>
 </div>
-<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>

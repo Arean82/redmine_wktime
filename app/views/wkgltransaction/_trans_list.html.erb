@@ -18,8 +18,8 @@
 	.tooltip-inner{max-width:500px;padding:3px 8px;color:#fff;text-align:center;background-color:#000;border-radius:4px}
 	.tooltip-arrow{position:absolute;width:0;height:0;border-color:transparent;border-style:solid}
 </style>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<table class="wk-list-table" style="width: <%= width %>; float:left;">
+<div class="wkacc-table-wrap"<% if width.present? %> style="width: <%= width %>; float:left;"<% end %>>
+<table class="wkacc-table">
   <thead>
     <tr>
 			<%= sort_header_tag('trans_type', :caption => l(:field_type), class: "lbl-txt-align", title: "") %>
@@ -27,7 +27,7 @@
 			<th scope="col" class="lbl-txt-align"><%= l(:label_particulars) %></th>
 			<th scope="col" class="lbl-txt-align"><%= l(:label_debit)  %></th>
 			<th scope="col" class="lbl-txt-align"><%= l(:label_credit) %></th>
-			<th scope="col"></th>
+			<th scope="col" style="width:80px;"></th>
     </tr>
   </thead>
    <tbody>
@@ -110,3 +110,4 @@
 		<% end %>
    </tbody>
 </table>
+</div>

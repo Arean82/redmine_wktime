@@ -1,5 +1,6 @@
 class WkperformanceController < WkbaseController
   menu_item :wkattendance
+  menu_item :wkhradmin, :only => [:cycles, :cycle, :cycle_new, :cycle_edit, :templates]
   include WktimeHelper
 
   before_action :require_login

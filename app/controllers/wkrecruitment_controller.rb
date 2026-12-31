@@ -1,5 +1,6 @@
 class WkrecruitmentController < WkbaseController
   menu_item :wkattendance
+  menu_item :wkhradmin, :only => [:stages, :stage_save, :stage_destroy, :approvals, :approval_decide]
   include WktimeHelper
 
   before_action :require_login

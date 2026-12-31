@@ -1,78 +1,331 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 
-<div class="rhr-topbar">
-  <div>
-    <h1><%= l(:label_wk_my_leave) %></h1>
+<style>
+  .wkml-wrap {
+    margin: 6px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkml-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 8px 0 16px;
+  }
+  .wkml-title-group { display: flex; align-items: center; gap: 12px; }
+  .wkml-icon-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkml-title-group h1 { margin: 0; padding: 0; border: 0; font-size: 26px; font-weight: 700; color: #0f172a; line-height: 1.15; }
+  .wkml-actions { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  a.wkml-btn,
+  button.wkml-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 15px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  a.wkml-btn:hover,
+  button.wkml-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; text-decoration: none; }
+  button.wkml-btn--primary {
+    border-color: #0b46e5 !important;
+    background: #0b46e5 !important;
+    background-color: #0b46e5 !important;
+    color: #fff !important;
+  }
+  button.wkml-btn--primary:hover {
+    border-color: #0939ba !important;
+    background: #0939ba !important;
+    background-color: #0939ba !important;
+    color: #fff !important;
+  }
+  .wkml-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wkml-card h2 {
+    margin: 0 0 14px;
+    padding: 0;
+    border: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wkml-balances { display: flex; flex-direction: column; gap: 12px; }
+  .wkml-balance-row {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    flex-wrap: wrap;
+  }
+  .wkml-balance-row + .wkml-balance-row {
+    padding-top: 12px;
+    border-top: 1px solid #e2e8f0;
+  }
+  .wkml-bal-tile {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 230px;
+    padding: 16px 20px;
+    border-radius: 10px;
+    background: #eaf1fc;
+    border: 1px solid #dbeafe;
+    box-sizing: border-box;
+  }
+  .wkml-bal-icon {
+    color: #0b46e5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkml-bal-name { font-size: 13.5px; font-weight: 700; color: #0f172a; line-height: 1.2; }
+  .wkml-bal-num { font-size: 32px; font-weight: 800; color: #0f172a; line-height: 1.05; margin: 2px 0; }
+  .wkml-bal-unit { font-size: 13px; color: #334155; font-weight: 600; }
+  .wkml-bal-meta {
+    flex: 1 1 260px;
+    padding-left: 26px;
+    border-left: 1px solid #cbd5e1;
+  }
+  @media (max-width: 680px) {
+    .wkml-bal-meta { padding-left: 0; border-left: 0; }
+    .wkml-bal-tile { width: 100%; }
+  }
+  .wkml-bal-dl {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 5px 16px;
+    margin: 0 0 10px;
+    font-size: 13.5px;
+    max-width: 340px;
+  }
+  .wkml-bal-dl dt { color: #334155; font-weight: 500; margin: 0; }
+  .wkml-bal-dl dd { color: #0f172a; font-weight: 700; margin: 0; }
+  .wkml-bal-foot { margin: 0; font-size: 13px; color: #334155; }
+  .wkml-bal-foot a { color: #0b46e5; font-weight: 700; text-decoration: none; }
+  .wkml-bal-foot a:hover { text-decoration: underline; }
+  details.wkml-calc {
+    margin-top: 16px;
+    border: 1px solid #dbe4f0;
+    border-radius: 9px;
+    background: #f1f5f9;
+    padding: 12px 16px;
+  }
+  details.wkml-calc summary {
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  details.wkml-calc summary::-webkit-details-marker { display: none; }
+  details.wkml-calc summary::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-right: 2px solid #334155;
+    border-bottom: 2px solid #334155;
+    transform: rotate(-45deg);
+    transition: transform 0.15s ease;
+    display: inline-block;
+  }
+  details.wkml-calc[open] summary::before { transform: rotate(45deg); }
+  details.wkml-calc ul { margin: 10px 0 2px 24px; padding: 0; font-size: 13px; color: #1e293b; line-height: 1.55; }
+  .wkml-table-wrap { overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 8px; }
+  table.wkml-table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13.5px; background: #fff; }
+  table.wkml-table thead th {
+    background: #eaf1fc;
+    color: #1e293b;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 10px 14px;
+    border-bottom: 1px solid #cbd5e1;
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.wkml-table thead th.wkml-num,
+  table.wkml-table tbody td.wkml-num { text-align: right; }
+  table.wkml-table thead th.wkml-center,
+  table.wkml-table tbody td.wkml-center { text-align: center; }
+  table.wkml-table tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  table.wkml-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkml-table tbody tr:hover td { background: #f8fbff; }
+  table.wkml-table td.wkml-period a { color: #0b46e5; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  table.wkml-table td.wkml-period a:hover { text-decoration: underline; }
+  table.wkml-table td.wkml-type { font-weight: 600; }
+  .wkml-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wkml-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .wkml-pill--submitted { background: #dbeafe; color: #1d4ed8; }
+  .wkml-pill--approved { background: #dcfce7; color: #15803d; }
+  .wkml-pill--rejected { background: #fee2e2; color: #b91c1c; }
+  .wkml-pill--neutral { background: #f1f5f9; color: #475569; }
+  a.wkml-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    color: #334155;
+    text-decoration: none;
+  }
+  a.wkml-edit-btn:hover { background: #eff6ff; color: #0b46e5; }
+</style>
+
+<div class="wkml-wrap">
+  <div class="wkml-head">
+    <div class="wkml-title-group">
+      <span class="wkml-icon-box" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
+      </span>
+      <h1><%= l(:label_wk_my_leave) %></h1>
+    </div>
+    <div class="wkml-actions">
+      <%= link_to({ controller: 'wkleaverequest', action: 'calendar' }, :class => 'wkml-btn') do %>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span><%= l(:label_wk_leave_calendar) %></span>
+      <% end %>
+      <button type="button" class="wkml-btn wkml-btn--primary" data-wklr-new-open>
+        <span aria-hidden="true">+</span><span><%= l(:label_new_leave_request) %></span>
+      </button>
+    </div>
   </div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_leave_calendar), { controller: 'wkleaverequest', action: 'calendar' }, icon: :calendar) %>
-    <%= link_to url_for(controller: 'wkleaverequest', action: 'new'), class: 'rhr-btn rhr-btn--primary' do %><%= rhr_icon(:plus) %><span><%= l(:label_new_leave_request) %></span><% end %>
-  </div>
+
+  <section class="wkml-card" aria-labelledby="rhr-bal">
+    <h2 id="rhr-bal"><%= l(:label_wk_leave_balances) %></h2>
+    <% if @balances.present? %>
+      <div class="wkml-balances">
+        <% @balances.each do |b| %>
+          <% pending = @pending_by_type[b.issue_id.to_i].to_f %>
+          <div class="wkml-balance-row">
+            <div class="wkml-bal-tile">
+              <span class="wkml-bal-icon" aria-hidden="true">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
+              </span>
+              <div>
+                <div class="wkml-bal-name"><%= b.subject %></div>
+                <div class="wkml-bal-num" title="<%= l(:label_wk_balance_available_help) %>"><%= (b.leave_count.to_f - pending).round(1) %></div>
+                <div class="wkml-bal-unit"><%= l(:label_wk_days_available) %></div>
+              </div>
+            </div>
+            <div class="wkml-bal-meta">
+              <dl class="wkml-bal-dl">
+                <dt><%= l(:label_wk_entitled) %></dt><dd><%= b.entitled.to_f.round(1) %></dd>
+                <dt><%= l(:label_wk_used) %></dt><dd><%= b.used.to_f > 0 ? "-#{b.used.to_f.round(1)}" : '0.0' %></dd>
+                <dt><%= l(:label_wk_pending) %></dt><dd><%= pending.round(1) %></dd>
+              </dl>
+              <p class="wkml-bal-foot">
+                <%= @leave_year_start.strftime('%m/%d/%Y') %> &ndash; <%= @leave_year_end.strftime('%m/%d/%Y') %> &middot;
+                <%= link_to l(:label_wk_ledger), { controller: 'wkleaveadmin', action: 'balance_detail', :user_id => User.current.id, :leave_type_id => b.issue_id } %>
+              </p>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="nodata"><%= l(:label_no_data) %></p>
+    <% end %>
+    <details class="wkml-calc" open>
+      <summary><%= l(:label_wk_how_balances_calculated) %></summary>
+      <ul>
+        <li><%= l(:label_wk_balance_entitled_help) %></li>
+        <li><%= l(:label_wk_balance_used_help) %></li>
+        <li><%= l(:label_wk_balance_pending_help) %></li>
+        <li><%= l(:label_wk_balance_available_help) %></li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="wkml-card" aria-labelledby="rhr-req">
+    <h2 id="rhr-req"><%= l(:label_wk_leave_requests) %></h2>
+    <% if @my_requests.present? %>
+      <div class="wkml-table-wrap">
+        <table class="wkml-table">
+          <caption class="rhr-visually-hidden"><%= l(:label_wk_leave_requests) %></caption>
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_period) %></th>
+              <th scope="col"><%= l(:label_leave_type) %></th>
+              <th scope="col" class="wkml-num"><%= l(:label_wk_days) %></th>
+              <th scope="col" class="wkml-center"><%= l(:field_status) %></th>
+              <th scope="col" class="wkml-center"><%= l(:label_wk_actions) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @my_requests.each do |r| %>
+              <% st = r.try(:status).to_s %>
+              <% pill_cls = { 'S' => 'submitted', 'A' => 'approved', 'R' => 'rejected' }[st] || 'neutral' %>
+              <tr>
+                <td class="wkml-period"><%= link_to(r.startDate == r.endDate ? r.startDate : "#{r.startDate} – #{r.endDate}",
+                                { controller: 'wkleaverequest', action: 'show', id: r.id }) %></td>
+                <td class="wkml-type"><%= r.leave_type&.subject %></td>
+                <td class="wkml-num"><%= wk_leave_days_text(r) %></td>
+                <td class="wkml-center"><span class="wkml-pill wkml-pill--<%= pill_cls %>"><span class="dot"></span><%= getLeaveStatus[st] %></span></td>
+                <td class="wkml-center">
+                  <%= link_to({ controller: 'wkleaverequest', action: 'edit', id: r.id }, :class => 'wkml-edit-btn', :title => l(:button_edit), :'aria-label' => l(:button_edit)) do %>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="nodata"><%= l(:label_no_data) %></p>
+    <% end %>
+  </section>
 </div>
 
-<section class="rhr-card" aria-labelledby="rhr-bal">
-  <h2 id="rhr-bal"><%= l(:label_wk_leave_balances) %></h2>
-  <% if @balances.present? %>
-    <div class="rhr-balances">
-      <% @balances.each do |b| %>
-        <% pending = @pending_by_type[b.issue_id.to_i].to_f %>
-        <div class="rhr-balance">
-          <div><%= wk_leave_type_chip(b.subject, b.issue_id) %></div>
-          <div class="rhr-stat" title="<%= l(:label_wk_balance_available_help) %>"><%= (b.leave_count.to_f - pending).round(1) %></div>
-          <div class="rhr-stat-label"><%= l(:label_wk_days_available) %></div>
-          <dl class="rhr-dl rhr-small" style="margin-top:8px">
-            <dt><%= l(:label_wk_entitled) %></dt><dd><%= b.entitled.to_f.round(1) %></dd>
-            <dt><%= l(:label_wk_used) %></dt><dd>-<%= b.used.to_f.round(1) %></dd>
-            <dt><%= l(:label_wk_pending) %></dt><dd><%= pending.round(1) %></dd>
-          </dl>
-          <p class="rhr-small rhr-muted" style="margin:8px 0 0"><%= @leave_year_start.strftime('%m/%d/%Y') %> &ndash; <%= @leave_year_end.strftime('%m/%d/%Y') %> &middot;
-            <%= link_to l(:label_wk_ledger), { controller: 'wkleaveadmin', action: 'balance_detail', :user_id => User.current.id, :leave_type_id => b.issue_id } %></p>
-        </div>
-      <% end %>
-    </div>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
-  <details class="rhr-small" style="margin-top:12px"><summary><%= l(:label_wk_how_balances_calculated) %></summary>
-    <ul>
-      <li><%= l(:label_wk_balance_entitled_help) %></li>
-      <li><%= l(:label_wk_balance_used_help) %></li>
-      <li><%= l(:label_wk_balance_pending_help) %></li>
-      <li><%= l(:label_wk_balance_available_help) %></li>
-    </ul>
-  </details>
-</section>
-
-<section class="rhr-card" aria-labelledby="rhr-req">
-  <h2 id="rhr-req"><%= l(:label_wk_leave_requests) %></h2>
-  <% if @my_requests.present? %>
-    <div class="rhr-table-wrap">
-      <table class="rhr-table">
-        <caption class="rhr-visually-hidden"><%= l(:label_wk_leave_requests) %></caption>
-        <thead>
-          <tr>
-            <th scope="col"><%= l(:label_period) %></th>
-            <th scope="col"><%= l(:label_leave_type) %></th>
-            <th scope="col" class="rhr-num"><%= l(:label_wk_days) %></th>
-            <th scope="col"><%= l(:field_status) %></th>
-            <th scope="col"><span class="rhr-visually-hidden"><%= l(:label_wk_actions) %></span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @my_requests.each do |r| %>
-            <tr>
-              <td><%= link_to(r.startDate == r.endDate ? r.startDate : "#{r.startDate} – #{r.endDate}",
-                              { controller: 'wkleaverequest', action: 'show', id: r.id }) %></td>
-              <td><%= wk_leave_type_chip(r.leave_type&.subject, r.leave_type_id) %></td>
-              <td class="rhr-num"><%= wk_leave_days_text(r) %></td>
-              <td><span class="rhr-pill rhr-pill--info"><%= getLeaveStatus[r.try(:status)] %></span></td>
-              <td class="rhr-num"><%= link_to({ controller: 'wkleaverequest', action: 'edit', id: r.id }, :class => 'rhr-btn rhr-btn--sm rhr-btn--ghost', :title => l(:button_edit), :'aria-label' => l(:button_edit)) do %><%= rhr_icon(:edit) %><% end %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
-</section>
+<%= render partial: 'wkleaverequest/new_leave_dialog' %>

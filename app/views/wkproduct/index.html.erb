@@ -1,16 +1,169 @@
 <%= title l(:label_product) %>
 <%= render partial: "wkproduct/render_inventory_tabs" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%
+	categoryId = session[controller_name].try(:[], :category_id)
+	name = session[controller_name].try(:[], :name)
+	dlg_categories = WkProductCategory.order(:name).pluck(:name, :id)
+	dlg_ledgers = WkLedger.order(:name).pluck(:name, :id)
+	dlg_attr_groups = WkAttributeGroup.order(:name).pluck(:name, :id)
+	dlg_uoms = WkMesureUnit.order(:short_desc).pluck(:short_desc, :id)
+	dlg_taxes = WkTax.order(:name).pluck(:name, :id)
+	dlg_types = getProductTypeHash(true).invert
+%>
+<style>
+  dialog.wkprd-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(820px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkprd-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wkprd-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkprd-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkprd-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 13px 20px;
+    flex-shrink: 0;
+  }
+  .wkprd-head h2 { margin: 0; padding: 0; border: 0; font-size: 18px; font-weight: 700; color: #fff; }
+  .wkprd-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wkprd-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wkprd-body { padding: 16px 22px 12px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wkprd-fs {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 16px 22px 18px;
+    margin: 0;
+    background: #fff;
+  }
+  .wkprd-fs legend { font-size: 14px; font-weight: 700; color: #0f172a; padding: 0 6px; margin: 0; }
+  .wkprd-row {
+    display: grid;
+    grid-template-columns: 165px minmax(0, 1fr);
+    gap: 10px 16px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .wkprd-row:last-child { margin-bottom: 0; }
+  .wkprd-row--top { align-items: start; }
+  @media (max-width: 620px) { .wkprd-row { grid-template-columns: 1fr; gap: 4px; } }
+  .wkprd-row > label { font-size: 13.5px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkprd-row--top > label { padding-top: 7px; }
+  .wkprd-ctrl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+  .wkprd-ctrl input[type="text"],
+  .wkprd-ctrl select,
+  .wkprd-ctrl textarea {
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkprd-ctrl input[type="text"],
+  .wkprd-ctrl select:not([multiple]) { height: 34px; }
+  .wkprd-ctrl input#wkprd_name { width: 100%; max-width: 520px; }
+  .wkprd-ctrl input#wkprd_dep_rate { flex: 1 1 200px; max-width: 440px; }
+  .wkprd-ctrl select:not([multiple]) { min-width: 170px; max-width: 300px; }
+  .wkprd-ctrl select[multiple] { width: 100%; max-width: 260px; min-height: 92px; padding: 4px 6px; }
+  .wkprd-ctrl textarea { width: 100%; max-width: 520px; min-height: 74px; padding: 8px 10px; resize: vertical; }
+  .wkprd-ctrl input:focus,
+  .wkprd-ctrl select:focus,
+  .wkprd-ctrl textarea:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkprd-suffix { font-size: 13px; font-weight: 700; color: #0f172a; white-space: nowrap; }
+  .wkprd-unconfigured {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: help;
+    white-space: nowrap;
+  }
+  .wkprd-unconfigured a { color: #0b46e5; font-weight: 700; text-decoration: underline; }
+  .wkprd-unconfigured a:hover { color: #0939ba; }
+  .wkprd-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 22px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+    flex-shrink: 0;
+  }
+  dialog.wkprd-dlg button.wkprd-btn,
+  dialog.wkprd-dlg button[type="submit"].wkprd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wkprd-dlg button.wkprd-btn:hover { background: #f8fafc; border-color: #94a3b8; }
+  dialog.wkprd-dlg button[type="submit"].wkprd-btn--primary {
+    border-color: #0b46e5 !important;
+    background: #0b46e5 !important;
+    background-color: #0b46e5 !important;
+    color: #fff !important;
+  }
+  dialog.wkprd-dlg button[type="submit"].wkprd-btn--primary:hover {
+    border-color: #0939ba !important;
+    background: #0939ba !important;
+    background-color: #0939ba !important;
+  }
+</style>
 <%= form_tag({:controller => 'wkproduct', :action => 'index'}, :method => :get, :id => 'query_form') do %>
 	<%= hidden_field_tag "searchlist", controller_name %>
 	<%=h hidden_field_tag('tab', controller_name) %>
-	<%
-		categoryId =session[controller_name].try(:[], :category_id)
-		name =session[controller_name].try(:[], :name)
-	%>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 	<div class="wk-filter-bar" style="display:block;">
 		<div style="float:right">
-			<%= link_to sprite_icon('add', l(:label_new_product)), url_for(:controller => controller_name, :action => 'edit'), :class => 'icon icon-add' %>&nbsp;
+			<a href="<%= url_for(:controller => controller_name, :action => 'edit') %>" class="icon icon-add" data-wkprd-new><%= sprite_icon('add', l(:label_new_product)) %></a>&nbsp;
 			<%= render :partial => 'sidebar' %>
 		</div>
 		<table>
@@ -35,3 +188,186 @@
 <% else %>
 	<p class="nodata"><%= l(:label_no_data) %></p>
 <% end %>
+
+<dialog class="wkprd-dlg" id="wkprd-dlg" aria-labelledby="wkprd-dlg-title">
+  <div class="wkprd-head">
+    <h2 id="wkprd-dlg-title"><%= l(:label_product) %></h2>
+    <button type="button" class="wkprd-close" data-wkprd-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+  </div>
+  <%= form_tag({ :controller => 'wkproduct', :action => 'update' }, :method => :post, :id => 'wkprd-form') do %>
+    <%= hidden_field_tag('product_id', '', :id => 'wkprd_id') %>
+    <div class="wkprd-body">
+      <fieldset class="wkprd-fs">
+        <legend><%= l(:label_details) %></legend>
+        <div class="wkprd-row">
+          <label for="wkprd_name"><%= l(:field_name) %></label>
+          <div class="wkprd-ctrl">
+            <%= text_field_tag('name', '', :id => 'wkprd_name', :required => true) %>
+          </div>
+        </div>
+        <div class="wkprd-row">
+          <label for="wkprd_category_id"><%= l(:field_category) %></label>
+          <div class="wkprd-ctrl">
+            <%= select_tag('category_id', options_for_select([['', '']] + dlg_categories), :id => 'wkprd_category_id') %>
+            <% if dlg_categories.empty? %>
+              <span class="wkprd-unconfigured" title="No product categories are configured yet. Click Configure to add one.">
+                Not configured &middot; <%= link_to 'Configure', { :controller => 'wkproduct', :action => 'category' } %>
+              </span>
+            <% end %>
+          </div>
+        </div>
+        <div class="wkprd-row">
+          <label for="wkprd_type"><%= l(:field_type) %></label>
+          <div class="wkprd-ctrl">
+            <%= select_tag('product_type', options_for_select(dlg_types), :id => 'wkprd_type') %>
+          </div>
+        </div>
+        <div class="wkprd-row" id="wkprd_dep_row">
+          <label for="wkprd_dep_rate"><%= l(:label_depreciation) %></label>
+          <div class="wkprd-ctrl">
+            <%= text_field_tag('depreciation_rate', '', :id => 'wkprd_dep_rate') %>
+            <span class="wkprd-suffix">% <%= l(:label_per_annum) %></span>
+          </div>
+        </div>
+        <div class="wkprd-row">
+          <label for="wkprd_ledger_id"><%= l(:label_accounting_ledger) %></label>
+          <div class="wkprd-ctrl">
+            <%= select_tag('ledger_id', options_for_select([['', '']] + dlg_ledgers), :id => 'wkprd_ledger_id') %>
+            <% if dlg_ledgers.empty? %>
+              <span class="wkprd-unconfigured" title="No accounting ledgers are configured yet. Click Configure to add one.">
+                Not configured &middot; <%= link_to 'Configure', { :controller => 'wkledger', :action => 'index' } %>
+              </span>
+            <% end %>
+          </div>
+        </div>
+        <div class="wkprd-row">
+          <label for="wkprd_attr_id"><%= l(:label_attribute) %></label>
+          <div class="wkprd-ctrl">
+            <%= select_tag('attribute_group_id', options_for_select([['', '']] + dlg_attr_groups), :id => 'wkprd_attr_id') %>
+            <% if dlg_attr_groups.empty? %>
+              <span class="wkprd-unconfigured" title="No attribute groups are configured yet. Click Configure to add one.">
+                Not configured &middot; <%= link_to 'Configure', { :controller => 'wkattributegroup', :action => 'index' } %>
+              </span>
+            <% end %>
+          </div>
+        </div>
+        <div class="wkprd-row">
+          <label for="wkprd_uom_id"><%= l(:label_uom) %></label>
+          <div class="wkprd-ctrl">
+            <%= select_tag('uom_id', options_for_select([['', '']] + dlg_uoms), :id => 'wkprd_uom_id') %>
+            <% if dlg_uoms.empty? %>
+              <span class="wkprd-unconfigured" title="No units of measure are configured yet. Click Configure to add one.">
+                Not configured &middot; <%= link_to 'Configure', { :controller => 'wkunitofmeasurement', :action => 'index' } %>
+              </span>
+            <% end %>
+          </div>
+        </div>
+        <div class="wkprd-row wkprd-row--top">
+          <label for="wkprd_desc"><%= l(:field_description) %></label>
+          <div class="wkprd-ctrl">
+            <%= text_area_tag('description', '', :id => 'wkprd_desc', :maxlength => 255, :rows => 3) %>
+          </div>
+        </div>
+        <div class="wkprd-row wkprd-row--top">
+          <label for="wkprd_tax_id"><%= l(:label_applicable_taxes) %></label>
+          <div class="wkprd-ctrl">
+            <%= select_tag('tax_id[]', options_for_select(dlg_taxes), :id => 'wkprd_tax_id', :multiple => true, :size => 5) %>
+            <% if dlg_taxes.empty? %>
+              <span class="wkprd-unconfigured" title="No taxes are configured yet. Click Configure to add one.">
+                Not configured &middot; <%= link_to 'Configure', { :controller => 'wktax', :action => 'index' } %>
+              </span>
+            <% end %>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+    <div class="wkprd-foot">
+      <button type="submit" class="wkprd-btn wkprd-btn--primary"><%= l(:button_save) %></button>
+      <button type="button" class="wkprd-btn" data-wkprd-close><%= l(:button_cancel) %></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+  (function() {
+    var dlg = document.getElementById('wkprd-dlg');
+    var idEl = document.getElementById('wkprd_id');
+    var nameEl = document.getElementById('wkprd_name');
+    var catEl = document.getElementById('wkprd_category_id');
+    var typeEl = document.getElementById('wkprd_type');
+    var depRow = document.getElementById('wkprd_dep_row');
+    var depEl = document.getElementById('wkprd_dep_rate');
+    var ledgerEl = document.getElementById('wkprd_ledger_id');
+    var attrEl = document.getElementById('wkprd_attr_id');
+    var uomEl = document.getElementById('wkprd_uom_id');
+    var descEl = document.getElementById('wkprd_desc');
+    var taxEl = document.getElementById('wkprd_tax_id');
+    if (!dlg) return;
+
+    function syncType() {
+      if (!depRow || !typeEl) return;
+      depRow.style.display = typeEl.value === 'I' ? 'none' : '';
+    }
+
+    function selectTaxes(csvIds) {
+      if (!taxEl) return;
+      var wanted = csvIds ? csvIds.split(',') : [];
+      for (var i = 0; i < taxEl.options.length; i++) {
+        taxEl.options[i].selected = wanted.indexOf(taxEl.options[i].value) >= 0;
+      }
+    }
+
+    function openNew() {
+      idEl.value = '';
+      nameEl.value = '';
+      catEl.value = '';
+      if (typeEl.options.length > 0) typeEl.selectedIndex = 0;
+      depEl.value = '';
+      ledgerEl.value = '';
+      attrEl.value = '';
+      uomEl.value = '';
+      descEl.value = '';
+      selectTaxes('');
+      syncType();
+      dlg.showModal();
+      nameEl.focus();
+    }
+
+    function openEdit(el) {
+      idEl.value = el.getAttribute('data-product-id') || '';
+      nameEl.value = el.getAttribute('data-product-name') || '';
+      catEl.value = el.getAttribute('data-product-category-id') || '';
+      typeEl.value = el.getAttribute('data-product-type') || '';
+      depEl.value = el.getAttribute('data-product-dep-rate') || '';
+      ledgerEl.value = el.getAttribute('data-product-ledger-id') || '';
+      attrEl.value = el.getAttribute('data-product-attr-id') || '';
+      uomEl.value = el.getAttribute('data-product-uom-id') || '';
+      descEl.value = el.getAttribute('data-product-desc') || '';
+      selectTaxes(el.getAttribute('data-product-taxes') || '');
+      syncType();
+      dlg.showModal();
+      nameEl.focus();
+    }
+
+    if (typeEl) typeEl.addEventListener('change', syncType);
+
+    document.addEventListener('click', function(e) {
+      var target = e.target;
+      if (!target || !target.closest) return;
+      var newBtn = target.closest('[data-wkprd-new]');
+      if (newBtn) {
+        e.preventDefault();
+        openNew();
+        return;
+      }
+      var editBtn = target.closest('[data-wkprd-edit]');
+      if (editBtn) {
+        e.preventDefault();
+        openEdit(editBtn);
+        return;
+      }
+      var closeBtn = target.closest('[data-wkprd-close]');
+      if (closeBtn) dlg.close();
+    });
+  })();
+</script>

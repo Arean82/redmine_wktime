@@ -19,7 +19,7 @@
       <%= wk_btn(l(:label_wk_leave_admin), { controller: 'wkleaveadmin', action: 'index' }, icon: :settings) %>
     <% end %>
     <%= wk_btn(l(:button_wk_export_csv), url_for(controller: controller_name, action: 'index', format: 'csv'), icon: :download) %>
-    <%= wk_btn(l(:label_new_leave_request), url_for(controller: controller_name, action: 'new'), icon: :plus, variant: 'primary') %>
+    <button type="button" class="rhr-btn rhr-btn--primary" data-wklr-new-open><%= wk_icon(:plus) %><span><%= l(:label_new_leave_request) %></span></button>
   </div>
 </div>
 
@@ -60,3 +60,5 @@
 <% else %>
 	<p class="nodata"><%= l(:label_no_data) %></p>
 <% end %>
+
+<%= render partial: 'wkleaverequest/new_leave_dialog' %>

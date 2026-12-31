@@ -19,6 +19,7 @@ class WkattendanceController < WkbaseController
 
 
 	menu_item :wkattendance
+	menu_item :wkhradmin, :only => [:index, :index_legacy, :edit, :update, :run_period_end_process, :leavesettings]
 	include WktimeHelper
 	include WkattendanceHelper
 	include WkimportattendanceHelper

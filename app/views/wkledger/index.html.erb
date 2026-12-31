@@ -172,43 +172,176 @@
     background: #1e40af !important;
     background-color: #1e40af !important;
   }
+  .wkacc-filter-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin: 12px 0 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wkacc-filter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .wkacc-filter-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .wkacc-field { display: inline-flex; align-items: center; gap: 8px; }
+  .wkacc-field label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; white-space: nowrap; }
+  .wkacc-field input[type="text"],
+  .wkacc-field select {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkacc-field input[type="text"] { min-width: 190px; }
+  .wkacc-field select { min-width: 165px; }
+  .wkacc-field input[type="text"]:focus,
+  .wkacc-field select:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  a.wkacc-btn,
+  button.wkacc-btn,
+  input[type="submit"].wkacc-btn,
+  button[type="submit"].wkacc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 16px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  a.wkacc-btn:hover,
+  button.wkacc-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; text-decoration: none; }
+  input[type="submit"].wkacc-btn--primary,
+  button[type="submit"].wkacc-btn--primary {
+    border-color: #0b46e5 !important;
+    background: #0b46e5 !important;
+    background-color: #0b46e5 !important;
+    color: #fff !important;
+  }
+  input[type="submit"].wkacc-btn--primary:hover,
+  button[type="submit"].wkacc-btn--primary:hover {
+    border-color: #0939ba !important;
+    background: #0939ba !important;
+    background-color: #0939ba !important;
+  }
+  a.wkacc-btn--outline-blue {
+    border-color: #93c5fd;
+    color: #0b46e5;
+    background: #fff;
+  }
+  a.wkacc-btn--outline-blue:hover { background: #eff6ff; border-color: #0b46e5; color: #0939ba; }
+  .wkacc-total { font-size: 15px; font-weight: 700; color: #0f172a; margin: 12px 0 10px; }
+  .wkacc-table-wrap { overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 8px; background: #fff; }
+  table.wkacc-table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13.5px; background: #fff; }
+  table.wkacc-table thead th {
+    background: #eaf1fc;
+    color: #1e3a8a;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 10px 14px;
+    border-bottom: 1px solid #cbd5e1;
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.wkacc-table thead th a { color: #1e3a8a; text-decoration: none; }
+  table.wkacc-table thead th a:hover { text-decoration: underline; }
+  table.wkacc-table tbody td { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: middle; }
+  table.wkacc-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkacc-table tbody tr:hover td { background: #f8fbff; }
+  table.wkacc-table tbody td a { color: #0b46e5; font-weight: 600; text-decoration: none; }
+  table.wkacc-table tbody td a:hover { text-decoration: underline; }
+  .wkacc-meta-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
 </style>
 <%= form_tag({:controller => controller_name, :action => 'index'}, :method => :get, :id => 'query_form') do %>
 	<%= hidden_field_tag "searchlist", "#{controller_name}" %>
 	<%=h hidden_field_tag('tab', controller_name) %>
 	<%	ledger_type =session[:wkledger].try(:[], :ledger_type) %>
 	<%	ledgername =session[:wkledger].try(:[], :name) %>
-	<fieldset>
-		<% if validateERPPermission("A_ACC_PRVLG") %>
-			<div style="float:right">
-				<a href="<%= url_for(:controller => controller_name, :action => 'edit') %>" class="icon icon-add" data-wkldg-new><%= sprite_icon('add', l(:label_new_ledger)) %></a>
+	<div class="wkacc-filter-card">
+		<div class="wkacc-filter-row">
+			<div class="wkacc-filter-left">
+				<div class="wkacc-field">
+					<label for="name"><%= l(:field_name) %></label>
+					<%= text_field_tag 'name', ledgername, :size => 30 %>
+				</div>
+				<div class="wkacc-field">
+					<label for="ledger_type"><%= l(:field_type) %></label>
+					<%=h select_tag("ledger_type", options_for_select(ledgerTypeFilter.invert, :selected => ledger_type )) %>
+				</div>
+				<%= submit_tag l(:button_apply), :class => "wkacc-btn wkacc-btn--primary", :name => nil %>
+				<%= link_to({tab: controller_name, clear: true}, :class => 'wkacc-btn') do %>
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+					<span><%= l(:button_clear) %></span>
+				<% end %>
 			</div>
-		<% end %>
-		<table>
-			<tr>
-				<th scope="row"><label><%= l(:field_name) %></label></th>
-				<td><%= text_field_tag 'name', ledgername, :size => 30 %></td>
-				<th scope="col"><label style="padding-left: 10px;"><%= l(:field_type) %></label></th>
-				<td><%=h select_tag("ledger_type", options_for_select(ledgerTypeFilter.invert, :selected => ledger_type ), :style => "width:160px; ") %></td>
-				<td><%= submit_tag l(:button_apply), :class => "small", :name => nil %></td>
-				<td><%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, class: 'icon icon-reload' %></td>
-			</tr>
-		</table>
-	</fieldset>
+			<% if validateERPPermission("A_ACC_PRVLG") %>
+				<a href="<%= url_for(:controller => controller_name, :action => 'edit') %>" class="wkacc-btn wkacc-btn--outline-blue" data-wkldg-new>
+					<span aria-hidden="true">+</span><span><%= l(:label_new_ledger) %></span>
+				</a>
+			<% end %>
+		</div>
+	</div>
 <% end %>
 
-<div class="total-hours">
-	<p><%= l(:label_total) %>: &nbsp;<%= @ledgers[0].currency unless @ledgers[0].blank? || @ledgers[0].blank?%> <%= html_hours("%.2f" % @totalAmt) %></p>
+<div class="wkacc-total">
+	<%= l(:label_total) %>: <%= @ledgers[0].currency unless @ledgers[0].blank? %> <%= html_hours("%.2f" % @totalAmt) %>
 </div>
 
 <% if @ledgers.present? %>
 	<%= render :partial => 'wkledger/ledger_list'%>
-	<% other_formats_links do |f| %>
-  	<%= f.link_to_with_query_parameters 'CSV' %>
-	<% end %>
 <% else %>
-	<p class="nodata"><%= l(:label_no_data) %></p>
+	<div class="wkacc-table-wrap">
+		<table class="wkacc-table">
+			<thead>
+				<tr>
+					<th scope="col"><%= l(:field_name) %></th>
+					<th scope="col"><%= l(:field_type) %></th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr><td colspan="2" style="text-align:center;color:#64748b;padding:18px;"><%= l(:label_no_data) %></td></tr>
+			</tbody>
+		</table>
+	</div>
 <% end %>
+<div class="wkacc-meta-foot">
+	<span class="pagination"><% if @entry_pages.present? %><%= pagination_links_full @entry_pages, @entry_count %><% end %></span>
+	<% other_formats_links do |f| %>
+		<%= f.link_to_with_query_parameters 'CSV' %>
+	<% end %>
+</div>
 
 <dialog class="wkldg-dlg" id="wkldg-dlg" aria-labelledby="wkldg-dlg-title">
   <div class="wkldg-head">
