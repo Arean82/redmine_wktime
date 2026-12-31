@@ -1,41 +1,350 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payslip_tabs', locals: { :current => 'templates' } %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_payslip_templates) %></h1><div class="rhr-muted rhr-small"><%= @templates.size %></div></div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_new_template), { controller: 'wkpayrolladmin', action: 'payslip_template_new' }, icon: :plus, variant: 'primary') %>
+<style>
+  .wkpt-wrap {
+    margin: 8px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkpt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 6px 0 16px;
+  }
+  .wkpt-title-group { display: flex; align-items: center; gap: 12px; }
+  .wkpt-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #1d4ed8;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkpt-title-group h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; line-height: 1.15; }
+  .wkpt-btn,
+  a.wkpt-btn,
+  button.wkpt-btn,
+  button[type="submit"].wkpt-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  button.wkpt-btn--primary,
+  button[type="submit"].wkpt-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  button.wkpt-btn--primary:hover,
+  button[type="submit"].wkpt-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    color: #fff !important;
+  }
+  .wkpt-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkpt-table-wrap { overflow-x: auto; }
+  .wkpt-table { width: 100%; border-collapse: collapse; min-width: 680px; }
+  .wkpt-table thead th {
+    background: #dbe8fb;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    text-align: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid #c4d8f5;
+    border-right: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  .wkpt-table thead th:last-child { border-right: 0; width: 120px; }
+  .wkpt-table tbody td {
+    padding: 13px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    border-right: 1px solid #f1f5f9;
+    font-size: 13.5px;
+    color: #0f172a;
+    text-align: center;
+    vertical-align: middle;
+  }
+  .wkpt-table tbody td:first-child { text-align: left; }
+  .wkpt-table tbody td:last-child { border-right: 0; }
+  .wkpt-table tbody tr:last-child td { border-bottom: 0; }
+  .wkpt-table tbody tr:hover td { background: #f8fbff; }
+  .wkpt-table tbody a.wkpt-name { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+  .wkpt-table tbody a.wkpt-name:hover { text-decoration: underline; }
+  .wkpt-status { font-weight: 700; color: #0f172a; }
+  .wkpt-status--inactive { color: #64748b; }
+  .wkpt-row-actions { display: inline-flex; align-items: center; gap: 8px; }
+  .wkpt-icon-btn,
+  a.wkpt-icon-btn,
+  button.wkpt-icon-btn,
+  button[type="submit"].wkpt-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    background-color: transparent;
+    color: #0f172a;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: none;
+  }
+  a.wkpt-icon-btn:hover { background: #f1f5f9; border-color: #cbd5e1; color: #1d4ed8; }
+  a.wkpt-icon-btn--danger,
+  button.wkpt-icon-btn--danger,
+  button[type="submit"].wkpt-icon-btn--danger {
+    border-color: #fca5a5 !important;
+    background: #fef2f2 !important;
+    background-color: #fef2f2 !important;
+    color: #dc2626 !important;
+  }
+  a.wkpt-icon-btn--danger:hover,
+  button[type="submit"].wkpt-icon-btn--danger:hover {
+    background: #fee2e2 !important;
+    background-color: #fee2e2 !important;
+    border-color: #f87171 !important;
+  }
+  /* New template popup dialog */
+  dialog.wkpt-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(560px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkpt-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wkpt-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  .wkpt-dlg-head, .wkpt-dlg-foot { flex-shrink: 0; }
+  dialog.wkpt-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkpt-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 14px 20px;
+  }
+  .wkpt-dlg-title { display: flex; align-items: center; gap: 9px; }
+  .wkpt-dlg-title h2 { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 700; color: #fff; }
+  .wkpt-dlg-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wkpt-dlg-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wkpt-dlg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+    padding: 20px 22px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  @media (max-width: 560px) { .wkpt-dlg-grid { grid-template-columns: 1fr; } }
+  .wkpt-dlg-field { display: flex; flex-direction: column; gap: 6px; }
+  .wkpt-dlg-field label { font-size: 13.5px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkpt-req { color: #dc2626; margin-left: 2px; }
+  .wkpt-dlg-field input,
+  .wkpt-dlg-field select {
+    width: 100%;
+    height: 38px;
+    padding: 0 11px;
+    border: 1px solid #94a3b8;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkpt-dlg-field input:focus,
+  .wkpt-dlg-field select:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkpt-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 22px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  dialog.wkpt-dlg button.wkpt-btn,
+  dialog.wkpt-dlg button[type="submit"].wkpt-btn {
+    height: 36px;
+    block-size: 36px;
+    padding: 0 20px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wkpt-dlg button[type="submit"].wkpt-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+</style>
+
+<div class="wkpt-wrap">
+  <div class="wkpt-head">
+    <div class="wkpt-title-group">
+      <span class="wkpt-icon-box" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+      </span>
+      <h1><%= l(:label_wk_payslip_templates) %></h1>
+    </div>
+    <button type="button" class="wkpt-btn wkpt-btn--primary" id="wkpt-new-btn">
+      <span aria-hidden="true">+</span><span><%= l(:label_wk_new_template) %></span>
+    </button>
   </div>
+
+  <div class="wkpt-card">
+    <div class="wkpt-table-wrap">
+      <table class="wkpt-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_wk_pg_name) %></th>
+            <th scope="col"><%= l(:label_wk_country) %></th>
+            <th scope="col"><%= l(:label_wk_company) %></th>
+            <th scope="col"><%= l(:label_wk_published_version) %></th>
+            <th scope="col"><%= l(:field_status) %></th>
+            <th scope="col" class="actions"><%= l(:label_wk_actions) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @templates.each do |t| %>
+            <tr>
+              <td><%= link_to t.name, { controller: 'wkpayrolladmin', action: 'payslip_template_show', id: t.id }, class: 'wkpt-name' %></td>
+              <td><%= t.country_code %></td>
+              <td><%= t.entity_id.present? ? WkPayslipEntity.where(:id => t.entity_id.to_i).pluck(:name).first : '' %></td>
+              <td><%= t.published_version %></td>
+              <td><span class="wkpt-status<%= t.active ? '' : ' wkpt-status--inactive' %>"><%= t.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></span></td>
+              <td class="actions">
+                <span class="wkpt-row-actions">
+                  <%= link_to({ controller: 'wkpayrolladmin', action: 'payslip_template_show', id: t.id }, class: 'wkpt-icon-btn', title: l(:button_edit), 'aria-label' => l(:button_edit)) do %>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <% end %>
+                  <%= link_to({ controller: 'wkpayrolladmin', action: 'payslip_template_destroy', id: t.id }, :method => :delete, :data => { :confirm => l(:text_are_you_sure) }, class: 'wkpt-icon-btn wkpt-icon-btn--danger', title: l(:button_delete), 'aria-label' => l(:button_delete)) do %>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                  <% end %>
+                </span>
+              </td>
+            </tr>
+          <% end %>
+          <% if @templates.empty? %>
+            <tr><td colspan="6" class="nodata"><%= l(:label_no_data) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <dialog class="wkpt-dlg" id="wkpt-new-dlg" aria-labelledby="wkpt-new-title">
+    <div class="wkpt-dlg-head">
+      <div class="wkpt-dlg-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+        <h2 id="wkpt-new-title"><%= l(:label_wk_new_template) %></h2>
+      </div>
+      <button type="button" class="wkpt-dlg-close" data-wkpt-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+    </div>
+    <%= form_tag({ controller: 'wkpayrolladmin', action: 'payslip_template_save' }, :method => :post) do %>
+      <div class="wkpt-dlg-grid">
+        <div class="wkpt-dlg-field">
+          <label for="template_name"><%= l(:label_wk_pg_name) %><span class="wkpt-req">*</span></label>
+          <%= text_field_tag 'template[name]', nil, :id => 'template_name', :required => true %>
+        </div>
+        <div class="wkpt-dlg-field">
+          <label for="template_country"><%= l(:label_wk_country) %></label>
+          <%= select_tag 'template[country_code]', options_for_select([[l(:label_wk_all), '']] + (@countries || []).map { |c| [c.country, c.code] }), :id => 'template_country' %>
+        </div>
+        <div class="wkpt-dlg-field">
+          <label for="template_company"><%= l(:label_wk_company) %></label>
+          <%= select_tag 'template[entity_id]', options_for_select([[l(:label_wk_all), '']] + (@entities || []).map { |e| [e.name, e.id] }), :id => 'template_company' %>
+        </div>
+        <div class="wkpt-dlg-field">
+          <label for="template_start_from"><%= l(:label_wk_start_from) %></label>
+          <%= select_tag 'template[copy_from_version_id]', options_for_select([[l(:label_wk_blank), '']] + @templates.map { |t| [t.name, t.id] }), :id => 'template_start_from' %>
+        </div>
+      </div>
+      <div class="wkpt-dlg-foot">
+        <button type="submit" class="wkpt-btn wkpt-btn--primary"><%= l(:label_wk_create) %></button>
+        <button type="button" class="wkpt-btn" data-wkpt-close><%= l(:button_cancel) %></button>
+      </div>
+    <% end %>
+  </dialog>
 </div>
-<div class="rhr-card">
-  <table class="rhr-table">
-    <thead>
-      <tr>
-        <th scope="col"><%= l(:label_wk_pg_name) %></th>
-        <th scope="col"><%= l(:label_wk_country) %></th>
-        <th scope="col"><%= l(:label_wk_company) %></th>
-        <th scope="col"><%= l(:label_wk_published_version) %></th>
-        <th scope="col"><%= l(:field_status) %></th>
-        <th scope="col" class="actions"><%= l(:label_wk_actions) %></th>
-      </tr>
-    </thead>
-    <tbody>
-      <% @templates.each do |t| %>
-        <tr>
-          <td><%= link_to t.name, { controller: 'wkpayrolladmin', action: 'payslip_template_show', id: t.id } %></td>
-          <td><%= t.country_code %></td>
-          <td><%= t.entity_id.present? ? WkPayslipEntity.where(:id => t.entity_id.to_i).pluck(:name).first : '' %></td>
-          <td><%= t.published_version %></td>
-          <td><%= t.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></td>
-          <td class="actions">
-            <%= wk_icon_btn(:edit, { controller: 'wkpayrolladmin', action: 'payslip_template_show', id: t.id }, title: l(:button_edit)) %>
-            <%= wk_icon_btn(:trash, { controller: 'wkpayrolladmin', action: 'payslip_template_destroy', id: t.id }, title: l(:button_delete), variant: 'danger', html_options: { :method => :delete, :data => { :confirm => l(:text_are_you_sure) } }) %>
-          </td>
-        </tr>
-      <% end %>
-      <% if @templates.empty? %>
-        <tr><td colspan="6" class="nodata"><%= l(:label_no_data) %></td></tr>
-      <% end %>
-    </tbody>
-  </table>
-</div>
+<script>
+  (function() {
+    var dlg = document.getElementById('wkpt-new-dlg');
+    var btn = document.getElementById('wkpt-new-btn');
+    if (btn && dlg) {
+      btn.addEventListener('click', function() { dlg.showModal(); });
+    }
+    document.addEventListener('click', function(e) {
+      var closeBtn = e.target && e.target.closest ? e.target.closest('[data-wkpt-close]') : null;
+      if (closeBtn && dlg) dlg.close();
+    });
+  })();
+</script>

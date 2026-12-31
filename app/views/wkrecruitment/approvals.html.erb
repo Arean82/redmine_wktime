@@ -2,7 +2,7 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: "wkrecruitment/tabs", locals: { active: 'approvals' } %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_rec_approvals) %></h2><div class="rhr-muted rhr-small"><%= @approvals.size %></div></div>
+  <div><h2><%= l(:label_wk_rec_approvals) %></h2><div class="rhr-muted rhr-small"><%= @approvals.size %> <%= @approvals.size == 1 ? "approval" : "approvals" %></div></div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_rec_job_board), { controller: 'wkrecruitment', action: 'board' }, icon: :file) %><%= wk_btn(l(:label_wk_recruitment), { controller: 'wkrecruitment', action: 'index' }, icon: :chevron) %></div>
 </div>
 <div class="rhr-card">

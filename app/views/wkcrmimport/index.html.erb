@@ -2,7 +2,6 @@
 <%= render partial: "wkcrm/render_crm_tabs" %>
 
 <div class="wk-crm-import" id="wk-crm-import">
-  <h3><%= l(:label_wk_crm_import) %></h3>
   <% if @result.present? %>
     <div class="flash notice">
       <%= l(:notice_wk_crm_import_done, :created => @result[:created], :skipped => @result[:skipped]) %>

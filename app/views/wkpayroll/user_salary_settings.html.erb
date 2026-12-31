@@ -1,4 +1,6 @@
 <%= javascript_include_tag 'wkpayroll', :plugin => "redmine_wktime" %>
+<%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: 'wkpayroll/tabs', locals: { :current => 'user_settings' } %>
 <% settingCurreny = Setting.plugin_redmine_wktime['wktime_currency'] %>
 <%
 	userId = params[:user_id]
@@ -21,113 +23,269 @@
 		salEntryByTypeHash[entry.sc_component_type] << [entry, isOverride, dependent_id, factor, salary_type] unless entry.sc_component_type.blank? || entry.sc_component_type == 'r'
 	end
 	grossVal = "%.2f" % (actualSalValHash['a'].values.sum + actualSalValHash['b'].values.sum)
+	deductionVal = "%.2f" % actualSalValHash['d'].values.sum
+	netVal = "%.2f" % (actualSalValHash['b'].values.sum + actualSalValHash['a'].values.sum - actualSalValHash['d'].values.sum)
 	salUser = @userSalaryEntries.first || User.find_by(:id => userId)
 %>
 
-<div>
-	<div class="rhr-topbar">
-		<div><h1><%= l(:label_wk_user_salary_settings) %></h1></div>
-		<div class="rhr-actions"><%= render :partial => 'sidebar' %></div>
-	</div>
-	<section class="rhr-card">
-		<h2 class="rhr-card-title"><%= l(:label_employee) %></h2>
-		<dl class="rhr-dl">
-			<dt><%= l(:field_user) %></dt>
-			<dd><%= h(salUser.present? ? "#{salUser.firstname} #{salUser.lastname}" : '') %></dd>
-		</dl>
-	</section>
-	<div>
-	<% if actualSalValHash.present?%>
-		<%= form_tag({:controller => 'wkpayroll', :action => 'update_user_salary'}, :method => :post, :id => 'query_form') do %>
-			<%=h hidden_field_tag('user_id', userId) %>
-			<%= hidden_field_tag('gross', grossVal) %>
-			<fieldset class="rhr-fieldset"><legend class="rhr-card-title"><%= l(:label_basic) %></legend>
-				<table class="rhr-table">
-					<thead>
-						<tr>
-							<th scope="col" class="lbl-txt-align" style="padding:0 5px 0 5px;"><%= l(:label_override_common_setting) %></th>
-							<th scope="col" class="lbl-txt-align" style="padding:0 5px 0 5px;"><%= l(:label_salary_component) %></th>
-							<th scope="col" class="lbl-txt-align" style="padding:0 5px 0 5px;"><%= l(:label_salary_type) %></th>
-							<th scope="col" class="lbl-txt-align" style="padding:0 5px 0 5px;"><%= l(:label_factor) %></th>
-							<th scope="col" class="lbl-txt-align"><%= l(:label_actual) %></th>
-						</tr>
-					</thead>
-					<%= render :partial => 'wkpayroll/user_sal_setting_comp_row', locals: { salCompTypeValues: salEntryByTypeHash['b'], actualSalVal: actualSalValHash['b']}%>
-				</table>
-			</fieldset>
-				&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
+<style>
+  .wkuss-wrap {
+    margin: 8px 0 30px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkuss-head { margin: 6px 0 16px; }
+  .wkuss-head h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; }
+  .wkuss-crumbs { margin-bottom: 6px; font-size: 13px; display: flex; align-items: center; gap: 6px; color: #475569; }
+  .wkuss-crumbs a { color: #1d4ed8; font-weight: 600; text-decoration: none; }
+  .wkuss-crumbs a:hover { text-decoration: underline; }
+  .wkuss-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkuss-card-head {
+    background: #dbe8fb;
+    border-bottom: 1px solid #c4d8f5;
+    padding: 10px 16px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wkuss-emp-body { padding: 14px 16px; display: flex; align-items: center; gap: 16px; font-size: 14px; }
+  .wkuss-emp-body strong { color: #475569; font-weight: 600; }
+  .wkuss-two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+    align-items: start;
+  }
+  @media (max-width: 1120px) { .wkuss-two-col { grid-template-columns: 1fr; } }
+  .wkuss-two-col .wkuss-card { margin-bottom: 0; }
+  .wkuss-table-wrap { overflow-x: auto; }
+  .wkuss-table { width: 100%; border-collapse: collapse; }
+  .wkuss-table thead th {
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid #cbd5e1;
+    white-space: nowrap;
+  }
+  .wkuss-table tbody td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  .wkuss-table tbody tr:last-child td { border-bottom: 0; }
+  .wkuss-table tfoot th,
+  .wkuss-table tr.wkuss-total-row th {
+    background: #f8fafc;
+    padding: 10px 12px;
+    border-top: 1px solid #cbd5e1;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wkuss-table input[type="text"],
+  .wkuss-table select {
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+    box-sizing: border-box;
+    max-width: 140px;
+  }
+  .wkuss-table input[disabled],
+  .wkuss-table select[disabled] {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #64748b;
+  }
+  .wkuss-net-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    background: #eef4fc;
+    border: 1px solid #c4d8f5;
+    border-radius: 10px;
+    padding: 12px 20px;
+    margin-bottom: 16px;
+    font-size: 15px;
+  }
+  .wkuss-net-card span { color: #334155; font-weight: 700; }
+  .wkuss-net-card strong { color: #1d4ed8; font-size: 18px; }
+  .wkuss-foot { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .wkuss-btn,
+  a.wkuss-btn,
+  input[type="submit"].wkuss-btn,
+  button[type="submit"].wkuss-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    block-size: 38px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  input[type="submit"].wkuss-btn--primary,
+  button[type="submit"].wkuss-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  input[type="submit"].wkuss-btn--primary:hover,
+  button[type="submit"].wkuss-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+</style>
 
-			<fieldset class="rhr-fieldset" style="display: inline-block; vertical-align: top; width:45%;"><legend class="rhr-card-title"><%= l(:label_allowances) %></legend>
-				<table class="rhr-table">
-					<thead>
-						<tr>
-							<th scope="col" class="lbl-txt-align"><%= l(:label_override_common_setting) %></th>
-							<th scope="col" class="lbl-txt-align"><%= l(:label_salary_component) %></th>
-							<th scope="col" class="lbl-txt-align"><%= l(:label_dependent_field) %></th>
-							<th scope="col" class="lbl-txt-align"><%= l(:label_factor) %></th>
-							<th scope="col" class="lbl-txt-align"><%= l(:label_actual) %></th>
-						</tr>
-					</thead>
-					<%= render :partial => 'wkpayroll/user_sal_setting_comp_row', locals: { salCompTypeValues: salEntryByTypeHash['a'], actualSalVal: actualSalValHash['a']}%>
-					<tr>
-						<th scope="row"></th>
-						<th scope="col"></th>
-						<th scope="col"></th>
-						<th scope="col" class="lbl-txt-align"><%= l(:label_gross) %></th>
-						<th scope="col" align='right' style="border-bottom: solid thin;border-top: solid thin;"><%= settingCurreny %><%= grossVal %></th>
-					</tr>
-				</table>
-			</fieldset>
-				&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
+<div class="wkuss-wrap">
+  <nav class="wkuss-crumbs" aria-label="Breadcrumb">
+    <%= link_to l(:label_payroll_user_settings), { controller: 'wkpayroll', action: 'usrsettingsindex', tab: 'payroll' } %>
+    <span aria-hidden="true">/</span>
+    <span><%= h(salUser.present? ? "#{salUser.firstname} #{salUser.lastname}" : l(:label_wk_user_salary_settings)) %></span>
+  </nav>
 
+  <div class="wkuss-head">
+    <h1><%= l(:label_wk_user_salary_settings) %></h1>
+  </div>
 
-			<fieldset class="rhr-fieldset" style="display: inline-block; vertical-align: top; width:45%;"><legend class="rhr-card-title"><%= l(:label_deduction) %></legend>
-				<table class="rhr-table">
-					<thead>
-						<tr>
-							<th scope="col" class="lbl-txt-align"><%= l(:label_override_common_setting) %></th>
-							<th scope="col" class="lbl-txt-align"><%= l(:label_salary_component) %></th>
-							<th scope="col" class="lbl-txt-align"><%= l(:label_dependent_field) %></th>
-							<th scope="col" class="lbl-txt-align"><%= l(:label_factor) %></th>
-							<th scope="col" class="lbl-txt-align"><%= l(:label_actual) %></th>
-						</tr>
-					</thead>
-					<%= render :partial => 'wkpayroll/user_sal_setting_comp_row', locals: { salCompTypeValues: salEntryByTypeHash['d'], actualSalVal: actualSalValHash['d']}%>
-					<tr>
-						<th scope="row"></th>
-						<th scope="col"></th>
-						<th scope="col"></th>
-						<th scope="col" class="lbl-txt-align"><%= l(:label_deduction) %></th>
-						<th scope="col" align='right' style="border-bottom: solid thin;border-top: solid thin;"><%= settingCurreny %><%=  "%.2f" % actualSalValHash['d'].values.sum %></th>
-					</tr>
-				</table>
-			</fieldset><br>
-			<div style="padding-right:50px;">
-				<table class="rhr-table" style="width:20%;">
-					<tr>
-						<th scope="row"><%= l(:label_net) %></th>
-						<td style="text-align:right;"><b><%= settingCurreny %> <%= h("%.2f" % (actualSalValHash['b'].values.sum + actualSalValHash['a'].values.sum - actualSalValHash['d'].values.sum)) %></b></td>
-					</tr>
-				</table>
-			</div>
-			<br>
-			<% if getTaxSettings('tax_rule').present? %>
-				<div style="width: 98%;margin:1px 34px 0px 1px;float:right">
-					<fieldset class="collapsible rhr-fieldset">
-						<legend class="icon icon-collapsed" data-toggle-fieldset=""><h3 class="rhr-card-title"><%= l(:label_income_tax_settings) %></h3></legend>
-    					<div style="display: none;">
-							<%= render partial: "wkrule/incometax/#{getTaxSettings('tax_rule').to_s}", locals: { action_type: "userSettings",
-									userId: params[:user_id]} %>
-    					</div>
-					</fieldset>
-				</div>
-			<% end %>
-			<% if validateERPPermission('A_PAYRL') %>
-				<span style="margin-left:25.0em;">
-					<%= submit_tag l(:button_save), :id => 'wk_user_sal_setting_save', :name => 'user_sal_save', :disabled => false, :class => 'rhr-btn rhr-btn--primary' %>
-					<%= submit_tag l(:button_save_with_tax), :id => 'wk_user_sal_setting_save_with_tax', :name => 'user_sal_save_with_tax', :disabled => false, :class => 'rhr-btn rhr-btn--primary' if isCalculateTax %>
-				</span>
-			<% end %>
-		<% end %>
-	<% end %>
+  <section class="wkuss-card">
+    <div class="wkuss-card-head"><%= l(:label_employee) %></div>
+    <div class="wkuss-emp-body">
+      <strong><%= l(:field_user) %>:</strong>
+      <span><%= h(salUser.present? ? "#{salUser.firstname} #{salUser.lastname}" : '') %></span>
+    </div>
+  </section>
+
+  <% if actualSalValHash.present? %>
+    <%= form_tag({:controller => 'wkpayroll', :action => 'update_user_salary'}, :method => :post, :id => 'query_form') do %>
+      <%=h hidden_field_tag('user_id', userId) %>
+      <%= hidden_field_tag('gross', grossVal) %>
+
+      <section class="wkuss-card">
+        <div class="wkuss-card-head"><%= l(:label_basic) %></div>
+        <div class="wkuss-table-wrap">
+          <table class="wkuss-table">
+            <thead>
+              <tr>
+                <th scope="col" style="text-align:center;"><%= l(:label_override_common_setting) %></th>
+                <th scope="col"><%= l(:label_salary_component) %></th>
+                <th scope="col"><%= l(:label_salary_type) %></th>
+                <th scope="col"><%= l(:label_factor) %></th>
+                <th scope="col" style="text-align:right;"><%= l(:label_actual) %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <%= render :partial => 'wkpayroll/user_sal_setting_comp_row', locals: { salCompTypeValues: salEntryByTypeHash['b'], actualSalVal: actualSalValHash['b'] } %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="wkuss-two-col">
+        <section class="wkuss-card">
+          <div class="wkuss-card-head"><%= l(:label_allowances) %></div>
+          <div class="wkuss-table-wrap">
+            <table class="wkuss-table">
+              <thead>
+                <tr>
+                  <th scope="col" style="text-align:center;"><%= l(:label_override_common_setting) %></th>
+                  <th scope="col"><%= l(:label_salary_component) %></th>
+                  <th scope="col"><%= l(:label_dependent_field) %></th>
+                  <th scope="col"><%= l(:label_factor) %></th>
+                  <th scope="col" style="text-align:right;"><%= l(:label_actual) %></th>
+                </tr>
+              </thead>
+              <tbody>
+                <%= render :partial => 'wkpayroll/user_sal_setting_comp_row', locals: { salCompTypeValues: salEntryByTypeHash['a'], actualSalVal: actualSalValHash['a'] } %>
+                <tr class="wkuss-total-row">
+                  <th scope="row" colspan="3"></th>
+                  <th scope="col" style="text-align:left;"><%= l(:label_gross) %></th>
+                  <th scope="col" style="text-align:right;"><%= settingCurreny %><%= grossVal %></th>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="wkuss-card">
+          <div class="wkuss-card-head"><%= l(:label_deduction) %></div>
+          <div class="wkuss-table-wrap">
+            <table class="wkuss-table">
+              <thead>
+                <tr>
+                  <th scope="col" style="text-align:center;"><%= l(:label_override_common_setting) %></th>
+                  <th scope="col"><%= l(:label_salary_component) %></th>
+                  <th scope="col"><%= l(:label_dependent_field) %></th>
+                  <th scope="col"><%= l(:label_factor) %></th>
+                  <th scope="col" style="text-align:right;"><%= l(:label_actual) %></th>
+                </tr>
+              </thead>
+              <tbody>
+                <%= render :partial => 'wkpayroll/user_sal_setting_comp_row', locals: { salCompTypeValues: salEntryByTypeHash['d'], actualSalVal: actualSalValHash['d'] } %>
+                <tr class="wkuss-total-row">
+                  <th scope="row" colspan="3"></th>
+                  <th scope="col" style="text-align:left;"><%= l(:label_deduction) %></th>
+                  <th scope="col" style="text-align:right;"><%= settingCurreny %><%= deductionVal %></th>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div class="wkuss-net-card">
+        <span><%= l(:label_net) %></span>
+        <strong><%= settingCurreny %> <%= h(netVal) %></strong>
+      </div>
+
+      <% if getTaxSettings('tax_rule').present? %>
+        <section class="wkuss-card">
+          <fieldset class="collapsible" style="border:0;margin:0;padding:10px 16px;">
+            <legend class="icon icon-collapsed" data-toggle-fieldset=""><h3 style="margin:0;font-size:14px;"><%= l(:label_income_tax_settings) %></h3></legend>
+            <div style="display: none; padding-top: 10px;">
+              <%= render partial: "wkrule/incometax/#{getTaxSettings('tax_rule').to_s}", locals: { action_type: "userSettings", userId: params[:user_id] } %>
+            </div>
+          </fieldset>
+        </section>
+      <% end %>
+
+      <% if validateERPPermission('A_PAYRL') %>
+        <div class="wkuss-foot">
+          <%= submit_tag l(:button_save), :id => 'wk_user_sal_setting_save', :name => 'user_sal_save', :disabled => false, :class => 'wkuss-btn wkuss-btn--primary' %>
+          <%= submit_tag l(:button_save_with_tax), :id => 'wk_user_sal_setting_save_with_tax', :name => 'user_sal_save_with_tax', :disabled => false, :class => 'wkuss-btn wkuss-btn--primary' if isCalculateTax %>
+          <%= link_to l(:button_cancel), { controller: 'wkpayroll', action: 'usrsettingsindex', tab: 'payroll' }, class: 'wkuss-btn' %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
 </div>

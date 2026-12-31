@@ -2,7 +2,7 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkworkforce/tabs', locals: { :active => 'allocations' } %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_wf_allocations) %></h2><div class="rhr-muted rhr-small"><%= @allocations.size %></div></div>
+  <div><h2><%= l(:label_wk_wf_allocations) %></h2><div class="rhr-muted rhr-small"><%= @allocations.size %> <%= @allocations.size == 1 ? "allocation" : "allocations" %></div></div>
   <div class="rhr-actions">
     <%= wk_btn(l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' }, icon: :chevron) %>
     <%= wk_btn(l(:label_wk_new_allocation), { controller: 'wkworkforce', action: 'allocation_edit' }, icon: :plus, variant: 'primary') %>

@@ -1,84 +1,163 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkuser/emp_styles" %>
 <% value = lambda { |key| @employee[key.to_s] || @employee[key.to_sym] } %>
-  <div class="rhr-topbar">
-    <div>
-      <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
-        <%= link_to 'Directory', { controller: 'wkuser', action: 'directory' } %> / <%= l(:label_wk_new_employee) %>
-      </nav>
+<% existing_uid = value.call(:user_id).to_s %>
+
+<div class="wkemp-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
+    <%= link_to l(:label_wk_directory), { controller: 'wkuser', action: 'directory' } %>
+    <span aria-hidden="true">&rsaquo;</span>
+    <span><%= l(:label_wk_new_employee) %></span>
+  </nav>
+
+  <div class="wkemp-head">
+    <div class="wkemp-head-left">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
       <h1><%= l(:label_wk_new_employee) %></h1>
     </div>
   </div>
-  <section class="rhr-card">
-    <%= form_tag({ controller: 'wkuser', action: 'employee_create' }, :method => :post, :class => 'rhr-form') do %>
-      <fieldset class="rhr-fieldset">
-        <legend><%= l(:label_wk_identity) %></legend>
-        <div class="rhr-fields">
-          <div class="rhr-field"><label for="emp_number" class="rhr-required"><%= l(:label_wk_field_employee_number) %></label>
-            <%= text_field_tag 'employee[employee_number]', value.call(:employee_number), id: 'emp_number', required: true, maxlength: 30 %></div>
-          <div class="rhr-field"><label for="emp_first" class="rhr-required"><%= l(:label_wk_first_name) %></label>
-            <%= text_field_tag 'employee[first_name]', value.call(:first_name), id: 'emp_first', required: true, maxlength: 60 %></div>
-          <div class="rhr-field"><label for="emp_last" class="rhr-required"><%= l(:label_wk_last_name) %></label>
-            <%= text_field_tag 'employee[last_name]', value.call(:last_name), id: 'emp_last', required: true, maxlength: 60 %></div>
-          <div class="rhr-field"><label for="emp_preferred"><%= l(:label_wk_preferred_name) %></label>
-            <%= text_field_tag 'employee[preferred_name]', value.call(:preferred_name), id: 'emp_preferred', maxlength: 50 %></div>
-          <div class="rhr-field"><label for="emp_mail" class="rhr-required"><%= l(:label_wk_work_email) %></label>
-            <%= email_field_tag 'employee[work_email]', value.call(:work_email), id: 'emp_mail', required: true, maxlength: 255 %></div>
-          <div class="rhr-field"><label for="emp_phone"><%= l(:label_wk_work_phone) %></label>
-            <%= text_field_tag 'employee[work_phone]', value.call(:work_phone), id: 'emp_phone', maxlength: 40 %></div>
-          <div class="rhr-field"><label for="emp_login"><%= l(:label_wk_redmine_login) %></label>
-            <%= select_tag 'employee[user_id]', options_for_select([['Create a new login', '']] + @logins.map { |u| [u.login, u.id] }, value.call(:user_id)), id: 'emp_login' %></div>
+
+  <%= form_tag({ controller: 'wkuser', action: 'employee_create' }, method: :post, id: 'wkemp-new-form') do %>
+    <details class="wkemp-section" open>
+      <summary>
+        <span class="wkemp-summary-left">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <%= l(:label_wk_identity) %>
+        </span>
+        <span class="wkemp-chevron" aria-hidden="true">&#9662;</span>
+      </summary>
+      <div class="wkemp-section-body">
+        <div class="wkemp-grid">
+          <div class="wkemp-field wkemp-wide">
+            <label for="emp_number"><%= l(:label_wk_field_employee_number) %><span class="wkemp-req">*</span></label>
+            <%= text_field_tag 'employee[employee_number]', value.call(:employee_number), id: 'emp_number', required: true, maxlength: 30 %>
+          </div>
+          <div></div>
+          <div class="wkemp-field">
+            <label for="emp_first"><%= l(:label_wk_first_name) %><span class="wkemp-req">*</span></label>
+            <%= text_field_tag 'employee[first_name]', value.call(:first_name), id: 'emp_first', required: true, maxlength: 60 %>
+          </div>
+          <div class="wkemp-field">
+            <label for="emp_last"><%= l(:label_wk_last_name) %><span class="wkemp-req">*</span></label>
+            <%= text_field_tag 'employee[last_name]', value.call(:last_name), id: 'emp_last', required: true, maxlength: 60 %>
+          </div>
+          <div class="wkemp-field">
+            <label for="emp_preferred"><%= l(:label_wk_preferred_name) %></label>
+            <%= text_field_tag 'employee[preferred_name]', value.call(:preferred_name), id: 'emp_preferred', maxlength: 50 %>
+          </div>
+          <div class="wkemp-field wkemp-wide">
+            <label for="emp_mail"><%= l(:label_wk_work_email) %><span class="wkemp-req">*</span></label>
+            <%= email_field_tag 'employee[work_email]', value.call(:work_email), id: 'emp_mail', required: true, maxlength: 255 %>
+          </div>
+          <div class="wkemp-field">
+            <label for="emp_phone"><%= l(:label_wk_work_phone) %></label>
+            <%= text_field_tag 'employee[work_phone]', value.call(:work_phone), id: 'emp_phone', maxlength: 40 %>
+          </div>
+          <div class="wkemp-field wkemp-full">
+            <label><%= l(:label_wk_redmine_login) %></label>
+            <div class="wkemp-login-row">
+              <label class="wkemp-radio"><input type="radio" name="emp_login_mode" value="new" <%= existing_uid.blank? ? 'checked' : '' %>> Create a new login</label>
+              <label class="wkemp-radio"><input type="radio" name="emp_login_mode" value="existing" <%= existing_uid.present? ? 'checked' : '' %>> Link to existing login</label>
+              <%= select_tag 'employee[user_id]', options_for_select([['Select user ...', '']] + @logins.map { |u| [u.login, u.id] }, value.call(:user_id)), id: 'emp_login', style: 'max-width:260px;' %>
+            </div>
+          </div>
         </div>
-      </fieldset>
-      <fieldset class="rhr-fieldset">
-        <legend><%= l(:label_wk_employment) %></legend>
-        <div class="rhr-fields">
-          <div class="rhr-field"><label for="emp_dept"><%= l(:label_wk_department) %></label>
+      </div>
+    </details>
+
+    <details class="wkemp-section" open>
+      <summary>
+        <span class="wkemp-summary-left">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <%= l(:label_wk_employment) %>
+        </span>
+        <span class="wkemp-chevron" aria-hidden="true">&#9662;</span>
+      </summary>
+      <div class="wkemp-section-body">
+        <div class="wkemp-grid">
+          <div class="wkemp-field"><label for="emp_dept"><%= l(:label_wk_department) %></label>
             <%= select_tag 'employee[department_id]', options_for_select([['', '']] + @departments.map { |d| [d.name, d.id] }, value.call(:department_id)), id: 'emp_dept' %></div>
-          <div class="rhr-field"><label for="emp_position"><%= l(:label_wk_position) %></label>
+          <div class="wkemp-field"><label for="emp_position"><%= l(:label_wk_position) %></label>
             <%= select_tag 'employee[position_id]', options_for_select([['', '']] + @positions.map { |p| [p.name, p.id] }, value.call(:position_id)), id: 'emp_position' %></div>
-          <div class="rhr-field"><label for="emp_location"><%= l(:label_wk_location) %></label>
+          <div class="wkemp-field"><label for="emp_location"><%= l(:label_wk_location) %></label>
             <%= select_tag 'employee[location_id]', options_for_select([['', '']] + @locations.map { |l| [l.name, l.id] }, value.call(:location_id)), id: 'emp_location' %></div>
-          <div class="rhr-field"><label for="emp_manager"><%= l(:label_wk_manager) %></label>
+          <div class="wkemp-field"><label for="emp_manager"><%= l(:label_wk_manager) %></label>
             <%= select_tag 'employee[manager_id]', options_for_select([['', '']] + @managers.map { |u| [u.name, u.id] }, value.call(:manager_id)), id: 'emp_manager' %></div>
-          <div class="rhr-field"><label for="emp_type"><%= l(:field_wk_employment_type) %></label>
+          <div class="wkemp-field"><label for="emp_type"><%= l(:field_wk_employment_type) %></label>
             <%= select_tag 'employee[employment_type]', options_for_select([['', '']] + @employment_types, value.call(:employment_type)), id: 'emp_type' %></div>
-          <div class="rhr-field"><label for="emp_fte"><%= l(:field_wk_fte) %></label>
-            <%= text_field_tag 'employee[fte]', value.call(:fte) || '1.0', id: 'emp_fte', inputmode: 'decimal', size: 6 %></div>
-          <div class="rhr-field"><label for="emp_grade"><%= l(:label_wk_job_grade) %></label>
+          <div class="wkemp-field"><label for="emp_fte"><%= l(:field_wk_fte) %></label>
+            <%= text_field_tag 'employee[fte]', value.call(:fte) || '1.0', id: 'emp_fte', inputmode: 'decimal' %></div>
+          <div class="wkemp-field"><label for="emp_grade"><%= l(:label_wk_job_grade) %></label>
             <%= select_tag 'employee[job_grade_id]', options_for_select([['', '']] + @job_grades, value.call(:job_grade_id)), id: 'emp_grade' %></div>
-          <div class="rhr-field"><label for="emp_cc"><%= l(:label_wk_cost_center) %></label>
+          <div class="wkemp-field"><label for="emp_cc"><%= l(:label_wk_cost_center) %></label>
             <%= select_tag 'employee[cost_center_id]', options_for_select([['', '']] + @cost_centers, value.call(:cost_center_id)), id: 'emp_cc' %></div>
-          <div class="rhr-field"><label for="emp_entity"><%= l(:label_wk_legal_entity) %></label>
+          <div class="wkemp-field"><label for="emp_entity"><%= l(:label_wk_legal_entity) %></label>
             <%= select_tag 'employee[legal_entity_id]', options_for_select([['', '']] + @legal_entities, value.call(:legal_entity_id)), id: 'emp_entity' %></div>
         </div>
-      </fieldset>
-      <fieldset class="rhr-fieldset">
-        <legend><%= l(:label_wk_key_dates) %></legend>
-        <div class="rhr-fields">
-          <div class="rhr-field"><label for="emp_hire"><%= l(:label_wk_start_date) %></label>
+      </div>
+    </details>
+
+    <details class="wkemp-section">
+      <summary>
+        <span class="wkemp-summary-left">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <%= l(:label_wk_key_dates) %>
+        </span>
+        <span class="wkemp-chevron" aria-hidden="true">&#9662;</span>
+      </summary>
+      <div class="wkemp-section-body">
+        <div class="wkemp-grid">
+          <div class="wkemp-field"><label for="emp_hire"><%= l(:label_wk_start_date) %></label>
             <%= date_field_tag 'employee[hire_date]', value.call(:hire_date), id: 'emp_hire' %></div>
-          <div class="rhr-field"><label for="emp_probation"><%= l(:label_wk_probation_end) %></label>
+          <div class="wkemp-field"><label for="emp_probation"><%= l(:label_wk_probation_end) %></label>
             <%= date_field_tag 'employee[probation_end_date]', value.call(:probation_end_date), id: 'emp_probation' %></div>
-          <div class="rhr-field"><label for="emp_contract"><%= l(:label_wk_contract_end) %></label>
+          <div class="wkemp-field"><label for="emp_contract"><%= l(:label_wk_contract_end) %></label>
             <%= date_field_tag 'employee[contract_end_date]', value.call(:contract_end_date), id: 'emp_contract' %></div>
         </div>
-      </fieldset>
-      <fieldset class="rhr-fieldset">
-        <legend><%= l(:label_wk_personal_details) %></legend>
-        <div class="rhr-fields">
-          <div class="rhr-field"><label for="emp_pmail"><%= l(:label_wk_personal_email) %></label>
+      </div>
+    </details>
+
+    <details class="wkemp-section">
+      <summary>
+        <span class="wkemp-summary-left">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <%= l(:label_wk_personal_details) %>
+        </span>
+        <span class="wkemp-chevron" aria-hidden="true">&#9662;</span>
+      </summary>
+      <div class="wkemp-section-body">
+        <div class="wkemp-grid">
+          <div class="wkemp-field"><label for="emp_pmail"><%= l(:label_wk_personal_email) %></label>
             <%= email_field_tag 'employee[personal_email]', value.call(:personal_email), id: 'emp_pmail', maxlength: 255 %></div>
-          <div class="rhr-field"><label for="emp_pphone"><%= l(:label_wk_personal_phone) %></label>
+          <div class="wkemp-field"><label for="emp_pphone"><%= l(:label_wk_personal_phone) %></label>
             <%= text_field_tag 'employee[personal_phone]', value.call(:personal_phone), id: 'emp_pphone', maxlength: 40 %></div>
-          <div class="rhr-field rhr-field--wide"><label for="emp_address"><%= l(:label_wk_home_address) %></label>
+          <div class="wkemp-field wkemp-full"><label for="emp_address"><%= l(:label_wk_home_address) %></label>
             <%= text_area_tag 'employee[home_address]', value.call(:home_address), id: 'emp_address', rows: 2 %></div>
-          <div class="rhr-field rhr-field--wide"><label for="emp_emergency"><%= l(:label_wk_emergency_contact) %></label>
+          <div class="wkemp-field wkemp-full"><label for="emp_emergency"><%= l(:label_wk_emergency_contact) %></label>
             <%= text_field_tag 'employee[emergency_contact]', value.call(:emergency_contact), id: 'emp_emergency', maxlength: 50 %></div>
         </div>
-      </fieldset>
-      <div class="rhr-form-actions">
-        <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:label_wk_create) %></button>
-        <%= link_to l(:button_cancel), { controller: 'wkuser', action: 'directory' }, class: 'rhr-btn rhr-btn--ghost' %>
       </div>
-    <% end %>
-  </section>
+    </details>
+
+    <div class="wkemp-footer">
+      <%= link_to l(:button_cancel), { controller: 'wkuser', action: 'directory' }, class: 'wkemp-btn' %>
+      <button type="submit" class="wkemp-btn wkemp-btn--primary"><%= l(:label_wk_create) %></button>
+    </div>
+  <% end %>
+</div>
+
+<script type="text/javascript">
+  (function() {
+    var sel = document.getElementById('emp_login');
+    var radios = document.querySelectorAll('input[name="emp_login_mode"]');
+    if (!sel || !radios.length) return;
+    function syncLogin() {
+      var mode = 'new';
+      radios.forEach(function(r) { if (r.checked) mode = r.value; });
+      sel.disabled = (mode === 'new');
+      if (mode === 'new') sel.value = '';
+    }
+    radios.forEach(function(r) { r.addEventListener('change', syncLogin); });
+    syncLogin();
+  })();
+</script>

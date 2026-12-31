@@ -6,6 +6,10 @@
 		user_name = @leave_details[0].firstname + ' ' + @leave_details[0].lastname if !@leave_details[0].blank?
 		hasNext = accrual_on < lastAccrualOn
 	%>
+	<nav class="rhr-breadcrumbs" aria-label="Breadcrumb">
+		<%= link_to l(:label_wk_leave), { :controller => 'wkattendance', :action => 'index', :tab => 'leave' } %> /
+		<%= user_name.presence || l(:label_leave_summary) %>
+	</nav>
 	<%if !@leave_details[0].blank?%>
 	<h2><%= l(:label_leave_summary) %></h2>
 	<table>

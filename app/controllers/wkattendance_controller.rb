@@ -79,8 +79,7 @@ class WkattendanceController < WkbaseController
 		respond_to do |format|
 			format.html do
 				findBySql(selectStr, sqlStr, orderStr, WkUserLeave)
-				tpl = (action_name == 'index_legacy' || !wk_ui_modern?) ? :index_legacy : :index
-				render tpl, :layout => !request.xhr?
+				render :index, :layout => !request.xhr?
 			end
 			format.api do
 				@leave_entries = WkUserLeave.find_by_sql(selectStr + sqlStr + orderStr)
@@ -106,7 +105,7 @@ class WkattendanceController < WkbaseController
 	end
 
 	def index_legacy
-		index
+		redirect_to :action => 'index'
 	end
 
 	def clockindex
@@ -175,8 +174,7 @@ class WkattendanceController < WkbaseController
 		respond_to do |format|
 			format.html do
 				findBySql(selectStr, sqlQuery, orderStr, WkAttendance)
-				tpl = (action_name == 'clockindex_legacy' || !wk_ui_modern?) ? :clockindex_legacy : :clockindex
-				render tpl, :layout => !request.xhr?
+				render :clockindex, :layout => !request.xhr?
 			end
 			format.api do
 				@clk_entries = WkAttendance.find_by_sql(selectStr + sqlQuery + orderStr)
@@ -194,7 +192,7 @@ class WkattendanceController < WkbaseController
 	end
 
 	def clockindex_legacy
-		clockindex
+		redirect_to :action => 'clockindex'
 	end
 
 	def clockedit
@@ -714,8 +712,12 @@ class WkattendanceController < WkbaseController
 			if return_to.present? && return_to.start_with?('/') && !return_to.start_with?('//')
 				redirect_to return_to
 			else
-				redirect_to controller: 'wkattendance', action: 'leavesettings', tab: 'leave'
+				redirect_to controller: 'wkleaveadmin', action: 'index'
 			end
+			return
+		end
+		if request.get?
+			redirect_to controller: 'wkleaveadmin', action: 'index'
 			return
 		end
 		@leaveSettings = getLeaveSettings

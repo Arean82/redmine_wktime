@@ -1,39 +1,381 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'overview' } %>
-<div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_payroll_periods) %></h2><div class="rhr-muted rhr-small"><%= @periods.size %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_payroll_admin), { controller: 'wkpayrolladmin', action: 'index' }, icon: :chevron) %></div>
+<%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'periods' } %>
+<style>
+  .wkpp-wrap {
+    margin: 8px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkpp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 6px 0 16px;
+  }
+  .wkpp-title-row { display: flex; align-items: center; gap: 10px; }
+  .wkpp-title-row svg { color: #1d4ed8; flex-shrink: 0; }
+  .wkpp-title-row h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; line-height: 1.15; }
+  .wkpp-count { margin: 4px 0 0; font-size: 13.5px; color: #334155; font-weight: 600; }
+  .wkpp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .wkpp-btn,
+  a.wkpp-btn,
+  button.wkpp-btn,
+  button[type="submit"].wkpp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 15px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  a.wkpp-btn:hover,
+  button.wkpp-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; text-decoration: none; }
+  button.wkpp-btn--primary,
+  button[type="submit"].wkpp-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  button.wkpp-btn--primary:hover,
+  button[type="submit"].wkpp-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    color: #fff !important;
+  }
+  .wkpp-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkpp-table-wrap { overflow-x: auto; }
+  .wkpp-table { width: 100%; border-collapse: collapse; min-width: 680px; }
+  .wkpp-table thead th {
+    background: #dbe8fb;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    padding: 11px 16px;
+    border-bottom: 1px solid #c4d8f5;
+    border-right: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  .wkpp-table thead th.left { text-align: left; }
+  .wkpp-table thead th:last-child { border-right: 0; }
+  .wkpp-table tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    border-right: 1px solid #f1f5f9;
+    font-size: 13.5px;
+    color: #0f172a;
+    text-align: center;
+    vertical-align: middle;
+  }
+  .wkpp-table tbody td.left { text-align: left; font-weight: 600; }
+  .wkpp-table tbody td.left a { color: #0f172a; text-decoration: none; }
+  .wkpp-table tbody td.left a:hover { color: #1d4ed8; text-decoration: underline; }
+  .wkpp-table tbody td:last-child { border-right: 0; }
+  .wkpp-table tbody tr:last-child td { border-bottom: 0; }
+  .wkpp-table tbody tr:hover td { background: #f8fbff; }
+  .wkpp-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 78px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wkpp-pill--open { background: #dcfce7; color: #166534; }
+  .wkpp-pill--closed, .wkpp-pill--locked, .wkpp-pill--exported { background: #e2e8f0; color: #334155; }
+  .wkpp-row-actions { display: inline-flex; align-items: center; gap: 8px; }
+  .wkpp-icon-btn,
+  button.wkpp-icon-btn,
+  button[type="submit"].wkpp-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    border: 1px solid #93c5fd;
+    background: #fff;
+    background-color: #fff;
+    color: #1d4ed8;
+    padding: 0;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  button.wkpp-icon-btn:hover { background: #eff6ff; border-color: #60a5fa; }
+  button.wkpp-icon-btn--danger,
+  button[type="submit"].wkpp-icon-btn--danger {
+    border-color: #fca5a5 !important;
+    color: #dc2626 !important;
+    background: #fff !important;
+    background-color: #fff !important;
+  }
+  button[type="submit"].wkpp-icon-btn--danger:hover { background: #fef2f2 !important; background-color: #fef2f2 !important; border-color: #f87171 !important; }
+  .wkpp-empty { padding: 24px; text-align: center; color: #64748b; font-size: 13.5px; margin: 0; }
+  /* Modal dialog */
+  dialog.wkpp-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    width: min(460px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkpp-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wkpp-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  .wkpp-dlg-head, .wkpp-dlg-foot { flex-shrink: 0; }
+  dialog.wkpp-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkpp-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 13px 18px;
+  }
+  .wkpp-dlg-head h2 { margin: 0; padding: 0; border: 0; font-size: 16px; font-weight: 700; color: #fff; }
+  .wkpp-dlg-close {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wkpp-dlg-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wkpp-dlg-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 13px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wkpp-dlg-field { display: flex; flex-direction: column; gap: 5px; }
+  .wkpp-dlg-field label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkpp-dlg-field input[type="text"],
+  .wkpp-dlg-field input[type="date"],
+  .wkpp-dlg-field select {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkpp-dlg-field input:focus,
+  .wkpp-dlg-field select:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkpp-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  dialog.wkpp-dlg button.wkpp-btn,
+  dialog.wkpp-dlg button[type="submit"].wkpp-btn {
+    height: 36px;
+    block-size: 36px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wkpp-dlg button[type="submit"].wkpp-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+</style>
+
+<div class="wkpp-wrap">
+  <div class="wkpp-head">
+    <div>
+      <div class="wkpp-title-row">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><rect x="8" y="14" width="2" height="2" fill="currentColor"/><rect x="14" y="14" width="2" height="2" fill="currentColor"/></svg>
+        <h1><%= l(:label_wk_payroll_periods) %></h1>
+      </div>
+      <div class="wkpp-count"><%= @periods.size %> periods</div>
+    </div>
+    <div class="wkpp-actions">
+      <%= link_to({ controller: 'wkpayrolladmin', action: 'index' }, class: 'wkpp-btn') do %>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span><%= l(:label_wk_payroll_admin) %></span>
+      <% end %>
+      <button type="button" class="wkpp-btn wkpp-btn--primary" id="wkpp-new-btn">
+        <span aria-hidden="true">+</span><span><%= l(:label_wk_new_period) %></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="wkpp-card">
+    <% if @periods.any? %>
+      <div class="wkpp-table-wrap">
+        <table class="wkpp-table">
+          <thead>
+            <tr>
+              <th scope="col" style="width:60px;">#</th>
+              <th scope="col" class="left"><%= l(:field_wk_policy_name) %></th>
+              <th scope="col" style="width:160px;"><%= l(:label_wk_starts_on) %></th>
+              <th scope="col" style="width:160px;"><%= l(:label_wk_ends_on) %></th>
+              <th scope="col" style="width:150px;"><%= l(:field_status) %></th>
+              <th scope="col" style="width:140px;"><%= l(:label_wk_actions) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @periods.each_with_index do |p, idx| %>
+              <% st = p.status.to_s.downcase %>
+              <% pill_cls = st == 'open' ? 'open' : 'closed' %>
+              <tr>
+                <td><%= idx + 1 %></td>
+                <td class="left"><%= link_to p.name, { controller: 'wkpayrolladmin', action: 'period_show', id: p.id } %></td>
+                <td><%= p.starts_on %></td>
+                <td><%= p.ends_on %></td>
+                <td><span class="wkpp-pill wkpp-pill--<%= pill_cls %>"><%= l("label_wk_period_status_#{st}", :default => st.capitalize) %></span></td>
+                <td>
+                  <span class="wkpp-row-actions">
+                    <button type="button" class="wkpp-icon-btn" title="<%= l(:button_edit) %>" aria-label="<%= l(:button_edit) %>"
+                            data-wkpp-edit
+                            data-id="<%= p.id %>"
+                            data-name="<%= p.name %>"
+                            data-starts-on="<%= p.starts_on %>"
+                            data-ends-on="<%= p.ends_on %>"
+                            data-status="<%= p.status %>">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    </button>
+                    <%= form_tag({ controller: 'wkpayrolladmin', action: 'period_destroy', id: p.id }, :method => :delete, :style => 'display:inline;margin:0;', data: { confirm: l(:text_are_you_sure) }) do %>
+                      <button type="submit" class="wkpp-icon-btn wkpp-icon-btn--danger" title="<%= l(:button_delete) %>" aria-label="<%= l(:button_delete) %>">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                      </button>
+                    <% end %>
+                  </span>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="wkpp-empty"><%= l(:label_no_data) %></p>
+    <% end %>
+  </div>
+
+  <dialog class="wkpp-dlg" id="wkpp-dlg" aria-labelledby="wkpp-dlg-title">
+    <div class="wkpp-dlg-head">
+      <h2 id="wkpp-dlg-title"><%= l(:label_wk_new_period) %></h2>
+      <button type="button" class="wkpp-dlg-close" data-wkpp-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+    </div>
+    <%= form_tag({ controller: 'wkpayrolladmin', action: 'period_save' }, :method => :post, :id => 'wkpp-form') do %>
+      <%= hidden_field_tag 'id', '', :id => 'wkpp_period_id' %>
+      <div class="wkpp-dlg-body">
+        <div class="wkpp-dlg-field">
+          <label for="period_name"><%= l(:field_wk_policy_name) %></label>
+          <%= text_field_tag 'period[name]', nil, :id => 'period_name', :required => true %>
+        </div>
+        <div class="wkpp-dlg-field">
+          <label for="period_starts_on"><%= l(:label_wk_starts_on) %></label>
+          <%= date_field_tag 'period[starts_on]', nil, :id => 'period_starts_on', :required => true %>
+        </div>
+        <div class="wkpp-dlg-field">
+          <label for="period_ends_on"><%= l(:label_wk_ends_on) %></label>
+          <%= date_field_tag 'period[ends_on]', nil, :id => 'period_ends_on', :required => true %>
+        </div>
+        <div class="wkpp-dlg-field">
+          <label for="period_status"><%= l(:field_status) %></label>
+          <%= select_tag 'period[status]', options_for_select(WkPayrollPeriod::STATUSES.map { |s| [l("label_wk_period_status_#{s}", :default => s.to_s.capitalize), s] }, 'open'), :id => 'period_status' %>
+        </div>
+      </div>
+      <div class="wkpp-dlg-foot">
+        <button type="button" class="wkpp-btn" data-wkpp-close><%= l(:button_cancel) %></button>
+        <button type="submit" class="wkpp-btn wkpp-btn--primary"><%= l(:button_save) %></button>
+      </div>
+    <% end %>
+  </dialog>
 </div>
-<div class="rhr-card">
-  <h3 class="rhr-card-title"><%= l(:label_wk_new_period) %></h3>
-  <%= form_tag({ controller: 'wkpayrolladmin', action: 'period_save' }, :method => :post) do %>
-    <div class="rhr-field"><label for="period_name"><%= l(:field_wk_policy_name) %></label><%= text_field_tag 'period[name]', nil, :required => true %></div>
-    <div class="rhr-field"><label for="period_starts_on"><%= l(:label_wk_starts_on) %></label><%= date_field_tag 'period[starts_on]', nil, :required => true %></div>
-    <div class="rhr-field"><label for="period_ends_on"><%= l(:label_wk_ends_on) %></label><%= date_field_tag 'period[ends_on]', nil, :required => true %></div>
-    <div class="rhr-field"><label for="period_status"><%= l(:field_status) %></label>
-      <%= select_tag 'period[status]', options_for_select(WkPayrollPeriod::STATUSES.map { |s| [l("label_wk_period_#{s}"), s] }, 'open') %></div>
-    <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:check) %><span><%= l(:button_save) %></span><% end %>
-  <% end %>
-</div>
-<div class="rhr-card">
-  <% if @periods.any? %>
-    <table class="rhr-table">
-      <thead><tr><th scope="col"><%= l(:field_wk_policy_name) %></th><th scope="col" style="width:130px;"><%= l(:label_wk_starts_on) %></th><th scope="col" style="width:130px;"><%= l(:label_wk_ends_on) %></th><th scope="col" style="width:100px;"><%= l(:field_status) %></th><th scope="col" class="actions"></th></tr></thead>
-      <tbody>
-        <% @periods.each do |p| %>
-          <tr>
-            <td><%= p.name %></td><td><%= p.starts_on %></td><td><%= p.ends_on %></td><td><%= p.status %></td>
-            <td class="actions">
-              <%= form_tag({ controller: 'wkpayrolladmin', action: 'period_destroy', id: p.id }, :method => :delete, :style => 'display:inline;') do %>
-                <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete)) do %><%= wk_icon(:trash, 16) %><% end %>
-              <% end %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
-</div>
+<script>
+  (function() {
+    var dlg = document.getElementById('wkpp-dlg');
+    var titleEl = document.getElementById('wkpp-dlg-title');
+    var idEl = document.getElementById('wkpp_period_id');
+    var nameEl = document.getElementById('period_name');
+    var startEl = document.getElementById('period_starts_on');
+    var endEl = document.getElementById('period_ends_on');
+    var statusEl = document.getElementById('period_status');
+    var newBtn = document.getElementById('wkpp-new-btn');
+    var newTitle = <%= l(:label_wk_new_period).to_json.html_safe %>;
+    var editTitle = <%= l(:button_edit).to_json.html_safe %>;
+
+    if (newBtn && dlg) {
+      newBtn.addEventListener('click', function() {
+        titleEl.textContent = newTitle;
+        idEl.value = '';
+        nameEl.value = '';
+        startEl.value = '';
+        endEl.value = '';
+        statusEl.value = 'open';
+        dlg.showModal();
+      });
+    }
+    document.addEventListener('click', function(e) {
+      var editBtn = e.target && e.target.closest ? e.target.closest('[data-wkpp-edit]') : null;
+      if (editBtn && dlg) {
+        titleEl.textContent = editTitle + ' – ' + (editBtn.getAttribute('data-name') || '');
+        idEl.value = editBtn.getAttribute('data-id') || '';
+        nameEl.value = editBtn.getAttribute('data-name') || '';
+        startEl.value = editBtn.getAttribute('data-starts-on') || '';
+        endEl.value = editBtn.getAttribute('data-ends-on') || '';
+        statusEl.value = editBtn.getAttribute('data-status') || 'open';
+        dlg.showModal();
+        return;
+      }
+      var closeBtn = e.target && e.target.closest ? e.target.closest('[data-wkpp-close]') : null;
+      if (closeBtn && dlg) dlg.close();
+    });
+  })();
+</script>

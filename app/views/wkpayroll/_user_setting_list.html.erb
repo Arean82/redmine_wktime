@@ -1,129 +1,289 @@
 <%= javascript_include_tag 'wkpayroll', :plugin => "redmine_wktime" %>
 <%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 
 <style>
-/* Section: Table scroll container */
+.wkups-wrap {
+  margin: 8px 0 28px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #0f172a;
+}
+.wkups-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 6px 0 16px;
+}
+.wkups-head h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; }
+.wkups-filter-card {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.wkups-filter-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  background: #eef4fc;
+  border-bottom: 1px solid #d5e2f3;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.wkups-filter-body {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+}
+.wkups-field { display: inline-flex; align-items: center; gap: 8px; }
+.wkups-field label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; white-space: nowrap; }
+.wkups-field select,
+.wkups-field input[type="text"] {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #94a3b8;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 13px;
+  color: #0f172a;
+  box-sizing: border-box;
+}
+.wkups-field input[type="text"] { min-width: 220px; }
+.wkups-field select { min-width: 118px; }
+.wkups-filter-actions { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.wkups-btn,
+a.wkups-btn,
+button.wkups-btn,
+button[type="submit"].wkups-btn,
+input[type="submit"].wkups-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  block-size: 36px;
+  padding: 0 16px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  background-color: #fff;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  box-sizing: border-box;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: none;
+}
+a.wkups-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; text-decoration: none; }
+button.wkups-btn--primary,
+button[type="submit"].wkups-btn--primary,
+input[type="submit"].wkups-btn--primary {
+  background: #1d4ed8 !important;
+  background-color: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #fff !important;
+}
+button[type="submit"].wkups-btn--primary:hover,
+input[type="submit"].wkups-btn--primary:hover {
+  background: #1e40af !important;
+  background-color: #1e40af !important;
+  border-color: #1e40af !important;
+  color: #fff !important;
+}
+.wkups-table-card {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.wkups-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 #userpayroll {
-  display: block;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border-collapse: separate;
-  border-spacing: 0;
   width: 100%;
   min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0;
 }
-
-/* Section: Cell defaults */
-#userpayroll th,
-#userpayroll td {
+#userpayroll thead th {
+  background: #dbe8fb;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  padding: 11px 12px;
+  border-bottom: 1px solid #c4d8f5;
+  border-right: 1px solid #e2e8f0;
+  white-space: normal;
+  vertical-align: middle;
+  line-height: 1.25;
+}
+#userpayroll thead th:last-child { border-right: 0; }
+#userpayroll thead th label { margin: 0 4px 0 0; font-size: 12px; font-weight: 700; color: #0f172a; text-transform: uppercase; }
+#userpayroll thead th a.icon { color: #1d4ed8; vertical-align: middle; }
+#userpayroll tbody th,
+#userpayroll tbody td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  border-right: 1px solid #f1f5f9;
+  font-size: 13px;
+  color: #0f172a;
+  background: #fff;
   white-space: nowrap;
+  vertical-align: middle;
 }
-
-/* Section: Sticky first column */
+#userpayroll tbody td:last-child { border-right: 0; }
+#userpayroll tbody tr:last-child th,
+#userpayroll tbody tr:last-child td { border-bottom: 0; }
+#userpayroll tbody tr:hover th,
+#userpayroll tbody tr:hover td { background: #f8fbff; }
 #userpayroll .sticky-col {
   position: sticky !important;
   left: 0 !important;
   z-index: 2;
   background: #fff;
-  min-width: 260px;
+  min-width: 190px;
   text-align: left;
   white-space: normal;
-  box-shadow: 2px 0 0 rgba(0,0,0,0.08);
+  box-shadow: 2px 0 0 rgba(15, 23, 42, 0.06);
 }
+#userpayroll thead .sticky-col { background: #dbe8fb; z-index: 3; }
+#userpayroll tbody .sticky-col a { color: #1d4ed8; font-weight: 700; text-decoration: none; text-transform: uppercase; font-size: 12.5px; }
+#userpayroll tbody .sticky-col a:hover { text-decoration: underline; }
+#userpayroll tbody td.wkups-actions a.wkups-edit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #1d4ed8;
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: none;
+}
+#userpayroll tbody td.wkups-actions a.wkups-edit-link:hover { text-decoration: underline; }
+.wkups-pager { margin-top: 12px; font-size: 13px; color: #334155; }
 </style>
 
 <% if validateERPPermission('A_PAYRL') %>
-  <fieldset>
-    <legend><%= l(:label_filter_plural) %></legend>
-    <%= form_tag({:controller => controller_name, :action => 'usrsettingsindex'}, :method => :get) do %>
+  <div class="wkups-filter-card">
+    <div class="wkups-filter-head">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      <span><%= l(:label_filter_plural) %></span>
+    </div>
+    <%= form_tag({:controller => controller_name, :action => 'usrsettingsindex'}, :method => :get, :class => 'wkups-filter-body') do %>
       <%= hidden_field_tag 'back_url', url_for(:controller => params[:controller], :action => params[:action]) %>
       <%= hidden_field_tag('tab', 'payroll') %>
       <%= hidden_field_tag "searchlist", controller_name %>
       <% groupid = session[:wkpayroll].try(:[], :group_id) %>
 
-      <b><label for='status'><%= l(:field_status) %>:</label></b>
-      <%= select_tag 'status',
-            users_status_options_for_select(@status),
-            :class => "small",
-            :data => { :wk_action => 'submit-form' } %>
+      <div class="wkups-field">
+        <label for="status"><%= l(:field_status) %>:</label>
+        <%= select_tag 'status',
+              users_status_options_for_select(@status),
+              :data => { :wk_action => 'submit-form' } %>
+      </div>
 
       <% if @groups.present? %>
-        <b><label for='group_id' style="padding-left: 10px;"><%= l(:label_group) %>:</label></b>
-        <%= select_tag 'group_id',
-              content_tag('option') +
-              options_from_collection_for_select(@groups, :id, :name, !groupid.nil? ? groupid.to_i : 0),
-              :data => { :wk_action => 'submit-form' } %>
+        <div class="wkups-field">
+          <label for="group_id"><%= l(:label_group) %>:</label>
+          <%= select_tag 'group_id',
+                options_for_select([[l(:label_wk_all), '']] + @groups.map { |g| [g.name, g.id] }, !groupid.nil? ? groupid.to_i : ''),
+                :data => { :wk_action => 'submit-form' } %>
+        </div>
       <% end %>
 
-      <b><label for='name' style="padding-left: 10px;"><%= l(:label_user) %>:</label></b>
-      <%= text_field_tag 'name', session[controller_name].try(:[], :name), :size => 30 %>
-      <%= submit_tag l(:button_apply), :class => "small", :name => "list" %>
-      <%= link_to sprite_icon('reload', l(:button_clear)), {tab: 'payroll', clear: true}, class: 'icon icon-reload' %>
+      <div class="wkups-field">
+        <label for="name"><%= l(:label_user) %>:</label>
+        <%= text_field_tag 'name', session[controller_name].try(:[], :name), :placeholder => 'Search user...' %>
+      </div>
+
+      <div class="wkups-filter-actions">
+        <button type="submit" class="wkups-btn wkups-btn--primary" name="list">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          <span><%= l(:button_apply) %></span>
+        </button>
+        <%= link_to({ tab: 'payroll', clear: true }, class: 'wkups-btn') do %>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+          <span><%= l(:button_clear) %></span>
+        <% end %>
+      </div>
     <% end %>
-  </fieldset>
+  </div>
 <% end %>
 
-&nbsp;
-
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<table class="rhr-table" id="userpayroll">
-  <thead>
-    <tr>
-      <th scope="col" class="sticky-col"><%= l(:field_user) %></th>
-      <% @salary_components.each do |compoment| %>
-        <th scope="col" style="text-align: center;">
-          <label style="padding-right: 10px;"><%= compoment.name %></label>
-          <% if validateERPPermission('A_PAYRL') %>
-            <%= link_to sprite_icon('edit'), '#',
-                  data: { wk_action: 'call-args', wk_fn: 'bulk_edit', wk_args: [compoment.id] },
-                  class: "icon icon-edit",
-                  id: compoment.id,
-                  style: "cursor: pointer;",
-                  action: 'Edit' %>
-            <%= link_to sprite_icon('save'), '#',
-                  data: { wk_action: 'call-args', wk_fn: 'bulk_edit', wk_args: [compoment.id] },
-                  class: "icon icon-save",
-                  id: "saveIcon_"+compoment.id.to_s,
-                  style: "cursor: pointer;display: none;" %>
+<div class="wkups-table-card">
+  <div class="wkups-table-wrap">
+    <table id="userpayroll">
+      <thead>
+        <tr>
+          <th scope="col" class="sticky-col"><%= l(:field_user) %></th>
+          <% @salary_components.each do |compoment| %>
+            <th scope="col" style="text-align: center;">
+              <label><%= compoment.name %></label>
+              <% if validateERPPermission('A_PAYRL') %>
+                <%= link_to sprite_icon('edit'), '#',
+                      data: { wk_action: 'call-args', wk_fn: 'bulk_edit', wk_args: [compoment.id] },
+                      class: "icon icon-edit",
+                      id: compoment.id,
+                      style: "cursor: pointer;",
+                      action: 'Edit' %>
+                <%= link_to sprite_icon('save'), '#',
+                      data: { wk_action: 'call-args', wk_fn: 'bulk_edit', wk_args: [compoment.id] },
+                      class: "icon icon-save",
+                      id: "saveIcon_" + compoment.id.to_s,
+                      style: "cursor: pointer; display: none;" %>
+              <% end %>
+            </th>
           <% end %>
-        </th>
-      <% end %>
-      <th scope="col"></th>
-    </tr>
-  </thead>
+          <th scope="col" style="text-align: center; width: 96px;"><%= l(:label_wk_actions) %></th>
+        </tr>
+      </thead>
 
-  <tbody>
-    <% @payroll_entries.each do |entry| -%>
-      <tr class="time-entry <%= cycle("odd", "even") %> <%= entry.status == 3 ? "user locked" : "" %>">
-        <th scope="row" class="sticky-col" id="rowheader_<%= entry.user_id %>">
-          <%= link_to entry&.user&.name,
-                { :controller => controller.controller_name,
-                  :action => 'user_salary_settings',
-                  :user_id => entry.user_id,
-                  :tab => 'payroll' },
-                style: "color: #0c66e4" %>
-        </th>
+      <tbody>
+        <% @payroll_entries.each do |entry| -%>
+          <tr class="time-entry <%= cycle("odd", "even") %> <%= entry.status == 3 ? "user locked" : "" %>">
+            <th scope="row" class="sticky-col" id="rowheader_<%= entry.user_id %>">
+              <%= link_to entry&.user&.name,
+                    { :controller => controller.controller_name,
+                      :action => 'user_salary_settings',
+                      :user_id => entry.user_id,
+                      :tab => 'payroll' } %>
+            </th>
 
-        <% @salary_components.each do |compoment|
-            salComp = @userSalCompHash[compoment.id.to_s + "_" + entry.user_id.to_s]
-            factor = salComp.present? ? salComp.factor : 0.00
-            depID = salComp&.dependent_id
-          %>
-          <%= hidden_field_tag('dep_' + compoment.id.to_s + '_' + entry.user_id.to_s, depID) %>
-          <td class="rowcontent_<%= entry.user_id %>"
-              style="text-align: center;"
-              id="td_<%= compoment.id.to_s + '_' + entry.user_id.to_s %>"><%= factor %></td>
-        <% end %>
+            <% @salary_components.each do |compoment|
+                salComp = @userSalCompHash[compoment.id.to_s + "_" + entry.user_id.to_s]
+                factor = salComp.present? ? salComp.factor : 0.00
+                depID = salComp&.dependent_id
+              %>
+              <%= hidden_field_tag('dep_' + compoment.id.to_s + '_' + entry.user_id.to_s, depID) %>
+              <td class="rowcontent_<%= entry.user_id %>"
+                  style="text-align: center;"
+                  id="td_<%= compoment.id.to_s + '_' + entry.user_id.to_s %>"><%= factor %></td>
+            <% end %>
 
-        <td align="center">
-          <%= link_to sprite_icon('edit'),
-                { :controller => controller.controller_name,
-                  :action => 'user_salary_settings',
-                  :user_id => entry.user_id,
-                  :tab => 'payroll' },
-                :title => l(:button_edit) %>
-        </td>
-      </tr>
-    <% end -%>
-  </tbody>
-</table>
+            <td class="wkups-actions" align="center">
+              <%= link_to({ :controller => controller.controller_name,
+                            :action => 'user_salary_settings',
+                            :user_id => entry.user_id,
+                            :tab => 'payroll' },
+                          :class => 'wkups-edit-link',
+                          :title => l(:button_edit)) do %>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                <span><%= l(:button_edit) %></span>
+              <% end %>
+            </td>
+          </tr>
+        <% end -%>
+      </tbody>
+    </table>
+  </div>
+</div>

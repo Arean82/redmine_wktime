@@ -57,6 +57,7 @@ class WktrainingController < WkbaseController
                                                        .includes(:user, :training).order(:completed_on).to_a
       @upcoming_sessions     = WkTrainingSession.where(:status => 'scheduled').where('starts_at >= ?', Time.current)
                                                 .includes(:training).order(:starts_at).to_a
+      @prerequisites         = WkTraining.where(:active => true, :archived => false).order(:name).to_a
     else
       @team_user_ids = []
       @team_assignments = []
@@ -103,6 +104,7 @@ class WktrainingController < WkbaseController
     @categories = all.map(&:category).compact.uniq.sort
     @deliveries = all.map(&:delivery).compact.uniq.sort
     @is_hr_admin = validateERPPermission('A_EMP')
+    @prerequisites = WkTraining.where(:active => true, :archived => false).order(:name).to_a
     @next_sessions = WkTrainingSession.where(:training_id => @courses.map(&:id), :status => 'scheduled')
                                       .where('starts_at >= ?', Time.current).order(:starts_at)
                                       .group_by(&:training_id).transform_values(&:first)

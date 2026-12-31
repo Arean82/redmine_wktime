@@ -2,7 +2,13 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'identifiers' } %>
 <div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_import_payroll_ids) %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="Breadcrumb">
+      <%= link_to l(:label_wk_payroll_ids), { controller: 'wkpayrolladmin', action: 'employee_identifiers' } %> /
+      <%= l(:label_wk_import_payroll_ids) %>
+    </nav>
+    <h1><%= l(:label_wk_import_payroll_ids) %></h1>
+  </div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_payroll_ids), { controller: 'wkpayrolladmin', action: 'employee_identifiers' }, icon: :chevron) %></div>
 </div>
 <div class="rhr-card">

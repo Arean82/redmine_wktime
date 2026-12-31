@@ -1,7 +1,7 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_document_categories) %></h2><div class="rhr-muted rhr-small"><%= @categories.size %></div></div>
+  <div><h2><%= l(:label_wk_document_categories) %></h2><div class="rhr-muted rhr-small"><%= @categories.size %> <%= @categories.size == 1 ? "category" : "categories" %></div></div>
   <div class="rhr-actions">
     <%= wk_btn(l(:label_wk_new_category), { controller: 'wkhrdocument', action: 'category_new' }, icon: :plus) %>
     <%= wk_btn(l(:label_wk_hr_documents), { controller: 'wkhrdocument', action: 'index' }, icon: :chevron) %>

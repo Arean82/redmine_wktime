@@ -3,7 +3,176 @@
 
 <% wkaccounting_helper = Object.new.extend(WkaccountingHelper) %>
 <% ledgerType = wkaccounting_helper.getLedgerTypeHash
- ledgerType = {'' =>  ""}.merge(ledgerType) %>
+ ledgerTypeFilter = {'' =>  ""}.merge(ledgerType)
+ default_currency = Setting.plugin_redmine_wktime['wktime_currency'].to_s %>
+<style>
+  dialog.wkldg-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(640px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkldg-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wkldg-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkldg-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkldg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 13px 20px;
+    flex-shrink: 0;
+  }
+  .wkldg-title { display: flex; align-items: center; gap: 10px; }
+  .wkldg-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: #1d4ed8;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkldg-title h2 { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 700; color: #fff; }
+  .wkldg-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wkldg-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wkldg-body { padding: 16px 20px 12px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wkldg-fs {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 16px 20px 20px;
+    margin: 0;
+    background: #fff;
+  }
+  .wkldg-fs legend { font-size: 14px; font-weight: 700; color: #0f172a; padding: 0 6px; margin: 0; }
+  .wkldg-row {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .wkldg-row:last-child { margin-bottom: 0; }
+  @media (max-width: 520px) { .wkldg-row { grid-template-columns: 1fr; gap: 5px; } }
+  .wkldg-row label { font-size: 13.5px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkldg-req { color: #dc2626; margin-left: 2px; }
+  .wkldg-row input[type="text"],
+  .wkldg-row select {
+    width: 100%;
+    max-width: 280px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkldg-row select { max-width: 190px; }
+  .wkldg-currency-wrap {
+    display: inline-flex;
+    align-items: center;
+    width: 100%;
+    max-width: 280px;
+    height: 36px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .wkldg-currency-wrap:focus-within {
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkldg-currency-prefix {
+    padding: 0 4px 0 10px;
+    font-size: 13.5px;
+    color: #334155;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .wkldg-currency-wrap input[type="text"] {
+    border: 0;
+    height: 100%;
+    padding: 0 10px 0 4px;
+    max-width: none;
+    outline: none;
+    box-shadow: none;
+    background: transparent;
+  }
+  .wkldg-row input[type="text"]:focus,
+  .wkldg-row select:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkldg-currency-wrap input[type="text"]:focus { box-shadow: none; border: 0; }
+  .wkldg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+    flex-shrink: 0;
+  }
+  dialog.wkldg-dlg button.wkldg-btn,
+  dialog.wkldg-dlg button[type="submit"].wkldg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wkldg-dlg button[type="submit"].wkldg-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  dialog.wkldg-dlg button[type="submit"].wkldg-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+</style>
 <%= form_tag({:controller => controller_name, :action => 'index'}, :method => :get, :id => 'query_form') do %>
 	<%= hidden_field_tag "searchlist", "#{controller_name}" %>
 	<%=h hidden_field_tag('tab', controller_name) %>
@@ -12,7 +181,7 @@
 	<fieldset>
 		<% if validateERPPermission("A_ACC_PRVLG") %>
 			<div style="float:right">
-				<%= link_to sprite_icon('add', l(:label_new_ledger)), url_for(:controller => controller_name, :action => 'edit'), :class => 'icon icon-add' %>
+				<a href="<%= url_for(:controller => controller_name, :action => 'edit') %>" class="icon icon-add" data-wkldg-new><%= sprite_icon('add', l(:label_new_ledger)) %></a>
 			</div>
 		<% end %>
 		<table>
@@ -20,7 +189,7 @@
 				<th scope="row"><label><%= l(:field_name) %></label></th>
 				<td><%= text_field_tag 'name', ledgername, :size => 30 %></td>
 				<th scope="col"><label style="padding-left: 10px;"><%= l(:field_type) %></label></th>
-				<td><%=h select_tag("ledger_type", options_for_select(ledgerType.invert, :selected => ledger_type ), :style => "width:160px; ") %></td>
+				<td><%=h select_tag("ledger_type", options_for_select(ledgerTypeFilter.invert, :selected => ledger_type ), :style => "width:160px; ") %></td>
 				<td><%= submit_tag l(:button_apply), :class => "small", :name => nil %></td>
 				<td><%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, class: 'icon icon-reload' %></td>
 			</tr>
@@ -40,3 +209,109 @@
 <% else %>
 	<p class="nodata"><%= l(:label_no_data) %></p>
 <% end %>
+
+<dialog class="wkldg-dlg" id="wkldg-dlg" aria-labelledby="wkldg-dlg-title">
+  <div class="wkldg-head">
+    <div class="wkldg-title">
+      <span class="wkldg-icon" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      </span>
+      <h2 id="wkldg-dlg-title"><%= l(:label_ledger) %></h2>
+    </div>
+    <button type="button" class="wkldg-close" data-wkldg-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+  </div>
+  <%= form_tag({:controller => controller_name, :action => 'update'}, :method => :get, :id => 'wkldg-form') do %>
+    <div class="wkldg-body">
+      <fieldset class="wkldg-fs">
+        <legend><%= l(:label_ledger_information) %></legend>
+        <%= hidden_field_tag('ledger_id', '', :id => 'wkldg_id') %>
+        <div class="wkldg-row">
+          <label for="wkldg_name"><%= l(:field_name) %><span class="wkldg-req">*</span></label>
+          <%= text_field_tag('name', '', :id => 'wkldg_name', :required => true) %>
+        </div>
+        <div class="wkldg-row" id="wkldg_type_row">
+          <label for="wkldg_type"><%= l(:field_type) %></label>
+          <%= select_tag('ledger_type', options_for_select(ledgerType.invert), :id => 'wkldg_type') %>
+        </div>
+        <div class="wkldg-row">
+          <label for="wkldg_opening_balance"><%= l(:label_opening_balance) %></label>
+          <div class="wkldg-currency-wrap">
+            <span class="wkldg-currency-prefix" id="wkldg_currency" data-default="<%= h(default_currency) %>"><%= default_currency %></span>
+            <%= text_field_tag('opening_balance', '', :id => 'wkldg_opening_balance', :maxlength => 14) %>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+    <div class="wkldg-foot">
+      <% if validateERPPermission("A_ACC_PRVLG") %>
+        <button type="submit" class="wkldg-btn wkldg-btn--primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span><%= l(:button_save) %></span>
+        </button>
+      <% end %>
+      <button type="button" class="wkldg-btn" data-wkldg-close><%= l(:button_cancel) %></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+  (function() {
+    var dlg = document.getElementById('wkldg-dlg');
+    var idEl = document.getElementById('wkldg_id');
+    var nameEl = document.getElementById('wkldg_name');
+    var typeRow = document.getElementById('wkldg_type_row');
+    var typeEl = document.getElementById('wkldg_type');
+    var balEl = document.getElementById('wkldg_opening_balance');
+    var curEl = document.getElementById('wkldg_currency');
+    if (!dlg) return;
+
+    function openNew() {
+      idEl.value = '';
+      nameEl.value = '';
+      if (typeEl.options.length > 0) typeEl.selectedIndex = 0;
+      typeRow.style.display = '';
+      typeEl.disabled = false;
+      balEl.value = '';
+      curEl.textContent = curEl.getAttribute('data-default') || '';
+      dlg.showModal();
+      nameEl.focus();
+    }
+
+    function openEdit(el) {
+      var lType = el.getAttribute('data-ledger-type') || '';
+      idEl.value = el.getAttribute('data-ledger-id') || '';
+      nameEl.value = el.getAttribute('data-ledger-name') || '';
+      if (lType === 'SY') {
+        typeRow.style.display = 'none';
+        typeEl.disabled = true;
+      } else {
+        typeRow.style.display = '';
+        typeEl.disabled = false;
+        typeEl.value = lType;
+      }
+      balEl.value = el.getAttribute('data-ledger-balance') || '';
+      curEl.textContent = el.getAttribute('data-ledger-currency') || curEl.getAttribute('data-default') || '';
+      dlg.showModal();
+      nameEl.focus();
+    }
+
+    document.addEventListener('click', function(e) {
+      var target = e.target;
+      if (!target || !target.closest) return;
+      var newBtn = target.closest('[data-wkldg-new]');
+      if (newBtn) {
+        e.preventDefault();
+        openNew();
+        return;
+      }
+      var editBtn = target.closest('[data-wkldg-edit]');
+      if (editBtn) {
+        e.preventDefault();
+        openEdit(editBtn);
+        return;
+      }
+      var closeBtn = target.closest('[data-wkldg-close]');
+      if (closeBtn) dlg.close();
+    });
+  })();
+</script>

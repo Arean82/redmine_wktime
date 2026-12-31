@@ -17,6 +17,7 @@
 
 # Links Redmine issues to a CRM contact.
 class WkcrmcontactissuesController < WkcrmController
+  menu_item :wklead
   include WktimeHelper
 
   before_action :require_login

@@ -4,6 +4,7 @@
   here = request.path.to_s.chomp('/')
   here = '/wkuser/directory' if here == '/wkuser/index' || (controller_name == 'wkuser' && action_name == 'index')
   here = '/wkholidayadmin' if controller_name == 'wkpublicholiday' && WkpublicholidayController::HOLIDAY_ADMIN_ACTIONS.include?(action_name.to_sym)
+  here = '/wkpayroll' if controller_name == 'wkpayrolladmin' && %w[groups group_edit group_show periods period_show runs run_show run_employee rule_packs rule_pack_edit employee_identifiers employee_identifiers_detail identifiers identifier_import].include?(action_name.to_s)
   here = WktimeHrLegacy.modern_for(here) || here
   emp_items = WktimeHrNav.items
   adm_items = WktimeHrNav.admin_items

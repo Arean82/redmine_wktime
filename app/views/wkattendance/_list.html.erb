@@ -1,61 +1,47 @@
-<div class="autoscroll">
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-	<table class="rhr-table">
+<div class="wklv-table-wrap">
+	<table class="wklv-table">
 		<thead>
 			<tr>
-			<%= sort_header_tag('name', :caption => l(:field_user), class: "lbl-txt-align") %>
-			<%
- 				wktime_helper = Object.new.extend(WktimeHelper)
-				header = ""
-				wktime_leave = getLeaveSettings
-				isAvailable = wktime_leave.present?
-				lastAccrualOn = Date.civil(Date.today.year, Date.today.month, 1) -1
-				if isAvailable
-					wktime_leave.each_with_index do |element,index|
-						if index < 5
-							listboxArr = element.split('|')
-							header += "<th scope='col' class='lbl-num-align'>#{Issue.where(id: listboxArr[0]).first&.subject}</th>"
+				<%= sort_header_tag('name', :caption => l(:field_user)) %>
+				<%
+					wktime_leave = getLeaveSettings
+					isAvailable = wktime_leave.present?
+					lastAccrualOn = Date.civil(Date.today.year, Date.today.month, 1) - 1
+					if isAvailable
+						wktime_leave.each_with_index do |element, index|
+							if index < 5
+								listboxArr = element.split('|')
+				%>
+								<th scope="col"><%= Issue.where(id: listboxArr[0]).first&.subject %></th>
+				<%
+							end
 						end
 					end
-				end
-			%>
-			<%= header.html_safe %>
-			<th scope="col"></th>
+				%>
+				<th scope="col"><%= l(:label_wk_actions) %></th>
 			</tr>
 		</thead>
 		<tbody>
 		<% @leave_entries.each do |entry| -%>
-			<tr class="time-entry <%= cycle("odd", "even") %> <%= entry.status == 3 ? "user locked" : "" %>" >
-				<td class="lbl-txt-align"><%= link_to entry.user&.name, {:controller => controller.controller_name, :action => 'edit', :user_id => entry.user_id, :accrual_on => lastAccrualOn, :tab => controller.controller_name}, :title => l(:button_edit) %></td>
+			<tr class="time-entry <%= cycle("odd", "even") %> <%= entry.status == 3 ? "user locked" : "" %>">
+				<td><%= link_to entry.user&.name, { :controller => controller.controller_name, :action => 'edit', :user_id => entry.user_id, :accrual_on => lastAccrualOn, :tab => controller.controller_name }, :class => 'wklv-user', :title => l(:button_edit) %></td>
 				<% if isAvailable
-					wktime_leave.each_with_index do |element,index|
+					wktime_leave.each_with_index do |element, index|
 						if index < 5
-							listboxArr = element.split('|')
+							val = entry['total' + index.to_s]
 				%>
-						<td class="lbl-num-align"><%=h entry['total'+index.to_s].round(2) unless entry['total'+index.to_s].blank? %></td>
+							<td><%= val.present? ? h(val.round(2)) : '—' %></td>
 				<%
 						end
 					end
 				end %>
-				<td align="center">
-					<%= link_to sprite_icon('edit'), {:controller => controller.controller_name, :action => 'edit', :user_id => entry.user_id,
-						:accrual_on => lastAccrualOn, :tab => controller.controller_name},
-																							:title => l(:button_edit) %>
+				<td>
+					<%= link_to({ :controller => controller.controller_name, :action => 'edit', :user_id => entry.user_id, :accrual_on => lastAccrualOn, :tab => controller.controller_name }, :class => 'wklv-edit', :title => l(:button_edit), 'aria-label' => l(:button_edit)) do %>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+					<% end %>
 				</td>
 			</tr>
 		<% end -%>
 		</tbody>
 	</table>
 </div>
-
-<div id="myDialog" title="<%= l(:label_title_end_process) %>">
-	<%= content_tag(:p, l(:label_period_end_confirmation)) %>
-	<%= content_tag(:p, l(:label_chose_process_date)) do %>
-		<%= date_field_tag('start_date', "", {:id => 'start_date', :size => 12, :style => "width:130px; "}) + calendar_for('start_date') %>
-
-		<% end %>
-	<%= content_tag(:p, l(:label_period_end_note)) %>
-</div>
-
-<%= content_tag :div, class: "label_select_date_text", data: {select: l(:label_select_date_text)} do%>
-<% end %>

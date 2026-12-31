@@ -23,6 +23,7 @@ class WkperformanceController < WkbaseController
     @reviews_to_write = WkPerformanceReview.where(:reviewer_id => User.current.id).includes(:employee, :cycle).recent.limit(50).to_a
     @my_reviews = WkPerformanceReview.where(:employee_id => User.current.id).includes(:cycle, :reviewer).recent.limit(50).to_a
     @my_goals = WkPerformanceGoal.where(:employee_id => User.current.id).recent.limit(50).to_a
+    load_goal_options
   end
 
   def cycles
@@ -364,6 +365,7 @@ class WkperformanceController < WkbaseController
     @is_admin = validateERPPermission('A_EMP')
     @team = User.active.where(:parent_id => User.current.id).order(:firstname, :lastname).to_a
     @dept_goals = WkPerformanceGoal.where(:goal_scope => %w[team department organization]).includes(:employee).recent.limit(50).to_a
+    load_goal_options
   end
 
   def goal

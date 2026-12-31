@@ -1,43 +1,174 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'groups' } %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_payroll_groups) %></h1><div class="rhr-muted rhr-small"><%= @groups.size %></div></div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_new_payroll_group), { controller: 'wkpayrolladmin', action: 'group_edit' }, icon: :plus, variant: 'primary') %>
+<style>
+  .wkpgs-wrap {
+    margin: 8px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkpgs-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 6px 0 16px;
+  }
+  .wkpgs-title { display: flex; align-items: center; gap: 10px; }
+  .wkpgs-title h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; }
+  .wkpgs-title svg { color: #1d4ed8; flex-shrink: 0; }
+  .wkpgs-btn,
+  a.wkpgs-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid #1d4ed8;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  a.wkpgs-btn:hover { background: #1e40af !important; background-color: #1e40af !important; border-color: #1e40af !important; text-decoration: none; }
+  .wkpgs-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkpgs-table-wrap { overflow-x: auto; }
+  .wkpgs-table { width: 100%; border-collapse: collapse; min-width: 680px; }
+  .wkpgs-table thead th {
+    background: #dbe8fb;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    padding: 12px 18px;
+    border-bottom: 1px solid #c4d8f5;
+    white-space: nowrap;
+  }
+  .wkpgs-table thead th.actions,
+  .wkpgs-table tbody td.actions { text-align: right; width: 120px; }
+  .wkpgs-table tbody td {
+    padding: 14px 18px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13.5px;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  .wkpgs-table tbody tr:last-child td { border-bottom: 0; }
+  .wkpgs-table tbody tr:hover td { background: #f8fbff; }
+  .wkpgs-table tbody a.wkpgs-name { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+  .wkpgs-table tbody a.wkpgs-name:hover { text-decoration: underline; }
+  .wkpgs-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wkpgs-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .wkpgs-pill--active { background: #dcfce7; color: #166534; }
+  .wkpgs-pill--inactive { background: #f1f5f9; color: #475569; }
+  .wkpgs-row-actions { display: inline-flex; align-items: center; gap: 8px; }
+  .wkpgs-icon-btn,
+  a.wkpgs-icon-btn,
+  button.wkpgs-icon-btn,
+  button[type="submit"].wkpgs-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    background-color: transparent;
+    color: #0f172a;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: none;
+  }
+  a.wkpgs-icon-btn:hover { background: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
+  button.wkpgs-icon-btn--danger,
+  button[type="submit"].wkpgs-icon-btn--danger {
+    color: #dc2626 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border-color: transparent !important;
+  }
+  button[type="submit"].wkpgs-icon-btn--danger:hover { background: #fef2f2 !important; background-color: #fef2f2 !important; border-color: #fecaca !important; }
+</style>
+
+<div class="wkpgs-wrap">
+  <div class="wkpgs-head">
+    <div class="wkpgs-title">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <h1><%= l(:label_wk_payroll_groups) %></h1>
+    </div>
+    <%= link_to({ controller: 'wkpayrolladmin', action: 'group_edit' }, class: 'wkpgs-btn') do %>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      <span><%= l(:label_wk_new_payroll_group) %></span>
+    <% end %>
   </div>
-</div>
-<div class="rhr-card">
-  <table class="rhr-table">
-    <thead>
-      <tr>
-        <th scope="col"><%= l(:label_wk_pg_name) %></th>
-        <th scope="col"><%= l(:label_wk_pay_frequency) %></th>
-        <th scope="col"><%= l(:label_wk_format) %></th>
-        <th scope="col"><%= l(:label_wk_employees) %></th>
-        <th scope="col"><%= l(:field_status) %></th>
-        <th scope="col" class="actions"><%= l(:label_wk_actions) %></th>
-      </tr>
-    </thead>
-    <tbody>
-      <% @groups.each do |g| %>
-        <tr>
-          <td><%= link_to g.composed_name, { controller: 'wkpayrolladmin', action: 'group_show', id: g.id } %></td>
-          <td><%= l("label_wk_payroll_frequency_#{g.frequency}") %></td>
-          <td><%= l(:label_wk_standard_columns, :kind => g.export_format.to_s.upcase) %></td>
-          <td><%= WkPayrollAssignment.where(:payroll_group_id => g.id).count %></td>
-          <td><%= g.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></td>
-          <td class="actions">
-            <%= wk_icon_btn(:edit, { controller: 'wkpayrolladmin', action: 'group_edit', id: g.id }, title: l(:button_edit)) %>
-            <%= form_tag({ controller: 'wkpayrolladmin', action: 'group_destroy', id: g.id }, :method => :delete, :style => 'display:inline;') do %>
-              <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete)) do %><%= wk_icon(:trash, 16) %><% end %>
-            <% end %>
-          </td>
-        </tr>
-      <% end %>
-      <% if @groups.empty? %>
-        <tr><td colspan="6" class="nodata"><%= l(:label_no_data) %></td></tr>
-      <% end %>
-    </tbody>
-  </table>
+
+  <div class="wkpgs-card">
+    <div class="wkpgs-table-wrap">
+      <table class="wkpgs-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_wk_pg_name) %></th>
+            <th scope="col"><%= l(:label_wk_pay_frequency) %></th>
+            <th scope="col"><%= l(:label_wk_format) %></th>
+            <th scope="col"><%= l(:label_wk_employees) %></th>
+            <th scope="col"><%= l(:field_status) %></th>
+            <th scope="col" class="actions"><%= l(:label_wk_actions) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @groups.each do |g| %>
+            <tr>
+              <td><%= link_to g.composed_name, { controller: 'wkpayrolladmin', action: 'group_show', id: g.id }, class: 'wkpgs-name' %></td>
+              <td><%= l("label_wk_payroll_frequency_#{g.frequency}") %></td>
+              <td><%= l(:label_wk_standard_columns, :kind => g.export_format.to_s.upcase) %></td>
+              <td><%= WkPayrollAssignment.where(:payroll_group_id => g.id).count %></td>
+              <td>
+                <span class="wkpgs-pill <%= g.active ? 'wkpgs-pill--active' : 'wkpgs-pill--inactive' %>"><span class="dot"></span><%= g.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></span>
+              </td>
+              <td class="actions">
+                <span class="wkpgs-row-actions">
+                  <%= link_to({ controller: 'wkpayrolladmin', action: 'group_edit', id: g.id }, class: 'wkpgs-icon-btn', title: l(:button_edit), 'aria-label' => l(:button_edit)) do %>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <% end %>
+                  <%= form_tag({ controller: 'wkpayrolladmin', action: 'group_destroy', id: g.id }, :method => :delete, :style => 'display:inline;margin:0;', data: { confirm: l(:text_are_you_sure) }) do %>
+                    <button type="submit" class="wkpgs-icon-btn wkpgs-icon-btn--danger" title="<%= l(:button_delete) %>" aria-label="<%= l(:button_delete) %>">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    </button>
+                  <% end %>
+                </span>
+              </td>
+            </tr>
+          <% end %>
+          <% if @groups.empty? %>
+            <tr><td colspan="6" class="nodata"><%= l(:label_no_data) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </div>

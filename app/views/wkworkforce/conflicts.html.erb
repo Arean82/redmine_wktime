@@ -2,7 +2,7 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkworkforce/tabs', locals: { :active => 'conflicts' } %>
 <div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_wf_conflicts) %></h1><div class="rhr-muted rhr-small"><%= @conflicts.size %> &middot; <%= @detected %> <%= l(:label_wk_wf_detected) %></div></div>
+  <div><h1><%= l(:label_wk_wf_conflicts) %></h1><div class="rhr-muted rhr-small"><%= @conflicts.size %> <%= @conflicts.size == 1 ? "conflict" : "conflicts" %> &middot; <%= @detected %> <%= l(:label_wk_wf_detected) %></div></div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' }, icon: :chevron) %></div>
 </div>
 <%= render partial: 'wkworkforce/filters', locals: { action: 'conflicts',

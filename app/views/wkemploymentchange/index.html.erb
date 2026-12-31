@@ -1,7 +1,7 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_employment_changes) %></h2><div class="rhr-muted rhr-small"><%= @changes.size %></div></div>
+  <div><h2><%= l(:label_wk_employment_changes) %></h2><div class="rhr-muted rhr-small"><%= @changes.size %> <%= @changes.size == 1 ? "change" : "changes" %></div></div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_qualifications), { controller: 'wkqualification', action: 'index' }, icon: :chevron) %></div>
 </div>
 

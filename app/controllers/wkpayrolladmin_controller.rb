@@ -924,6 +924,8 @@ class WkpayrolladminController < WkbaseController
 
   def payslip_templates
     @templates = WkPayslipTemplate.order(:name).to_a
+    @countries = WkPayslipCountry.order(:country).to_a
+    @entities = WkPayslipEntity.order(:name).to_a
   end
 
   def payslip_template_new
@@ -1137,7 +1139,11 @@ class WkpayrolladminController < WkbaseController
     else
       flash[:error] = assignment.errors.full_messages.join('<br>')
     end
-    redirect_to action: 'employee_identifiers_detail', user_id: user.id
+    if params[:return_to] == 'list'
+      redirect_to action: 'employee_identifiers'
+    else
+      redirect_to action: 'employee_identifiers_detail', user_id: user.id
+    end
   end
 
   def entities

@@ -17,6 +17,7 @@
 
 # CSV and vCard import for CRM contacts and accounts.
 class WkcrmimportController < WkcrmController
+  menu_item :wklead
   include WktimeHelper
 
   before_action :require_login

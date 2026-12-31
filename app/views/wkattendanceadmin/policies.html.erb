@@ -4,7 +4,7 @@
 <div class="rhr-topbar">
   <div>
     <h2><%= l(:label_wk_attendance_policies) %></h2>
-    <div class="rhr-muted rhr-small"><%= @policies.size %></div>
+    <div class="rhr-muted rhr-small"><%= @policies.size %> <%= @policies.size == 1 ? "policy" : "policies" %></div>
   </div>
   <div class="rhr-actions">
     <%= wk_btn(l(:label_wk_attendance_admin), { controller: 'wkattendanceadmin', action: 'index' }, icon: :chevron) %>

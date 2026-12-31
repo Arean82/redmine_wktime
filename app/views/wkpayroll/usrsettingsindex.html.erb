@@ -1,11 +1,12 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayroll/tabs' %>
+<div class="wkups-wrap">
+  <div class="wkups-head">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <h1><%= l(:label_payroll_user_settings) %></h1>
+  </div>
 
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_payroll_user_settings) %></h1></div>
-  <div class="rhr-actions"><%= render :partial => 'sidebar' %></div>
+  <%= render :partial => 'wkpayroll/user_setting_list' %>
+  <div class="wkups-pager"><span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span></div>
+  <%=h hidden_field_tag('tab', "#{controller_name}") %>
 </div>
-
-<%= render :partial => 'wkpayroll/user_setting_list' %>
-<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
-<%=h hidden_field_tag('tab', "#{controller_name}") %>

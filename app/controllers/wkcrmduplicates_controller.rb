@@ -18,6 +18,7 @@
 # Lists CRM contacts and accounts that look like duplicates and merges a
 # duplicate into the record that is kept.
 class WkcrmduplicatesController < WkcrmController
+  menu_item :wklead
   include WktimeHelper
 
   before_action :require_login

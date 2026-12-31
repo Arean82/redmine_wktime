@@ -1,0 +1,232 @@
+<style>
+  .wkemp-wrap {
+    margin: 6px 0 32px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkemp-wrap .rhr-breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: #64748b;
+    margin: 0 0 8px;
+  }
+  .wkemp-wrap .rhr-breadcrumbs a { color: #1d4ed8; font-weight: 600; text-decoration: none; }
+  .wkemp-wrap .rhr-breadcrumbs a:hover { text-decoration: underline; }
+  .wkemp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 2px 0 18px;
+  }
+  .wkemp-head-left { display: flex; align-items: center; gap: 12px; }
+  .wkemp-head h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+  .wkemp-head-sub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #475569;
+    margin-top: 3px;
+    flex-wrap: wrap;
+  }
+  .wkemp-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #1e40af;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .wkemp-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wkemp-btn,
+  a.wkemp-btn,
+  button.wkemp-btn,
+  button[type="submit"].wkemp-btn,
+  input[type="submit"].wkemp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 16px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  .wkemp-btn:hover,
+  a.wkemp-btn:hover,
+  button.wkemp-btn:hover,
+  button[type="submit"].wkemp-btn:hover {
+    background: #f8fafc;
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+    text-decoration: none;
+  }
+  .wkemp-btn--primary,
+  a.wkemp-btn--primary,
+  button.wkemp-btn--primary,
+  button[type="submit"].wkemp-btn--primary,
+  input[type="submit"].wkemp-btn--primary {
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    border-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  .wkemp-btn--primary:hover,
+  button[type="submit"].wkemp-btn--primary:hover {
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    border-color: #1e40af !important;
+    color: #fff !important;
+  }
+  .wkemp-section {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkemp-section > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    background: #e0edff;
+    color: #0f172a;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid transparent;
+  }
+  .wkemp-section > summary::-webkit-details-marker { display: none; }
+  .wkemp-section[open] > summary { border-bottom-color: #cbd5e1; }
+  .wkemp-summary-left { display: inline-flex; align-items: center; gap: 9px; }
+  .wkemp-summary-left svg { color: #1d4ed8; flex-shrink: 0; }
+  .wkemp-chevron { transition: transform 0.15s ease; color: #475569; }
+  .wkemp-section[open] > summary .wkemp-chevron { transform: rotate(180deg); }
+  .wkemp-section-body { padding: 16px 18px; }
+  .wkemp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(180px, 1fr));
+    gap: 14px 16px;
+  }
+  .wkemp-wide { grid-column: span 2; }
+  .wkemp-full { grid-column: 1 / -1; }
+  .wkemp-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .wkemp-field label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin: 0;
+  }
+  .wkemp-req { color: #dc2626; margin-left: 2px; }
+  .wkemp-field input[type="text"],
+  .wkemp-field input[type="email"],
+  .wkemp-field input[type="number"],
+  .wkemp-field input[type="date"],
+  .wkemp-field select,
+  .wkemp-field textarea {
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 13px;
+    box-sizing: border-box;
+    outline: none;
+  }
+  .wkemp-field textarea { min-height: 68px; resize: vertical; }
+  .wkemp-field input:focus,
+  .wkemp-field select:focus,
+  .wkemp-field textarea:focus {
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkemp-login-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    min-height: 36px;
+  }
+  .wkemp-radio {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #0f172a;
+    cursor: pointer;
+    margin: 0;
+  }
+  .wkemp-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    min-height: 36px;
+    cursor: pointer;
+  }
+  .wkemp-hint { font-size: 12px; color: #64748b; margin-top: 2px; }
+  .wkemp-pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: #f3e8ff;
+    color: #6b21a8;
+  }
+  .wkemp-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  @media (max-width: 900px) {
+    .wkemp-grid { grid-template-columns: repeat(2, minmax(160px, 1fr)); }
+    .wkemp-wide { grid-column: span 2; }
+  }
+  @media (max-width: 600px) {
+    .wkemp-grid { grid-template-columns: 1fr; }
+    .wkemp-wide { grid-column: auto; }
+  }
+</style>

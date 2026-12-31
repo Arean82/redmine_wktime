@@ -1,8 +1,15 @@
 <%
   here = request.path.to_s.chomp('/')
+  here = '/wkuser/directory' if here == '/wkuser/index' || (controller_name == 'wkuser' && action_name == 'index')
+  here = '/wkpayroll' if controller_name == 'wkpayrolladmin' && %w[groups group_edit group_show periods period_show runs run_show run_employee rule_packs rule_pack_edit employee_identifiers employee_identifiers_detail identifiers identifier_import].include?(action_name.to_s)
+  here = WktimeHrLegacy.modern_for(here) || here
   module_entries = WktimeHrNav.module_items.map { |item| item.merge(:path => url_for(item[:path])) }
   entries = WktimeHrNav.items.map { |item| item.merge(:path => url_for(item[:path])) }
   admin_entries = WktimeHrNav.admin_items.map { |item| item.merge(:path => url_for(item[:path])) }
+  all_hr_entries = entries + admin_entries
+  active_hr_path = all_hr_entries.select { |item| item[:path] == here }.map { |item| item[:path] }.first
+  active_hr_path ||= all_hr_entries.select { |item| here.start_with?(item[:path] + '/') }
+                                   .map { |item| item[:path] }.max_by { |path| path.length }
 %>
 <aside class="rhr-sidebar">
   <div class="rhr-brand">
@@ -15,15 +22,16 @@
     <% if module_entries.any? %>
       <div class="rhr-nav-section" id="rhr-nav-modules"><%= l(:label_module_plural) %></div>
       <ul aria-labelledby="rhr-nav-modules">
+      <% active_menu = controller.respond_to?(:current_menu_item) ? controller.current_menu_item.to_s : '' %>
       <% module_entries.each do |item| %>
-        <% active = here == item[:path] || here.start_with?(item[:path] + '/') %>
+        <% active = (item[:name].present? && active_menu == item[:name]) || here == item[:path] || here.start_with?(item[:path] + '/') %>
         <li><a href="<%= item[:path] %>"<% if active %> aria-current="page"<% end %>><svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-<%= item[:icon] %>" /></svg><span><%= item[:label] %></span></a></li>
       <% end %>
       </ul>
     <% end %>
     <ul>
       <% entries.each do |item| %>
-      <% active = here == item[:path] || here.start_with?(item[:path] + '/') %>
+      <% active = item[:path] == active_hr_path %>
       <li><a href="<%= item[:path] %>"<% if active %> aria-current="page"<% end %>><svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-<%= item[:icon] %>" /></svg><span><%= item[:label] %></span></a></li>
       <% end %>
     </ul>
@@ -31,7 +39,7 @@
       <div class="rhr-nav-section" id="rhr-nav-admin"><%= l(:label_wk_administration) %></div>
       <ul aria-labelledby="rhr-nav-admin">
       <% admin_entries.each do |item| %>
-        <% active = here == item[:path] || here.start_with?(item[:path] + '/') %>
+        <% active = item[:path] == active_hr_path %>
         <li><a href="<%= item[:path] %>"<% if active %> aria-current="page"<% end %>><svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-<%= item[:icon] %>" /></svg><span><%= item[:label] %></span></a></li>
       <% end %>
       </ul>

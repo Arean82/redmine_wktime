@@ -19,6 +19,7 @@
 # controller keeps in session[controller_name], so applying a query writes that
 # session key and redirects to the list.
 class WkcrmqueriesController < WkcrmController
+  menu_item :wklead
   include WktimeHelper
 
   before_action :require_login

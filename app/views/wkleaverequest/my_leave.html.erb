@@ -5,6 +5,7 @@
     <h1><%= l(:label_wk_my_leave) %></h1>
   </div>
   <div class="rhr-actions">
+    <%= wk_btn(l(:label_wk_leave_calendar), { controller: 'wkleaverequest', action: 'calendar' }, icon: :calendar) %>
     <%= link_to url_for(controller: 'wkleaverequest', action: 'new'), class: 'rhr-btn rhr-btn--primary' do %><%= rhr_icon(:plus) %><span><%= l(:label_new_leave_request) %></span><% end %>
   </div>
 </div>

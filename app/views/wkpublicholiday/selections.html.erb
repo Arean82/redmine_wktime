@@ -2,7 +2,13 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkholidayadmin/tabs' %>
 <div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_optional_holidays) %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="Breadcrumb">
+      <%= link_to l(:label_wk_public_holidays), { controller: 'wkpublicholiday', action: 'index' } %> /
+      <%= l(:label_wk_optional_holidays) %>
+    </nav>
+    <h1><%= l(:label_wk_optional_holidays) %></h1>
+  </div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_public_holidays), { controller: 'wkpublicholiday', action: 'index' }, icon: :chevron) %></div>
 </div>
 <div class="rhr-card">

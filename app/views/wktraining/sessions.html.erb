@@ -2,7 +2,7 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: "wktraining/tabs", locals: { :current => 'catalog' } %>
 <div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_training_sessions) %></h1><div class="rhr-muted rhr-small"><%= @sessions.size %></div></div>
+  <div><h1><%= l(:label_wk_training_sessions) %></h1><div class="rhr-muted rhr-small"><%= @sessions.size %> <%= @sessions.size == 1 ? "session" : "sessions" %></div></div>
   <div class="rhr-actions">
     <%= wk_btn(l(:label_wk_training_completions), { controller: 'wktraining', action: 'completions' }, icon: :check) %>
     <%= wk_btn(l(:label_wk_training), { controller: 'wktraining', action: 'index' }, icon: :chevron) %>

@@ -3,7 +3,13 @@
 <%= render partial: "wktraining/tabs", locals: { :current => 'catalog' } %>
 <% chosen = @course.prerequisite_ids %>
 <div class="rhr-topbar">
-  <div><h1><%= @course.new_record? ? l(:label_wk_new_course) : @course.name %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="Breadcrumb">
+      <%= link_to l(:label_wk_training_catalog), { controller: 'wktraining', action: 'catalog' } %> /
+      <%= @course.new_record? ? l(:label_wk_new_course) : @course.name %>
+    </nav>
+    <h1><%= @course.new_record? ? l(:label_wk_new_course) : @course.name %></h1>
+  </div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_training_catalog), { controller: 'wktraining', action: 'catalog' }, icon: :chevron) %></div>
 </div>
 <%= form_tag({ controller: 'wktraining', action: 'course_save', id: @course.id }, :method => :post) do %>

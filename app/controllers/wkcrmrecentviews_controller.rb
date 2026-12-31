@@ -17,6 +17,7 @@
 
 # The CRM records the signed-in user opened last.
 class WkcrmrecentviewsController < WkcrmController
+  menu_item :wklead
   include WktimeHelper
 
   before_action :require_login

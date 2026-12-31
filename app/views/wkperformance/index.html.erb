@@ -5,7 +5,7 @@
     <h1><%= l(:label_wk_performance) %></h1>
   </div>
   <div class="rhr-actions">
-    <%= link_to url_for(controller: 'wkperformance', action: 'goal_edit'), class: 'rhr-btn rhr-btn--primary' do %><%= wk_icon(:plus) %><span><%= l(:label_wk_new_goal) %></span><% end %>
+    <button type="button" class="rhr-btn rhr-btn--primary" data-wkpg-goal-open><%= wk_icon(:plus) %><span><%= l(:label_wk_new_goal) %></span></button>
     <%= link_to url_for(controller: 'wkperformance', action: 'cycles'), class: 'rhr-btn' do %><%= wk_icon(:chart) %><span><%= l(:label_wk_perf_cycles) %></span><% end %>
   </div>
 </div>
@@ -76,8 +76,10 @@
         </div>
       <% else %>
         <div class="rhr-empty" role="status"><%= wk_icon(:file) %><p><%= l(:label_wk_no_goals_yet) %></p>
-          <%= link_to l(:label_wk_new_goal), { controller: 'wkperformance', action: 'goal_edit' }, class: 'rhr-btn rhr-btn--sm' %></div>
+          <button type="button" class="rhr-btn rhr-btn--sm" data-wkpg-goal-open><%= l(:label_wk_new_goal) %></button></div>
       <% end %>
     </section>
   </div>
 </div>
+
+<%= render partial: 'wkperformance/new_goal_dialog' %>

@@ -2,7 +2,14 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payslip_tabs', locals: { :current => 'templates' } %>
 <div class="rhr-topbar">
-  <div><h1><%= @template.name %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="Breadcrumb">
+      <%= link_to l(:label_wk_payslips), { controller: 'wkpayrolladmin', action: 'payslips' } %> /
+      <%= link_to l(:label_wk_payslip_templates), { controller: 'wkpayrolladmin', action: 'payslip_templates' } %> /
+      <%= @template.name %>
+    </nav>
+    <h1><%= @template.name %></h1>
+  </div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_payslip_templates), { controller: 'wkpayrolladmin', action: 'payslip_templates' }, icon: :chevron) %></div>
 </div>
 <%= form_tag({ controller: 'wkpayrolladmin', action: 'payslip_template_save', id: @template.id }, :method => :post) do %>

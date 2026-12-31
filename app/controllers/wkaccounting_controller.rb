@@ -16,6 +16,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class WkaccountingController < WkbaseController
+  menu_item :wkgltransaction
 
 	before_action :require_login
 	before_action :check_perm_and_redirect, :only => [:index, :edit, :update]

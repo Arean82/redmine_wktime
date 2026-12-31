@@ -2070,7 +2070,7 @@ end
 				when "Dashboards"
 					if showDashboard
 						redirect[:controller] = 'wkdashboard'
-						redirect = { :action => 'employee_dashboard'}
+						redirect = { :action => 'my_dashboard'}
 						return redirect
 					end
 			end

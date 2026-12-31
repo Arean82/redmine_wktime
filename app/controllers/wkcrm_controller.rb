@@ -16,6 +16,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 class WkcrmController < WkbaseController
+  menu_item :wklead
 
   before_action :require_login
   before_action :check_basic_perm, :only => [:index, :edit, :update, :bulk_email]

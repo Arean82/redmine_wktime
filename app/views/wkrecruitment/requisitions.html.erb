@@ -1,9 +1,194 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<style>
+  dialog.wkrq-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(1080px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkrq-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wkrq-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkrq-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkrq-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 13px 20px;
+    flex-shrink: 0;
+  }
+  .wkrq-dlg-title { display: flex; align-items: center; gap: 10px; }
+  .wkrq-dlg-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: #1d4ed8;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkrq-dlg-title h2 { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 700; color: #fff; }
+  .wkrq-dlg-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wkrq-dlg-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wkrq-dlg-body {
+    padding: 14px 20px 12px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .wkrq-dlg-fs {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px 18px 16px;
+    margin: 0;
+    background: #fff;
+  }
+  .wkrq-dlg-fs legend { font-size: 13.5px; font-weight: 700; color: #0f172a; padding: 0 6px; margin: 0; }
+  .wkrq-grid-5 {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px 18px;
+    align-items: start;
+  }
+  .wkrq-grid-req-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px 18px;
+    align-items: start;
+    margin-top: 12px;
+  }
+  .wkrq-span-full { grid-column: 1 / -1; }
+  .wkrq-span-3 { grid-column: 1 / span 3; }
+  .wkrq-span-recruiters { grid-column: 4 / span 2; grid-row: 1 / span 2; }
+  .wkrq-row-top { margin-bottom: 12px; }
+  .wkrq-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .wkrq-field label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkrq-req { color: #dc2626; margin-left: 2px; }
+  .wkrq-field input[type="text"],
+  .wkrq-field input[type="number"],
+  .wkrq-field input[type="date"],
+  .wkrq-field select,
+  .wkrq-field textarea {
+    width: 100%;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkrq-field input[type="text"],
+  .wkrq-field input[type="number"],
+  .wkrq-field input[type="date"],
+  .wkrq-field select:not([multiple]) { height: 34px; }
+  .wkrq-field select[multiple] { padding: 4px 6px; min-height: 112px; height: auto; }
+  .wkrq-field textarea { padding: 8px 10px; min-height: 92px; resize: vertical; }
+  .wkrq-field input:focus,
+  .wkrq-field select:focus,
+  .wkrq-field textarea:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkrq-hint { font-size: 12px; color: #475569; line-height: 1.35; margin-top: 2px; }
+  .wkrq-subtitle { font-size: 12.5px; color: #334155; margin: 0 0 10px; line-height: 1.4; }
+  .wkrq-checks-stack { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .wkrq-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    cursor: pointer;
+    margin: 0;
+  }
+  .wkrq-check input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: #1d4ed8; flex-shrink: 0; }
+  .wkrq-board-check { padding-top: 2px; }
+  .wkrq-board-bottom { margin-top: 12px; }
+  .wkrq-title-input { max-width: 560px; }
+  .wkrq-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+    flex-shrink: 0;
+  }
+  dialog.wkrq-dlg button.wkrq-dlg-btn,
+  dialog.wkrq-dlg button[type="submit"].wkrq-dlg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wkrq-dlg button[type="submit"].wkrq-dlg-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  dialog.wkrq-dlg button[type="submit"].wkrq-dlg-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+  @media (max-width: 900px) {
+    .wkrq-grid-5,
+    .wkrq-grid-req-bottom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wkrq-span-3,
+    .wkrq-span-recruiters { grid-column: 1 / -1; grid-row: auto; }
+  }
+  @media (max-width: 600px) {
+    .wkrq-grid-5,
+    .wkrq-grid-req-bottom { grid-template-columns: 1fr; }
+  }
+</style>
 <div class="rhr-topbar">
   <div><h1><%= l(:label_wk_recruitment) %></h1></div>
   <div class="rhr-actions">
-    <%= link_to l(:label_wk_new_requisition), { controller: 'wkrecruitment', action: 'requisition_edit' }, class: 'rhr-btn rhr-btn--primary' %>
+    <button type="button" class="rhr-btn rhr-btn--primary" id="wkrq-new-btn"><%= l(:label_wk_new_requisition) %></button>
   </div>
 </div>
 <%= render partial: 'wkrecruitment/tabs', locals: { :active => 'requisitions' } %>
@@ -61,3 +246,152 @@
 <% else %>
   <p class="nodata"><%= l(:label_no_data) %></p>
 <% end %>
+
+<% req = @new_requisition || WkRecruitmentRequisition.new %>
+<dialog class="wkrq-dlg" id="wkrq-new-dlg" aria-labelledby="wkrq-new-title">
+  <div class="wkrq-dlg-head">
+    <div class="wkrq-dlg-title">
+      <span class="wkrq-dlg-icon" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+      </span>
+      <h2 id="wkrq-new-title"><%= l(:label_wk_new_requisition) %></h2>
+    </div>
+    <button type="button" class="wkrq-dlg-close" data-wkrq-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+  </div>
+  <%= form_tag({ controller: 'wkrecruitment', action: 'requisition_save' }, :method => :post) do %>
+    <div class="wkrq-dlg-body">
+      <fieldset class="wkrq-dlg-fs">
+        <legend><%= l(:label_wk_rec_requisition) %></legend>
+        <div class="wkrq-row-top">
+          <div class="wkrq-field wkrq-title-input">
+            <label for="dlg_req_title"><%= l(:field_wk_job_title) %><span class="wkrq-req">*</span></label>
+            <%= text_field_tag 'requisition[title]', req.title, :id => 'dlg_req_title', :required => true, :maxlength => 150 %>
+          </div>
+        </div>
+        <div class="wkrq-grid-5">
+          <div class="wkrq-field">
+            <label for="dlg_req_reference"><%= l(:label_wk_reference) %></label>
+            <%= text_field_tag 'requisition[reference]', req.reference, :id => 'dlg_req_reference', :maxlength => 30 %>
+            <div class="wkrq-hint"><%= l(:label_wk_rec_reference_hint) %></div>
+          </div>
+          <div class="wkrq-field">
+            <label for="dlg_req_dept"><%= l(:label_wk_department) %></label>
+            <%= select_tag 'requisition[department_id]', options_for_select((@departments || []).map { |d| [d.name, d.id] }, req.department_id), :include_blank => 'Select...', :id => 'dlg_req_dept' %>
+          </div>
+          <div class="wkrq-field">
+            <label for="dlg_req_position"><%= l(:label_position) %></label>
+            <%= select_tag 'requisition[position_id]', options_for_select((@positions || []).map { |d| [d.name, d.id] }, req.position_id), :include_blank => 'Select...', :id => 'dlg_req_position' %>
+          </div>
+          <div class="wkrq-field">
+            <label for="dlg_req_location"><%= l(:label_wk_location) %></label>
+            <%= select_tag 'requisition[location_id]', options_for_select((@locations || []).map { |loc| [loc.name, loc.id] }, req.location_id), :include_blank => 'Select...', :id => 'dlg_req_location' %>
+          </div>
+          <div class="wkrq-field">
+            <label for="dlg_req_type"><%= l(:field_wk_employment_type) %></label>
+            <%= select_tag 'requisition[employment_type]', options_for_select(WkUser::EMPLOYMENT_TYPES.map { |t| [l("label_wk_employment_type_#{t}"), t] }, req.employment_type), :id => 'dlg_req_type' %>
+          </div>
+        </div>
+        <div class="wkrq-grid-req-bottom">
+          <div class="wkrq-field">
+            <label for="dlg_req_headcount"><%= l(:label_wk_rec_openings) %><span class="wkrq-req">*</span></label>
+            <%= number_field_tag 'requisition[headcount]', req.headcount || 1, :id => 'dlg_req_headcount', :min => 1, :max => 999, :required => true %>
+          </div>
+          <div class="wkrq-field">
+            <label for="dlg_req_target"><%= l(:label_wk_rec_target_start) %></label>
+            <%= date_field_tag 'requisition[target_on]', req.target_start, :id => 'dlg_req_target' %>
+          </div>
+          <div class="wkrq-field">
+            <label for="dlg_req_hiring_manager"><%= l(:label_wk_rec_hiring_manager) %></label>
+            <%= select_tag 'requisition[hiring_manager_id]', options_for_select((@users || []).map { |u| [u.name, u.id] }, req.hiring_manager_id), :include_blank => 'Select...', :id => 'dlg_req_hiring_manager' %>
+          </div>
+          <div class="wkrq-field wkrq-span-recruiters">
+            <label for="dlg_req_recruiters"><%= l(:label_wk_rec_recruiters) %></label>
+            <%= select_tag 'requisition[recruiter_ids][]', options_for_select((@users || []).map { |u| [u.name, u.id] }, req.recruiter_id_list), :multiple => true, :size => 5, :id => 'dlg_req_recruiters' %>
+            <%= hidden_field_tag 'requisition[recruiter_ids][]', '' %>
+            <div class="wkrq-hint"><%= l(:label_wk_rec_recruiters_hint) %></div>
+          </div>
+          <div class="wkrq-field wkrq-span-3">
+            <label for="dlg_req_description"><%= l(:label_wk_rec_job_description) %></label>
+            <%= text_area_tag 'requisition[description]', req.description, :id => 'dlg_req_description', :rows => 4, :maxlength => 20000 %>
+            <div class="wkrq-hint"><%= l(:label_wk_rec_description_hint) %></div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="wkrq-dlg-fs">
+        <legend><%= l(:label_wk_rec_internal_job_board) %></legend>
+        <p class="wkrq-subtitle"><%= l(:label_wk_rec_posting_hint) %></p>
+        <div class="wkrq-checks-stack">
+          <label class="wkrq-check">
+            <%= hidden_field_tag 'requisition[internal_posting]', '0' %>
+            <%= check_box_tag 'requisition[internal_posting]', '1', req.internal_posting?, :id => 'dlg_req_posting' %>
+            <span><%= l(:label_wk_rec_post_this_job) %></span>
+          </label>
+          <label class="wkrq-check">
+            <%= hidden_field_tag 'requisition[posting_everyone]', '0' %>
+            <%= check_box_tag 'requisition[posting_everyone]', '1', req.posting_everyone?, :id => 'dlg_req_post_everyone' %>
+            <span><%= l(:label_wk_rec_posting_everyone) %></span>
+          </label>
+        </div>
+        <div class="wkrq-grid-5">
+          <div class="wkrq-field">
+            <label for="dlg_req_post_groups"><%= l(:label_wk_hr_groups) %></label>
+            <%= select_tag 'requisition[posting_group_ids][]', options_for_select((@groups || []).map { |g| [g.name, g.id] }, req.posting_group_ids.to_s.split(',').map(&:to_i)), :multiple => true, :size => 5, :id => 'dlg_req_post_groups' %>
+            <%= hidden_field_tag 'requisition[posting_group_ids][]', '' %>
+          </div>
+          <div class="wkrq-field">
+            <label for="dlg_req_post_users"><%= l(:label_wk_rec_people) %></label>
+            <%= select_tag 'requisition[posting_user_ids][]', options_for_select((@users || []).map { |u| [u.name, u.id] }, req.posting_user_ids.to_s.split(',').map(&:to_i)), :multiple => true, :size => 5, :id => 'dlg_req_post_users' %>
+            <%= hidden_field_tag 'requisition[posting_user_ids][]', '' %>
+          </div>
+          <div class="wkrq-field">
+            <label for="dlg_req_post_projects"><%= l(:label_wk_rec_project_members) %></label>
+            <%= select_tag 'requisition[posting_project_ids][]', options_for_select((@projects || []).map { |p| [p.name, p.id] }, req.posting_project_ids.to_s.split(',').map(&:to_i)), :multiple => true, :size => 5, :id => 'dlg_req_post_projects' %>
+            <%= hidden_field_tag 'requisition[posting_project_ids][]', '' %>
+            <div class="wkrq-hint"><%= l(:label_wk_rec_posting_project_hint) %></div>
+          </div>
+          <div class="wkrq-field">
+            <label for="dlg_req_post_depts"><%= l(:label_wk_departments) %></label>
+            <%= select_tag 'requisition[posting_department_ids][]', options_for_select((@departments || []).map { |d| [d.name, d.id] }, req.posting_department_ids.to_s.split(',').map(&:to_i)), :multiple => true, :size => 5, :id => 'dlg_req_post_depts' %>
+            <%= hidden_field_tag 'requisition[posting_department_ids][]', '' %>
+            <div class="wkrq-hint"><%= l(:label_wk_rec_including_subdepartments) %></div>
+          </div>
+          <div class="wkrq-field wkrq-board-check">
+            <label class="wkrq-check">
+              <%= hidden_field_tag 'requisition[allow_referrals]', '0' %>
+              <%= check_box_tag 'requisition[allow_referrals]', '1', req.allow_referrals?, :id => 'dlg_req_allow_ref' %>
+              <span><%= l(:label_wk_rec_may_refer) %></span>
+            </label>
+          </div>
+        </div>
+        <div class="wkrq-board-bottom">
+          <label class="wkrq-check">
+            <%= hidden_field_tag 'requisition[allow_internal_applications]', '0' %>
+            <%= check_box_tag 'requisition[allow_internal_applications]', '1', req.allow_internal_applications?, :id => 'dlg_req_allow_apply' %>
+            <span><%= l(:label_wk_rec_allow_apply) %></span>
+          </label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="wkrq-dlg-foot">
+      <button type="submit" class="wkrq-dlg-btn wkrq-dlg-btn--primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span><%= l(:label_wk_rec_save_draft) %></span>
+      </button>
+      <button type="button" class="wkrq-dlg-btn" data-wkrq-close><%= l(:button_cancel) %></button>
+    </div>
+  <% end %>
+</dialog>
+<script>
+  (function() {
+    var dlg = document.getElementById('wkrq-new-dlg');
+    var btn = document.getElementById('wkrq-new-btn');
+    if (btn && dlg) {
+      btn.addEventListener('click', function() { dlg.showModal(); });
+    }
+    document.addEventListener('click', function(e) {
+      var closeBtn = e.target && e.target.closest ? e.target.closest('[data-wkrq-close]') : null;
+      if (closeBtn && dlg) dlg.close();
+    });
+  })();
+</script>

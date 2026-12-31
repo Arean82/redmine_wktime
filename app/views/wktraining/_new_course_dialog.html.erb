@@ -1,0 +1,251 @@
+<style>
+  dialog.wknc-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(760px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wknc-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wknc-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wknc-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wknc-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 13px 20px;
+    flex-shrink: 0;
+  }
+  .wknc-dlg-title { display: flex; align-items: center; gap: 10px; }
+  .wknc-dlg-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: #1d4ed8;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wknc-dlg-title h2 { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 700; color: #fff; }
+  .wknc-dlg-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wknc-dlg-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wknc-dlg-body { padding: 14px 20px 10px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wknc-dlg-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 16px 20px 18px;
+    background: #fff;
+  }
+  .wknc-dlg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 30px; align-items: start; }
+  @media (max-width: 680px) { .wknc-dlg-grid { grid-template-columns: 1fr; } }
+  .wknc-dlg-col { display: flex; flex-direction: column; gap: 11px; }
+  .wknc-dlg-field { display: flex; flex-direction: column; gap: 5px; }
+  .wknc-dlg-field label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wknc-req { color: #dc2626; margin-left: 2px; }
+  .wknc-dlg-field input[type="text"],
+  .wknc-dlg-field input[type="number"],
+  .wknc-dlg-field select,
+  .wknc-dlg-field textarea {
+    width: 100%;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wknc-dlg-field input[type="text"],
+  .wknc-dlg-field input[type="number"],
+  .wknc-dlg-field select { height: 35px; }
+  .wknc-dlg-field input#dlg_course_currency { max-width: 110px; }
+  .wknc-dlg-field textarea { padding: 8px 10px; min-height: 76px; resize: vertical; }
+  .wknc-dlg-field input:focus,
+  .wknc-dlg-field select:focus,
+  .wknc-dlg-field textarea:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wknc-checks-title { font-size: 13px; font-weight: 700; color: #0f172a; margin: 2px 0 4px; }
+  .wknc-checks { display: flex; flex-direction: column; gap: 6px; }
+  .wknc-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #0f172a;
+    cursor: pointer;
+    margin: 0;
+  }
+  .wknc-check--bold { font-weight: 700; margin-top: 4px; }
+  .wknc-check input[type="checkbox"] { width: 15px; height: 15px; accent-color: #1d4ed8; margin: 0; }
+  .wknc-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+    flex-shrink: 0;
+  }
+  dialog.wknc-dlg button.wknc-dlg-btn,
+  dialog.wknc-dlg button[type="submit"].wknc-dlg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wknc-dlg button[type="submit"].wknc-dlg-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  dialog.wknc-dlg button[type="submit"].wknc-dlg-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+</style>
+
+<dialog class="wknc-dlg" id="wknc-new-dlg" aria-labelledby="wknc-new-title">
+  <div class="wknc-dlg-head">
+    <div class="wknc-dlg-title">
+      <span class="wknc-dlg-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      </span>
+      <h2 id="wknc-new-title"><%= l(:label_wk_new_course) %></h2>
+    </div>
+    <button type="button" class="wknc-dlg-close" data-wknc-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+  </div>
+  <%= form_tag({ controller: 'wktraining', action: 'course_save' }, :method => :post) do %>
+    <div class="wknc-dlg-body">
+      <div class="wknc-dlg-box">
+        <div class="wknc-dlg-grid">
+          <div class="wknc-dlg-col">
+            <div class="wknc-dlg-field">
+              <label for="dlg_course_name"><%= l(:label_wk_title) %><span class="wknc-req">*</span></label>
+              <%= text_field_tag 'course[name]', nil, :id => 'dlg_course_name', :required => true %>
+            </div>
+            <div class="wknc-dlg-field">
+              <label for="dlg_course_code"><%= l(:label_wk_code) %></label>
+              <%= text_field_tag 'course[code]', nil, :id => 'dlg_course_code' %>
+            </div>
+            <div class="wknc-dlg-field">
+              <label for="dlg_course_category"><%= l(:label_wk_category) %></label>
+              <%= text_field_tag 'course[category]', nil, :id => 'dlg_course_category' %>
+            </div>
+            <div class="wknc-dlg-field">
+              <label for="dlg_course_delivery"><%= l(:label_wk_delivery) %></label>
+              <%= select_tag 'course[delivery]', options_for_select([[l(:label_wk_all), '']] + WkTraining::DELIVERIES.map { |d| [l("label_wk_delivery_#{d}"), d] }), :id => 'dlg_course_delivery' %>
+            </div>
+            <div class="wknc-dlg-field">
+              <label for="dlg_course_duration"><%= l(:label_wk_duration_hours) %></label>
+              <%= number_field_tag 'course[duration_hours]', nil, :step => 0.5, :min => 0, :id => 'dlg_course_duration' %>
+            </div>
+            <div class="wknc-dlg-field">
+              <label for="dlg_course_provider"><%= l(:label_wk_provider) %></label>
+              <%= text_field_tag 'course[provider]', nil, :id => 'dlg_course_provider' %>
+            </div>
+            <div class="wknc-dlg-field">
+              <label for="dlg_course_valid"><%= l(:label_wk_valid_for_months) %></label>
+              <%= number_field_tag 'course[valid_months]', nil, :min => 0, :id => 'dlg_course_valid' %>
+            </div>
+          </div>
+          <div class="wknc-dlg-col">
+            <div class="wknc-dlg-field">
+              <label for="dlg_course_description"><%= l(:label_wk_description) %></label>
+              <%= text_area_tag 'course[description]', nil, :rows => 3, :id => 'dlg_course_description' %>
+            </div>
+            <div class="wknc-checks">
+              <div class="wknc-checks-title">Include in training</div>
+              <label class="wknc-check" for="dlg_course_mandatory">
+                <%= check_box_tag 'course[is_mandatory]', '1', false, :id => 'dlg_course_mandatory' %>
+                <span><%= l(:label_wk_mandatory) %></span>
+              </label>
+              <label class="wknc-check" for="dlg_course_approval">
+                <%= check_box_tag 'course[approval_required]', '1', false, :id => 'dlg_course_approval' %>
+                <span><%= l(:label_wk_enrolment_needs_approval) %></span>
+              </label>
+              <% (@prerequisites || []).each do |p| %>
+                <label class="wknc-check" for="dlg_course_prereq_<%= p.id %>">
+                  <%= check_box_tag 'course[prerequisite_ids][]', p.id, false, :id => "dlg_course_prereq_#{p.id}" %>
+                  <span><%= p.name %></span>
+                </label>
+              <% end %>
+            </div>
+            <div class="wknc-dlg-field">
+              <label for="dlg_course_cost"><%= l(:label_wk_cost_per_participant) %></label>
+              <%= text_field_tag 'course[cost_per_participant]', nil, :id => 'dlg_course_cost' %>
+            </div>
+            <div class="wknc-dlg-field">
+              <label for="dlg_course_currency"><%= l(:label_wk_currency) %></label>
+              <%= text_field_tag 'course[currency]', nil, :id => 'dlg_course_currency' %>
+            </div>
+            <label class="wknc-check wknc-check--bold" for="dlg_course_active">
+              <%= check_box_tag 'course[active]', '1', true, :id => 'dlg_course_active' %>
+              <span><%= l(:label_wk_leave_type_status_active) %></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="wknc-dlg-foot">
+      <button type="submit" class="wknc-dlg-btn wknc-dlg-btn--primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span><%= l(:button_create) %></span>
+      </button>
+      <button type="button" class="wknc-dlg-btn" data-wknc-close><%= l(:button_cancel) %></button>
+    </div>
+  <% end %>
+</dialog>
+<script>
+  (function() {
+    var dlg = document.getElementById('wknc-new-dlg');
+    document.addEventListener('click', function(e) {
+      var openBtn = e.target && e.target.closest ? e.target.closest('[data-wknc-open]') : null;
+      if (openBtn && dlg) {
+        dlg.showModal();
+        return;
+      }
+      var closeBtn = e.target && e.target.closest ? e.target.closest('[data-wknc-close]') : null;
+      if (closeBtn && dlg) dlg.close();
+    });
+  })();
+</script>

@@ -1,90 +1,397 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payslip_tabs', locals: { :current => 'payslips' } %>
+<style>
+  .wkpsl-wrap {
+    margin: 8px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkpsl-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 6px 0 16px;
+  }
+  .wkpsl-title-group { display: flex; align-items: center; gap: 12px; }
+  .wkpsl-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #1d4ed8;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkpsl-title-group h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; line-height: 1.15; }
+  .wkpsl-sub { margin: 2px 0 0; font-size: 13px; color: #475569; }
+  .wkpsl-btn,
+  a.wkpsl-btn,
+  button.wkpsl-btn,
+  button[type="submit"].wkpsl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 15px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  a.wkpsl-btn:hover,
+  button.wkpsl-btn:hover,
+  button[type="submit"].wkpsl-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; text-decoration: none; }
+  button.wkpsl-btn--primary,
+  button[type="submit"].wkpsl-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  button.wkpsl-btn--primary:hover,
+  button[type="submit"].wkpsl-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    color: #fff !important;
+  }
+  a.wkpsl-btn--sm { height: 30px; padding: 0 10px; font-size: 12.5px; }
+  .wkpsl-filter-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkpsl-filters {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+  .wkpsl-field { display: flex; flex-direction: column; gap: 5px; flex: 1 1 150px; min-width: 120px; }
+  .wkpsl-field--search { flex: 1.5 1 220px; }
+  .wkpsl-field--year { flex: 0 1 130px; }
+  .wkpsl-field label { font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkpsl-field input,
+  .wkpsl-field select {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkpsl-field input:focus,
+  .wkpsl-field select:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkpsl-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkpsl-table-wrap { overflow-x: auto; }
+  .wkpsl-table { width: 100%; border-collapse: collapse; min-width: 820px; }
+  .wkpsl-table thead th {
+    background: #dbe8fb;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid #c4d8f5;
+    white-space: nowrap;
+  }
+  .wkpsl-table thead th.c,
+  .wkpsl-table tbody td.c { text-align: center; }
+  .wkpsl-table tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  .wkpsl-table tbody tr:last-child td { border-bottom: 0; }
+  .wkpsl-table tbody tr:hover td { background: #f8fbff; }
+  .wkpsl-table a.wkpsl-period { color: #1d4ed8; font-weight: 600; text-decoration: none; }
+  .wkpsl-table a.wkpsl-period:hover { text-decoration: underline; }
+  .wkpsl-emp-id { color: #64748b; font-size: 12px; margin-left: 4px; }
+  .wkpsl-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wkpsl-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .wkpsl-pill--success { background: #dcfce7; color: #166534; }
+  .wkpsl-pill--neutral { background: #f1f5f9; color: #475569; }
+  .wkpsl-pill--danger { background: #fee2e2; color: #b91c1c; }
+  .wkpsl-count { padding: 8px 14px; font-size: 12.5px; color: #64748b; border-top: 1px solid #e2e8f0; background: #f8fafc; }
+  /* New Payslip popup dialog */
+  dialog.wkpsl-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(560px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkpsl-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wkpsl-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  .wkpsl-dlg-head, .wkpsl-dlg-foot { flex-shrink: 0; }
+  dialog.wkpsl-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkpsl-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 14px 20px;
+  }
+  .wkpsl-dlg-title { display: flex; align-items: center; gap: 9px; }
+  .wkpsl-dlg-title h2 { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 700; color: #fff; }
+  .wkpsl-dlg-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wkpsl-dlg-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wkpsl-dlg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+    padding: 20px 22px 18px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  @media (max-width: 560px) { .wkpsl-dlg-grid { grid-template-columns: 1fr; } }
+  .wkpsl-dlg-field { display: flex; flex-direction: column; gap: 6px; }
+  .wkpsl-dlg-field label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkpsl-req { color: #dc2626; margin-left: 2px; }
+  .wkpsl-dlg-field input,
+  .wkpsl-dlg-field select {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkpsl-dlg-field select#payslip_status { max-width: 140px; }
+  .wkpsl-dlg-field input:focus,
+  .wkpsl-dlg-field select:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkpsl-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 22px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  dialog.wkpsl-dlg button.wkpsl-btn,
+  dialog.wkpsl-dlg button[type="submit"].wkpsl-btn {
+    height: 36px;
+    block-size: 36px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wkpsl-dlg button[type="submit"].wkpsl-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+</style>
 
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_payslips) %></h1></div>
-  <div class="rhr-actions">
-    <%= button_tag(:type => 'button', :class => 'rhr-btn rhr-btn--primary',
-                   :data => { :wk_action => 'open-dialog', :wk_target => 'ps-new-dialog' }) do %><%= wk_icon(:plus) %><span><%= l(:label_wk_new_payslip) %></span><% end %>
-  </div>
-</div>
-<section class="rhr-card">
-<%= form_tag({ controller: 'wkpayrolladmin', action: 'payslips' }, :method => :get, :class => 'rhr-filters') do %>
-  <div class="rhr-field">
-    <label for="rps-q"><%= l(:label_wk_search) %></label>
-    <%= search_field_tag 'q', @q, :id => 'rps-q', :placeholder => l(:label_wk_payslip_search_placeholder) %>
-  </div>
-  <div class="rhr-field">
-    <label for="rps-status"><%= l(:field_status) %></label>
-    <%= select_tag 'status', options_for_select([[l(:label_wk_all), '']] +
-                    [['issued', l(:label_wk_status_issued)], ['superseded', l(:label_wk_status_replaced)],
-                     ['withdrawn', l(:label_wk_status_withdrawn)]].map { |v, lbl| [lbl, v] }, @status), :id => 'rps-status' %>
-  </div>
-  <div class="rhr-field">
-    <label for="rps-year"><%= l(:label_wk_year) %></label>
-    <%= number_field_tag 'year', @year, :id => 'rps-year', :min => 2000, :max => 2200 %>
-  </div>
-  <div class="rhr-field">
-    <label for="rps-entity"><%= l(:label_wk_company) %></label>
-    <%= select_tag 'company', options_for_select([[l(:label_wk_all), '']] + @companies.map { |x| [x, x] }, @company), :id => 'rps-entity' %>
-  </div>
-  <div class="rhr-form-actions">
-    <%= button_tag(:class => 'rhr-btn', :name => nil) do %><%= wk_icon(:filter) %><span><%= l(:button_apply) %></span><% end %>
-  </div>
-<% end %>
-
-<dialog class="rhr-dialog" id="ps-new-dialog" aria-labelledby="ps-new-title">
-  <h2 id="ps-new-title"><%= l(:label_wk_new_payslip) %></h2>
-  <%= form_tag({ controller: 'wkpayrolladmin', action: 'payslip_save' }, :method => :post) do %>
-    <fieldset class="rhr-fieldset"><legend><%= l(:label_wk_new_payslip) %></legend>
-      <div class="rhr-fields">
-        <div class="rhr-field"><label for="payslip_user_id"><%= l(:label_employee) %></label>
-          <%= select_tag 'payslip[user_id]', options_for_select(@users.map { |u| [u.name, u.id] }), :id => 'payslip_user_id', :required => true %></div>
-        <div class="rhr-field"><label for="payslip_period_name"><%= l(:label_wk_payroll_periods) %></label>
-          <%= select_tag 'payslip[period_name]', options_for_select(@period_names, @default_period_name),
-                         :include_blank => true, :id => 'payslip_period_name', :required => true %></div>
-        <div class="rhr-field"><label for="payslip_gross"><%= l(:label_wk_gross) %></label><%= number_field_tag 'payslip[gross]', 0, :step => '0.01', :id => 'payslip_gross' %></div>
-        <div class="rhr-field"><label for="payslip_deductions"><%= l(:label_wk_deductions) %></label><%= number_field_tag 'payslip[deductions]', 0, :step => '0.01', :id => 'payslip_deductions' %></div>
-        <div class="rhr-field"><label for="payslip_issued_on"><%= l(:label_wk_issued_on) %></label><%= date_field_tag 'payslip[issued_on]', nil, :id => 'payslip_issued_on' %></div>
-        <div class="rhr-field"><label for="payslip_status"><%= l(:field_status) %></label>
-          <%= select_tag 'payslip[status]', options_for_select(WkPayslip::STATUSES, 'draft'), :id => 'payslip_status' %></div>
+<div class="wkpsl-wrap">
+  <div class="wkpsl-head">
+    <div class="wkpsl-title-group">
+      <span class="wkpsl-icon-box" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+      </span>
+      <div>
+        <h1><%= l(:label_wk_payslips) %></h1>
+        <p class="wkpsl-sub">Manage employee payslips</p>
       </div>
-    </fieldset>
-    <div class="rhr-form-actions">
-      <%= button_tag(:class => 'rhr-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:check) %><span><%= l(:button_save) %></span><% end %>
-      <%= button_tag(l(:button_cancel), :type => 'button', :class => 'rhr-btn',
-                     :data => { :wk_action => 'close-dialog' }) %>
     </div>
-  <% end %>
-</dialog>
-<p class="rhr-small rhr-muted"><%= l(:label_wk_payslips_count, :count => @payslips.size) %></p>
-<% pill = { 'issued' => 'success', 'paid' => 'success', 'superseded' => 'neutral', 'withdrawn' => 'danger', 'draft' => 'neutral' } %>
-<div class="rhr-table-wrap">
-  <table class="rhr-table">
-    <caption class="rhr-visually-hidden"><%= l(:label_wk_payslips) %></caption>
-    <thead><tr>
-      <th scope="col"><%= l(:label_wk_pay_period) %></th>
-      <th scope="col"><%= l(:label_employee) %></th>
-      <th scope="col"><%= l(:label_wk_reference) %></th>
-      <th scope="col" class="rhr-hide-sm"><%= l(:label_wk_company) %></th>
-      <th scope="col" class="rhr-hide-sm"><%= l(:label_wk_payment_date) %></th>
-      <th scope="col"><%= l(:field_status) %></th>
-      <th scope="col"><span class="rhr-visually-hidden"><%= l(:label_wk_download) %></span></th>
-    </tr></thead>
-    <tbody>
-      <% @payslips.each do |p| %>
-        <tr>
-          <td><%= link_to p.period_name, { controller: 'wkpayrolladmin', action: 'payslip_show', id: p.id } %></td>
-          <td><%= p.user&.name %> <span class="rhr-muted rhr-small"><%= p.user&.wk_user&.employee_id %></span></td>
-          <td><code><%= p.reference.presence || "##{p.id}" %></code></td>
-          <td class="rhr-hide-sm"><%= p.company_name %></td>
-          <td class="rhr-hide-sm"><%= (p.payment_date || p.issued_on).present? ? (p.payment_date || p.issued_on).to_date.strftime('%m/%d/%Y') : '' %></td>
-          <td><span class="rhr-pill rhr-pill--<%= pill[p.status] || 'neutral' %>"><%= l(:"label_wk_status_#{p.status_label}", :default => p.status_label) %></span></td>
-          <td><%= link_to({ controller: 'wkpayrolladmin', action: 'payslip_download', id: p.id }, :class => 'rhr-btn rhr-btn--sm') do %><%= wk_icon(:download) %><span class="rhr-hide-sm"><%= l(:label_wk_download) %></span><% end %></td>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
+    <button type="button" class="wkpsl-btn wkpsl-btn--primary" data-wk-action="open-dialog" data-wk-target="ps-new-dialog">
+      <span aria-hidden="true">+</span><span><%= l(:label_wk_new_payslip) %></span>
+    </button>
+  </div>
+
+  <div class="wkpsl-filter-card">
+    <%= form_tag({ controller: 'wkpayrolladmin', action: 'payslips' }, :method => :get, :class => 'wkpsl-filters') do %>
+      <div class="wkpsl-field wkpsl-field--search">
+        <label for="rps-q"><%= l(:label_wk_search) %></label>
+        <%= search_field_tag 'q', @q, :id => 'rps-q', :placeholder => l(:label_wk_payslip_search_placeholder) %>
+      </div>
+      <div class="wkpsl-field">
+        <label for="rps-status"><%= l(:field_status) %></label>
+        <%= select_tag 'status', options_for_select([[l(:label_wk_all), '']] +
+                        [['issued', l(:label_wk_status_issued)], ['superseded', l(:label_wk_status_replaced)],
+                         ['withdrawn', l(:label_wk_status_withdrawn)]].map { |v, lbl| [lbl, v] }, @status), :id => 'rps-status' %>
+      </div>
+      <div class="wkpsl-field wkpsl-field--year">
+        <label for="rps-year"><%= l(:label_wk_year) %></label>
+        <%= number_field_tag 'year', @year, :id => 'rps-year', :min => 2000, :max => 2200 %>
+      </div>
+      <div class="wkpsl-field">
+        <label for="rps-entity"><%= l(:label_wk_company) %></label>
+        <%= select_tag 'company', options_for_select([[l(:label_wk_all), '']] + @companies.map { |x| [x, x] }, @company), :id => 'rps-entity' %>
+      </div>
+      <button type="submit" class="wkpsl-btn" name="">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        <span><%= l(:button_apply) %></span>
+      </button>
+    <% end %>
+  </div>
+
+  <% pill = { 'issued' => 'success', 'paid' => 'success', 'superseded' => 'neutral', 'withdrawn' => 'danger', 'draft' => 'neutral' } %>
+  <div class="wkpsl-card">
+    <div class="wkpsl-table-wrap">
+      <table class="wkpsl-table">
+        <caption class="rhr-visually-hidden"><%= l(:label_wk_payslips) %></caption>
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_wk_pay_period) %></th>
+            <th scope="col"><%= l(:label_employee) %></th>
+            <th scope="col"><%= l(:label_wk_reference) %></th>
+            <th scope="col"><%= l(:label_wk_company) %></th>
+            <th scope="col"><%= l(:label_wk_payment_date) %></th>
+            <th scope="col" class="c"><%= l(:field_status) %></th>
+            <th scope="col" class="c" style="width:128px;"><%= l(:label_wk_actions) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @payslips.each do |p| %>
+            <tr>
+              <td><%= link_to p.period_name, { controller: 'wkpayrolladmin', action: 'payslip_show', id: p.id }, class: 'wkpsl-period' %></td>
+              <td><%= p.user&.name %><% if p.user&.wk_user&.employee_id.present? %><span class="wkpsl-emp-id"><%= p.user.wk_user.employee_id %></span><% end %></td>
+              <td><code><%= p.reference.presence || "##{p.id}" %></code></td>
+              <td><%= p.company_name %></td>
+              <td><%= (p.payment_date || p.issued_on).present? ? (p.payment_date || p.issued_on).to_date.strftime('%m/%d/%Y') : '' %></td>
+              <td class="c"><span class="wkpsl-pill wkpsl-pill--<%= pill[p.status] || 'neutral' %>"><span class="dot"></span><%= l(:"label_wk_status_#{p.status_label}", :default => p.status_label.to_s.capitalize) %></span></td>
+              <td class="c">
+                <%= link_to({ controller: 'wkpayrolladmin', action: 'payslip_download', id: p.id }, :class => 'wkpsl-btn wkpsl-btn--sm') do %>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span><%= l(:label_wk_download) %></span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+          <% if @payslips.empty? %>
+            <tr><td colspan="7" class="nodata"><%= l(:label_no_data) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <div class="wkpsl-count"><%= l(:label_wk_payslips_count, :count => @payslips.size) %></div>
+  </div>
+
+  <dialog class="wkpsl-dlg" id="ps-new-dialog" aria-labelledby="ps-new-title">
+    <div class="wkpsl-dlg-head">
+      <div class="wkpsl-dlg-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        <h2 id="ps-new-title"><%= l(:label_wk_new_payslip) %></h2>
+      </div>
+      <button type="button" class="wkpsl-dlg-close" data-wk-action="close-dialog" aria-label="<%= l(:button_cancel) %>">&times;</button>
+    </div>
+    <%= form_tag({ controller: 'wkpayrolladmin', action: 'payslip_save' }, :method => :post) do %>
+      <div class="wkpsl-dlg-grid">
+        <div class="wkpsl-dlg-field">
+          <label for="payslip_user_id"><%= l(:label_employee) %><span class="wkpsl-req">*</span></label>
+          <%= select_tag 'payslip[user_id]', options_for_select(@users.map { |u| [u.name, u.id] }), :id => 'payslip_user_id', :required => true %>
+        </div>
+        <div class="wkpsl-dlg-field">
+          <label for="payslip_period_name"><%= l(:label_wk_payroll_periods) %><span class="wkpsl-req">*</span></label>
+          <%= select_tag 'payslip[period_name]', options_for_select(@period_names, @default_period_name), :include_blank => true, :id => 'payslip_period_name', :required => true %>
+        </div>
+        <div class="wkpsl-dlg-field">
+          <label for="payslip_gross"><%= l(:label_wk_gross) %></label>
+          <%= number_field_tag 'payslip[gross]', 0, :step => '0.01', :id => 'payslip_gross' %>
+        </div>
+        <div class="wkpsl-dlg-field">
+          <label for="payslip_deductions"><%= l(:label_wk_deductions) %></label>
+          <%= number_field_tag 'payslip[deductions]', 0, :step => '0.01', :id => 'payslip_deductions' %>
+        </div>
+        <div class="wkpsl-dlg-field">
+          <label for="payslip_issued_on"><%= l(:label_wk_issued_on) %></label>
+          <%= date_field_tag 'payslip[issued_on]', nil, :id => 'payslip_issued_on' %>
+        </div>
+        <div class="wkpsl-dlg-field">
+          <label for="payslip_status"><%= l(:field_status) %></label>
+          <%= select_tag 'payslip[status]', options_for_select(WkPayslip::STATUSES.map { |s| [s.to_s.capitalize, s] }, 'draft'), :id => 'payslip_status' %>
+        </div>
+      </div>
+      <div class="wkpsl-dlg-foot">
+        <button type="submit" class="wkpsl-btn wkpsl-btn--primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span><%= l(:button_save) %></span>
+        </button>
+        <button type="button" class="wkpsl-btn" data-wk-action="close-dialog"><%= l(:button_cancel) %></button>
+      </div>
+    <% end %>
+  </dialog>
 </div>
-</section>

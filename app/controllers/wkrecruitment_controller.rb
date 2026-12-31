@@ -22,7 +22,8 @@ class WkrecruitmentController < WkbaseController
 
   def load_requisition_list
     @requisitions = WkRecruitmentRequisition.includes(:department, :hiring_manager, :location).recent.limit(200).to_a
-    @departments = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a
+    load_requisition_options
+    @new_requisition = WkRecruitmentRequisition.new
     @department_options = requisition_department_options
     @status = params[:status].presence || 'live'
     @department_id = params[:department_id].presence

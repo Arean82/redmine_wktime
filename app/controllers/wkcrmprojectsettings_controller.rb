@@ -17,6 +17,7 @@
 
 # Per-project CRM switches: which CRM features are on for a project.
 class WkcrmprojectsettingsController < WkcrmController
+  menu_item :wklead
   include WktimeHelper
 
   before_action :require_login

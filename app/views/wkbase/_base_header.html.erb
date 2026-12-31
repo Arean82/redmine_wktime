@@ -39,7 +39,11 @@
     if (path.indexOf('/wk') === -1) return;
 
     var tables = document.querySelectorAll('#content table.list');
+    if (path.indexOf('/wktime/edit') !== -1 || path.indexOf('/wkexpense/edit') !== -1 || path.endsWith('/edit')) {
+      tables = [];
+    }
     tables.forEach(function(table) {
+      if (table.id === 'wktimeStatus' || table.id === 'wktimeOptions' || table.id === 'issueTable') return;
       if (table.previousElementSibling && table.previousElementSibling.classList.contains('erpmine-quick-search')) return;
       var input = document.createElement('input');
       input.type = 'search';

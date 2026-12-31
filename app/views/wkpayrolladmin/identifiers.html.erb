@@ -2,7 +2,7 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'identifiers' } %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_payroll_identifiers) %></h2><div class="rhr-muted rhr-small"><%= @identifiers.size %></div></div>
+  <div><h2><%= l(:label_wk_payroll_identifiers) %></h2><div class="rhr-muted rhr-small"><%= @identifiers.size %> <%= @identifiers.size == 1 ? 'identifier' : 'identifiers' %></div></div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_payroll_admin), { controller: 'wkpayrolladmin', action: 'index' }, icon: :chevron) %></div>
 </div>
 <div class="rhr-card">
@@ -19,7 +19,7 @@
 </div>
 <div class="rhr-card">
   <% if @identifiers.any? %>
-    <table class="rhr-table">
+    <div class="rhr-table-wrap"><table class="rhr-table">
       <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col" style="width:160px;"><%= l(:label_wk_type) %></th><th scope="col"><%= l(:field_wk_value) %></th><th scope="col"><%= l(:label_wk_note) %></th><th scope="col" class="actions"></th></tr></thead>
       <tbody>
         <% @identifiers.each do |i| %>
@@ -36,7 +36,7 @@
           </tr>
         <% end %>
       </tbody>
-    </table>
+    </table></div>
   <% else %>
     <p class="nodata"><%= l(:label_no_data) %></p>
   <% end %>

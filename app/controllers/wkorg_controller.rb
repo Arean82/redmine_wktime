@@ -1,6 +1,7 @@
 # Organisation master data: departments, job grades, positions, cost centres and
 # legal entities, stored as WkCrmEnumeration rows (types DP, JG, PS, CC, LE).
 class WkorgController < WkbaseController
+  menu_item :wkattendance
   include WktimeHelper
 
   TYPES = { 'DP' => 'departments', 'JG' => 'job_grades', 'PS' => 'positions', 'CC' => 'cost_centers',

@@ -8,13 +8,7 @@
 #   * the modern side is the rhr screen of the HR navigation;
 #   * the legacy side is the ERPmine view shipped with the plugin.
 module WktimeHrLegacy
-  PAIRS = {
-    '/wkattendance' => '/wkattendance/index_legacy',
-    '/wkattendance/clockindex' => '/wkattendance/clockindex_legacy',
-    '/wkpayroll' => '/wkpayroll/index_legacy',
-    '/wkuser/directory' => '/wkuser',
-    '/wkleaverequest/calendar' => '/wkleaverequest/calendar_legacy'
-  }.freeze
+  PAIRS = {}.freeze
 
   # Returns the legacy ERPmine URL paired with the given modern path.
   def self.legacy_url_for(modern_path, _user = nil)

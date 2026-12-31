@@ -121,7 +121,6 @@ class WkleaverequestController < WkbaseController
       to = r.end_date.to_date < @end_date ? r.end_date.to_date : @end_date
       (from..to).each { |d| @leave_map[[r.user_id, d]] = r }
     end
-    render :action => 'calendar_legacy' if action_name == 'calendar' && !wk_ui_modern?
   end
 
   # Department select options of the calendar filter: every department with its
@@ -143,10 +142,9 @@ class WkleaverequestController < WkbaseController
     options
   end
 
-  # The older calendar grid kept as the legacy side of the Modern/Legacy switch.
+  # Redirect legacy calendar route to the unified modern calendar.
   def calendar_legacy
-    calendar
-    render :action => 'calendar_legacy'
+    redirect_to :action => 'calendar'
   end
 
   def approvals

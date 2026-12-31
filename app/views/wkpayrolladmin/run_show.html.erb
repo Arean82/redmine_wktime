@@ -1,8 +1,14 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'groups' } %>
+<%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'runs' } %>
 <div class="rhr-topbar">
-  <div><h1><%= @run.period&.name %> &middot; <%= @run.status %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="Breadcrumb">
+      <%= link_to l(:label_wk_payroll_runs), { controller: 'wkpayrolladmin', action: 'runs' } %> /
+      <%= @run.period&.name.presence || "##{@run.id}" %>
+    </nav>
+    <h1><%= @run.period&.name %> &middot; <%= @run.status %></h1>
+  </div>
   <div class="rhr-actions">
     <%= form_tag({ controller: 'wkpayrolladmin', action: 'run_create', id: @run.id }, :method => :post, :style => 'display:inline;') do %>
       <%= hidden_field_tag 'run[period_id]', @run.period_id %>
@@ -20,7 +26,7 @@
 </div>
 <section class="rhr-card" aria-labelledby="run-employees">
   <h2 id="run-employees" class="rhr-card-title"><%= l(:label_wk_employees) %></h2>
-  <table class="rhr-table">
+  <div class="rhr-table-wrap"><table class="rhr-table">
     <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col"><%= l(:field_status) %></th><th scope="col"><%= l(:label_wk_gross) %></th><th scope="col"><%= l(:label_wk_deductions) %></th><th scope="col"><%= l(:label_wk_net) %></th><th scope="col"><%= l(:label_wk_change_prev_period) %></th><th scope="col"><%= l(:label_wk_payment) %></th></tr></thead>
     <tbody>
       <% @payslips.each do |p| %>
@@ -38,7 +44,7 @@
         <tr><td colspan="7" class="nodata"><%= l(:label_no_data) %></td></tr>
       <% end %>
     </tbody>
-  </table>
+  </table></div>
 </section>
 <section class="rhr-card" aria-labelledby="run-approvals">
   <h2 id="run-approvals" class="rhr-card-title"><%= l(:label_wk_approvals) %></h2>

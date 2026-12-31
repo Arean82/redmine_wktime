@@ -1,15 +1,246 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <% html_title l(:label_wk_leave) %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<style>
+  .wklv-wrap {
+    margin: 8px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wklv-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 6px 0 16px;
+  }
+  .wklv-title-group { display: flex; align-items: center; gap: 12px; }
+  .wklv-icon-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wklv-title-group h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; line-height: 1.15; }
+  .wklv-count { margin: 2px 0 0; font-size: 13px; color: #334155; font-weight: 600; }
+  .wklv-head-links { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .wklv-head-sep { width: 1px; height: 22px; background: #cbd5e1; }
+  a.wklv-top-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    text-decoration: none;
+    padding: 5px 8px;
+    border-radius: 6px;
+  }
+  a.wklv-top-link svg { color: #1d4ed8; flex-shrink: 0; }
+  a.wklv-top-link:hover { background: #f1f5f9; color: #1d4ed8; text-decoration: none; }
+  .wklv-filter-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wklv-filters {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+  .wklv-field { display: inline-flex; align-items: center; gap: 8px; }
+  .wklv-field label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; white-space: nowrap; }
+  .wklv-field select,
+  .wklv-field input[type="text"] {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wklv-field select { min-width: 104px; }
+  .wklv-field input[type="text"] { min-width: 190px; }
+  .wklv-btn,
+  a.wklv-btn,
+  button.wklv-btn,
+  button[type="submit"].wklv-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 14px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  a.wklv-btn:hover,
+  button.wklv-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; text-decoration: none; }
+  a.wklv-btn--ghost { border-color: transparent; background: transparent; padding: 0 10px; }
+  a.wklv-btn--ghost:hover { background: #f1f5f9; border-color: transparent; }
+  button.wklv-btn--primary,
+  button[type="submit"].wklv-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  button[type="submit"].wklv-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    color: #fff !important;
+  }
+  .wklv-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wklv-table-wrap { overflow-x: auto; }
+  .wklv-table { width: 100%; border-collapse: collapse; min-width: 720px; }
+  .wklv-table thead th {
+    background: #dbe8fb;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    text-align: center;
+    padding: 11px 14px;
+    border-bottom: 1px solid #c4d8f5;
+    border-right: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  .wklv-table thead th:first-child { text-align: left; }
+  .wklv-table thead th a { color: #0f172a; text-decoration: none; }
+  .wklv-table thead th:last-child { border-right: 0; width: 96px; }
+  .wklv-table tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    border-right: 1px solid #f1f5f9;
+    font-size: 13px;
+    color: #0f172a;
+    text-align: center;
+    vertical-align: middle;
+  }
+  .wklv-table tbody td:first-child { text-align: left; }
+  .wklv-table tbody td:last-child { border-right: 0; }
+  .wklv-table tbody tr:last-child td { border-bottom: 0; }
+  .wklv-table tbody tr:hover td { background: #f8fbff; }
+  .wklv-table tbody a.wklv-user { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+  .wklv-table tbody a.wklv-user:hover { text-decoration: underline; }
+  a.wklv-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    color: #0f172a;
+    text-decoration: none;
+  }
+  a.wklv-edit:hover { background: #f1f5f9; color: #1d4ed8; }
+  .wklv-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 10px 2px 14px;
+    font-size: 13px;
+    color: #334155;
+  }
+  .wklv-meta-row .pagination { margin: 0; }
+  .wklv-meta-row .other-formats { margin: 0; }
+  .wklv-end-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px 18px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wklv-end-title strong { display: block; font-size: 14.5px; color: #0f172a; }
+  .wklv-end-title span { font-size: 12.5px; color: #475569; }
+  .wklv-end-form { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; }
+  .wklv-end-form input[type="date"] {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wklv-end-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 7px;
+    background: #eef4fc;
+    border: 1px solid #c4d8f5;
+    font-size: 12.5px;
+    color: #1e3a8a;
+  }
+  .wklv-end-note svg { color: #1d4ed8; flex-shrink: 0; }
+</style>
 
-<div class="rhr-topbar">
-  <div>
-    <h1><%= l(:label_wk_leave) %></h1>
-    <div class="rhr-muted rhr-small"><%= @entry_count.to_i %></div>
+<div class="wklv-wrap">
+  <div class="wklv-head">
+    <div class="wklv-title-group">
+      <span class="wklv-icon-box" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><rect x="8" y="14" width="2" height="2" fill="currentColor"/><rect x="14" y="14" width="2" height="2" fill="currentColor"/></svg>
+      </span>
+      <div>
+        <h1><%= l(:label_wk_leave) %></h1>
+        <p class="wklv-count"><%= @entry_count.to_i %> <%= @entry_count.to_i == 1 ? "record" : "records" %></p>
+      </div>
+    </div>
+    <div class="wklv-head-links">
+      <%= link_to({ controller: "wkleaveadmin", action: "index" }, class: "wklv-top-link") do %>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span><%= l(:label_leave_setting) %></span>
+      <% end %>
+      <span class="wklv-head-sep" aria-hidden="true"></span>
+      <%= link_to({ controller: "wkpublicholiday", action: "index", tab: "leave" }, class: "wklv-top-link") do %>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span><%= l(:label_public_holiday) %></span>
+      <% end %>
+    </div>
   </div>
-  <div class="rhr-actions">
-    <%= render :partial => "wkattendance/sidebar" %>
-  </div>
+
+  <%= render :partial => 'attn_index' %>
 </div>
-
-<%= render :partial => 'attn_index' %>

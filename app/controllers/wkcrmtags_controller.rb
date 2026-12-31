@@ -18,6 +18,7 @@
 # CRM tags: attach a tag to a lead / account / contact / opportunity, detach
 # it, and list every tag with the number of records carrying it.
 class WkcrmtagsController < WkcrmController
+  menu_item :wklead
   include WktimeHelper
 
   before_action :require_login

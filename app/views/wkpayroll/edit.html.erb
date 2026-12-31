@@ -9,9 +9,17 @@
  salaryDate = salaryEntry[:salDate]
  componentHash = @payrollDetails
 %>
+<%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: 'wkpayroll/tabs', locals: { :current => 'overview' } %>
 <div>
 <div class="rhr-topbar">
-	<div><h1><%= l(:label_salary_detail) %></h1></div>
+	<div>
+		<nav class="rhr-breadcrumbs" aria-label="Breadcrumb">
+			<%= link_to l(:label_payroll), { controller: 'wkpayroll', action: 'index' } %> /
+			<%= l(:label_salary_detail) %>
+		</nav>
+		<h1><%= l(:label_salary_detail) %></h1>
+	</div>
 </div>
 <section class="rhr-card">
 	<dl class="rhr-dl">
@@ -22,7 +30,7 @@
 	</dl>
 </section>
 <fieldset class="rhr-fieldset"><legend class="rhr-card-title"><%= l(:label_basic) %></legend>
-	<table class="rhr-table">
+	<div class="rhr-table-wrap"><table class="rhr-table">
 	<% componentHash[:b].each do |entry| %>
 			<tr>
 				<th scope="row"><%= h entry[0] %></th>
@@ -30,11 +38,12 @@
 			</tr>
 			<%gross=entry[1] %>
 		<%end%>
-	</table>
+	</table></div>
 </fieldset>
 
-<fieldset class="rhr-fieldset" style="display: inline-block; vertical-align: top; width:45%;"><legend class="rhr-card-title"><%= l(:label_allowances) %></legend>
-	<table class="rhr-table">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:16px;">
+<fieldset class="rhr-fieldset" style="margin:0;"><legend class="rhr-card-title"><%= l(:label_allowances) %></legend>
+	<div class="rhr-table-wrap"><table class="rhr-table">
 	<% total=0 %>
 	<% componentHash[:a].each do |entry| %>
 			<tr>
@@ -49,11 +58,11 @@
 			<th scope="row"><%= l(:label_total) %></th>
 			<td style="text-align:right;"><%= h componentHash[:b][0][2] if componentHash[:b].present? %> <%= h "%.2f" % total %></td>
 		</tr>
-	</table>
+	</table></div>
 </fieldset>
 
-<fieldset class="rhr-fieldset" style="display: inline-block; vertical-align: top; width:45%;"><legend class="rhr-card-title"><%= l(:label_deduction) %></legend>
-	<table class="rhr-table">
+<fieldset class="rhr-fieldset" style="margin:0;"><legend class="rhr-card-title"><%= l(:label_deduction) %></legend>
+	<div class="rhr-table-wrap"><table class="rhr-table">
 		<% total=0 %>
 		<% componentHash[:d].each do |entry| %>
 			<tr>
@@ -67,20 +76,21 @@
 				<th scope="row"><%= l(:label_total) %></th>
 				<td style="text-align:right;"><%= h componentHash[:b][0][2] if componentHash[:b].present? %> <%= h "%.2f" % total %></td>
 			</tr>
-	</table>
+	</table></div>
 </fieldset>
 <% if componentHash[:r].present? %>
-	<fieldset class="rhr-fieldset" style="display: inline-block; vertical-align: top; width:45%;"><legend class="rhr-card-title"><%= l(:label_reimbursements) %></legend>
-		<table class="rhr-table">
+	<fieldset class="rhr-fieldset" style="margin:0;"><legend class="rhr-card-title"><%= l(:label_reimbursements) %></legend>
+		<div class="rhr-table-wrap"><table class="rhr-table">
 			<% componentHash[:r].each do |entry| %>
 				<tr>
 					<th scope="row"><%= h entry[0] %></th>
 					<td style="text-align:right;"><%= h entry[2] %> <%= h "%.2f" % entry[1] %></td>
 				</tr>
 			<%end%>
-		</table>
+		</table></div>
 	</fieldset>
 <% end %>
+</div>
 <section class="rhr-card">
 	<dl class="rhr-dl">
 		<dt><%= l(:label_gross) %></dt>

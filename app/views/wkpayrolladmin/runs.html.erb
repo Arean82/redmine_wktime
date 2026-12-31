@@ -1,51 +1,275 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'overview' } %>
-<div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_payroll_runs) %></h2><div class="rhr-muted rhr-small"><%= @runs.size %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_payroll_admin), { controller: 'wkpayrolladmin', action: 'index' }, icon: :chevron) %></div>
-</div>
-<% if @periods.any? %>
-<div class="rhr-card">
-  <h3 class="rhr-card-title"><%= l(:label_wk_new_run) %></h3>
-  <%= form_tag({ controller: 'wkpayrolladmin', action: 'run_create' }, :method => :post) do %>
-    <div class="rhr-field"><label for="run_period_id"><%= l(:label_wk_payroll_periods) %></label>
-      <%= select_tag 'run[period_id]', options_for_select(@periods.map { |p| ["#{p.name} (#{p.starts_on} - #{p.ends_on})", p.id] }), :required => true %></div>
-    <div class="rhr-field"><label><%= l(:label_wk_generate_payslips) %></label><%= check_box_tag 'run[generate]', '1', true %></div>
-    <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:plus) %><span><%= l(:label_wk_create_run) %></span><% end %>
-  <% end %>
-</div>
-<% else %>
-<div class="rhr-card"><p class="nodata"><%= l(:label_wk_no_periods) %></p></div>
-<% end %>
-<div class="rhr-card">
-  <% if @runs.any? %>
-    <table class="rhr-table">
-      <thead><tr><th scope="col"><%= l(:label_wk_payroll_periods) %></th><th scope="col" style="width:120px;"><%= l(:field_status) %></th><th scope="col" style="width:110px;"><%= l(:label_employee) %></th><th scope="col" style="width:120px;"><%= l(:label_wk_gross) %></th><th scope="col" style="width:120px;"><%= l(:label_wk_net) %></th><th scope="col" style="width:150px;"><%= l(:label_wk_started_at) %></th><th scope="col" style="width:150px;"><%= l(:label_wk_completed_at) %></th><th scope="col" class="actions"></th></tr></thead>
-      <tbody>
-        <% @runs.each do |r| %>
-          <tr>
-            <td><%= r.period&.name %></td>
-            <td><%= r.status %></td>
-            <td><%= r.employee_count %></td>
-            <td><%= r.total_gross %></td>
-            <td><%= r.total_net %></td>
-            <td><%= r.started_at %></td>
-            <td><%= r.completed_at %></td>
-            <td class="actions">
-              <%= form_tag({ controller: 'wkpayrolladmin', action: 'run_update', id: r.id }, :method => :post, :style => 'display:inline;') do %>
-                <%= select_tag 'status', options_for_select(WkPayrollRun::STATUSES, r.status) %>
-                <%= submit_tag l(:button_save), class: 'wk-btn' %>
-              <% end %>
-              <%= form_tag({ controller: 'wkpayrolladmin', action: 'run_calculate', id: r.id }, :method => :post, :style => 'display:inline;') do %>
-                <%= button_tag(:class => 'wk-btn', :name => nil) do %><%= wk_icon(:check, 16) %><span><%= l(:label_wk_calculate_run) %></span><% end %>
-              <% end %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+<%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'runs' } %>
+<style>
+  .wkpr-wrap {
+    margin: 8px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkpr-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 6px 0 16px;
+  }
+  .wkpr-title-row { display: flex; align-items: center; gap: 10px; }
+  .wkpr-title-row h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; line-height: 1.15; }
+  .wkpr-count { margin: 4px 0 0; font-size: 13.5px; color: #334155; font-weight: 600; }
+  .wkpr-btn,
+  a.wkpr-btn,
+  button.wkpr-btn,
+  button[type="submit"].wkpr-btn,
+  input[type="submit"].wkpr-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 14px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  a.wkpr-btn:hover,
+  button[type="submit"].wkpr-btn:hover,
+  input[type="submit"].wkpr-btn:hover {
+    background: #f8fafc;
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+    text-decoration: none;
+  }
+  .wkpr-btn--sm,
+  button[type="submit"].wkpr-btn--sm,
+  input[type="submit"].wkpr-btn--sm {
+    height: 32px;
+    block-size: 32px;
+    padding: 0 11px;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  button.wkpr-btn--primary,
+  button[type="submit"].wkpr-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  button[type="submit"].wkpr-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    color: #fff !important;
+  }
+  .wkpr-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkpr-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #dbe8fb;
+    border-bottom: 1px solid #c4d8f5;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wkpr-new-form {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 14px 18px 16px;
+  }
+  .wkpr-field { display: flex; flex-direction: column; gap: 5px; flex: 1 1 280px; max-width: 390px; }
+  .wkpr-field label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkpr-req { color: #dc2626; margin-left: 2px; }
+  .wkpr-field select,
+  .wkpr-status-select {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkpr-status-select { height: 32px; padding: 0 8px; font-size: 12.5px; }
+  .wkpr-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+    margin: 0 auto 0 0;
+  }
+  .wkpr-check input[type="checkbox"] { width: 16px; height: 16px; accent-color: #1d4ed8; margin: 0; }
+  .wkpr-table-wrap { overflow-x: auto; }
+  .wkpr-table { width: 100%; border-collapse: collapse; min-width: 960px; }
+  .wkpr-table thead th {
+    background: #dbe8fb;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    text-align: center;
+    padding: 11px 12px;
+    border-bottom: 1px solid #c4d8f5;
+    border-right: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  .wkpr-table thead th:first-child { text-align: left; }
+  .wkpr-table thead th:last-child { border-right: 0; }
+  .wkpr-table tbody td {
+    padding: 11px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    border-right: 1px solid #f1f5f9;
+    font-size: 13px;
+    color: #0f172a;
+    text-align: center;
+    vertical-align: middle;
+  }
+  .wkpr-table tbody td:first-child { text-align: left; font-weight: 600; white-space: nowrap; }
+  .wkpr-table tbody td:last-child { border-right: 0; white-space: nowrap; }
+  .wkpr-table tbody tr:last-child td { border-bottom: 0; }
+  .wkpr-table tbody tr:hover td { background: #f8fbff; }
+  .wkpr-dt { font-size: 12.5px; line-height: 1.3; color: #0f172a; max-width: 150px; }
+  .wkpr-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wkpr-pill--completed, .wkpr-pill--closed, .wkpr-pill--verified { background: #dcfce7; color: #166534; }
+  .wkpr-pill--draft, .wkpr-pill--pending, .wkpr-pill--open { background: #fef3c7; color: #92400e; }
+  .wkpr-pill--failed, .wkpr-pill--cancelled { background: #fee2e2; color: #b91c1c; }
+  .wkpr-pill--neutral { background: #f1f5f9; color: #475569; }
+  .wkpr-act-group { display: inline-flex; align-items: center; gap: 6px; }
+  .wkpr-inline-form { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+  .wkpr-empty { padding: 24px; text-align: center; color: #64748b; font-size: 13.5px; margin: 0; }
+</style>
+
+<div class="wkpr-wrap">
+  <div class="wkpr-head">
+    <div>
+      <div class="wkpr-title-row">
+        <span style="width:28px;height:28px;border-radius:6px;background:#1d4ed8;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        </span>
+        <h1><%= l(:label_wk_payroll_runs) %></h1>
+      </div>
+      <div class="wkpr-count"><%= @runs.size %> runs</div>
+    </div>
+    <%= link_to({ controller: 'wkpayrolladmin', action: 'index' }, class: 'wkpr-btn') do %>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span><%= l(:label_wk_payroll_admin) %></span>
+    <% end %>
+  </div>
+
+  <% if @periods.any? %>
+    <div class="wkpr-card">
+      <div class="wkpr-card-head">
+        <span style="width:20px;height:20px;border-radius:50%;background:#1d4ed8;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1;" aria-hidden="true">+</span>
+        <span><%= l(:label_wk_new_run) %></span>
+      </div>
+      <%= form_tag({ controller: 'wkpayrolladmin', action: 'run_create' }, :method => :post, :class => 'wkpr-new-form') do %>
+        <div class="wkpr-field">
+          <label for="run_period_id"><%= l(:label_wk_payroll_periods) %><span class="wkpr-req">*</span></label>
+          <%= select_tag 'run[period_id]', options_for_select(@periods.map { |p| ["#{p.name} (#{p.starts_on} – #{p.ends_on})", p.id] }), :required => true, :id => 'run_period_id' %>
+        </div>
+        <label class="wkpr-check" for="run_generate">
+          <%= check_box_tag 'run[generate]', '1', true, :id => 'run_generate' %>
+          <span><%= l(:label_wk_generate_payslips) %></span>
+        </label>
+        <button type="submit" class="wkpr-btn wkpr-btn--primary">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span><%= l(:label_wk_create_run) %></span>
+        </button>
+      <% end %>
+    </div>
   <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
+    <div class="wkpr-card"><p class="wkpr-empty"><%= l(:label_wk_no_periods) %></p></div>
   <% end %>
+
+  <div class="wkpr-card">
+    <% if @runs.any? %>
+      <div class="wkpr-table-wrap">
+        <table class="wkpr-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_payroll_periods) %></th>
+              <th scope="col" style="width:120px;"><%= l(:field_status) %></th>
+              <th scope="col" style="width:90px;"><%= l(:label_employee) %></th>
+              <th scope="col" style="width:110px;"><%= l(:label_wk_gross) %></th>
+              <th scope="col" style="width:110px;"><%= l(:label_wk_net) %></th>
+              <th scope="col" style="width:155px;"><%= l(:label_wk_started_at) %></th>
+              <th scope="col" style="width:155px;"><%= l(:label_wk_completed_at) %></th>
+              <th scope="col" class="actions" style="width:290px;"><%= l(:label_wk_actions) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @runs.each do |r| %>
+              <% st = r.status.to_s.downcase %>
+              <% pill_cls = %w[completed closed verified draft pending open failed cancelled].include?(st) ? st : 'neutral' %>
+              <tr>
+                <td><%= r.period&.name %></td>
+                <td><span class="wkpr-pill wkpr-pill--<%= pill_cls %>"><%= r.status.to_s.capitalize %></span></td>
+                <td><%= r.employee_count %></td>
+                <td><%= number_with_precision(r.total_gross, :precision => 1, :delimiter => ',') %></td>
+                <td><%= number_with_precision(r.total_net, :precision => 1, :delimiter => ',') %></td>
+                <td class="wkpr-dt"><%= r.started_at.presence || '—' %></td>
+                <td class="wkpr-dt"><%= r.completed_at.presence || '—' %></td>
+                <td class="actions">
+                  <span class="wkpr-act-group">
+                    <%= form_tag({ controller: 'wkpayrolladmin', action: 'run_update', id: r.id }, :method => :post, :class => 'wkpr-inline-form') do %>
+                      <%= select_tag 'status', options_for_select(WkPayrollRun::STATUSES.map { |s| [s.to_s.capitalize, s] }, r.status), :class => 'wkpr-status-select' %>
+                      <%= submit_tag l(:button_save), :class => 'wkpr-btn wkpr-btn--sm' %>
+                    <% end %>
+                    <%= form_tag({ controller: 'wkpayrolladmin', action: 'run_calculate', id: r.id }, :method => :post, :class => 'wkpr-inline-form') do %>
+                      <button type="submit" class="wkpr-btn wkpr-btn--sm">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="#1d4ed8" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                        <span><%= l(:label_wk_calculate_run) %></span>
+                      </button>
+                    <% end %>
+                  </span>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="wkpr-empty"><%= l(:label_no_data) %></p>
+    <% end %>
+  </div>
 </div>

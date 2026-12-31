@@ -18,6 +18,7 @@
 # Bulk edit and bulk delete for the CRM lists (lead, opportunity, contact).
 # Bulk mail uses the existing POST /wkcrm/bulk_email endpoint.
 class WkcrmbulkController < WkcrmController
+  menu_item :wklead
   include WktimeHelper
 
   KINDS = {

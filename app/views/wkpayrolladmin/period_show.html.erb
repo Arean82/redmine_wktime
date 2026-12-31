@@ -1,8 +1,14 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'groups' } %>
+<%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'periods' } %>
 <div class="rhr-topbar">
-  <div><h1><%= @period.name %></h1><div class="rhr-muted rhr-small"><%= @period.starts_on %> &ndash; <%= @period.ends_on %> &middot; <%= @period.status %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="Breadcrumb">
+      <%= link_to l(:label_wk_payroll_periods), { controller: 'wkpayrolladmin', action: 'periods' } %> /
+      <%= @period.name %>
+    </nav>
+    <h1><%= @period.name %></h1><div class="rhr-muted rhr-small"><%= @period.starts_on %> &ndash; <%= @period.ends_on %> &middot; <%= @period.status %></div>
+  </div>
   <div class="rhr-actions">
     <% if @period.status == 'locked' %>
       <%= form_tag({ controller: 'wkpayrolladmin', action: 'period_reopen', id: @period.id }, :method => :post, :style => 'display:inline;') do %>

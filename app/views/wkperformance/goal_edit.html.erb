@@ -1,7 +1,14 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= @goal.new_record? ? l(:label_wk_new_goal) : @goal.title %></h2><div class="rhr-muted rhr-small"><%= l(:label_wk_perf_goals) %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="Breadcrumb">
+      <%= link_to l(:label_wk_performance), { controller: 'wkperformance', action: 'index' } %> /
+      <%= link_to l(:label_wk_perf_goals), { controller: 'wkperformance', action: 'goals' } %> /
+      <%= @goal.new_record? ? l(:label_wk_new_goal) : @goal.title %>
+    </nav>
+    <h2><%= @goal.new_record? ? l(:label_wk_new_goal) : @goal.title %></h2>
+  </div>
   <div class="rhr-actions"><%= wk_btn(l(:button_cancel), { controller: 'wkperformance', action: 'goals' }, icon: :close, variant: 'ghost') %></div>
 </div>
 <%= form_tag({ controller: 'wkperformance', action: 'goal_save', id: @goal.id }, :method => :post) do %>

@@ -6,7 +6,7 @@
 <div class="rhr-topbar">
   <div>
     <h1><%= l(:label_attendance) %></h1>
-    <div class="rhr-muted rhr-small"><%= @entry_count.to_i %></div>
+    <div class="rhr-muted rhr-small"><%= @entry_count.to_i %> <%= @entry_count.to_i == 1 ? "record" : "records" %></div>
   </div>
   <div class="rhr-actions">
     <% if validateERPPermission('A_ATTEND') %>

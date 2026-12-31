@@ -18,6 +18,7 @@
 # Contact photo: upload, remove, and serve the stored image (the thumbnail in
 # the contact list and the larger photo on the contact page both load it).
 class WkcrmphotosController < WkcrmController
+  menu_item :wklead
   include WktimeHelper
 
   before_action :require_login

@@ -1,9 +1,301 @@
 <%= javascript_include_tag 'payrollsettings', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<div class="rhr-topbar">
-	<div><h1><%= l(:label_payroll_settings) %></h1></div>
-	<div class="rhr-actions"><%= render :partial => 'sidebar' %></div>
-</div>
+<%= render partial: 'wkpayroll/tabs', locals: { :current => 'settings' } %>
+<style>
+  .wkps-wrap {
+    margin: 8px 0 30px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkps-head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 6px 0 16px;
+  }
+  .wkps-head h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; }
+  .wkps-head svg { color: #1d4ed8; flex-shrink: 0; }
+  .wkps-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkps-table { width: 100%; border-collapse: collapse; }
+  .wkps-table thead th {
+    background: #dbe8fb;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    padding: 11px 18px;
+    border-bottom: 1px solid #c4d8f5;
+    white-space: nowrap;
+  }
+  .wkps-table tbody td {
+    padding: 11px 18px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13.5px;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  .wkps-table tbody tr:last-child td { border-bottom: 0; }
+  .wkps-table td.wkps-label { font-weight: 700; width: 220px; white-space: nowrap; }
+  .wkps-table td.wkps-actions { width: 250px; white-space: nowrap; }
+  .wkps-single-select,
+  .wkps-tax-select {
+    width: 100%;
+    max-width: 440px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .wkps-tax-select { max-width: 260px; }
+  .wkps-single-select option { padding: 7px 6px; font-size: 13px; color: #0f172a; }
+  .wkps-single-select option:checked { background: #e8f0fe; color: #0f172a; }
+  .wkps-hidden-select { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .wkps-chips {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 36px;
+  }
+  .wkps-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    background: #eef4fc;
+    border: 1px solid #c4d8f5;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+  .wkps-chip.is-selected {
+    background: #dbeafe;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 1px #1d4ed8;
+  }
+  .wkps-chip-x {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border: 0;
+    background: transparent;
+    color: #475569;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wkps-chip-x:hover { color: #dc2626; }
+  .wkps-empty-box {
+    width: 100%;
+    max-width: 440px;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 13px;
+    font-style: italic;
+    box-sizing: border-box;
+  }
+  .wkps-act-links { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
+  .wkps-act-sep { color: #cbd5e1; }
+  .wkps-act-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #1d4ed8;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .wkps-act-links a:hover { text-decoration: underline; }
+  .wkps-act-links a.wkps-del { color: #dc2626; }
+  .wkps-foot { margin-top: 14px; }
+  .wkps-btn,
+  input[type="submit"].wkps-btn,
+  button[type="submit"].wkps-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    block-size: 38px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1px solid #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  input[type="submit"].wkps-btn:hover,
+  button[type="submit"].wkps-btn:hover {
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    border-color: #1e40af !important;
+  }
+  /* #payroll-dlg modal styling */
+  .ui-dialog:has(#payroll-dlg) {
+    border: 0 !important;
+    border-radius: 10px !important;
+    padding: 0 !important;
+    max-width: calc(100vw - 32px) !important;
+    max-height: calc(100vh - 32px) !important;
+    overflow: hidden !important;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28) !important;
+    background: #fff !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  }
+  .ui-dialog:has(#payroll-dlg) .ui-dialog-titlebar {
+    background: #0b2559 !important;
+    background-color: #0b2559 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 13px 18px !important;
+    color: #fff !important;
+  }
+  .ui-dialog:has(#payroll-dlg) .ui-dialog-title {
+    color: #fff !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+  }
+  .ui-dialog:has(#payroll-dlg) .ui-dialog-titlebar-close {
+    background: transparent !important;
+    border: 0 !important;
+    right: 12px !important;
+    color: #fff !important;
+  }
+  .ui-dialog:has(#payroll-dlg) .ui-dialog-titlebar-close .ui-icon {
+    filter: brightness(0) invert(1) !important;
+  }
+  #payroll-dlg {
+    padding: 16px 18px !important;
+    background: #fff !important;
+    box-sizing: border-box !important;
+    max-height: calc(100vh - 160px) !important;
+    overflow-y: auto !important;
+    overflow-x: auto !important;
+  }
+  #payroll-dlg .wkps-dlg-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 18px 22px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+  }
+  #payroll-dlg .wkps-dlg-box p {
+    display: grid;
+    grid-template-columns: 126px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #payroll-dlg .wkps-dlg-box p label {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    text-align: left;
+    margin: 0 !important;
+    width: auto !important;
+    float: none !important;
+  }
+  #payroll-dlg .wkps-dlg-box p input[type="text"],
+  #payroll-dlg .wkps-dlg-box p input[type="date"],
+  #payroll-dlg .wkps-dlg-box p select {
+    width: 100% !important;
+    max-width: 340px;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid #94a3b8;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  #payroll-dlg .wkps-dlg-box p select#salary_type { max-width: 240px; }
+  #payroll-dlg .wkps-dlg-box p input:focus,
+  #payroll-dlg .wkps-dlg-box p select:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.16);
+  }
+  #payroll-dlg .wkps-dlg-req { color: #dc2626; margin-left: 2px; }
+  #payroll-dlg #addDeps { margin-top: 12px; }
+  #payroll-dlg .compDep {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    background: #f8fafc;
+  }
+  .ui-dialog:has(#payroll-dlg) .ui-dialog-buttonpane {
+    margin: 0 !important;
+    padding: 12px 18px !important;
+    border-top: 1px solid #e2e8f0 !important;
+    background: #fff !important;
+  }
+  .ui-dialog:has(#payroll-dlg) .ui-dialog-buttonset {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    float: right !important;
+  }
+  .ui-dialog:has(#payroll-dlg) .ui-dialog-buttonset button {
+    height: 36px !important;
+    padding: 0 18px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #fff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+  }
+  .ui-dialog:has(#payroll-dlg) .ui-dialog-buttonset button:first-child {
+    background: #1d4ed8 !important;
+    border-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  .ui-dialog:has(#payroll-dlg) .ui-dialog-buttonset button:first-child:hover {
+    background: #1e40af !important;
+    border-color: #1e40af !important;
+  }
+  .ui-dialog:has(#payroll-dlg) .ui-dialog-buttonset button:last-child:hover {
+    background: #f8fafc !important;
+    border-color: #94a3b8 !important;
+  }
+</style>
+
 <script type="text/javascript">
 	payroll_name = "<%=l(:label_basic_name) %>";
 	payroll_name_errormsg = "<%=l(:label_name_errormsg) %>";
@@ -22,121 +314,256 @@
 	label_reimburse = "<%= l(:label_reimbursements) %>";
 </script>
 
-<%= form_tag({:controller => controller_name, :action => 'payrollsettings'}, :method => :post) do %>
-	<%= hidden_field_tag 'settings[comp_del_ids]', "" %>
-	<%= hidden_field_tag 'settings[dep_del_ids]', "" %>
-	<%= hidden_field_tag 'settings[cond_del_ids]', "" %>
-	<fieldset class="rhr-fieldset">
-		<legend class="rhr-card-title"><%= l(:label_filter_plural) %></legend>
-		<table class="rhr-table"><tr>
-			<td><label for="settings_basic"><%= l(:label_basic) %></label></td>
-			<td><%=  select_tag('settings[basic]',
-					options_for_select(@payrollsettings['basic']), :multiple=> true, :style => "width:390px; height:18px;", class: 'multi-row')%></td>
+<div class="wkps-wrap">
+  <div class="wkps-head">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <h1><%= l(:label_payroll_settings) %></h1>
+  </div>
 
-			</tr>
-			<tr>
-				<td></td>
-				<td>
-					<%= link_to l(:button_add), "javascript:payrollDialogAction('settings_basic', 'Add');", :class => "button", :id => "basic_add"%>
-					<%= link_to l(:button_edit), "javascript:payrollDialogAction('settings_basic', 'Edit');", :class => "button"%>
-				</td>
-			</tr>
-			<tr>
-			<td><label><%= l(:label_allowances) %></label></td>
-			<td><%=  select_tag('settings[allowances]',
-					options_for_select(@payrollsettings["allowances"]), :multiple=> true, :style => "width:390px; height:80px;", class: 'multi-row')%></td>
+  <%= form_tag({:controller => controller_name, :action => 'payrollsettings'}, :method => :post) do %>
+    <%= hidden_field_tag 'settings[comp_del_ids]', "" %>
+    <%= hidden_field_tag 'settings[dep_del_ids]', "" %>
+    <%= hidden_field_tag 'settings[cond_del_ids]', "" %>
 
-			</tr>
-			<tr>
-				<td></td><td><%= link_to l(:button_add), "javascript:payrollDialogAction('settings_allowances', 'Add');", :class => "button"%>  |
-				<%= link_to l(:button_edit), "javascript:payrollDialogAction('settings_allowances', 'Edit');", :class => "button"%>  |
-				<%= link_to l(:button_delete), "javascript:removeSelectedValue('settings_allowances');", :class => "button" %></td>
-			</tr>
-			<tr>
-				<td><label><%= l(:label_deduction) %></label></td>
-				<td><%=  select_tag('settings[deduction]',
-					options_for_select(@payrollsettings["deduction"]), :multiple=> true, :style => "width:390px; height:80px;", class: 'multi-row')%></td>
-			</tr>
-			<tr>
-				<td></td><td><%= link_to l(:button_add), "javascript:payrollDialogAction('settings_deduction', 'Add');", :class => "button"%>  |
-				<%= link_to l(:button_edit), "javascript:payrollDialogAction('settings_deduction', 'Edit');", :class => "button"%>  |
-				<%= link_to l(:button_delete), "javascript:removeSelectedValue('settings_deduction');", :class => "button" %></td>
-			</tr>
-			<tr>
-				<td><label><%= l(:label_calculated_fields) %></label></td>
-				<td><%=  select_tag('settings[calculated_fields]',
-					options_for_select(@payrollsettings["calculated_fields"]), :multiple=> true, :style => "width:390px; height:80px;", class: 'multi-row')%></td>
-			</tr>
-			<tr>
-				<td></td>
-				<td>
-					<%= link_to l(:button_add), "javascript:payrollDialogAction('settings_calculated_fields', 'Add');", :class => "button"%>  |
-					<%= link_to l(:button_edit), "javascript:payrollDialogAction('settings_calculated_fields', 'Edit');", :class => "button"%>  |
-					<%= link_to l(:button_delete), "javascript:removeSelectedValue('settings_calculated_fields');", :class => "button" %>
-				</td>
-			</tr>
-			<tr>
-				<td><label><%= l(:label_reimbursements) %></label></td>
-				<td><%=  select_tag('settings[reimburse]', options_for_select(@payrollsettings["reimburse"]), :multiple=> true, :style => "width:390px; height:20px;", class: 'multi-row')%></td>
-			</tr>
-			<tr>
-				<td></td>
-				<td>
-					<%= link_to l(:button_add), "javascript:payrollDialogAction('settings_reimburse', 'Add');", :class => "button", :id => "reimburse_add"%>
-					<%= link_to l(:button_edit), "javascript:payrollDialogAction('settings_reimburse', 'Edit');", :class => "button"%> |
-					<%= link_to l(:button_delete), "javascript:removeSelectedValue('settings_reimburse');", :class => "button"%>
-				</td>
-			</tr>
-			<tr>
-				<td><label><%= l(:label_tax_rule) %></label></td>
-				<td><%= select_tag 'taxsettings[tax_rule]', options_for_select(get_tax_rule.unshift(['','']), getTaxSettings('tax_rule')) %></td>
-			</tr>
-			<tr>
-				<td><label><%= l(:label_income_tax) %></label></td>
-				<td><%= select_tag 'taxsettings[income_tax]', options_for_select(getSalaryCompNames.invert, getTaxSettings('income_tax')) %></td>
-			</tr>
-			</table>
-	</fieldset>
+    <div class="wkps-card" style="overflow-x:auto;">
+      <table class="wkps-table">
+        <thead>
+          <tr>
+            <th scope="col">Setting</th>
+            <th scope="col">Configuration</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="wkps-label"><label for="settings_basic"><%= l(:label_basic) %></label></td>
+            <td>
+              <%= select_tag('settings[basic]', options_for_select(@payrollsettings['basic']), :multiple => true, :class => 'multi-row wkps-single-select') %>
+            </td>
+            <td class="wkps-actions">
+              <span class="wkps-act-links">
+                <%= link_to "javascript:payrollDialogAction('settings_basic', 'Add');", :id => "basic_add" do %>+ <%= l(:button_add) %><% end %>
+                <%= link_to "javascript:payrollDialogAction('settings_basic', 'Edit');" do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <span><%= l(:button_edit) %></span>
+                <% end %>
+              </span>
+            </td>
+          </tr>
 
-	<div class="rhr-form-actions"><%= submit_tag l(:button_apply), :class => 'rhr-btn rhr-btn--primary', :name => 'submit' %></div>
-<% end %>
-<div id="payroll-dlg" style="padding-right: 25px;" >
-	<div class="rhr-fieldset" style="width: 100%;">
+          <tr>
+            <td class="wkps-label"><label for="settings_allowances"><%= l(:label_allowances) %></label></td>
+            <td>
+              <%= select_tag('settings[allowances]', options_for_select(@payrollsettings["allowances"]), :multiple => true, :class => 'multi-row wkps-hidden-select') %>
+              <div class="wkps-chips" data-for="settings_allowances" data-empty="No allowances added."></div>
+            </td>
+            <td class="wkps-actions">
+              <span class="wkps-act-links">
+                <%= link_to "javascript:payrollDialogAction('settings_allowances', 'Add');" do %>+ <%= l(:button_add) %><% end %>
+                <span class="wkps-act-sep">|</span>
+                <%= link_to "javascript:payrollDialogAction('settings_allowances', 'Edit');" do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <span><%= l(:button_edit) %></span>
+                <% end %>
+                <span class="wkps-act-sep">|</span>
+                <%= link_to "javascript:removeSelectedValue('settings_allowances');", :class => 'wkps-del' do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                  <span><%= l(:button_delete) %></span>
+                <% end %>
+              </span>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="wkps-label"><label for="settings_deduction"><%= l(:label_deduction) %></label></td>
+            <td>
+              <%= select_tag('settings[deduction]', options_for_select(@payrollsettings["deduction"]), :multiple => true, :class => 'multi-row wkps-hidden-select') %>
+              <div class="wkps-chips" data-for="settings_deduction" data-empty="No deductions added."></div>
+            </td>
+            <td class="wkps-actions">
+              <span class="wkps-act-links">
+                <%= link_to "javascript:payrollDialogAction('settings_deduction', 'Add');" do %>+ <%= l(:button_add) %><% end %>
+                <span class="wkps-act-sep">|</span>
+                <%= link_to "javascript:payrollDialogAction('settings_deduction', 'Edit');" do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <span><%= l(:button_edit) %></span>
+                <% end %>
+                <span class="wkps-act-sep">|</span>
+                <%= link_to "javascript:removeSelectedValue('settings_deduction');", :class => 'wkps-del' do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                  <span><%= l(:button_delete) %></span>
+                <% end %>
+              </span>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="wkps-label"><label for="settings_calculated_fields"><%= l(:label_calculated_fields) %></label></td>
+            <td>
+              <%= select_tag('settings[calculated_fields]', options_for_select(@payrollsettings["calculated_fields"]), :multiple => true, :class => 'multi-row wkps-hidden-select') %>
+              <div class="wkps-chips" data-for="settings_calculated_fields" data-empty="No calculated fields added."></div>
+            </td>
+            <td class="wkps-actions">
+              <span class="wkps-act-links">
+                <%= link_to "javascript:payrollDialogAction('settings_calculated_fields', 'Add');" do %>+ <%= l(:button_add) %><% end %>
+                <span class="wkps-act-sep">|</span>
+                <%= link_to "javascript:payrollDialogAction('settings_calculated_fields', 'Edit');" do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <span><%= l(:button_edit) %></span>
+                <% end %>
+                <span class="wkps-act-sep">|</span>
+                <%= link_to "javascript:removeSelectedValue('settings_calculated_fields');", :class => 'wkps-del' do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                  <span><%= l(:button_delete) %></span>
+                <% end %>
+              </span>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="wkps-label"><label for="settings_reimburse"><%= l(:label_reimbursements) %></label></td>
+            <td>
+              <%= select_tag('settings[reimburse]', options_for_select(@payrollsettings["reimburse"]), :multiple => true, :class => 'multi-row wkps-single-select') %>
+            </td>
+            <td class="wkps-actions">
+              <span class="wkps-act-links">
+                <%= link_to "javascript:payrollDialogAction('settings_reimburse', 'Add');", :id => "reimburse_add" do %>+ <%= l(:button_add) %><% end %>
+                <%= link_to "javascript:payrollDialogAction('settings_reimburse', 'Edit');" do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <span><%= l(:button_edit) %></span>
+                <% end %>
+                <span class="wkps-act-sep">|</span>
+                <%= link_to "javascript:removeSelectedValue('settings_reimburse');", :class => 'wkps-del' do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                  <span><%= l(:button_delete) %></span>
+                <% end %>
+              </span>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="wkps-label"><label for="taxsettings_tax_rule"><%= l(:label_tax_rule) %></label></td>
+            <td><%= select_tag 'taxsettings[tax_rule]', options_for_select(get_tax_rule.unshift(['', '']), getTaxSettings('tax_rule')), :class => 'wkps-tax-select' %></td>
+            <td></td>
+          </tr>
+
+          <tr>
+            <td class="wkps-label"><label for="taxsettings_income_tax"><%= l(:label_income_tax) %></label></td>
+            <td><%= select_tag 'taxsettings[income_tax]', options_for_select(getSalaryCompNames.invert, getTaxSettings('income_tax')), :class => 'wkps-tax-select' %></td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="wkps-foot">
+      <button type="submit" class="wkps-btn" name="submit">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span><%= l(:button_apply) %></span>
+      </button>
+    </div>
+  <% end %>
+</div>
+
+<script>
+  (function() {
+    function renderChips(box) {
+      var id = box.getAttribute('data-for');
+      var sel = document.getElementById(id);
+      if (!sel) return;
+      box.innerHTML = '';
+      var opts = sel.options;
+      if (opts.length === 0) {
+        var empty = document.createElement('div');
+        empty.className = 'wkps-empty-box';
+        empty.textContent = box.getAttribute('data-empty') || '';
+        box.appendChild(empty);
+        return;
+      }
+      for (var i = 0; i < opts.length; i++) {
+        (function(index) {
+          var opt = opts[index];
+          var chip = document.createElement('span');
+          chip.className = 'wkps-chip' + (opt.selected ? ' is-selected' : '');
+          chip.textContent = opt.text;
+          chip.addEventListener('click', function() {
+            sel.selectedIndex = index;
+            renderChips(box);
+          });
+          var x = document.createElement('button');
+          x.type = 'button';
+          x.className = 'wkps-chip-x';
+          x.setAttribute('aria-label', 'Remove ' + opt.text);
+          x.innerHTML = '&times;';
+          x.addEventListener('click', function(ev) {
+            ev.stopPropagation();
+            sel.selectedIndex = index;
+            if (typeof window.removeSelectedValue === 'function') {
+              window.removeSelectedValue(id);
+            }
+            setTimeout(function() { renderChips(box); }, 50);
+          });
+          chip.appendChild(x);
+          box.appendChild(chip);
+        })(i);
+      }
+    }
+    function initChips() {
+      var boxes = document.querySelectorAll('.wkps-chips[data-for]');
+      for (var i = 0; i < boxes.length; i++) {
+        (function(box) {
+          var sel = document.getElementById(box.getAttribute('data-for'));
+          renderChips(box);
+          if (sel && window.MutationObserver) {
+            new MutationObserver(function() { renderChips(box); }).observe(sel, { childList: true, characterData: true, subtree: true });
+          }
+        })(boxes[i]);
+      }
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initChips);
+    } else {
+      initChips();
+    }
+  })();
+</script>
+
+<div id="payroll-dlg">
+	<div class="wkps-dlg-box">
 
 		<%= hidden_field_tag("salaryCompID","") %>
 		<%= hidden_field_tag("basicCompDepID","") %>
 		<p>
-			<label><%= l(:field_name) %></label><%= text_field_tag 'name', "", :maxlength => 50 %>
+			<label for="name"><%= l(:field_name) %><span class="wkps-dlg-req">*</span></label><%= text_field_tag 'name', "", :maxlength => 50 %>
 		</p>
 
-		<p id = "payroll_frequency">
-			<label><%= l(:label_frequency) %></label>
+		<p id="payroll_frequency">
+			<label for="frequency"><%= l(:label_frequency) %></label>
 			<%= select_tag 'frequency', options_for_select(getSalaryFrequency.invert) %>
 		</p>
 
 		<p id="payroll_start_date">
-			<label><%= l(:field_start_date) %></label>
-			<%= date_field_tag('start_date', "", {:id => 'start_date', :size => 12, :style => "width:130px; "}) + calendar_for('start_date') %>
+			<label for="start_date"><%= l(:field_start_date) %></label>
+			<span><%= date_field_tag('start_date', "", {:id => 'start_date', :size => 12, :style => "width:160px;"}) + calendar_for('start_date') %></span>
 		</p>
 
 		<p id="basic_salary_type">
-			<label><%= l(:label_salary_type) %></label>
-			<%= select_tag 'salary_type', options_for_select(getSalaryType.invert)%>
+			<label for="salary_type"><%= l(:label_salary_type) %><span class="wkps-dlg-req">*</span></label>
+			<%= select_tag 'salary_type', options_for_select(getSalaryType.invert) %>
 		</p>
 
 		<p id="basic_factor">
-			<label><%= l(:label_factor) %></label><%= text_field_tag 'basic_field_factor', "", :maxlength => 7 %>
+			<label for="basic_field_factor"><%= l(:label_factor) %></label><%= text_field_tag 'basic_field_factor', "", :maxlength => 7 %>
 		</p>
 		<% if showAccounting %>
 			<p id="payrollDBLedger">
-				<label id="ledgersLabel"><%= l(:label_debit_with_ledger) %></label>
-
-				<%= select_tag 'db_ledger', options_for_select(getLedgerNames.invert) %>
+				<label id="ledgersLabel" for="db_ledger"><%= l(:label_debit_with_ledger) %></label>
+				<%= select_tag 'db_ledger', options_for_select(getLedgerNames.invert), :include_blank => 'Select ledger...' %>
 			</p>
 		<% end %>
 
 		<p id="calculatedFieldsType" style="display:none">
-			<label id="TypeLabel"><%= l(:field_type)  %></label>
+			<label id="TypeLabel" for="calculated_fields_type"><%= l(:field_type) %></label>
 			<%= select_tag 'calculated_fields_type', options_for_select(get_calculated_field_types) %>
 		</p>
 	</div>

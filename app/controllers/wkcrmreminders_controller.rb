@@ -17,6 +17,7 @@
 
 # Activity reminders: due (reminder_on on or before today) and upcoming.
 class WkcrmremindersController < WkcrmController
+  menu_item :wklead
   include WktimeHelper
 
   before_action :require_login

@@ -65,7 +65,7 @@ class WkpayrollController < WkbaseController
 		@total_net = @payrollEntries.sum { |k, p| p[:BT] + p[:AT] - p[:DT] }
 		respond_to do |format|
       format.html {
-        render (wk_ui_modern? ? :index : :index_legacy), :layout => !request.xhr?
+        render :index, :layout => !request.xhr?
       }
       format.api
 			format.pdf {
@@ -76,34 +76,7 @@ class WkpayrollController < WkbaseController
 	end
 
 	def index_legacy
-		payrollEntries()
-		payrollEntriesArr = @payrollEntries.to_a
-		@entry_count = @payrollEntries.length()
-		@payrollEntries = Hash.new
-		setLimitAndOffset()
-		page_no = (params['page'].blank? ? 1 : params['page']).to_i
-		from = @offset.to_i
-		to = (@limit.to_i * page_no)
-
-		payrollEntriesArr.each_with_index do |entry, index|
-			index += 1
-			if index > from && index <= to
-				@payrollEntries[entry.first] = entry.last
-			end
-		end
-		@total_gross = @payrollEntries.sum { |k, p| p[:BT] + p[:AT] }
-		@total_net = @payrollEntries.sum { |k, p| p[:BT] + p[:AT] - p[:DT] }
-		respond_to do |format|
-			format.html {
-				render :index_legacy, :layout => !request.xhr?
-			}
-			format.api {
-				render :action => 'index'
-			}
-			format.pdf {
-				send_data(list_to_pdf(@payrollEntries, l(:label_payroll)), :type => 'application/pdf', :filename => "#{l(:label_payroll)}.pdf")
-			}
-		end
+		redirect_to :action => 'index'
 	end
 
 	def payrollEntries

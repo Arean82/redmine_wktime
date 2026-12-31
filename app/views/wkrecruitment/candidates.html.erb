@@ -1,11 +1,150 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: "wkrecruitment/tabs", locals: { active: 'candidates' } %>
+<style>
+  dialog.wkrc-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(760px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkrc-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wkrc-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkrc-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkrc-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 13px 20px;
+    flex-shrink: 0;
+  }
+  .wkrc-dlg-title { display: flex; align-items: center; gap: 10px; }
+  .wkrc-dlg-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: #1d4ed8;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkrc-dlg-title h2 { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 700; color: #fff; }
+  .wkrc-dlg-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wkrc-dlg-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wkrc-dlg-body { padding: 16px 20px 10px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wkrc-dlg-fs {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 14px 20px 18px;
+    margin: 0;
+    background: #fff;
+  }
+  .wkrc-dlg-fs legend { font-size: 13.5px; font-weight: 600; color: #334155; padding: 0 6px; margin: 0; }
+  .wkrc-dlg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
+  @media (max-width: 640px) { .wkrc-dlg-grid { grid-template-columns: 1fr; } }
+  .wkrc-dlg-col { display: flex; flex-direction: column; gap: 12px; }
+  .wkrc-dlg-field { display: flex; flex-direction: column; gap: 5px; }
+  .wkrc-dlg-field label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkrc-req { color: #dc2626; margin-left: 2px; }
+  .wkrc-dlg-field input[type="text"],
+  .wkrc-dlg-field input[type="email"],
+  .wkrc-dlg-field input[type="date"],
+  .wkrc-dlg-field select,
+  .wkrc-dlg-field textarea {
+    width: 100%;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkrc-dlg-field input[type="text"],
+  .wkrc-dlg-field input[type="email"],
+  .wkrc-dlg-field input[type="date"],
+  .wkrc-dlg-field select { height: 36px; }
+  .wkrc-dlg-field select { max-width: 220px; }
+  .wkrc-dlg-field input[type="date"] { max-width: 185px; }
+  .wkrc-dlg-field textarea { padding: 8px 10px; min-height: 76px; resize: vertical; }
+  .wkrc-dlg-field input[type="file"] { font-size: 13px; color: #0f172a; }
+  .wkrc-dlg-field input:focus,
+  .wkrc-dlg-field select:focus,
+  .wkrc-dlg-field textarea:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkrc-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+    flex-shrink: 0;
+  }
+  dialog.wkrc-dlg button.wkrc-dlg-btn,
+  dialog.wkrc-dlg button[type="submit"].wkrc-dlg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wkrc-dlg button[type="submit"].wkrc-dlg-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  dialog.wkrc-dlg button[type="submit"].wkrc-dlg-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+</style>
+
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_rec_candidates) %></h2><div class="rhr-muted rhr-small"><%= @candidates.size %></div></div>
+  <div><h2><%= l(:label_wk_rec_candidates) %></h2><div class="rhr-muted rhr-small"><%= @candidates.size %> <%= @candidates.size == 1 ? "candidate" : "candidates" %></div></div>
   <div class="rhr-actions">
     <%= wk_btn(l(:label_wk_recruitment), { controller: 'wkrecruitment', action: 'index' }, icon: :chevron) %>
-    <%= wk_btn(l(:label_wk_new_candidate), { controller: 'wkrecruitment', action: 'candidate_edit' }, icon: :plus, variant: 'primary') %>
+    <button type="button" class="rhr-btn rhr-btn--primary" id="wkrc-new-btn"><%= wk_icon(:plus) %><span><%= l(:label_wk_new_candidate) %></span></button>
   </div>
 </div>
 <%= form_tag({ controller: 'wkrecruitment', action: 'candidates' }, :method => :get) do %>
@@ -21,26 +160,105 @@
 <% end %>
 <div class="rhr-card">
   <% if @candidates.any? %>
-    <table class="rhr-table">
-      <thead><tr><th scope="col"><%= l(:field_wk_policy_name) %></th><th scope="col" style="width:120px;"><%= l(:label_wk_rec_source) %></th><th scope="col" style="width:110px;"><%= l(:label_wk_rec_applications) %></th><th scope="col" style="width:130px;"><%= l(:label_wk_rec_added) %></th><th scope="col" class="actions"></th></tr></thead>
-      <tbody>
-        <% @candidates.each do |c| %>
-          <tr>
-            <td><%= link_to c.name, { controller: 'wkrecruitment', action: 'candidate_edit', id: c.id } %></td>
-            <td><%= c.source.present? ? l("label_wk_rec_source_#{c.source}") : '' %></td>
-            <td><%= @application_counts[c.id].to_i %></td>
-            <td><%= c.created_at.strftime('%d/%m/%Y') %></td>
-            <td class="actions">
-              <%= wk_icon_btn(:edit, { controller: 'wkrecruitment', action: 'candidate_edit', id: c.id }, title: l(:button_edit)) %>
-              <%= form_tag({ controller: 'wkrecruitment', action: 'candidate_destroy', id: c.id }, :method => :delete, :style => 'display:inline;') do %>
-                <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete)) do %><%= wk_icon(:trash, 16) %><% end %>
-              <% end %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+    <div class="rhr-table-wrap">
+      <table class="rhr-table">
+        <thead><tr><th scope="col"><%= l(:field_wk_policy_name) %></th><th scope="col" style="width:120px;"><%= l(:label_wk_rec_source) %></th><th scope="col" style="width:110px;"><%= l(:label_wk_rec_applications) %></th><th scope="col" style="width:130px;"><%= l(:label_wk_rec_added) %></th><th scope="col" class="actions"></th></tr></thead>
+        <tbody>
+          <% @candidates.each do |c| %>
+            <tr>
+              <td><%= link_to c.name, { controller: 'wkrecruitment', action: 'candidate_edit', id: c.id } %></td>
+              <td><%= c.source.present? ? l("label_wk_rec_source_#{c.source}") : '' %></td>
+              <td><%= @application_counts[c.id].to_i %></td>
+              <td><%= c.created_at.strftime('%d/%m/%Y') %></td>
+              <td class="actions">
+                <%= wk_icon_btn(:edit, { controller: 'wkrecruitment', action: 'candidate_edit', id: c.id }, title: l(:button_edit)) %>
+                <%= form_tag({ controller: 'wkrecruitment', action: 'candidate_destroy', id: c.id }, :method => :delete, :style => 'display:inline;') do %>
+                  <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete)) do %><%= wk_icon(:trash, 16) %><% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
   <% else %>
     <p class="nodata"><%= l(:label_no_data) %></p>
   <% end %>
 </div>
+
+<dialog class="wkrc-dlg" id="wkrc-new-dlg" aria-labelledby="wkrc-new-title">
+  <div class="wkrc-dlg-head">
+    <div class="wkrc-dlg-title">
+      <span class="wkrc-dlg-icon" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+      </span>
+      <h2 id="wkrc-new-title"><%= l(:label_wk_new_candidate) %></h2>
+    </div>
+    <button type="button" class="wkrc-dlg-close" data-wkrc-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+  </div>
+  <%= form_tag({ controller: 'wkrecruitment', action: 'candidate_save' }, :method => :post, :multipart => true) do %>
+    <div class="wkrc-dlg-body">
+      <fieldset class="wkrc-dlg-fs">
+        <legend><%= l(:label_wk_rec_candidates) %></legend>
+        <div class="wkrc-dlg-grid">
+          <div class="wkrc-dlg-col">
+            <div class="wkrc-dlg-field">
+              <label for="dlg_candidate_first_name"><%= l(:field_wk_first_name) %><span class="wkrc-req">*</span></label>
+              <%= text_field_tag 'candidate[first_name]', nil, :id => 'dlg_candidate_first_name', :required => true %>
+            </div>
+            <div class="wkrc-dlg-field">
+              <label for="dlg_candidate_last_name"><%= l(:field_wk_last_name) %><span class="wkrc-req">*</span></label>
+              <%= text_field_tag 'candidate[last_name]', nil, :id => 'dlg_candidate_last_name', :required => true %>
+            </div>
+            <div class="wkrc-dlg-field">
+              <label for="dlg_candidate_email"><%= l(:label_wk_rec_email) %></label>
+              <%= text_field_tag 'candidate[email]', nil, :id => 'dlg_candidate_email' %>
+            </div>
+            <div class="wkrc-dlg-field">
+              <label for="dlg_candidate_phone"><%= l(:label_wk_rec_phone) %></label>
+              <%= text_field_tag 'candidate[phone]', nil, :id => 'dlg_candidate_phone' %>
+            </div>
+          </div>
+          <div class="wkrc-dlg-col">
+            <div class="wkrc-dlg-field">
+              <label for="dlg_candidate_source"><%= l(:label_wk_rec_source) %></label>
+              <%= select_tag 'candidate[source]', options_for_select(WkRecruitmentCandidate::SOURCES.map { |s| [l("label_wk_rec_source_#{s}"), s] }), :include_blank => 'Select...', :id => 'dlg_candidate_source' %>
+            </div>
+            <div class="wkrc-dlg-field">
+              <label for="dlg_candidate_consent_on"><%= l(:label_wk_rec_consent_on) %></label>
+              <%= date_field_tag 'candidate[consent_on]', nil, :id => 'dlg_candidate_consent_on' %>
+            </div>
+            <div class="wkrc-dlg-field">
+              <label for="dlg_candidate_notes"><%= l(:label_wk_rec_notes) %></label>
+              <%= text_area_tag 'candidate[notes]', nil, :id => 'dlg_candidate_notes', :rows => 3 %>
+            </div>
+            <div class="wkrc-dlg-field">
+              <label for="dlg_candidate_cv"><%= l(:label_wk_cv) %></label>
+              <%= file_field_tag 'candidate[cv]', :id => 'dlg_candidate_cv' %>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+    <div class="wkrc-dlg-foot">
+      <button type="submit" class="wkrc-dlg-btn wkrc-dlg-btn--primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span><%= l(:label_wk_create) %></span>
+      </button>
+      <button type="button" class="wkrc-dlg-btn" data-wkrc-close><%= l(:button_cancel) %></button>
+    </div>
+  <% end %>
+</dialog>
+<script>
+  (function() {
+    var dlg = document.getElementById('wkrc-new-dlg');
+    var btn = document.getElementById('wkrc-new-btn');
+    if (btn && dlg) {
+      btn.addEventListener('click', function() { dlg.showModal(); });
+    }
+    document.addEventListener('click', function(e) {
+      var closeBtn = e.target && e.target.closest ? e.target.closest('[data-wkrc-close]') : null;
+      if (closeBtn && dlg) dlg.close();
+    });
+  })();
+</script>

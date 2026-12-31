@@ -2,7 +2,6 @@
 <%= render partial: "wkcrm/render_crm_tabs" %>
 
 <div class="wk-crm-tags-page" id="wk-crm-tags-page">
-  <h3><%= l(:label_wk_crm_tags) %></h3>
   <% if @tags.any? %>
     <table class="list">
       <thead>
@@ -19,7 +18,7 @@
             <td><%= row[:count] %></td>
             <td>
               <% if validateERPPermission('A_CRM_PRVLG') %>
-                <%= link_to l(:button_delete), { :controller => 'wkcrmtags', :action => 'destroy', :tag_id => row[:tag].id },
+                <%= link_to l(:button_delete), { :controller => 'wkcrmtags', :action => 'destroy', :id => row[:tag].id, :tag_id => row[:tag].id },
                             :method => :delete, :data => { :confirm => l(:text_are_you_sure) } %>
               <% end %>
             </td>

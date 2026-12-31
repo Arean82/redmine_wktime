@@ -1,7 +1,7 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_rec_job_board) %></h2><div class="rhr-muted rhr-small"><%= @requisitions.size %></div></div>
+  <div><h2><%= l(:label_wk_rec_job_board) %></h2><div class="rhr-muted rhr-small"><%= @requisitions.size %> <%= @requisitions.size == 1 ? "position" : "positions" %></div></div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_recruitment), { controller: 'wkrecruitment', action: 'index' }, icon: :chevron) %></div>
 </div>
 

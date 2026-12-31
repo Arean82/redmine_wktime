@@ -2,7 +2,13 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'groups' } %>
 <div class="rhr-topbar">
-  <div><h1><%= @group.composed_name %> <span class="rhr-small rhr-muted"><%= @group.composed_detail %></span></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="Breadcrumb">
+      <%= link_to l(:label_wk_payroll_groups), { controller: 'wkpayrolladmin', action: 'groups' } %> /
+      <%= @group.composed_name %>
+    </nav>
+    <h1><%= @group.composed_name %> <span class="rhr-small rhr-muted"><%= @group.composed_detail %></span></h1>
+  </div>
   <div class="rhr-actions">
     <%= wk_btn(l(:button_edit), { controller: 'wkpayrolladmin', action: 'group_edit', id: @group.id }, icon: :edit) %>
     <%= wk_btn(l(:label_wk_payroll_groups), { controller: 'wkpayrolladmin', action: 'groups' }, icon: :chevron) %>
@@ -19,7 +25,7 @@
 </div>
 <section class="rhr-card" aria-labelledby="pg-periods">
   <h2 id="pg-periods" class="rhr-card-title"><%= l(:label_wk_periods) %></h2>
-  <table class="rhr-table">
+  <div class="rhr-table-wrap"><table class="rhr-table">
     <thead><tr><th scope="col"><%= l(:label_wk_period) %></th><th scope="col"><%= l(:field_status) %></th><th scope="col"><%= l(:label_wk_revision) %></th><th scope="col"><%= l(:label_wk_exports) %></th></tr></thead>
     <tbody>
       <% @runs.each do |run| %>
@@ -34,7 +40,7 @@
         <tr><td colspan="4" class="nodata"><%= l(:label_no_data) %></td></tr>
       <% end %>
     </tbody>
-  </table>
+  </table></div>
 </section>
 <section class="rhr-card" aria-labelledby="pg-add-period">
   <h2 id="pg-add-period" class="rhr-card-title"><%= l(:label_wk_add_a_period) %></h2>

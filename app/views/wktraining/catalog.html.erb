@@ -1,42 +1,450 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_training_catalog) %></h1></div>
-  <div class="rhr-actions">
-    <% if @is_hr_admin %>
-      <%= link_to l(:label_wk_new_course), { controller: 'wktraining', action: 'course_new' }, :class => 'rhr-btn rhr-btn--primary' %>
-    <% end %>
-  </div>
-</div>
 <%= render partial: "wktraining/tabs", locals: { :current => 'catalog' } %>
+<style>
+  .wktc-wrap {
+    margin: 8px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wktc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 6px 0 16px;
+  }
+  .wktc-title-group { display: flex; align-items: center; gap: 12px; }
+  .wktc-icon-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wktc-title-group h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; line-height: 1.15; }
+  .wktc-btn,
+  a.wktc-btn,
+  button.wktc-btn,
+  button[type="submit"].wktc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 15px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  a.wktc-btn:hover,
+  button.wktc-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; text-decoration: none; }
+  button.wktc-btn--primary,
+  button[type="submit"].wktc-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  button.wktc-btn--primary:hover,
+  button[type="submit"].wktc-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    color: #fff !important;
+  }
+  .wktc-filter-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wktc-filters {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+  .wktc-field { display: inline-flex; align-items: center; gap: 8px; }
+  .wktc-field label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; white-space: nowrap; }
+  .wktc-field input[type="search"],
+  .wktc-field select {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wktc-field input[type="search"] { min-width: 210px; }
+  .wktc-field select { min-width: 112px; }
+  .wktc-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+    margin: 0;
+  }
+  .wktc-check input[type="checkbox"] { width: 15px; height: 15px; accent-color: #1d4ed8; margin: 0; }
+  .wktc-list { display: flex; flex-direction: column; gap: 10px; list-style: none; padding: 0; margin: 0; }
+  .wktc-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 13px 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wktc-item:hover { border-color: #93c5fd; background: #fafcff; }
+  .wktc-item-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .wktc-item-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wktc-item-info { min-width: 0; }
+  .wktc-item-title { margin: 0; padding: 0; font-size: 15.5px; font-weight: 700; line-height: 1.25; }
+  .wktc-item-title a { color: #1d4ed8; text-decoration: none; }
+  .wktc-item-title a:hover { text-decoration: underline; }
+  .wktc-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 5px 0 4px; }
+  .wktc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wktc-pill .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .wktc-code { font-size: 12px; font-weight: 700; color: #334155; background: #e2e8f0; padding: 2px 8px; border-radius: 6px; }
+  .wktc-hours { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: #334155; }
+  .wktc-sub { margin: 0; font-size: 12.5px; color: #475569; }
+  .wktc-menu { position: relative; flex-shrink: 0; }
+  .wktc-menu summary {
+    list-style: none;
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #334155;
+    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wktc-menu summary::-webkit-details-marker { display: none; }
+  .wktc-menu summary:hover { background: #f1f5f9; color: #0f172a; }
+  .wktc-pop {
+    position: absolute;
+    right: 0;
+    top: 36px;
+    min-width: 120px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+    padding: 4px;
+    z-index: 20;
+  }
+  .wktc-pop a { display: block; padding: 7px 10px; border-radius: 5px; font-size: 13px; color: #0f172a; text-decoration: none; }
+  .wktc-pop a:hover { background: #eff6ff; color: #1d4ed8; }
+  .wktc-foot { margin-top: 14px; font-size: 13px; color: #334155; font-weight: 600; }
+  dialog.wknc-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(760px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wknc-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wknc-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wknc-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wknc-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 13px 20px;
+    flex-shrink: 0;
+  }
+  .wknc-dlg-title { display: flex; align-items: center; gap: 10px; }
+  .wknc-dlg-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: #1d4ed8;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wknc-dlg-title h2 { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 700; color: #fff; }
+  .wknc-dlg-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wknc-dlg-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wknc-dlg-body { padding: 14px 20px 10px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wknc-dlg-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 16px 20px 18px;
+    background: #fff;
+  }
+  .wknc-dlg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 30px; align-items: start; }
+  @media (max-width: 680px) { .wknc-dlg-grid { grid-template-columns: 1fr; } }
+  .wknc-dlg-col { display: flex; flex-direction: column; gap: 11px; }
+  .wknc-dlg-field { display: flex; flex-direction: column; gap: 5px; }
+  .wknc-dlg-field label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wknc-req { color: #dc2626; margin-left: 2px; }
+  .wknc-dlg-field input[type="text"],
+  .wknc-dlg-field input[type="number"],
+  .wknc-dlg-field select,
+  .wknc-dlg-field textarea {
+    width: 100%;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wknc-dlg-field input[type="text"],
+  .wknc-dlg-field input[type="number"],
+  .wknc-dlg-field select { height: 35px; }
+  .wknc-dlg-field input#dlg_course_currency { max-width: 110px; }
+  .wknc-dlg-field textarea { padding: 8px 10px; min-height: 76px; resize: vertical; }
+  .wknc-dlg-field input:focus,
+  .wknc-dlg-field select:focus,
+  .wknc-dlg-field textarea:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wknc-checks-title { font-size: 13px; font-weight: 700; color: #0f172a; margin: 2px 0 4px; }
+  .wknc-checks { display: flex; flex-direction: column; gap: 6px; }
+  .wknc-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #0f172a;
+    cursor: pointer;
+    margin: 0;
+  }
+  .wknc-check--bold { font-weight: 700; margin-top: 4px; }
+  .wknc-check input[type="checkbox"] { width: 15px; height: 15px; accent-color: #1d4ed8; margin: 0; }
+  .wknc-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+    flex-shrink: 0;
+  }
+  dialog.wknc-dlg button.wknc-dlg-btn,
+  dialog.wknc-dlg button[type="submit"].wknc-dlg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wknc-dlg button[type="submit"].wknc-dlg-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  dialog.wknc-dlg button[type="submit"].wknc-dlg-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+</style>
 
-<%= form_tag({ controller: 'wktraining', action: 'catalog' }, :method => :get, :class => 'rhr-card rtr-filters', :role => 'search') do %>
-  <div class="rhr-field"><label for="rtr-cq"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'rtr-cq' %></div>
-  <div class="rhr-field"><label for="rtr-cat"><%= l(:label_wk_category) %></label>
-    <%= select_tag 'category', options_for_select([[l(:label_wk_all), '']] + @categories.map { |c| [c, c] }, @category.to_s), :id => 'rtr-cat' %></div>
-  <div class="rhr-field"><label for="rtr-del"><%= l(:label_wk_delivery) %></label>
-    <%= select_tag 'delivery', options_for_select([[l(:label_wk_all), '']] + WkTraining::DELIVERIES.map { |d| [l("label_wk_delivery_#{d}"), d] }, @delivery.to_s), :id => 'rtr-del' %></div>
-  <label class="rhr-check"><%= check_box_tag 'archived', '1', @show_archived, :id => 'rtr-arch' %> <%= l(:label_wk_show_archived_courses) %></label>
-  <div class="rhr-form-actions">
-    <button type="submit" class="rhr-btn"><%= l(:button_apply) %></button>
-    <%= link_to l(:button_clear), { controller: 'wktraining', action: 'catalog' }, :class => 'rhr-btn rhr-btn--ghost' %>
-  </div>
-<% end %>
-
-<% if @courses.any? %>
-  <ul class="rtr-courses" role="list">
-    <% @courses.each do |c| %>
-      <% next_session = @next_sessions[c.id] %>
-      <li class="rhr-card rtr-course">
-        <div class="rtr-course-head">
-          <h2><%= link_to c.name, { controller: 'wktraining', action: 'course_show', id: c.id } %></h2>
-          <span class="rhr-pill rhr-pill--neutral"><%= l("label_wk_delivery_#{c.delivery}") %></span>
-        </div>
-        <p class="rhr-small rhr-muted"><%= c.code %> &middot; <%= number_with_precision(c.duration_hours.to_f, :precision => 0, :strip_insignificant_zeros => true) %> h</p>
-        <p class="rhr-small"><span class="rhr-muted"><%= next_session.present? ? next_session.starts_at.strftime('%m/%d/%Y %I:%M %p') : l(:label_wk_no_sessions_planned) %></span><% if c.approval_required? %> &middot; <%= l(:label_wk_enrolment_needs_approval) %><% end %></p>
-      </li>
+<div class="wktc-wrap">
+  <div class="wktc-head">
+    <div class="wktc-title-group">
+      <span class="wktc-icon-box" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      </span>
+      <h1><%= l(:label_wk_training_catalog) %></h1>
+    </div>
+    <% if @is_hr_admin %>
+      <button type="button" class="wktc-btn wktc-btn--primary" id="wknc-new-btn" data-wknc-open>
+        <span aria-hidden="true">+</span><span><%= l(:label_wk_new_course) %></span>
+      </button>
     <% end %>
-  </ul>
-<% else %>
-  <p class="nodata"><%= l(:label_no_data) %></p>
+  </div>
+
+  <div class="wktc-filter-card">
+    <%= form_tag({ controller: 'wktraining', action: 'catalog' }, :method => :get, :class => 'wktc-filters', :role => 'search') do %>
+      <div class="wktc-field">
+        <label for="rtr-cq"><%= l(:label_wk_search) %></label>
+        <%= search_field_tag 'q', @q, :id => 'rtr-cq', :placeholder => 'Search courses...' %>
+      </div>
+      <div class="wktc-field">
+        <label for="rtr-cat"><%= l(:label_wk_category) %></label>
+        <%= select_tag 'category', options_for_select([[l(:label_wk_all), '']] + @categories.map { |c| [c, c] }, @category.to_s), :id => 'rtr-cat' %>
+      </div>
+      <div class="wktc-field">
+        <label for="rtr-del"><%= l(:label_wk_delivery) %></label>
+        <%= select_tag 'delivery', options_for_select([[l(:label_wk_all), '']] + WkTraining::DELIVERIES.map { |d| [l("label_wk_delivery_#{d}"), d] }, @delivery.to_s), :id => 'rtr-del' %>
+      </div>
+      <label class="wktc-check" for="rtr-arch">
+        <%= check_box_tag 'archived', '1', @show_archived, :id => 'rtr-arch' %>
+        <span><%= l(:label_wk_show_archived_courses) %></span>
+      </label>
+      <button type="submit" class="wktc-btn wktc-btn--primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        <span><%= l(:button_apply) %></span>
+      </button>
+      <%= link_to({ controller: 'wktraining', action: 'catalog' }, :class => 'wktc-btn') do %>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+        <span><%= l(:button_clear) %></span>
+      <% end %>
+    <% end %>
+  </div>
+
+  <% if @courses.any? %>
+    <ul class="wktc-list" role="list">
+      <% @courses.each do |c| %>
+        <% next_session = @next_sessions[c.id] %>
+        <li class="wktc-item">
+          <div class="wktc-item-left">
+            <span class="wktc-item-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </span>
+            <div class="wktc-item-info">
+              <h2 class="wktc-item-title"><%= link_to c.name, { controller: 'wktraining', action: 'course_show', id: c.id } %></h2>
+              <div class="wktc-meta">
+                <% if c.delivery.present? %>
+                  <span class="wktc-pill"><span class="dot"></span><%= l("label_wk_delivery_#{c.delivery}", :default => c.delivery.to_s.humanize) %></span>
+                <% end %>
+                <% if c.code.present? %>
+                  <span class="wktc-code"><%= c.code %></span>
+                <% end %>
+                <span class="wktc-hours">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                  <%= number_with_precision(c.duration_hours.to_f, :precision => 0, :strip_insignificant_zeros => true) %> h
+                </span>
+              </div>
+              <p class="wktc-sub">
+                <%= next_session.present? ? next_session.starts_at.strftime('%m/%d/%Y %I:%M %p') : l(:label_wk_no_sessions_planned) %><% if c.approval_required? %> &middot; <%= l(:label_wk_enrolment_needs_approval) %><% end %>
+              </p>
+            </div>
+          </div>
+          <details class="wktc-menu">
+            <summary aria-label="Actions">&#8942;</summary>
+            <div class="wktc-pop">
+              <%= link_to l(:label_view), { controller: 'wktraining', action: 'course_show', id: c.id } %>
+              <% if @is_hr_admin %>
+                <%= link_to l(:button_edit), { controller: 'wktraining', action: 'course_edit', id: c.id } %>
+              <% end %>
+            </div>
+          </details>
+        </li>
+      <% end %>
+    </ul>
+    <div class="wktc-foot">Showing 1 &ndash; <%= @courses.size %> of <%= @courses.size %></div>
+  <% else %>
+    <p class="nodata"><%= l(:label_no_data) %></p>
+  <% end %>
+</div>
+
+<% if @is_hr_admin %>
+  <%= render partial: 'wktraining/new_course_dialog' %>
 <% end %>
+<script>
+  (function() {
+    function closeCourseMenus(except) {
+      var openMenus = document.querySelectorAll('details.wktc-menu[open]');
+      for (var i = 0; i < openMenus.length; i++) {
+        if (openMenus[i] !== except) openMenus[i].removeAttribute('open');
+      }
+    }
+    document.addEventListener('toggle', function(e) {
+      if (e.target && e.target.classList && e.target.classList.contains('wktc-menu') && e.target.open) {
+        closeCourseMenus(e.target);
+      }
+    }, true);
+    document.addEventListener('click', function(e) {
+      var inside = e.target && e.target.closest ? e.target.closest('details.wktc-menu') : null;
+      closeCourseMenus(inside);
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeCourseMenus(null);
+    });
+  })();
+</script>

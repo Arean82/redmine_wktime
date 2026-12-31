@@ -1,0 +1,246 @@
+<style>
+  dialog.wkpg-goal-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(860px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkpg-goal-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wkpg-goal-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkpg-goal-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkpg-goal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 13px 20px;
+    flex-shrink: 0;
+  }
+  .wkpg-goal-title { display: flex; align-items: center; gap: 10px; }
+  .wkpg-goal-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #1d4ed8;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkpg-goal-title h2 { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 700; color: #fff; }
+  .wkpg-goal-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wkpg-goal-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wkpg-goal-body { padding: 14px 20px 10px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wkpg-goal-fs {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 14px 20px 18px;
+    margin: 0;
+    background: #fff;
+  }
+  .wkpg-goal-fs legend { font-size: 13.5px; font-weight: 700; color: #1e3a8a; padding: 0 6px; margin: 0; }
+  .wkpg-goal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 32px; align-items: start; }
+  @media (max-width: 720px) { .wkpg-goal-grid { grid-template-columns: 1fr; } }
+  .wkpg-goal-col { display: flex; flex-direction: column; gap: 11px; }
+  .wkpg-goal-field { display: flex; flex-direction: column; gap: 4px; }
+  .wkpg-goal-field label { font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkpg-goal-req { color: #dc2626; margin-left: 2px; }
+  .wkpg-goal-field input[type="text"],
+  .wkpg-goal-field input[type="number"],
+  .wkpg-goal-field input[type="date"],
+  .wkpg-goal-field select,
+  .wkpg-goal-field textarea {
+    width: 100%;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkpg-goal-field input[type="text"],
+  .wkpg-goal-field input[type="number"],
+  .wkpg-goal-field input[type="date"],
+  .wkpg-goal-field select { height: 34px; }
+  .wkpg-goal-field input[type="date"] { max-width: 185px; }
+  .wkpg-goal-field textarea { padding: 7px 10px; min-height: 66px; resize: vertical; }
+  .wkpg-goal-field input:focus,
+  .wkpg-goal-field select:focus,
+  .wkpg-goal-field textarea:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkpg-goal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+    flex-shrink: 0;
+  }
+  dialog.wkpg-goal-dlg button.wkpg-goal-btn,
+  dialog.wkpg-goal-dlg button[type="submit"].wkpg-goal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wkpg-goal-dlg button[type="submit"].wkpg-goal-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  dialog.wkpg-goal-dlg button[type="submit"].wkpg-goal-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+</style>
+
+<dialog class="wkpg-goal-dlg" id="wkpg-goal-new-dlg" aria-labelledby="wkpg-goal-new-title">
+  <div class="wkpg-goal-head">
+    <div class="wkpg-goal-title">
+      <span class="wkpg-goal-icon" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><line x1="16" y1="8" x2="21" y2="3"/></svg>
+      </span>
+      <h2 id="wkpg-goal-new-title"><%= l(:label_wk_new_goal) %></h2>
+    </div>
+    <button type="button" class="wkpg-goal-close" data-wkpg-goal-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+  </div>
+  <%= form_tag({ controller: 'wkperformance', action: 'goal_save' }, :method => :post) do %>
+    <div class="wkpg-goal-body">
+      <fieldset class="wkpg-goal-fs">
+        <legend><%= l(:label_wk_perf_goals) %></legend>
+        <div class="wkpg-goal-grid">
+          <div class="wkpg-goal-col">
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_employee_id"><%= l(:label_employee) %></label>
+              <%= select_tag 'goal[employee_id]', options_for_select((@users || []).map { |u| [u.name, u.id] }, User.current.id), :id => 'dlg_goal_employee_id', :required => true %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_title"><%= l(:field_wk_document_title) %><span class="wkpg-goal-req">*</span></label>
+              <%= text_field_tag 'goal[title]', nil, :id => 'dlg_goal_title', :required => true %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_description"><%= l(:field_wk_description) %></label>
+              <%= text_area_tag 'goal[description]', nil, :id => 'dlg_goal_description', :rows => 3 %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_scope"><%= l(:label_wk_perf_type) %></label>
+              <%= select_tag 'goal[goal_scope]', options_for_select(WkPerformanceGoal.scope_options), :id => 'dlg_goal_scope' %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_department_id"><%= l(:label_wk_perf_department_goals) %></label>
+              <%= select_tag 'goal[department_id]', options_for_select((@departments || []).map { |d| [d.name, d.id] }), :include_blank => 'Select...', :id => 'dlg_goal_department_id' %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_cycle_id"><%= l(:label_wk_perf_cycle) %></label>
+              <%= select_tag 'goal[cycle_id]', options_for_select((@cycles || []).map { |c| [c.name, c.id] }), :include_blank => 'Select...', :id => 'dlg_goal_cycle_id' %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_parent_goal_id"><%= l(:label_wk_perf_aligned_to) %></label>
+              <%= select_tag 'goal[parent_goal_id]', options_for_select((@parent_goals || []).map { |g| [g.title, g.id] }), :include_blank => 'Select...', :id => 'dlg_goal_parent_goal_id' %>
+            </div>
+          </div>
+          <div class="wkpg-goal-col">
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_target"><%= l(:label_wk_perf_target) %></label>
+              <%= text_field_tag 'goal[target]', nil, :id => 'dlg_goal_target' %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_measurement_method"><%= l(:label_wk_perf_measured_by) %></label>
+              <%= select_tag 'goal[measurement_method]', options_for_select(WkPerformanceGoal.measurement_options, 'progress'), :id => 'dlg_goal_measurement_method' %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_target_value"><%= l(:label_wk_perf_target_value) %></label>
+              <%= number_field_tag 'goal[target_value]', nil, :step => '0.01', :id => 'dlg_goal_target_value' %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_actual_value"><%= l(:label_wk_perf_actual_value) %></label>
+              <%= number_field_tag 'goal[actual_value]', nil, :step => '0.01', :id => 'dlg_goal_actual_value' %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_unit"><%= l(:label_wk_perf_unit) %></label>
+              <%= text_field_tag 'goal[unit]', nil, :id => 'dlg_goal_unit' %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_weightage"><%= l(:label_wk_perf_weightage) %></label>
+              <%= number_field_tag 'goal[weightage]', nil, :step => '0.01', :id => 'dlg_goal_weightage' %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_period_start"><%= l(:label_wk_perf_start) %></label>
+              <%= date_field_tag 'goal[period_start]', nil, :id => 'dlg_goal_period_start' %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_period_end"><%= l(:label_wk_perf_end) %></label>
+              <%= date_field_tag 'goal[period_end]', nil, :id => 'dlg_goal_period_end' %>
+            </div>
+            <div class="wkpg-goal-field">
+              <label for="dlg_goal_manager_feedback"><%= l(:label_wk_perf_manager_feedback) %></label>
+              <%= text_area_tag 'goal[manager_feedback]', nil, :id => 'dlg_goal_manager_feedback', :rows => 3 %>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+    <div class="wkpg-goal-foot">
+      <button type="submit" class="wkpg-goal-btn wkpg-goal-btn--primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span><%= l(:label_wk_create) %></span>
+      </button>
+      <button type="button" class="wkpg-goal-btn" data-wkpg-goal-close><%= l(:button_cancel) %></button>
+    </div>
+  <% end %>
+</dialog>
+<script>
+  (function() {
+    var dlg = document.getElementById('wkpg-goal-new-dlg');
+    document.addEventListener('click', function(e) {
+      var openBtn = e.target && e.target.closest ? e.target.closest('[data-wkpg-goal-open]') : null;
+      if (openBtn && dlg) {
+        dlg.showModal();
+        return;
+      }
+      var closeBtn = e.target && e.target.closest ? e.target.closest('[data-wkpg-goal-close]') : null;
+      if (closeBtn && dlg) dlg.close();
+    });
+  })();
+</script>

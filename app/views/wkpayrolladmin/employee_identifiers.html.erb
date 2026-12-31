@@ -1,43 +1,466 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'identifiers' } %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_payroll_ids) %></h1><div class="rhr-muted rhr-small"><%= @users.size %></div></div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_import_payroll_ids), { controller: 'wkpayrolladmin', action: 'identifier_import' }, icon: :upload) %>
+<style>
+  .wkpid-wrap {
+    margin: 8px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkpid-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 6px 0 16px;
+  }
+  .wkpid-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .wkpid-title svg { color: #1d4ed8; flex-shrink: 0; }
+  .wkpid-title h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; }
+  .wkpid-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .wkpid-pill strong { color: #1d4ed8; }
+  .wkpid-btn,
+  a.wkpid-btn,
+  button.wkpid-btn,
+  button[type="submit"].wkpid-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  a.wkpid-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; text-decoration: none; }
+  a.wkpid-btn svg { color: #1d4ed8; }
+  button.wkpid-btn--primary,
+  button[type="submit"].wkpid-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  button[type="submit"].wkpid-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    color: #fff !important;
+  }
+  .wkpid-filterbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkpid-search { display: flex; flex-direction: column; gap: 5px; flex: 1 1 280px; max-width: 340px; }
+  .wkpid-search label { font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkpid-search input[type="text"] {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkpid-search input[type="text"]:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkpid-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    cursor: pointer;
+    margin: 0;
+  }
+  .wkpid-check input[type="checkbox"] { width: 16px; height: 16px; accent-color: #1d4ed8; margin: 0; }
+  .wkpid-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkpid-table-wrap { overflow-x: auto; }
+  .wkpid-table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  .wkpid-table thead th {
+    background: #dbe8fb;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    text-align: left;
+    padding: 10px 16px;
+    border-bottom: 1px solid #c4d8f5;
+    border-right: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  .wkpid-table thead th:last-child { border-right: 0; text-align: center; width: 100px; }
+  .wkpid-table tbody td {
+    padding: 11px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    border-right: 1px solid #f1f5f9;
+    font-size: 13.5px;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  .wkpid-table tbody td:last-child { border-right: 0; text-align: center; }
+  .wkpid-table tbody tr:last-child td { border-bottom: 0; }
+  .wkpid-table tbody tr:hover td { background: #f8fbff; }
+  .wkpid-table tbody a.wkpid-name { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+  .wkpid-table tbody a.wkpid-name:hover { text-decoration: underline; }
+  a.wkpid-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    color: #0f172a;
+    text-decoration: none;
+  }
+  a.wkpid-edit:hover { background: #f1f5f9; color: #1d4ed8; }
+  /* Assign Payroll Group popup dialog */
+  dialog.wkpid-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(640px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkpid-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wkpid-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  .wkpid-dlg-head, .wkpid-dlg-foot { flex-shrink: 0; }
+  dialog.wkpid-dlg::backdrop {
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+  }
+  .wkpid-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 14px 20px;
+  }
+  .wkpid-dlg-head h2 { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 700; color: #fff; }
+  .wkpid-dlg-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .wkpid-dlg-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wkpid-dlg-body { padding: 18px 22px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wkpid-dlg-section-title { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: #0f172a; }
+  .wkpid-dlg-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+  .wkpid-dlg-table thead th {
+    background: #e2e8f0;
+    color: #0f172a;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid #cbd5e1;
+    border-right: 1px solid #cbd5e1;
+  }
+  .wkpid-dlg-table thead th:last-child { border-right: 0; }
+  .wkpid-dlg-table tbody td {
+    padding: 9px 12px;
+    font-size: 13px;
+    color: #0f172a;
+    border-top: 1px solid #e2e8f0;
+    border-right: 1px solid #e2e8f0;
+  }
+  .wkpid-dlg-table tbody td:last-child { border-right: 0; }
+  .wkpid-dlg-table th.c, .wkpid-dlg-table td.c { text-align: center; }
+  .wkpid-dlg-sep { border: 0; border-top: 1px solid #cbd5e1; margin: 16px 0; }
+  .wkpid-dlg-row {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+  .wkpid-dlg-row label { font-size: 13.5px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkpid-dlg-req { color: #dc2626; margin-left: 2px; }
+  .wkpid-dlg-row input[type="text"],
+  .wkpid-dlg-row input[type="date"],
+  .wkpid-dlg-row select {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkpid-dlg-row input[type="date"] { max-width: 190px; }
+  .wkpid-dlg-row input:focus,
+  .wkpid-dlg-row select:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkpid-dlg-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0f172a;
+    margin-top: 4px;
+    cursor: pointer;
+  }
+  .wkpid-dlg-check input[type="checkbox"] { width: 17px; height: 17px; accent-color: #1d4ed8; margin: 0; }
+  .wkpid-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 22px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  dialog.wkpid-dlg button.wkpid-btn,
+  dialog.wkpid-dlg button[type="submit"].wkpid-btn {
+    height: 36px;
+    block-size: 36px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wkpid-dlg button[type="submit"].wkpid-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  dialog.wkpid-dlg button[type="submit"].wkpid-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+</style>
+
+<div class="wkpid-wrap">
+  <div class="wkpid-head">
+    <div class="wkpid-title">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="12" r="2"/><path d="M6 17a3 3 0 0 1 6 0"/><line x1="15" y1="11" x2="18" y2="11"/><line x1="15" y1="15" x2="18" y2="15"/><path d="M9 5V3.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V5"/></svg>
+      <h1><%= l(:label_wk_payroll_ids) %></h1>
+      <span class="wkpid-pill"><%= l(:label_wk_employees) %>: <strong><%= @users.size %></strong></span>
+    </div>
+    <%= link_to({ controller: 'wkpayrolladmin', action: 'identifier_import' }, class: 'wkpid-btn') do %>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span><%= l(:label_wk_import_payroll_ids) %></span>
+    <% end %>
   </div>
-</div>
-<%= form_tag({ controller: 'wkpayrolladmin', action: 'employee_identifiers' }, :method => :get, :class => 'rhr-filters') do %>
-  <div class="rhr-field"><label for="id_search"><%= l(:label_wk_search) %></label><%= text_field_tag 'q', @q, :id => 'id_search' %></div>
-  <div class="rhr-field"><label for="id_missing"><%= check_box_tag 'missing', '1', @only_missing, :id => 'id_missing' %> <%= l(:label_wk_only_missing_data) %></label></div>
-  <div class="rhr-actions"><%= button_tag(:class => 'rhr-btn rhr-btn--primary', :name => nil) { wk_icon(:filter) + l(:button_apply) } %></div>
-<% end %>
-<div class="rhr-card">
-  <table class="rhr-table">
-    <thead>
-      <tr>
-        <th scope="col"><%= l(:label_employee) %></th>
-        <th scope="col"><%= l(:label_wk_payroll_group) %></th>
-        <th scope="col"><%= l(:label_wk_payroll_id) %></th>
-        <th scope="col" class="actions"><%= l(:label_wk_actions) %></th>
-      </tr>
-    </thead>
-    <tbody>
-      <% @users.each do |u| %>
-        <% assignment = @current_map[u.id] %>
-        <% next if @only_missing && assignment.present? && assignment.payroll_ref.present? %>
-        <tr>
-          <td><%= link_to u.name, { controller: 'wkpayrolladmin', action: 'employee_identifiers_detail', user_id: u.id } %></td>
-          <td><%= assignment&.payroll_group&.composed_name %></td>
-          <td><%= assignment&.payroll_ref %></td>
-          <td class="actions">
-            <%= wk_icon_btn(:edit, { controller: 'wkpayrolladmin', action: 'employee_identifiers_detail', user_id: u.id }, title: l(:button_edit)) %>
-          </td>
-        </tr>
+
+  <%= form_tag({ controller: 'wkpayrolladmin', action: 'employee_identifiers' }, :method => :get, :class => 'wkpid-filterbar') do %>
+    <div class="wkpid-search">
+      <label for="id_search"><%= l(:label_wk_search) %></label>
+      <%= text_field_tag 'q', @q, :id => 'id_search', :placeholder => 'Search by employee or payroll ID...' %>
+    </div>
+    <label class="wkpid-check" for="id_missing">
+      <%= check_box_tag 'missing', '1', @only_missing, :id => 'id_missing' %>
+      <span><%= l(:label_wk_only_missing_data) %></span>
+    </label>
+    <button type="submit" class="wkpid-btn wkpid-btn--primary">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      <span><%= l(:button_apply) %></span>
+    </button>
+  <% end %>
+
+  <div class="wkpid-card">
+    <div class="wkpid-table-wrap">
+      <table class="wkpid-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_employee) %></th>
+            <th scope="col"><%= l(:label_wk_payroll_group) %></th>
+            <th scope="col"><%= l(:label_wk_payroll_id) %></th>
+            <th scope="col" class="actions"><%= l(:label_wk_actions) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @users.each do |u| %>
+            <% assignment = @current_map[u.id] %>
+            <% next if @only_missing && assignment.present? && assignment.payroll_ref.present? %>
+            <tr>
+              <td><%= link_to u.name, { controller: 'wkpayrolladmin', action: 'employee_identifiers_detail', user_id: u.id }, class: 'wkpid-name', data: { wkpid_open: "wkpid-dlg-#{u.id}" } %></td>
+              <td><%= assignment&.payroll_group&.composed_name %></td>
+              <td><%= assignment&.payroll_ref %></td>
+              <td class="actions">
+                <%= link_to({ controller: 'wkpayrolladmin', action: 'employee_identifiers_detail', user_id: u.id }, class: 'wkpid-edit', title: l(:button_edit), 'aria-label' => l(:button_edit), data: { wkpid_open: "wkpid-dlg-#{u.id}" }) do %>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+          <% if @users.empty? %>
+            <tr><td colspan="4" class="nodata"><%= l(:label_no_data) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <% assignments_by_user = (@assignments || []).group_by(&:user_id) %>
+  <% @users.each do |u| %>
+    <% u_assignments = (assignments_by_user[u.id] || []).sort_by { |a| a.effective_from || Date.new(1970, 1, 1) }.reverse %>
+    <dialog class="wkpid-dlg" id="wkpid-dlg-<%= u.id %>" aria-labelledby="wkpid-dlg-title-<%= u.id %>">
+      <div class="wkpid-dlg-head">
+        <h2 id="wkpid-dlg-title-<%= u.id %>">Assign Payroll Group &ndash; <%= u.name %></h2>
+        <button type="button" class="wkpid-dlg-close" data-wkpid-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+      </div>
+      <%= form_tag({ controller: 'wkpayrolladmin', action: 'assignment_save', user_id: u.id }, :method => :post) do %>
+        <%= hidden_field_tag 'return_to', 'list' %>
+        <div class="wkpid-dlg-body">
+          <h3 class="wkpid-dlg-section-title">Existing Payroll Groups and IDs</h3>
+          <table class="wkpid-dlg-table">
+            <thead>
+              <tr>
+                <th scope="col"><%= l(:label_wk_payroll_group) %></th>
+                <th scope="col" class="c"><%= l(:label_wk_payroll_id) %></th>
+                <th scope="col" class="c"><%= l(:label_wk_from) %></th>
+                <th scope="col" class="c"><%= l(:label_wk_to) %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% u_assignments.each do |a| %>
+                <tr>
+                  <td><%= a.payroll_group&.composed_name.presence || '—' %></td>
+                  <td class="c"><%= a.payroll_ref.presence || '—' %></td>
+                  <td class="c"><%= a.effective_from.presence || '—' %></td>
+                  <td class="c"><%= a.effective_to.presence || '—' %></td>
+                </tr>
+              <% end %>
+              <% if u_assignments.empty? %>
+                <tr><td colspan="4" class="c" style="color:#64748b;"><%= l(:label_no_data) %></td></tr>
+              <% end %>
+            </tbody>
+          </table>
+
+          <hr class="wkpid-dlg-sep">
+
+          <h3 class="wkpid-dlg-section-title">Assign a Payroll Group</h3>
+          <div class="wkpid-dlg-row">
+            <label for="assign_pg_<%= u.id %>"><%= l(:label_wk_payroll_group) %><span class="wkpid-dlg-req">*</span></label>
+            <%= select_tag 'assignment[payroll_group_id]', options_for_select((@groups || []).map { |g| [g.composed_name, g.id] }), :include_blank => 'Select payroll group...', :id => "assign_pg_#{u.id}" %>
+          </div>
+          <div class="wkpid-dlg-row">
+            <label for="assign_ref_<%= u.id %>"><%= l(:label_wk_payroll_id) %></label>
+            <%= text_field_tag 'assignment[payroll_ref]', nil, :id => "assign_ref_#{u.id}" %>
+          </div>
+          <div class="wkpid-dlg-row">
+            <label for="assign_from_<%= u.id %>"><%= l(:label_wk_from) %><span class="wkpid-dlg-req">*</span></label>
+            <%= date_field_tag 'assignment[effective_from]', Date.current, :required => true, :id => "assign_from_#{u.id}" %>
+          </div>
+          <label class="wkpid-dlg-check" for="assign_replace_<%= u.id %>">
+            <%= check_box_tag 'assignment[replace]', '1', true, :id => "assign_replace_#{u.id}" %>
+            <span><%= l(:label_wk_end_assignment_before) %></span>
+          </label>
+        </div>
+        <div class="wkpid-dlg-foot">
+          <button type="submit" class="wkpid-btn wkpid-btn--primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            <span><%= l(:button_save) %></span>
+          </button>
+          <button type="button" class="wkpid-btn" data-wkpid-close><%= l(:button_cancel) %></button>
+        </div>
       <% end %>
-      <% if @users.empty? %>
-        <tr><td colspan="4" class="nodata"><%= l(:label_no_data) %></td></tr>
-      <% end %>
-    </tbody>
-  </table>
+    </dialog>
+  <% end %>
 </div>
+<script>
+  (function() {
+    document.addEventListener('click', function(e) {
+      var openBtn = e.target && e.target.closest ? e.target.closest('[data-wkpid-open]') : null;
+      if (openBtn) {
+        var dlg = document.getElementById(openBtn.getAttribute('data-wkpid-open'));
+        if (dlg && typeof dlg.showModal === 'function') {
+          e.preventDefault();
+          dlg.showModal();
+        }
+        return;
+      }
+      var closeBtn = e.target && e.target.closest ? e.target.closest('[data-wkpid-close]') : null;
+      if (closeBtn) {
+        var parentDlg = closeBtn.closest('dialog.wkpid-dlg');
+        if (parentDlg) parentDlg.close();
+      }
+    });
+  })();
+</script>

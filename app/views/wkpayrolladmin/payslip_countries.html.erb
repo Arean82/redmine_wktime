@@ -1,40 +1,551 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payslip_tabs', locals: { :current => 'countries' } %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_payslip_countries) %></h1><div class="rhr-muted rhr-small"><%= @countries.size %></div></div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_new_country), { controller: 'wkpayrolladmin', action: 'country_edit' }, icon: :plus, variant: 'primary') %>
+<style>
+  .wkpc-wrap {
+    margin: 8px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkpc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 6px 0 16px;
+  }
+  .wkpc-title-group { display: flex; align-items: center; gap: 12px; }
+  .wkpc-icon-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkpc-title-group h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; line-height: 1.15; }
+  .wkpc-count { margin: 2px 0 0; font-size: 13px; color: #475569; }
+  a.wkpc-btn,
+  button.wkpc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  a.wkpc-btn:hover,
+  button.wkpc-btn:hover { background: #1e40af !important; background-color: #1e40af !important; border-color: #1e40af !important; text-decoration: none; }
+  .wkpc-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkpc-table-wrap { overflow-x: auto; }
+  .wkpc-table { width: 100%; border-collapse: collapse; min-width: 680px; }
+  .wkpc-table thead th {
+    background: #dbe8fb;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid #c4d8f5;
+    border-right: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  .wkpc-table thead th.c, .wkpc-table tbody td.c { text-align: center; }
+  .wkpc-table thead th:last-child { border-right: 0; width: 100px; }
+  .wkpc-table tbody td {
+    padding: 13px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    border-right: 1px solid #f1f5f9;
+    font-size: 13.5px;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  .wkpc-table tbody td:last-child { border-right: 0; }
+  .wkpc-table tbody tr:last-child td { border-bottom: 0; }
+  .wkpc-table tbody tr:hover td { background: #f8fbff; }
+  .wkpc-table tbody a.wkpc-name { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+  .wkpc-table tbody a.wkpc-name:hover { text-decoration: underline; }
+  .wkpc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wkpc-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .wkpc-pill--success { background: #dcfce7; color: #166534; }
+  .wkpc-pill--neutral { background: #f1f5f9; color: #475569; }
+  a.wkpc-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    color: #0f172a;
+    text-decoration: none;
+  }
+  a.wkpc-icon-btn:hover { background: #f1f5f9; color: #1d4ed8; }
+  /* New / Edit country rule popup dialog */
+  dialog.wkpc-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(980px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkpc-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wkpc-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  .wkpc-dlg-head { flex-shrink: 0; }
+  .wkpc-dlg-foot { flex-shrink: 0; }
+  dialog.wkpc-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkpc-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 13px 20px;
+  }
+  .wkpc-dlg-title { display: flex; align-items: center; gap: 10px; }
+  .wkpc-dlg-title .wkpc-dlg-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #3b82f6;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wkpc-dlg-title h2 { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 700; color: #fff; }
+  .wkpc-dlg-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wkpc-dlg-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wkpc-dlg-body { padding: 16px 22px 8px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wkpc-dlg-fs {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px 18px 16px;
+    margin: 0 0 14px;
+    background: #fff;
+  }
+  .wkpc-dlg-fs legend { font-size: 14px; font-weight: 700; color: #0f172a; padding: 0 6px; margin: 0; }
+  .wkpc-dlg-grid5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 16px; align-items: end; }
+  @media (max-width: 900px) { .wkpc-dlg-grid5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .wkpc-dlg-grid5 { grid-template-columns: 1fr; } }
+  .wkpc-dlg-field { display: flex; flex-direction: column; gap: 5px; }
+  .wkpc-dlg-field label { font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkpc-req { color: #dc2626; margin-left: 2px; }
+  .wkpc-dlg-field input[type="text"],
+  .wkpc-dlg-field input[type="number"],
+  .wkpc-dlg-field select,
+  .wkpc-dlg-field textarea {
+    width: 100%;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkpc-dlg-field input[type="text"],
+  .wkpc-dlg-field input[type="number"],
+  .wkpc-dlg-field select { height: 34px; }
+  .wkpc-dlg-field textarea { padding: 7px 10px; min-height: 68px; resize: vertical; }
+  .wkpc-dlg-field input:focus,
+  .wkpc-dlg-field select:focus,
+  .wkpc-dlg-field textarea:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkpc-dlg-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+    margin: 0;
+  }
+  .wkpc-dlg-check input[type="checkbox"] { width: 15px; height: 15px; accent-color: #1d4ed8; margin: 0; }
+  .wkpc-check-group { margin-top: 10px; }
+  .wkpc-check-group:first-child { margin-top: 0; }
+  .wkpc-check-title { display: block; font-size: 12.5px; font-weight: 700; color: #0f172a; margin-bottom: 6px; }
+  .wkpc-check-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 14px; }
+  @media (max-width: 900px) { .wkpc-check-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .wkpc-check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .wkpc-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 22px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  dialog.wkpc-dlg button.wkpc-dlg-btn,
+  dialog.wkpc-dlg button[type="submit"].wkpc-dlg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 20px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wkpc-dlg button[type="submit"].wkpc-dlg-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+</style>
+
+<div class="wkpc-wrap">
+  <div class="wkpc-head">
+    <div class="wkpc-title-group">
+      <span class="wkpc-icon-box" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      </span>
+      <div>
+        <h1><%= l(:label_wk_payslip_countries) %></h1>
+        <p class="wkpc-count"><%= @countries.size %> <%= @countries.size == 1 ? 'country' : 'countries' %></p>
+      </div>
+    </div>
+    <%= link_to({ controller: 'wkpayrolladmin', action: 'country_edit' }, class: 'wkpc-btn', id: 'wkpc-new-btn') do %>
+      <span aria-hidden="true">+</span><span><%= l(:label_wk_new_country) %></span>
+    <% end %>
   </div>
+
+  <div class="wkpc-card">
+    <div class="wkpc-table-wrap">
+      <table class="wkpc-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_wk_country) %></th>
+            <th scope="col" class="c"><%= l(:label_wk_currency) %></th>
+            <th scope="col" class="c"><%= l(:label_wk_example) %></th>
+            <th scope="col" class="c"><%= l(:label_wk_date_format) %></th>
+            <th scope="col" class="c"><%= l(:field_status) %></th>
+            <th scope="col" class="c"><%= l(:label_wk_actions) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @countries.each do |c| %>
+            <% c_data = {
+              wkpc_edit: true, id: c.id, code: c.code, region_code: c.region_code, country: c.country,
+              default_language: c.default_language, payroll_frequency: c.payroll_frequency,
+              rtl_layout: c.rtl_layout ? '1' : '0', currency: c.currency, currency_symbol: c.currency_symbol,
+              symbol_position: c.symbol_position, space_between_symbol: c.space_between_symbol ? '1' : '0',
+              decimal_mark: c.decimal_mark, thousands_separator: c.thousands_separator,
+              digit_grouping: c.digit_grouping, decimal_places: c.decimal_places, date_format: c.date_format,
+              visible_fields: c.visible_fields.to_s, required_employee_fields: c.required_employee_fields.to_s,
+              required_employer_fields: c.required_employer_fields.to_s, statutory_fields: c.statutory_fields.to_s,
+              active: c.active ? '1' : '0'
+            } %>
+            <tr>
+              <td><%= link_to c.country, { controller: 'wkpayrolladmin', action: 'country_edit', id: c.id }, class: 'wkpc-name', data: c_data %></td>
+              <td class="c"><%= c.currency %></td>
+              <td class="c"><%= c.currency_symbol.present? ? "#{c.currency_symbol}1,234.56" : '' %></td>
+              <td class="c"><%= c.date_format %></td>
+              <td class="c"><span class="wkpc-pill wkpc-pill--<%= c.active ? 'success' : 'neutral' %>"><span class="dot"></span><%= c.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></span></td>
+              <td class="c">
+                <%= link_to({ controller: 'wkpayrolladmin', action: 'country_edit', id: c.id }, class: 'wkpc-icon-btn', title: l(:button_edit), 'aria-label' => l(:button_edit), data: c_data) do %>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+          <% if @countries.empty? %>
+            <tr><td colspan="6" class="nodata"><%= l(:label_no_data) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <dialog class="wkpc-dlg" id="wkpc-dlg" aria-labelledby="wkpc-dlg-title">
+    <div class="wkpc-dlg-head">
+      <div class="wkpc-dlg-title">
+        <span class="wkpc-dlg-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </span>
+        <h2 id="wkpc-dlg-title"><%= l(:label_wk_new_country) %></h2>
+      </div>
+      <button type="button" class="wkpc-dlg-close" data-wkpc-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+    </div>
+    <%= form_tag({ controller: 'wkpayrolladmin', action: 'payslip_country_save' }, :method => :post, :id => 'wkpc-form') do %>
+      <%= hidden_field_tag 'id', '', :id => 'wkpc_country_id' %>
+      <div class="wkpc-dlg-body">
+        <fieldset class="wkpc-dlg-fs">
+          <legend><%= l(:label_wk_country) %></legend>
+          <div class="wkpc-dlg-grid5">
+            <div class="wkpc-dlg-field">
+              <label for="country_code"><%= l(:label_wk_country_code_iso) %><span class="wkpc-req">*</span></label>
+              <%= text_field_tag 'country[code]', nil, :id => 'country_code', :required => true, :maxlength => 2 %>
+            </div>
+            <div class="wkpc-dlg-field">
+              <label for="country_region_code"><%= l(:label_wk_region_state_code) %></label>
+              <%= text_field_tag 'country[region_code]', nil, :id => 'country_region_code' %>
+            </div>
+            <div class="wkpc-dlg-field">
+              <label for="country_country"><%= l(:label_wk_pg_name) %><span class="wkpc-req">*</span></label>
+              <%= text_field_tag 'country[country]', nil, :id => 'country_country', :required => true %>
+            </div>
+            <div class="wkpc-dlg-field">
+              <label for="country_language"><%= l(:label_wk_default_payslip_language) %></label>
+              <%= text_field_tag 'country[default_language]', nil, :id => 'country_language' %>
+            </div>
+            <div class="wkpc-dlg-field">
+              <label for="country_frequency"><%= l(:label_wk_usual_payroll_frequency) %></label>
+              <%= select_tag 'country[payroll_frequency]', options_for_select([[l(:label_wk_all), '']] + WkPayrollGroup::FREQUENCIES.map { |f| [l("label_wk_payroll_frequency_#{f}"), f] }), :id => 'country_frequency' %>
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label class="wkpc-dlg-check" for="country_rtl">
+                <%= check_box_tag 'country[rtl_layout]', '1', false, :id => 'country_rtl' %>
+                <span><%= l(:label_wk_rtl_layout) %></span>
+              </label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="wkpc-dlg-fs">
+          <legend><%= l(:label_wk_numbers_currency_dates) %></legend>
+          <div class="wkpc-dlg-grid5">
+            <div class="wkpc-dlg-field">
+              <label for="country_currency"><%= l(:label_wk_currency) %></label>
+              <%= text_field_tag 'country[currency]', nil, :id => 'country_currency' %>
+            </div>
+            <div class="wkpc-dlg-field">
+              <label for="country_currency_symbol"><%= l(:label_wk_currency_symbol) %></label>
+              <%= text_field_tag 'country[currency_symbol]', nil, :id => 'country_currency_symbol' %>
+            </div>
+            <div class="wkpc-dlg-field">
+              <label for="country_symbol_position"><%= l(:label_wk_symbol_position) %></label>
+              <%= select_tag 'country[symbol_position]', options_for_select([[l(:label_wk_before), 'before'], [l(:label_wk_after), 'after']]), :id => 'country_symbol_position' %>
+            </div>
+            <div style="display:flex;align-items:center;height:34px;">
+              <label class="wkpc-dlg-check" for="country_space">
+                <%= hidden_field_tag 'country[space_between_symbol]', '0', :id => nil %>
+                <%= check_box_tag 'country[space_between_symbol]', '1', false, :id => 'country_space' %>
+                <span><%= l(:label_wk_space_symbol_amount) %></span>
+              </label>
+            </div>
+            <div class="wkpc-dlg-field">
+              <label for="country_decimal_mark"><%= l(:label_wk_decimal_mark) %></label>
+              <%= text_field_tag 'country[decimal_mark]', nil, :id => 'country_decimal_mark' %>
+            </div>
+            <div class="wkpc-dlg-field">
+              <label for="country_thousands"><%= l(:label_wk_thousands_separator) %></label>
+              <%= text_field_tag 'country[thousands_separator]', nil, :id => 'country_thousands' %>
+            </div>
+            <div class="wkpc-dlg-field">
+              <label for="country_grouping"><%= l(:label_wk_digit_grouping) %></label>
+              <%= text_field_tag 'country[digit_grouping]', nil, :id => 'country_grouping' %>
+            </div>
+            <div class="wkpc-dlg-field">
+              <label for="country_decimals"><%= l(:label_wk_decimal_places) %></label>
+              <%= number_field_tag 'country[decimal_places]', 2, :min => 0, :max => 6, :id => 'country_decimals' %>
+            </div>
+            <div class="wkpc-dlg-field" style="grid-column: span 2;">
+              <label for="country_date_format"><%= l(:label_wk_date_format) %><span class="wkpc-req">*</span></label>
+              <%= text_field_tag 'country[date_format]', nil, :id => 'country_date_format', :placeholder => 'DD-MMM-YYYY' %>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="wkpc-dlg-fs">
+          <legend><%= l(:label_wk_payslip_content) %></legend>
+          <div class="wkpc-check-group">
+            <span class="wkpc-check-title"><%= l(:label_wk_payslip_fields_shown) %></span>
+            <div class="wkpc-check-grid">
+              <% %w[employee_number department position location date_of_joining identifiers legal_name address registration_numbers contact statutory_ids].each do |field| %>
+                <label class="wkpc-dlg-check" for="country_field_<%= field %>">
+                  <%= check_box_tag 'country[visible_fields][]', field, false, :id => "country_field_#{field}", :data => { :wkpc_list => 'visible_fields' } %>
+                  <span><%= l("label_wk_payslip_field_#{field}") %></span>
+                </label>
+              <% end %>
+            </div>
+          </div>
+          <div class="wkpc-check-group">
+            <span class="wkpc-check-title"><%= l(:label_wk_payslip_required_employee_fields) %></span>
+            <div class="wkpc-check-grid">
+              <% %w[number department position location hire_date identifiers].each do |field| %>
+                <label class="wkpc-dlg-check" for="country_req_emp_<%= field %>">
+                  <%= check_box_tag 'country[required_employee_fields][]', field, false, :id => "country_req_emp_#{field}", :data => { :wkpc_list => 'required_employee_fields' } %>
+                  <span><%= l("label_wk_payslip_field_#{field}") %></span>
+                </label>
+              <% end %>
+            </div>
+          </div>
+          <div class="wkpc-check-group">
+            <span class="wkpc-check-title"><%= l(:label_wk_payslip_required_employer_fields) %></span>
+            <div class="wkpc-check-grid">
+              <% %w[legal_name address registration contact].each do |field| %>
+                <label class="wkpc-dlg-check" for="country_req_er_<%= field %>">
+                  <%= check_box_tag 'country[required_employer_fields][]', field, false, :id => "country_req_er_#{field}", :data => { :wkpc_list => 'required_employer_fields' } %>
+                  <span><%= l("label_wk_payslip_field_#{field}") %></span>
+                </label>
+              <% end %>
+            </div>
+          </div>
+          <div class="wkpc-check-group wkpc-dlg-field">
+            <label for="country_statutory_fields"><%= l(:label_wk_payslip_statutory_fields) %></label>
+            <%= text_area_tag 'country[statutory_fields]', nil, :id => 'country_statutory_fields', :rows => 3 %>
+          </div>
+          <div class="wkpc-check-group">
+            <label class="wkpc-dlg-check" for="country_active">
+              <%= check_box_tag 'country[active]', '1', true, :id => 'country_active' %>
+              <span><%= l(:field_status) %></span>
+            </label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="wkpc-dlg-foot">
+        <button type="submit" class="wkpc-dlg-btn wkpc-dlg-btn--primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span><%= l(:button_save) %></span>
+        </button>
+        <button type="button" class="wkpc-dlg-btn" data-wkpc-close><%= l(:button_cancel) %></button>
+      </div>
+    <% end %>
+  </dialog>
 </div>
-<div class="rhr-card">
-  <table class="rhr-table">
-    <thead>
-      <tr>
-        <th scope="col"><%= l(:label_wk_country) %></th>
-        <th scope="col"><%= l(:label_wk_currency) %></th>
-        <th scope="col"><%= l(:label_wk_example) %></th>
-        <th scope="col"><%= l(:label_wk_date_format) %></th>
-        <th scope="col"><%= l(:field_status) %></th>
-        <th scope="col" class="actions"><%= l(:label_wk_actions) %></th>
-      </tr>
-    </thead>
-    <tbody>
-      <% @countries.each do |c| %>
-        <tr>
-          <td><%= link_to c.country, { controller: 'wkpayrolladmin', action: 'country_edit', id: c.id } %></td>
-          <td><%= c.currency %></td>
-          <td><%= c.currency_symbol.present? ? "#{c.currency_symbol}1,234.56" : '' %></td>
-          <td><%= c.date_format %></td>
-          <td><%= c.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></td>
-          <td class="actions">
-            <%= wk_icon_btn(:edit, { controller: 'wkpayrolladmin', action: 'country_edit', id: c.id }, title: l(:button_edit)) %>
-          </td>
-        </tr>
-      <% end %>
-      <% if @countries.empty? %>
-        <tr><td colspan="6" class="nodata"><%= l(:label_no_data) %></td></tr>
-      <% end %>
-    </tbody>
-  </table>
-</div>
+<script>
+  (function() {
+    var dlg = document.getElementById('wkpc-dlg');
+    var titleEl = document.getElementById('wkpc-dlg-title');
+    var newTitle = <%= l(:label_wk_new_country).to_json.html_safe %>;
+    var newBtn = document.getElementById('wkpc-new-btn');
+
+    function setVal(id, v) { var el = document.getElementById(id); if (el) el.value = v || ''; }
+    function setChk(id, on) { var el = document.getElementById(id); if (el) el.checked = !!on; }
+    function setList(attr, csv) {
+      var vals = (csv || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+      var boxes = dlg.querySelectorAll('input[data-wkpc-list="' + attr + '"]');
+      for (var i = 0; i < boxes.length; i++) {
+        boxes[i].checked = vals.indexOf(boxes[i].value) !== -1;
+      }
+    }
+
+    if (newBtn && dlg) {
+      newBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        titleEl.textContent = newTitle;
+        setVal('wkpc_country_id', '');
+        setVal('country_code', '');
+        setVal('country_region_code', '');
+        setVal('country_country', '');
+        setVal('country_language', '');
+        setVal('country_frequency', '');
+        setChk('country_rtl', false);
+        setVal('country_currency', '');
+        setVal('country_currency_symbol', '');
+        setVal('country_symbol_position', 'before');
+        setChk('country_space', false);
+        setVal('country_decimal_mark', '');
+        setVal('country_thousands', '');
+        setVal('country_grouping', '');
+        setVal('country_decimals', '2');
+        setVal('country_date_format', '');
+        setList('visible_fields', '');
+        setList('required_employee_fields', '');
+        setList('required_employer_fields', '');
+        setVal('country_statutory_fields', '');
+        setChk('country_active', true);
+        dlg.showModal();
+      });
+    }
+    document.addEventListener('click', function(e) {
+      var editBtn = e.target && e.target.closest ? e.target.closest('[data-wkpc-edit]') : null;
+      if (editBtn && dlg) {
+        e.preventDefault();
+        titleEl.textContent = editBtn.getAttribute('data-country') || newTitle;
+        setVal('wkpc_country_id', editBtn.getAttribute('data-id'));
+        setVal('country_code', editBtn.getAttribute('data-code'));
+        setVal('country_region_code', editBtn.getAttribute('data-region-code'));
+        setVal('country_country', editBtn.getAttribute('data-country'));
+        setVal('country_language', editBtn.getAttribute('data-default-language'));
+        setVal('country_frequency', editBtn.getAttribute('data-payroll-frequency'));
+        setChk('country_rtl', editBtn.getAttribute('data-rtl-layout') === '1');
+        setVal('country_currency', editBtn.getAttribute('data-currency'));
+        setVal('country_currency_symbol', editBtn.getAttribute('data-currency-symbol'));
+        setVal('country_symbol_position', editBtn.getAttribute('data-symbol-position') || 'before');
+        setChk('country_space', editBtn.getAttribute('data-space-between-symbol') === '1');
+        setVal('country_decimal_mark', editBtn.getAttribute('data-decimal-mark'));
+        setVal('country_thousands', editBtn.getAttribute('data-thousands-separator'));
+        setVal('country_grouping', editBtn.getAttribute('data-digit-grouping'));
+        setVal('country_decimals', editBtn.getAttribute('data-decimal-places') || '2');
+        setVal('country_date_format', editBtn.getAttribute('data-date-format'));
+        setList('visible_fields', editBtn.getAttribute('data-visible-fields'));
+        setList('required_employee_fields', editBtn.getAttribute('data-required-employee-fields'));
+        setList('required_employer_fields', editBtn.getAttribute('data-required-employer-fields'));
+        setVal('country_statutory_fields', editBtn.getAttribute('data-statutory-fields'));
+        setChk('country_active', editBtn.getAttribute('data-active') === '1');
+        dlg.showModal();
+        return;
+      }
+      var closeBtn = e.target && e.target.closest ? e.target.closest('[data-wkpc-close]') : null;
+      if (closeBtn && dlg) dlg.close();
+    });
+  })();
+</script>

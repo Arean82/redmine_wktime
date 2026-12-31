@@ -158,13 +158,9 @@ class WkdashboardController < WkbaseController
 		data
 	end
 
-	# ERPmine's legacy employee dashboard. When the user picks Legacy mode,
-	# WkbaseController#apply_hr_ui_mode redirects /wkdashboard/my_dashboard here.
+	# Redirect legacy employee dashboard route to the unified My dashboard.
 	def employee_dashboard
-		set_filter_session
-		setMembers
-		retrieve_date_range
-		@empDash = getEmpDashboard
+		redirect_to :action => 'my_dashboard'
 	end
 
 	def hr_hub

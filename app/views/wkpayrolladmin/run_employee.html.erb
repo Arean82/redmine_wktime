@@ -1,13 +1,20 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'groups' } %>
+<%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'runs' } %>
 <div class="rhr-topbar">
-  <div><h1><%= @user.name %> &middot; <%= @run.period&.name %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="Breadcrumb">
+      <%= link_to l(:label_wk_payroll_runs), { controller: 'wkpayrolladmin', action: 'runs' } %> /
+      <%= link_to(@run.period&.name.presence || "##{@run.id}", { controller: 'wkpayrolladmin', action: 'run_show', id: @run.id }) %> /
+      <%= @user.name %>
+    </nav>
+    <h1><%= @user.name %> &middot; <%= @run.period&.name %></h1>
+  </div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_back), { controller: 'wkpayrolladmin', action: 'run_show', id: @run.id }, icon: :chevron) %></div>
 </div>
 <section class="rhr-card" aria-labelledby="re-lines">
   <h2 id="re-lines" class="rhr-card-title"><%= l(:label_wk_calculation_lines) %></h2>
-  <table class="rhr-table">
+  <div class="rhr-table-wrap"><table class="rhr-table">
     <thead><tr><th scope="col"><%= l(:label_wk_employee_code) %></th><th scope="col"><%= l(:label_wk_name) %></th><th scope="col"><%= l(:label_wk_payroll_type) %></th><th scope="col"><%= l(:label_wk_quantity) %></th><th scope="col"><%= l(:label_wk_amount) %></th><th scope="col"><%= l(:label_wk_source) %></th></tr></thead>
     <tbody>
       <% @lines.each do |line| %>
@@ -17,7 +24,7 @@
         <tr><td colspan="6" class="nodata"><%= l(:label_no_data) %></td></tr>
       <% end %>
     </tbody>
-  </table>
+  </table></div>
 </section>
 <section class="rhr-card" aria-labelledby="re-basis">
   <h2 id="re-basis" class="rhr-card-title"><%= l(:label_wk_calculation_basis) %></h2>

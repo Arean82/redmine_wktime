@@ -1,35 +1,493 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-  <div class="rhr-topbar">
-    <div><h1><%= l(:label_wk_legal_entities) %></h1></div>
-    <div class="rhr-actions">
-      <%= link_to url_for(controller: 'wkpayrolladmin', action: 'entity_new'), class: 'rhr-btn rhr-btn--primary' do %>
-        <svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-plus" /></svg><%= l(:label_wk_new_legal_entity) %>
-      <% end %>
+<%= render partial: 'wkpayrolladmin/payslip_tabs', locals: { current: 'entities' } %>
+<style>
+  .wkle-wrap {
+    margin: 8px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkle-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 6px 0 16px;
+  }
+  .wkle-title-group { display: flex; align-items: center; gap: 12px; }
+  .wkle-icon-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkle-title-group h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; line-height: 1.15; }
+  a.wkle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  a.wkle-btn:hover { background: #1e40af !important; background-color: #1e40af !important; border-color: #1e40af !important; text-decoration: none; }
+  .wkle-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkle-table-wrap { overflow-x: auto; }
+  .wkle-table { width: 100%; border-collapse: collapse; min-width: 760px; }
+  .wkle-table thead th {
+    background: #dbe8fb;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid #c4d8f5;
+    border-right: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  .wkle-table thead th.c,
+  .wkle-table tbody td.c { text-align: center; }
+  .wkle-table thead th:last-child { border-right: 0; width: 112px; }
+  .wkle-table tbody td {
+    padding: 13px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    border-right: 1px solid #f1f5f9;
+    font-size: 13.5px;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  .wkle-table tbody td:last-child { border-right: 0; }
+  .wkle-table tbody tr:last-child td { border-bottom: 0; }
+  .wkle-table tbody tr:hover td { background: #f8fbff; }
+  .wkle-table tbody a.wkle-name { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+  .wkle-table tbody a.wkle-name:hover { text-decoration: underline; }
+  .wkle-code { font-family: inherit; font-weight: 600; color: #0f172a; background: none; padding: 0; }
+  .wkle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wkle-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .wkle-pill--success { background: #dcfce7; color: #166534; }
+  .wkle-pill--neutral { background: #f1f5f9; color: #475569; }
+  .wkle-row-actions { display: inline-flex; align-items: center; gap: 8px; }
+  a.wkle-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #0f172a;
+    padding: 0;
+    text-decoration: none;
+  }
+  a.wkle-icon-btn:hover { background: #f1f5f9; border-color: #cbd5e1; color: #1d4ed8; }
+  a.wkle-icon-btn--danger {
+    border-color: #fca5a5 !important;
+    background: #fef2f2 !important;
+    color: #dc2626 !important;
+  }
+  a.wkle-icon-btn--danger:hover {
+    background: #fee2e2 !important;
+    border-color: #f87171 !important;
+  }
+  /* New / Edit legal entity popup dialog */
+  dialog.wkle-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(980px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkle-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wkle-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  .wkle-dlg-head { flex-shrink: 0; }
+  .wkle-dlg-foot { flex-shrink: 0; }
+  dialog.wkle-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkle-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 13px 20px;
+  }
+  .wkle-dlg-title { display: flex; align-items: center; gap: 10px; }
+  .wkle-dlg-title .wkle-dlg-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: #3b82f6;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wkle-dlg-title h2 { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 700; color: #fff; }
+  .wkle-dlg-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wkle-dlg-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wkle-dlg-body { padding: 18px 22px 10px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wkle-dlg-fs {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px 18px 16px;
+    margin: 0 0 16px;
+    background: #fff;
+  }
+  .wkle-dlg-fs legend {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    padding: 0 6px;
+    margin: 0;
+  }
+  .wkle-dlg-grid5 {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px 16px;
+    align-items: start;
+  }
+  .wkle-dlg-grid4 {
+    display: grid;
+    grid-template-columns: 1.7fr 1fr 1.2fr 0.7fr;
+    gap: 14px 18px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .wkle-dlg-grid5, .wkle-dlg-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .wkle-dlg-grid5, .wkle-dlg-grid4 { grid-template-columns: 1fr; }
+  }
+  .wkle-dlg-field { display: flex; flex-direction: column; gap: 5px; }
+  .wkle-dlg-field label { font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkle-req { color: #dc2626; margin-left: 2px; }
+  .wkle-dlg-field input[type="text"],
+  .wkle-dlg-field input[type="email"],
+  .wkle-dlg-field select,
+  .wkle-dlg-field textarea {
+    width: 100%;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkle-dlg-field input[type="text"],
+  .wkle-dlg-field input[type="email"],
+  .wkle-dlg-field select { height: 34px; }
+  .wkle-dlg-field textarea { padding: 7px 10px; min-height: 60px; resize: vertical; }
+  .wkle-dlg-field input[type="file"] { font-size: 12.5px; color: #0f172a; }
+  .wkle-dlg-field input:focus,
+  .wkle-dlg-field select:focus,
+  .wkle-dlg-field textarea:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkle-dlg-hint { font-size: 11px; color: #475569; line-height: 1.35; margin-top: 2px; }
+  .wkle-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 22px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  dialog.wkle-dlg button.wkle-dlg-btn,
+  dialog.wkle-dlg button[type="submit"].wkle-dlg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 20px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wkle-dlg button[type="submit"].wkle-dlg-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+</style>
+
+<div class="wkle-wrap">
+  <div class="wkle-head">
+    <div class="wkle-title-group">
+      <span class="wkle-icon-box" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>
+      </span>
+      <h1><%= l(:label_wk_legal_entities) %></h1>
+    </div>
+    <%= link_to({ controller: 'wkpayrolladmin', action: 'entity_new' }, class: 'wkle-btn', id: 'wkle-new-btn') do %>
+      <span aria-hidden="true">+</span><span><%= l(:label_wk_new_legal_entity) %></span>
+    <% end %>
+  </div>
+
+  <div class="wkle-card">
+    <div class="wkle-table-wrap">
+      <table class="wkle-table">
+        <caption class="rhr-visually-hidden"><%= l(:label_wk_legal_entities) %></caption>
+        <thead>
+          <tr>
+            <th scope="col" class="c"><%= l(:field_name) %></th>
+            <th scope="col" class="c"><%= l(:field_code) %></th>
+            <th scope="col" class="c"><%= l(:field_wk_country) %></th>
+            <th scope="col" class="c"><%= l(:field_currency) %></th>
+            <th scope="col" class="c"><%= l(:label_wk_payslip_reference_pattern) %></th>
+            <th scope="col" class="c"><%= l(:field_status) %></th>
+            <th scope="col" class="c"><%= l(:label_wk_actions) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @entities.each do |entity| %>
+            <tr>
+              <td><%= link_to entity.name, { controller: 'wkpayrolladmin', action: 'entity_edit', id: entity.id }, class: 'wkle-name', data: { wkle_edit: true, id: entity.id, name: entity.name, legal_name: entity.legal_name, code: entity.code, country_code: entity.country_code, region_code: entity.region_code, default_currency: entity.default_currency, address: entity.address, registration: entity.registration, contact_email: entity.contact_email, contact_phone: entity.contact_phone, reference_pattern: entity.reference_pattern, fiscal_year_start_month: entity.fiscal_year_start_month, status: entity.status } %></td>
+              <td><span class="wkle-code"><%= entity.code %></span></td>
+              <td><%= entity.country_code %></td>
+              <td><%= entity.default_currency %></td>
+              <td><span class="wkle-code"><%= entity.reference_pattern %></span></td>
+              <td class="c"><span class="wkle-pill wkle-pill--<%= entity.active? ? 'success' : 'neutral' %>"><span class="dot"></span><%= entity.status.capitalize %></span></td>
+              <td class="c">
+                <span class="wkle-row-actions">
+                  <%= link_to({ controller: 'wkpayrolladmin', action: 'entity_edit', id: entity.id }, class: 'wkle-icon-btn', title: l(:button_edit), 'aria-label' => l(:button_edit), data: { wkle_edit: true, id: entity.id, name: entity.name, legal_name: entity.legal_name, code: entity.code, country_code: entity.country_code, region_code: entity.region_code, default_currency: entity.default_currency, address: entity.address, registration: entity.registration, contact_email: entity.contact_email, contact_phone: entity.contact_phone, reference_pattern: entity.reference_pattern, fiscal_year_start_month: entity.fiscal_year_start_month, status: entity.status }) do %>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <% end %>
+                  <%= link_to({ controller: 'wkpayrolladmin', action: 'entity_destroy', id: entity.id }, :method => :delete, :data => { :confirm => l(:text_are_you_sure) }, class: 'wkle-icon-btn wkle-icon-btn--danger', title: l(:button_delete), 'aria-label' => l(:button_delete)) do %>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                  <% end %>
+                </span>
+              </td>
+            </tr>
+          <% end %>
+          <% if @entities.empty? %>
+            <tr><td colspan="7" class="nodata"><%= l(:label_no_data) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
     </div>
   </div>
-  <%= render partial: 'wkpayrolladmin/payslip_tabs', locals: { current: 'entities' } %>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <caption class="rhr-visually-hidden"><%= l(:label_wk_legal_entities) %></caption>
-      <thead><tr>
-        <th scope="col"><%= l(:field_name) %></th>
-        <th scope="col"><%= l(:field_code) %></th>
-        <th scope="col"><%= l(:field_wk_country) %></th>
-        <th scope="col"><%= l(:field_currency) %></th>
-        <th scope="col"><%= l(:label_wk_payslip_reference_pattern) %></th>
-        <th scope="col"><%= l(:field_status) %></th>
-      </tr></thead>
-      <tbody>
-        <% @entities.each do |entity| %>
-          <tr>
-            <td><%= link_to entity.name, { controller: 'wkpayrolladmin', action: 'entity_edit', id: entity.id } %></td>
-            <td><code><%= entity.code %></code></td>
-            <td><%= entity.country_code %></td>
-            <td><%= entity.default_currency %></td>
-            <td><code><%= entity.reference_pattern %></code></td>
-            <td><span class="rhr-pill rhr-pill--<%= entity.active? ? 'success' : 'neutral' %>"><%= entity.status.capitalize %></span></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
+
+  <dialog class="wkle-dlg" id="wkle-dlg" aria-labelledby="wkle-dlg-title">
+    <div class="wkle-dlg-head">
+      <div class="wkle-dlg-title">
+        <span class="wkle-dlg-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>
+        </span>
+        <h2 id="wkle-dlg-title"><%= l(:label_wk_new_legal_entity) %></h2>
+      </div>
+      <button type="button" class="wkle-dlg-close" data-wkle-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+    </div>
+    <%= form_tag({ controller: 'wkpayrolladmin', action: 'entity_save' }, :method => :post, :multipart => true, :id => 'wkle-form') do %>
+      <%= hidden_field_tag 'id', '', :id => 'wkle_entity_id' %>
+      <div class="wkle-dlg-body">
+        <fieldset class="wkle-dlg-fs">
+          <legend><%= l(:label_wk_company) %></legend>
+          <div class="wkle-dlg-grid5">
+            <div class="wkle-dlg-field">
+              <label for="rps-e-name"><%= l(:field_name) %><span class="wkle-req">*</span></label>
+              <%= text_field_tag 'entity[name]', nil, id: 'rps-e-name', required: true, maxlength: 150 %>
+            </div>
+            <div class="wkle-dlg-field">
+              <label for="rps-e-legal"><%= l(:label_wk_legal_name) %></label>
+              <%= text_field_tag 'entity[legal_name]', nil, id: 'rps-e-legal', maxlength: 200 %>
+            </div>
+            <div class="wkle-dlg-field">
+              <label for="rps-e-code"><%= l(:field_code) %><span class="wkle-req">*</span></label>
+              <%= text_field_tag 'entity[code]', nil, id: 'rps-e-code', required: true, maxlength: 30 %>
+            </div>
+            <div class="wkle-dlg-field">
+              <label for="rps-e-country"><%= l(:field_wk_country) %></label>
+              <%= text_field_tag 'entity[country_code]', nil, id: 'rps-e-country', maxlength: 2, placeholder: 'IN, DE...' %>
+            </div>
+            <div class="wkle-dlg-field">
+              <label for="rps-e-region"><%= l(:label_wk_region_or_state_code) %></label>
+              <%= text_field_tag 'entity[region_code]', nil, id: 'rps-e-region', maxlength: 10 %>
+            </div>
+            <div class="wkle-dlg-field">
+              <label for="rps-e-currency"><%= l(:field_currency) %></label>
+              <%= text_field_tag 'entity[default_currency]', nil, id: 'rps-e-currency', maxlength: 3, placeholder: 'INR, EUR...' %>
+            </div>
+            <div class="wkle-dlg-field">
+              <label for="rps-e-address"><%= l(:field_address) %></label>
+              <%= text_area_tag 'entity[address]', nil, id: 'rps-e-address', rows: 2 %>
+            </div>
+            <div class="wkle-dlg-field">
+              <label for="rps-e-reg"><%= l(:label_wk_registration_numbers) %></label>
+              <%= text_area_tag 'entity[registration]', nil, id: 'rps-e-reg', rows: 2 %>
+              <div class="wkle-dlg-hint"><%= l(:label_wk_entities_pairs_hint) %></div>
+            </div>
+            <div class="wkle-dlg-field">
+              <label for="rps-e-mail"><%= l(:label_wk_contact_email) %></label>
+              <%= email_field_tag 'entity[contact_email]', nil, id: 'rps-e-mail', maxlength: 255 %>
+            </div>
+            <div class="wkle-dlg-field">
+              <label for="rps-e-phone"><%= l(:label_wk_contact_phone) %></label>
+              <%= text_field_tag 'entity[contact_phone]', nil, id: 'rps-e-phone', maxlength: 40 %>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="wkle-dlg-fs">
+          <legend><%= l(:label_wk_payslips) %></legend>
+          <div class="wkle-dlg-grid4">
+            <div class="wkle-dlg-field">
+              <label for="rps-e-pattern"><%= l(:label_wk_payslip_reference_pattern) %><span class="wkle-req">*</span></label>
+              <%= text_field_tag 'entity[reference_pattern]', WkPayslipEntity::DEFAULT_REFERENCE_PATTERN, id: 'rps-e-pattern', required: true, maxlength: 100 %>
+              <div class="wkle-dlg-hint"><%= l(:label_wk_entities_pattern_hint) %></div>
+            </div>
+            <div class="wkle-dlg-field">
+              <label for="rps-e-fy"><%= l(:label_wk_financial_year_starts_in) %></label>
+              <%= select_tag 'entity[fiscal_year_start_month]', options_for_select(Date::MONTHNAMES.compact.each_with_index.map { |name, idx| [name, idx + 1] }, 1), id: 'rps-e-fy' %>
+            </div>
+            <div class="wkle-dlg-field">
+              <label for="rps-e-logo"><%= l(:label_wk_logo) %></label>
+              <%= file_field_tag 'logo', id: 'rps-e-logo', accept: 'image/png,image/jpeg' %>
+              <div class="wkle-dlg-hint"><%= l(:label_wk_entities_logo_hint) %></div>
+            </div>
+            <div class="wkle-dlg-field">
+              <label for="rps-e-status"><%= l(:field_status) %></label>
+              <%= select_tag 'entity[status]', options_for_select([['Active', 'active'], ['Archived', 'archived']], 'active'), id: 'rps-e-status' %>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+      <div class="wkle-dlg-foot">
+        <button type="submit" class="wkle-dlg-btn wkle-dlg-btn--primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span><%= l(:button_save) %></span>
+        </button>
+        <button type="button" class="wkle-dlg-btn" data-wkle-close><%= l(:button_cancel) %></button>
+      </div>
+    <% end %>
+  </dialog>
+</div>
+<script>
+  (function() {
+    var dlg = document.getElementById('wkle-dlg');
+    var form = document.getElementById('wkle-form');
+    var titleEl = document.getElementById('wkle-dlg-title');
+    var baseAction = form ? form.getAttribute('action') : '';
+    var cleanBase = baseAction.endsWith('/') ? baseAction.slice(0, -1) : baseAction;
+    var newTitle = <%= l(:label_wk_new_legal_entity).to_json.html_safe %>;
+    var defaultPattern = <%= WkPayslipEntity::DEFAULT_REFERENCE_PATTERN.to_json.html_safe %>;
+    var newBtn = document.getElementById('wkle-new-btn');
+
+    function setVal(id, v) { var el = document.getElementById(id); if (el) el.value = v || ''; }
+    if (newBtn && dlg) {
+      newBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        titleEl.textContent = newTitle;
+        if (form) form.setAttribute('action', baseAction);
+        setVal('wkle_entity_id', '');
+        setVal('rps-e-name', '');
+        setVal('rps-e-legal', '');
+        setVal('rps-e-code', '');
+        setVal('rps-e-country', '');
+        setVal('rps-e-region', '');
+        setVal('rps-e-currency', '');
+        setVal('rps-e-address', '');
+        setVal('rps-e-reg', '');
+        setVal('rps-e-mail', '');
+        setVal('rps-e-phone', '');
+        setVal('rps-e-pattern', defaultPattern);
+        setVal('rps-e-fy', '1');
+        setVal('rps-e-status', 'active');
+        setVal('rps-e-logo', '');
+        dlg.showModal();
+      });
+    }
+    document.addEventListener('click', function(e) {
+      var editBtn = e.target && e.target.closest ? e.target.closest('[data-wkle-edit]') : null;
+      if (editBtn && dlg) {
+        e.preventDefault();
+        var id = editBtn.getAttribute('data-id') || '';
+        titleEl.textContent = editBtn.getAttribute('data-name') || newTitle;
+        if (form && id) form.setAttribute('action', cleanBase + '/' + id);
+        setVal('wkle_entity_id', id);
+        setVal('rps-e-name', editBtn.getAttribute('data-name'));
+        setVal('rps-e-legal', editBtn.getAttribute('data-legal-name'));
+        setVal('rps-e-code', editBtn.getAttribute('data-code'));
+        setVal('rps-e-country', editBtn.getAttribute('data-country-code'));
+        setVal('rps-e-region', editBtn.getAttribute('data-region-code'));
+        setVal('rps-e-currency', editBtn.getAttribute('data-default-currency'));
+        setVal('rps-e-address', editBtn.getAttribute('data-address'));
+        setVal('rps-e-reg', editBtn.getAttribute('data-registration'));
+        setVal('rps-e-mail', editBtn.getAttribute('data-contact-email'));
+        setVal('rps-e-phone', editBtn.getAttribute('data-contact-phone'));
+        setVal('rps-e-pattern', editBtn.getAttribute('data-reference-pattern') || defaultPattern);
+        setVal('rps-e-fy', editBtn.getAttribute('data-fiscal-year-start-month') || '1');
+        setVal('rps-e-status', editBtn.getAttribute('data-status') || 'active');
+        setVal('rps-e-logo', '');
+        dlg.showModal();
+        return;
+      }
+      var closeBtn = e.target && e.target.closest ? e.target.closest('[data-wkle-close]') : null;
+      if (closeBtn && dlg) dlg.close();
+    });
+  })();
+</script>

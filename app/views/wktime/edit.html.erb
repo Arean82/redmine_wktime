@@ -1,5 +1,366 @@
  <%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
   <%= javascript_include_tag 'edit', :plugin => "redmine_wktime" %>
+  <style>
+    .wkedit-wrap {
+      margin: 6px 0 30px;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #263544;
+    }
+    .wkedit-head {
+      margin: 4px 0 16px;
+    }
+    .wkedit-head h1, .wkedit-head h2 {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      font-size: 22px;
+      font-weight: 650;
+      color: #263544;
+    }
+    .wkedit-filtercard {
+      border: 1px solid #d5dee8;
+      border-radius: 8px;
+      background: #f9fbfd;
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+    .wkedit-filtercard #wktimeHeader {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .wkedit-filtercard #wktimeHeader > tbody > tr > td {
+      display: block;
+      width: 100% !important;
+      padding: 0;
+      border: 0;
+      vertical-align: top;
+    }
+    .wkedit-filtercard #wktimeHeader > tbody > tr > td:empty,
+    .wkedit-filtercard #wktimeOptions:empty {
+      display: none;
+    }
+    .wkedit-filtercard #wktimeStatus {
+      width: 100%;
+      border: 0 !important;
+      margin: 0 !important;
+      background: transparent !important;
+    }
+    .wkedit-filtercard #wktimeStatus > tbody {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(125px, 1fr));
+      width: 100%;
+    }
+    .wkedit-filtercard #wktimeStatus > tbody > tr {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-height: 76px;
+      padding: 11px 13px;
+      border-right: 1px solid #d5dee8;
+      background: #f9fbfd !important;
+      box-sizing: border-box;
+    }
+    .wkedit-filtercard #wktimeStatus > tbody > tr:nth-of-type(6) { border-right: 0; }
+    .wkedit-filtercard #wktimeStatus > tbody > tr:nth-of-type(n+7) {
+      grid-column: 1 / -1;
+      border-right: 0;
+      border-top: 1px solid #d5dee8;
+      min-height: 55px;
+    }
+    .wkedit-filtercard #wktimeStatus > tbody > tr > th,
+    .wkedit-filtercard #wktimeStatus > tbody > tr > td {
+      display: block;
+      width: auto !important;
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+      text-align: left !important;
+      white-space: nowrap;
+    }
+    .wkedit-filtercard #wktimeStatus > tbody > tr > th {
+      font-size: 13px;
+      font-weight: 650;
+      color: #263544;
+    }
+    .wkedit-filtercard #wktimeStatus > tbody > tr:nth-of-type(3) > th:empty::before {
+      content: "Week";
+    }
+    .wkedit-filtercard #wktimeStatus > tbody > tr > td {
+      font-size: 13px;
+      color: #536170;
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .wkedit-filtercard #wktimeStatus select,
+    .wkedit-filtercard #wktimeStatus input[type="date"],
+    .wkedit-filtercard #wktimeStatus input[type="text"],
+    .wkedit-filtercard #wktimeStatus input[type="number"] {
+      width: 100% !important;
+      max-width: 100%;
+      height: 34px;
+      min-height: 34px;
+      border: 1px solid #c8d2dd !important;
+      border-radius: 5px;
+      background: #fff !important;
+      color: #263544 !important;
+      padding: 5px 8px;
+      font-size: 13px;
+      box-sizing: border-box;
+    }
+    .wkedit-filtercard #wktimeStatus a {
+      color: #286d9b;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .wkedit-filtercard #wktimeStatus a:hover { text-decoration: underline; }
+    .wkedit-tablecard {
+      border: 1px solid #d5dee8;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .wkedit-tablehead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 42px;
+      padding: 9px 13px;
+      background: #f4f7fa;
+      border-bottom: 1px solid #d5dee8;
+      font-size: 13px;
+    }
+    .wkedit-tablehead .wk-contextual {
+      float: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .wkedit-tablehead a {
+      color: #286d9b !important;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .wkedit-tablehead a:hover { text-decoration: underline; }
+    .wkedit-tablehead .other-formats {
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      font-size: 13px;
+      color: #687786;
+      white-space: nowrap;
+    }
+    .wkedit-tablecard > div:has(#issueTable) {
+      overflow-x: auto;
+      background: #fff;
+      border: 0;
+      margin: 0;
+    }
+    .wkedit-tablecard #issueTable {
+      width: 100%;
+      min-width: 1100px;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 0;
+      margin: 0;
+    }
+    .wkedit-tablecard #issueTable thead th {
+      background: #f4f7fa !important;
+      color: #263544 !important;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 650;
+      padding: 12px 10px;
+      border-bottom: 1px solid #d5dee8;
+      white-space: nowrap;
+    }
+    .wkedit-tablecard #issueTable tbody td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #d5dee8;
+      vertical-align: middle;
+      color: #263544;
+      font-size: 13px;
+    }
+    .wkedit-tablecard #issueTable tbody tr:last-child td {
+      background: #f8fafc;
+      color: #526170;
+      font-size: 13px;
+      padding: 9px 10px;
+    }
+    .wkedit-tablecard #issueTable td select,
+    .wkedit-tablecard #issueTable td input[type="text"],
+    .wkedit-tablecard #issueTable td input[type="number"] {
+      height: 34px;
+      min-height: 34px;
+      border: 1px solid #cbd5df !important;
+      border-radius: 5px;
+      background: #fff !important;
+      color: #263544 !important;
+      padding: 5px 8px;
+      font-size: 13px;
+      box-sizing: border-box;
+      max-width: 100%;
+    }
+    .wkedit-tablecard #issueTable td.hours input[type="text"],
+    .wkedit-tablecard #issueTable td input[type="number"] {
+      text-align: right;
+      min-width: 70px;
+      width: 70px !important;
+      height: 38px;
+      min-height: 38px;
+      font-size: 14px;
+      padding: 6px 8px;
+    }
+    .wkedit-tablecard #issueTable th[width="6px"],
+    .wkedit-tablecard #issueTable th.hours,
+    .wkedit-tablecard #issueTable td.hours {
+      min-width: 88px;
+      width: 88px;
+      text-align: center;
+    }
+    .wkedit-tablecard #issueTable td.issue {
+      min-width: 150px;
+      width: 150px;
+    }
+    .wkedit-tablecard #issueTable td.issue[width="250px"] {
+      min-width: 250px;
+      width: 250px;
+    }
+    .wkedit-tablecard #issueTable td.issue select {
+      width: 100% !important;
+    }
+    .wkedit-tablecard .select2-container {
+      display: block !important;
+      width: 100% !important;
+      vertical-align: middle;
+    }
+    .wkedit-tablecard .select2-container .select2-selection--single {
+      height: 34px !important;
+      min-height: 34px !important;
+      border: 1px solid #cbd5df !important;
+      border-radius: 5px !important;
+      background: #fff !important;
+      box-sizing: border-box !important;
+      display: flex !important;
+      align-items: center !important;
+    }
+    .wkedit-tablecard .select2-container--default .select2-selection--single .select2-selection__rendered {
+      line-height: 32px !important;
+      padding: 0 26px 0 8px !important;
+      color: #263544 !important;
+      font-size: 13px !important;
+      width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .wkedit-tablecard .select2-container--default .select2-selection--single .select2-selection__arrow {
+      height: 32px !important;
+      top: 1px !important;
+      right: 4px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .wkedit-tablecard .select2-container--open .select2-selection--single,
+    .wkedit-tablecard .select2-container--focus .select2-selection--single {
+      border-color: #1760c5 !important;
+      box-shadow: 0 0 0 2px rgba(23, 96, 197, 0.14);
+      outline: none;
+    }
+    .wkedit-tablecard #issueTable td select:focus,
+    .wkedit-tablecard #issueTable td input:focus,
+    .wkedit-filtercard #wktimeStatus select:focus,
+    .wkedit-filtercard #wktimeStatus input:focus {
+      border-color: #1760c5 !important;
+      box-shadow: 0 0 0 2px rgba(23, 96, 197, 0.14);
+      outline: none;
+    }
+    .wkedit-tablecard > .contextual {
+      float: none !important;
+      display: flex;
+      justify-content: flex-end;
+      padding: 9px 14px;
+      border-top: 1px solid #d5dee8;
+      margin: 0 !important;
+      background: #fff;
+    }
+    .wkedit-tablecard > .contextual a {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid #c6d0da;
+      border-radius: 5px;
+      background: #fff;
+      color: #286d9b !important;
+      font-weight: 600;
+      font-size: 13px;
+      text-decoration: none;
+      box-sizing: border-box;
+    }
+    .wkedit-tablecard > .contextual a:hover { background: #f4f7fa; text-decoration: none; }
+    .wkedit-tablecard > div[style*="float: left"] {
+      float: none !important;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+      padding: 14px;
+      border-top: 1px solid #d5dee8;
+      background: #fff;
+      margin: 0 !important;
+    }
+    .wkedit-tablecard input[type="submit"],
+    .wkedit-tablecard button[type="submit"] {
+      height: 36px;
+      block-size: 36px;
+      padding: 0 14px;
+      border: 1px solid #c6d0da;
+      border-radius: 5px;
+      background: #fff;
+      background-color: #fff;
+      color: #273544;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 0;
+    }
+    .wkedit-tablecard input[type="submit"]#wktime_save {
+      background: #1760c5 !important;
+      background-color: #1760c5 !important;
+      border-color: #1760c5 !important;
+      color: #fff !important;
+    }
+    .wkedit-tablecard input[type="submit"]#wktime_save:hover:not(:disabled) {
+      background: #124ea3 !important;
+      background-color: #124ea3 !important;
+      border-color: #124ea3 !important;
+    }
+    .wkedit-tablecard input[type="submit"]:disabled { opacity: 0.55; cursor: not-allowed; }
+    .wkedit-tablecard > div[style*="clear: both"] { display: none; }
+    .wkedit-wrap fieldset.attachment {
+      margin: 14px 0 0;
+      border: 1px solid #d5dee8;
+      border-radius: 6px;
+      padding: 12px;
+      background: #fff;
+    }
+    .wkedit-wrap fieldset.attachment legend { font-weight: 650; padding: 0 5px; }
+    @media (max-width: 950px) {
+      .wkedit-filtercard #wktimeStatus > tbody { grid-template-columns: repeat(3, minmax(150px, 1fr)); }
+      .wkedit-filtercard #wktimeStatus > tbody > tr:nth-of-type(3) { border-right: 0; }
+      .wkedit-filtercard #wktimeStatus > tbody > tr:nth-of-type(n+4) { border-top: 1px solid #d5dee8; }
+    }
+    @media (max-width: 600px) {
+      .wkedit-filtercard #wktimeStatus > tbody { grid-template-columns: 1fr; }
+      .wkedit-filtercard #wktimeStatus > tbody > tr { border-right: 0; border-bottom: 1px solid #d5dee8; }
+      .wkedit-filtercard #wktimeStatus > tbody > tr:last-child { border-bottom: 0; }
+    }
+  </style>
 	<script type="text/javascript">
 		reqRejectAlert = '<%=l(:label_wk_reject_reason)%>'+' <%=l(:label_equals)%>'+' <%=l(:label_required_lower)%>'
 		lblPleaseSelect = '<%=l(:actionview_instancetag_blank_option) %>'
@@ -106,16 +467,20 @@
 	<%= render :partial => 'attendance' %>
 
 <%= render :partial => 'row_template' %>
+<div class="wkedit-wrap">
 <%= form_tag({:controller => controller.controller_name, :action => 'update'}, :method => :post, :id => 'wktime_edit') do %>
 
 
-<div style="float: left;">
-<h2><%= controller.getEntityLabel %></h2>
+<div class="wkedit-head">
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wktime), { controller: controller.controller_name, action: 'index', tab: controller.controller_name } %> /
+    <span><%= @wktime.present? ? l(:button_edit) : l(:button_new_wktime) %></span>
+  </nav>
+  <h1><%= controller.getEntityLabel %></h1>
 </div>
-<div style="clear: both;"></div>
 <%=h hidden_field_tag('tab', "#{controller_name}") %>
 
-<div>
+<div class="wkedit-filtercard">
 	<table id="wktimeHeader">
 		<tr valign="top"><td>
 			<table id="wktimeStatus" class="list nowrap">
@@ -182,12 +547,30 @@
 	</table>
 </div>
 
-	<div style="display: table;">
+	<div class="wkedit-tablecard" id="wkedit-tablecard">
+		<div class="wkedit-tablehead" id="wkedit-tablehead"></div>
 		<%= render :partial => 'edit_issues', :locals => { :entries => @prev_template ? @prev_entries : @entries }%>
 
 		<%= render :partial => 'edit_footer' %>
 	</div>
+	<script type="text/javascript">
+	  document.addEventListener('DOMContentLoaded', function() {
+	    var card = document.getElementById('wkedit-tablecard');
+	    var head = document.getElementById('wkedit-tablehead');
+	    if (!card || !head) return;
+	    var topAdd = card.querySelector('.wk-contextual');
+	    var formats = card.querySelector('.other-formats');
+	    if (topAdd) head.appendChild(topAdd);
+	    if (formats) head.appendChild(formats);
+	    var bottomAdd = card.querySelector('.contextual');
+	    var workflow = card.querySelector('div[style*="float: left"]');
+	    if (bottomAdd && workflow && bottomAdd.compareDocumentPosition(workflow) & Node.DOCUMENT_POSITION_PRECEDING) {
+	      card.insertBefore(bottomAdd, workflow);
+	    }
+	  });
+	</script>
 <% end %>
+</div>
 
 <!-- Display Attachments Files -->
 <% if controller.showAttachments %>

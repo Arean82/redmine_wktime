@@ -2,7 +2,6 @@
 <%= render partial: "wkcrm/render_crm_tabs" %>
 
 <div class="wk-crm-project-settings" id="wk-crm-project-settings">
-  <h3><%= l(:label_wk_crm_project_settings) %></h3>
   <% if @projects.any? %>
     <%= form_tag({ :controller => 'wkcrmprojectsettings', :action => 'update' }, :method => :post, :id => 'wk_crm_project_settings_form') do %>
       <table class="list">

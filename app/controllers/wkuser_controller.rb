@@ -546,7 +546,12 @@ class WkuserController < WkbaseController
     end
     if @q.present?
       like = Redmine::Database.postgresql? ? 'ILIKE' : 'LIKE'
-      scope = scope.where("firstname #{like} ? OR lastname #{like} ? OR login #{like} ?", "%#{@q}%", "%#{@q}%", "%#{@q}%")
+      emp_ids = WkUser.where("employee_id #{like} ?", "%#{@q}%").pluck(:user_id)
+      if emp_ids.any?
+        scope = scope.where("firstname #{like} ? OR lastname #{like} ? OR login #{like} ? OR mail #{like} ? OR id IN (?)", "%#{@q}%", "%#{@q}%", "%#{@q}%", "%#{@q}%", emp_ids)
+      else
+        scope = scope.where("firstname #{like} ? OR lastname #{like} ? OR login #{like} ? OR mail #{like} ?", "%#{@q}%", "%#{@q}%", "%#{@q}%", "%#{@q}%")
+      end
     end
     if @department_id.present?
       scope = scope.where(:id => WkUser.where(:department_id => @department_id).pluck(:user_id))
@@ -558,11 +563,12 @@ class WkuserController < WkbaseController
       scope = scope.where(:id => WkUser.where(:employment_type => @employment_type).pluck(:user_id))
     end
     if @directory_status.present?
-      status_code = { 'current' => 1, 'locked' => 3 }.fetch(@directory_status.to_s, nil)
+      status_code = { 'current' => 1, 'registered' => 2, 'locked' => 3 }.fetch(@directory_status.to_s, nil)
       scope = status_code.present? ? scope.where(:status => status_code) : scope
     else
       scope = scope.where(:status => 1)
     end
+    @active_count = User.where(type: 'User', status: 1).count
     @departments = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a
     @locations = WkLocation.order(:name).to_a
     scope
@@ -579,6 +585,49 @@ class WkuserController < WkbaseController
       lines << [wk&.employee_id, user.firstname, user.lastname, user.login, user.mail, department, location].to_csv
     end
     lines.join
+  end
+
+  def directory_pdf(scope)
+    status_labels = { 1 => l(:status_active), 2 => l(:status_registered), 3 => l(:status_locked) }
+    pdf = Redmine::Export::PDF::ITCPDF.new(current_language, 'L')
+    pdf.set_title(l(:label_wk_directory))
+    pdf.add_page
+    pdf.SetFontStyle('B', 14)
+    pdf.RDMCell(0, 8, l(:label_wk_directory), 0, 1)
+    pdf.Ln(2)
+    cols = [
+      [l(:field_employee_number), 24],
+      [l(:field_user), 40],
+      [l(:field_mail), 55],
+      [l(:label_position), 36],
+      [l(:label_wk_department), 34],
+      [l(:label_wk_manager), 34],
+      [l(:label_wk_location), 30],
+      [l(:field_status), 24]
+    ]
+    pdf.SetFontStyle('B', 8)
+    pdf.SetFillColor(238, 241, 246)
+    cols.each_with_index do |(label, width), idx|
+      pdf.RDMCell(width, 6, label.to_s, 1, (idx == cols.length - 1 ? 1 : 0), 'L', 1)
+    end
+    pdf.SetFontStyle('', 8)
+    scope.each do |user|
+      wk = user.wk_user
+      values = [
+        wk&.employee_id.presence || '',
+        user.name,
+        user.mail.to_s,
+        wk&.position&.name.presence || '',
+        wk&.department&.name.presence || '',
+        user.supervisor&.name.presence || '',
+        wk&.location&.name.presence || '',
+        status_labels[user.status] || l(:status_locked)
+      ]
+      cols.each_with_index do |(_, width), idx|
+        pdf.RDMCell(width, 6, values[idx].to_s, 1, (idx == cols.length - 1 ? 1 : 0), 'L')
+      end
+    end
+    pdf.output
   end
 
   private
@@ -722,11 +771,7 @@ class WkuserController < WkbaseController
 
   def directory
     unless validateERPPermission('A_EMP')
-      (api_request? || request.format.csv?) ? render_403 : profile
-      return
-    end
-    if !wk_ui_modern? && request.format.html?
-      render_employee_index(:index)
+      (api_request? || request.format.csv? || request.format.pdf?) ? render_403 : profile
       return
     end
     render_directory
@@ -736,6 +781,10 @@ class WkuserController < WkbaseController
     scope = directory_scope
     if request.format.csv?
       send_data directory_csv(scope), :type => 'text/csv', :filename => 'directory.csv'
+      return
+    end
+    if request.format.pdf?
+      send_data directory_pdf(scope), :type => 'application/pdf', :filename => 'directory.pdf'
       return
     end
     @q = params[:q].to_s.strip

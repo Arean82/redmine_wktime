@@ -2,7 +2,7 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: "wkcompensation/tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_comp_revisions) %></h2><div class="rhr-muted rhr-small"><%= @revisions.size %></div></div>
+  <div><h2><%= l(:label_wk_comp_revisions) %></h2><div class="rhr-muted rhr-small"><%= @revisions.size %> <%= @revisions.size == 1 ? "revision" : "revisions" %></div></div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_compensation), { controller: 'wkcompensation', action: 'index' }, icon: :chevron) %></div>
 </div>
 <%= form_tag({ controller: 'wkcompensation', action: 'revisions' }, :method => :get) do %>

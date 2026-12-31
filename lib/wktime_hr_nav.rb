@@ -34,6 +34,7 @@ module WktimeHrNav
     { :label => 'Directory', :path => '/wkuser/directory', :icon => 'people' },
     { :label => 'Organization', :path => '/wkuser/organization', :icon => 'org' },
     { :label => 'My leave', :path => '/wkleaverequest/my_leave', :icon => 'umbrella' },
+    { :label => 'Leave calendar', :path => '/wkleaverequest/calendar', :icon => 'calendar' },
     { :label => 'My tasks', :path => '/wkuser/onboarding', :icon => 'check-square' },
     { :label => 'My attendance', :path => '/wkmyattendance', :icon => 'clock' },
     { :label => 'Attendance requests', :path => '/wkattendance/requests', :icon => 'clipboard' },
@@ -56,12 +57,12 @@ module WktimeHrNav
     { :label => 'Shift scheduling', :path => '/wkscheduling', :icon => 'calendar-grid', :gate => :shift_scheduling },
     { :label => 'Devices', :path => '/wkdevices', :icon => 'lock', :gate => :device },
     { :label => 'Leave setup', :path => '/wkleaveadmin', :icon => 'sliders', :admin => true, :gate => :attendance_admin },
+    { :label => 'Leave balances', :path => '/wkattendance', :icon => 'calendar', :admin => true, :gate => :attendance_admin },
     { :label => 'Holiday setup', :path => '/wkholidayadmin', :icon => 'calendar', :admin => true, :gate => :hr_admin },
     { :label => 'Attendance setup', :path => '/wkattendanceadmin', :icon => 'timer', :admin => true, :gate => :attendance_admin },
     { :label => 'Performance reviews', :path => '/wkperformance/cycles', :icon => 'clipboard', :admin => true, :gate => :hr_admin },
     { :label => 'Recruitment setup', :path => '/wkrecruitment/requisitions', :icon => 'user-plus', :admin => true, :gate => :hr_admin },
     { :label => 'Training administration', :path => '/wktraining', :icon => 'book', :admin => true, :gate => :hr_admin },
-    { :label => 'Expense finance', :path => '/wkexpenseadmin/finance', :icon => 'coins', :expense => true, :admin => true, :gate => :expense_admin },
     { :label => 'Payroll', :path => '/wkpayroll', :icon => 'calculator', :admin => true, :gate => :payroll_admin },
     { :label => 'Compensation', :path => '/wkcompensation', :icon => 'percent', :admin => true, :gate => :comp_admin },
     { :label => 'Payslips', :path => '/wkpayrolladmin', :icon => 'file-stack', :admin => true, :gate => :attendance_admin },
@@ -106,7 +107,7 @@ module WktimeHrNav
       action = url[:action].to_s
       path = "/#{controller}"
       path += "/#{action}" if action.present? && action != 'index'
-      { :label => item.caption(project).to_s, :path => path,
+      { :name => item.name.to_s, :label => item.caption(project).to_s, :path => path,
         :icon => MODULE_ICONS[item.name.to_s] || 'list' }
     end.compact
   end

@@ -1,42 +1,255 @@
 <%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'rule_packs' } %>
-<div class="rhr-topbar">
-  <div><h2><%= @pack.new_record? ? l(:label_wk_new_rule_pack) : @pack.name %></h2><div class="rhr-muted rhr-small"><%= l(:label_wk_payroll_rule_packs) %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:button_cancel), { controller: 'wkpayrolladmin', action: 'rule_packs' }, icon: :close, variant: 'ghost') %></div>
-</div>
-<%= form_tag({ controller: 'wkpayrolladmin', action: 'rule_pack_save', id: @pack.id }, :method => :post) do %>
-  <div class="rhr-card">
-    <div class="rhr-field"><label for="pack_code"><%= l(:label_wk_pg_code) %></label><%= text_field_tag 'pack[code]', @pack.code, :id => 'pack_code' %></div>
-    <div class="rhr-field"><label for="pack_name"><%= l(:label_wk_pg_name) %></label><%= text_field_tag 'pack[name]', @pack.name, :required => true %></div>
-    <div class="rhr-field"><label for="pack_payroll_group_id"><%= l(:label_wk_payroll_groups) %></label>
-      <%= select_tag 'pack[payroll_group_id]', options_for_select(@groups.map { |g| [g.name, g.id] }, @pack.payroll_group_id), :include_blank => true %></div>
-    <div class="rhr-field"><label for="pack_country_code"><%= l(:label_wk_country) %></label>
-      <%= select_tag 'pack[country_code]', options_for_select(@countries.map { |c| ["#{c.country} (#{c.code})", c.code] }, @pack.country_code), :include_blank => true %></div>
-    <div class="rhr-field"><label for="pack_currency"><%= l(:field_currency) %></label><%= text_field_tag 'pack[currency]', @pack.currency, :size => 8 %></div>
-    <div class="rhr-field"><label for="pack_effective_from"><%= l(:label_wk_effective_from) %></label><%= date_field_tag 'pack[effective_from]', @pack.effective_from %></div>
-    <div class="rhr-field"><label for="pack_effective_to"><%= l(:label_wk_effective_to) %></label><%= date_field_tag 'pack[effective_to]', @pack.effective_to %></div>
-    <div class="rhr-field"><label for="pack_priority"><%= l(:field_wk_policy_priority) %></label><%= number_field_tag 'pack[priority]', @pack.priority || 0, :min => 0 %></div>
-    <div class="rhr-field"><label for="pack_active"><%= l(:field_status) %></label>
-      <%= select_tag 'pack[active]', options_for_select([[l(:general_text_Yes), '1'], [l(:general_text_No), '0']], @pack.active ? '1' : '0') %></div>
-    <div class="rhr-field"><label for="pack_description"><%= l(:label_wk_description) %></label><%= text_area_tag 'pack[description]', @pack.description, :rows => 2, :cols => 50 %></div>
-  </div>
-  <div class="rhr-card">
-    <h3 class="rhr-card-title"><%= l(:label_wk_components) %></h3>
-    <% rows = @lines.presence || [WkPayrollRuleLine.new] %>
-    <% rows.each_with_index do |line, idx| %>
-      <div style="border-top:1px solid #eef1f5; padding-top:8px; margin-top:8px;">
-        <div class="rhr-field"><label><%= l(:label_wk_component) %></label>
-          <%= select_tag "lines[#{idx}][component_id]", options_for_select(@components.map { |c| ["#{c.code} - #{c.name} (#{c.kind})", c.id] }, line.component_id), :include_blank => true %></div>
-        <div class="rhr-field"><label><%= l(:label_wk_use) %></label>
-          <%= select_tag "lines[#{idx}][use]", options_for_select(WkPayrollRulePack::USES, line.use) %></div>
-        <div class="rhr-field"><label><%= l(:label_wk_percent_override) %></label><%= number_field_tag "lines[#{idx}][override_percent]", line.override_percent, :step => '0.01' %></div>
-        <div class="rhr-field"><label><%= l(:field_wk_leave_type_sort_order) %></label><%= number_field_tag "lines[#{idx}][sort_order]", line.sort_order, :min => 0 %></div>
+<style>
+  .wkrpe-wrap {
+    margin: 8px 0 30px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkrpe-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 6px 0 16px;
+  }
+  .wkrpe-head-left { display: flex; align-items: center; gap: 12px; }
+  .wkrpe-head-left svg { color: #1d4ed8; flex-shrink: 0; }
+  .wkrpe-head-left h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; line-height: 1.15; }
+  .wkrpe-crumbs { margin-top: 3px; font-size: 13px; color: #0f172a; display: flex; align-items: center; gap: 6px; }
+  .wkrpe-crumbs a { color: #1d4ed8; font-weight: 600; text-decoration: none; }
+  .wkrpe-crumbs a:hover { text-decoration: underline; }
+  .wkrpe-crumbs span.sep { color: #64748b; }
+  .wkrpe-top-cancel,
+  a.wkrpe-top-cancel {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0f172a;
+    text-decoration: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+  }
+  a.wkrpe-top-cancel:hover { background: #f1f5f9; color: #0f172a; text-decoration: none; }
+  .wkrpe-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkrpe-card-head {
+    background: #dbe8fb;
+    border-bottom: 1px solid #c4d8f5;
+    padding: 11px 18px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wkrpe-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 38px;
+    padding: 16px 20px 18px;
+  }
+  @media (max-width: 860px) { .wkrpe-grid { grid-template-columns: 1fr; } }
+  .wkrpe-col { display: flex; flex-direction: column; gap: 12px; }
+  .wkrpe-row {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+  .wkrpe-row--top { align-items: start; }
+  .wkrpe-row--top label { padding-top: 8px; }
+  .wkrpe-row label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+  .wkrpe-req { color: #dc2626; margin-left: 2px; }
+  .wkrpe-row input[type="text"],
+  .wkrpe-row input[type="number"],
+  .wkrpe-row input[type="date"],
+  .wkrpe-row select,
+  .wkrpe-row textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkrpe-row input[type="text"],
+  .wkrpe-row input[type="number"],
+  .wkrpe-row input[type="date"],
+  .wkrpe-row select { height: 34px; }
+  .wkrpe-row textarea { padding: 8px 10px; min-height: 76px; resize: vertical; }
+  .wkrpe-row input:focus,
+  .wkrpe-row select:focus,
+  .wkrpe-row textarea:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  .wkrpe-row input.wkrpe-num { max-width: 165px; }
+  .wkrpe-row select.wkrpe-sm { max-width: 110px; }
+  .wkrpe-line-sep { border-top: 1px solid #e2e8f0; }
+  .wkrpe-foot { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .wkrpe-btn,
+  a.wkrpe-btn,
+  button.wkrpe-btn,
+  button[type="submit"].wkrpe-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 16px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  a.wkrpe-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; text-decoration: none; }
+  button.wkrpe-btn--primary,
+  button[type="submit"].wkrpe-btn--primary {
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    border-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  button[type="submit"].wkrpe-btn--primary:hover {
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    border-color: #1e40af !important;
+    color: #fff !important;
+  }
+</style>
+
+<div class="wkrpe-wrap">
+  <div class="wkrpe-head">
+    <div class="wkrpe-head-left">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+      <div>
+        <h1><%= @pack.new_record? ? l(:label_wk_new_rule_pack) : @pack.name %></h1>
+        <nav class="wkrpe-crumbs" aria-label="Breadcrumb">
+          <%= link_to l(:label_wk_payroll_rule_packs), { controller: 'wkpayrolladmin', action: 'rule_packs' } %>
+          <span class="sep" aria-hidden="true">/</span>
+          <span><%= @pack.new_record? ? l(:label_wk_new_rule_pack) : @pack.name %></span>
+        </nav>
       </div>
+    </div>
+    <%= link_to({ controller: 'wkpayrolladmin', action: 'rule_packs' }, class: 'wkrpe-top-cancel') do %>
+      <span aria-hidden="true">&times;</span><span><%= l(:button_cancel) %></span>
     <% end %>
   </div>
-  <div class="rhr-actions">
-    <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:check) %><span><%= l(:button_save) %></span><% end %>
-    <%= wk_btn(l(:button_cancel), { controller: 'wkpayrolladmin', action: 'rule_packs' }, icon: :close, variant: 'ghost') %>
-  </div>
-<% end %>
+
+  <%= form_tag({ controller: 'wkpayrolladmin', action: 'rule_pack_save', id: @pack.id }, :method => :post) do %>
+    <section class="wkrpe-card">
+      <div class="wkrpe-card-head">Rule pack details</div>
+      <div class="wkrpe-grid">
+        <div class="wkrpe-col">
+          <div class="wkrpe-row">
+            <label for="pack_code"><%= l(:label_wk_pg_code) %></label>
+            <%= text_field_tag 'pack[code]', @pack.code, :id => 'pack_code' %>
+          </div>
+          <div class="wkrpe-row">
+            <label for="pack_name"><%= l(:label_wk_pg_name) %><span class="wkrpe-req">*</span></label>
+            <%= text_field_tag 'pack[name]', @pack.name, :id => 'pack_name', :required => true %>
+          </div>
+          <div class="wkrpe-row">
+            <label for="pack_payroll_group_id"><%= l(:label_wk_payroll_groups) %></label>
+            <%= select_tag 'pack[payroll_group_id]', options_for_select(@groups.map { |g| [g.name, g.id] }, @pack.payroll_group_id), :include_blank => 'Select payroll groups...', :id => 'pack_payroll_group_id' %>
+          </div>
+          <div class="wkrpe-row">
+            <label for="pack_country_code"><%= l(:label_wk_country) %></label>
+            <%= select_tag 'pack[country_code]', options_for_select(@countries.map { |c| ["#{c.country} (#{c.code})", c.code] }, @pack.country_code), :include_blank => 'Select country...', :id => 'pack_country_code' %>
+          </div>
+          <div class="wkrpe-row">
+            <label for="pack_currency"><%= l(:field_currency) %></label>
+            <%= text_field_tag 'pack[currency]', @pack.currency, :id => 'pack_currency' %>
+          </div>
+        </div>
+        <div class="wkrpe-col">
+          <div class="wkrpe-row">
+            <label for="pack_effective_from"><%= l(:label_wk_effective_from) %></label>
+            <%= date_field_tag 'pack[effective_from]', @pack.effective_from, :id => 'pack_effective_from' %>
+          </div>
+          <div class="wkrpe-row">
+            <label for="pack_effective_to"><%= l(:label_wk_effective_to) %></label>
+            <%= date_field_tag 'pack[effective_to]', @pack.effective_to, :id => 'pack_effective_to' %>
+          </div>
+          <div class="wkrpe-row">
+            <label for="pack_priority"><%= l(:field_wk_policy_priority) %></label>
+            <%= number_field_tag 'pack[priority]', @pack.priority || 0, :min => 0, :id => 'pack_priority', :class => 'wkrpe-num' %>
+          </div>
+          <div class="wkrpe-row">
+            <label for="pack_active"><%= l(:field_status) %></label>
+            <%= select_tag 'pack[active]', options_for_select([[l(:general_text_Yes), '1'], [l(:general_text_No), '0']], @pack.active ? '1' : '0'), :id => 'pack_active', :class => 'wkrpe-sm' %>
+          </div>
+          <div class="wkrpe-row wkrpe-row--top">
+            <label for="pack_description"><%= l(:label_wk_description) %></label>
+            <%= text_area_tag 'pack[description]', @pack.description, :id => 'pack_description', :rows => 3 %>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wkrpe-card">
+      <div class="wkrpe-card-head"><%= l(:label_wk_components) %></div>
+      <% rows = @lines.presence || [WkPayrollRuleLine.new] %>
+      <% rows.each_with_index do |line, idx| %>
+        <div class="wkrpe-grid<%= idx > 0 ? ' wkrpe-line-sep' : '' %>">
+          <div class="wkrpe-col">
+            <div class="wkrpe-row">
+              <label for="lines_<%= idx %>_component_id"><%= l(:label_wk_component) %><span class="wkrpe-req">*</span></label>
+              <%= select_tag "lines[#{idx}][component_id]", options_for_select(@components.map { |c| ["#{c.code} - #{c.name} (#{c.kind})", c.id] }, line.component_id), :include_blank => 'Select component...', :id => "lines_#{idx}_component_id" %>
+            </div>
+            <div class="wkrpe-row">
+              <label for="lines_<%= idx %>_override_percent"><%= l(:label_wk_percent_override) %></label>
+              <%= number_field_tag "lines[#{idx}][override_percent]", line.override_percent, :step => '0.01', :placeholder => '0.00', :id => "lines_#{idx}_override_percent", :class => 'wkrpe-num' %>
+            </div>
+          </div>
+          <div class="wkrpe-col">
+            <div class="wkrpe-row">
+              <label for="lines_<%= idx %>_use"><%= l(:label_wk_use) %></label>
+              <%= select_tag "lines[#{idx}][use]", options_for_select(WkPayrollRulePack::USES, line.use), :id => "lines_#{idx}_use", :class => 'wkrpe-sm' %>
+            </div>
+            <div class="wkrpe-row">
+              <label for="lines_<%= idx %>_sort_order"><%= l(:field_wk_leave_type_sort_order) %></label>
+              <%= number_field_tag "lines[#{idx}][sort_order]", line.sort_order, :min => 0, :placeholder => '0', :id => "lines_#{idx}_sort_order", :class => 'wkrpe-num' %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </section>
+
+    <div class="wkrpe-foot">
+      <button type="submit" class="wkrpe-btn wkrpe-btn--primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span><%= l(:button_save) %></span>
+      </button>
+      <%= link_to({ controller: 'wkpayrolladmin', action: 'rule_packs' }, class: 'wkrpe-btn') do %>
+        <span aria-hidden="true">&times;</span><span><%= l(:button_cancel) %></span>
+      <% end %>
+    </div>
+  <% end %>
+</div>

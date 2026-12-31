@@ -3,7 +3,14 @@
 <%= render partial: 'wkpayrolladmin/payslip_tabs', locals: { :current => 'countries' } %>
 <% shown = @country.visible_fields.to_s.split(',') %>
 <div class="rhr-topbar">
-  <div><h1><%= @country.new_record? ? l(:label_wk_new_country) : @country.country %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="Breadcrumb">
+      <%= link_to l(:label_wk_payslips), { controller: 'wkpayrolladmin', action: 'payslips' } %> /
+      <%= link_to l(:label_wk_payslip_countries), { controller: 'wkpayrolladmin', action: 'payslip_countries' } %> /
+      <%= @country.new_record? ? l(:label_wk_new_country) : @country.country %>
+    </nav>
+    <h1><%= @country.new_record? ? l(:label_wk_new_country) : @country.country %></h1>
+  </div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_payslip_countries), { controller: 'wkpayrolladmin', action: 'payslip_countries' }, icon: :chevron) %></div>
 </div>
 <%= form_tag({ controller: 'wkpayrolladmin', action: 'payslip_country_save', id: @country.id }, :method => :post) do %>
