@@ -5,14 +5,245 @@
 	showChart =session[controller_name].try(:[], :show_chart)
 	width = "35%" if showChart && ledgerid &&  @from && @to
 	transactionType = transTypeHash
+	dlg_txn_types = transactionType.map { |k, v| [k.to_s == '' ? 'Select...' : v, k] }
+	dlg_ledger1 = session[controller_name].try(:[], :ledger_id1)
+	dlg_ledger2 = session[controller_name].try(:[], :ledger_id2)
 %>
+<style>
+  dialog.wktxn-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(980px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: #fff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wktxn-dlg[open] { display: flex; flex-direction: column; }
+  dialog.wktxn-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wktxn-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wktxn-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b2559;
+    color: #fff;
+    padding: 13px 20px;
+    flex-shrink: 0;
+  }
+  .wktxn-title { display: flex; align-items: center; gap: 10px; }
+  .wktxn-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #1d4ed8;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wktxn-title h2 { margin: 0; padding: 0; border: 0; font-size: 18px; font-weight: 700; color: #fff; }
+  .wktxn-close {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .wktxn-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wktxn-body { padding: 16px 22px 14px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wktxn-meta { display: flex; flex-direction: column; gap: 10px; max-width: 360px; margin-bottom: 10px; }
+  .wktxn-meta-row { display: grid; grid-template-columns: 125px minmax(0, 1fr); gap: 10px; align-items: center; }
+  @media (max-width: 560px) { .wktxn-meta-row { grid-template-columns: 1fr; gap: 4px; } }
+  .wktxn-meta-row label { font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wktxn-meta-row input[type="text"],
+  .wktxn-meta-row input[type="date"],
+  .wktxn-meta-row select {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wktxn-meta-row input[readonly] { background: #f8fafc; color: #475569; }
+  .wktxn-add-wrap { display: flex; justify-content: flex-end; margin: 6px 0; }
+  dialog.wktxn-dlg button.wktxn-add-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    background: transparent;
+    color: #1e40af;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 6px;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wktxn-dlg button.wktxn-add-btn:hover { color: #1d4ed8; text-decoration: underline; }
+  .wktxn-table-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; }
+  table.wktxn-table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13px; background: #fff; min-width: 680px; }
+  table.wktxn-table thead th {
+    background: #eaf1fc;
+    color: #0f172a;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 9px 12px;
+    border-bottom: 1px solid #cbd5e1;
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.wktxn-table thead th.wktxn-center { text-align: center; }
+  table.wktxn-table tbody td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: middle;
+  }
+  table.wktxn-table tbody tr:last-child td { border-bottom: 0; }
+  table.wktxn-table select,
+  table.wktxn-table input[type="text"] {
+    width: 100%;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  table.wktxn-table input.wktxn-num { text-align: right; }
+  table.wktxn-table select:focus,
+  table.wktxn-table input[type="text"]:focus,
+  .wktxn-meta-row input:focus,
+  .wktxn-meta-row select:focus,
+  .wktxn-comments textarea:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+  dialog.wktxn-dlg button.wktxn-del-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  dialog.wktxn-dlg button.wktxn-del-btn:hover { background: #fee2e2; color: #b91c1c; }
+  .wktxn-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    margin-top: 8px;
+  }
+  @media (max-width: 720px) { .wktxn-bottom { grid-template-columns: 1fr; } }
+  .wktxn-comments label { display: block; font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 5px; }
+  .wktxn-comments textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #0f172a;
+    resize: vertical;
+    box-sizing: border-box;
+  }
+  .wktxn-totals {
+    display: grid;
+    grid-template-columns: 1fr 120px 120px 44px;
+    gap: 10px;
+    align-items: center;
+    padding-top: 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wktxn-totals .wktxn-tot-val { text-align: right; }
+  .wktxn-attachments { margin-top: 14px; }
+  .wktxn-attachments .box {
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+  }
+  .wktxn-attachments .box h3 { margin: 0 0 8px; padding: 0; font-size: 13.5px; font-weight: 700; color: #0f172a; }
+  .wktxn-attachments fieldset { margin: 0; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; }
+  .wktxn-attachments fieldset legend { font-size: 12.5px; font-weight: 700; color: #0f172a; padding: 0 4px; }
+  .wktxn-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 22px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+    flex-shrink: 0;
+  }
+  dialog.wktxn-dlg button.wktxn-btn,
+  dialog.wktxn-dlg button[type="submit"].wktxn-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    background-color: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: none;
+    white-space: nowrap;
+  }
+  dialog.wktxn-dlg button.wktxn-btn:hover { background: #f8fafc; border-color: #94a3b8; }
+  dialog.wktxn-dlg button[type="submit"].wktxn-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  dialog.wktxn-dlg button[type="submit"].wktxn-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+</style>
 <%= form_tag({controller: controller_name, action: 'index'}, method: :get, id: 'query_form') do %>
 	<%= hidden_field_tag "searchlist", "#{controller_name}" %>
 	<%	trans_type =session[controller_name].try(:[], :trans_type) %>
 	<% summary_trans =  params[:summary_by].blank? ? session[controller_name].try(:[], :summary_trans) : params[:summary_by] %>
 	<fieldset>
 		<div style="float:right">
-			<%= link_to sprite_icon('add', l(:label_new_item, l(:label_transaction))), url_for(controller: controller_name, action: 'edit'), class: 'icon icon-add' %>
+			<a href="<%= url_for(controller: controller_name, action: 'edit') %>" class="icon icon-add" data-wktxn-new><%= sprite_icon('add', l(:label_new_item, l(:label_transaction))) %></a>
 		</div>
 		<div class="wk-contextual" style="display: flex; align-items: center; gap: 10px;flex-wrap:wrap;">
 			<b><label style="padding-top: 5px;"><%= l(:label_ledger) %>:</label></b>
@@ -99,4 +330,247 @@ $(document).ready(function() {
 		$("#acc-export-dialog").dialog("open");
 	});
 });
+</script>
+
+<dialog class="wktxn-dlg" id="wktxn-dlg" aria-labelledby="wktxn-dlg-title">
+  <div class="wktxn-head">
+    <div class="wktxn-title">
+      <span class="wktxn-icon" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+      </span>
+      <h2 id="wktxn-dlg-title"><%= l(:label_transaction) %></h2>
+    </div>
+    <button type="button" class="wktxn-close" data-wktxn-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+  </div>
+  <%= form_tag({ controller: controller_name, action: 'update' }, :method => :post, :multipart => true, :id => 'wktxn-form') do %>
+    <%= hidden_field_tag 'gl_transaction_id', '', :id => 'wktxn_gl_id' %>
+    <%= hidden_field_tag 'txntotalrow', '2', :id => 'wktxn_totalrow' %>
+    <div class="wktxn-body">
+      <div class="wktxn-meta">
+        <div class="wktxn-meta-row">
+          <label for="wktxn_no"><%= l(:label_transaction) %> <%= l(:label_number_shortcut) %></label>
+          <input type="text" id="wktxn_no" value="" readonly>
+        </div>
+        <div class="wktxn-meta-row">
+          <label for="wktxn_type"><%= l(:label_transaction_type) %></label>
+          <%= select_tag 'txn_type', options_for_select(dlg_txn_types), :id => 'wktxn_type', :required => true %>
+        </div>
+        <div class="wktxn-meta-row">
+          <label for="wktxn_date"><%= l(:label_transaction_date) %></label>
+          <%= date_field_tag 'date', Date.today, :id => 'wktxn_date' %>
+        </div>
+      </div>
+
+      <div class="wktxn-add-wrap">
+        <button type="button" class="wktxn-add-btn" data-wktxn-add-row>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          <span><%= l(:button_add_row) %></span>
+        </button>
+      </div>
+
+      <div class="wktxn-table-wrap">
+        <table class="wktxn-table" id="wktxn-table">
+          <thead>
+            <tr>
+              <th scope="col" style="width:32%;"><%= l(:label_particulars) %></th>
+              <th scope="col" class="wktxn-center" style="width:15%;"><%= l(:label_original) %> <%= l(:field_currency) %></th>
+              <th scope="col" class="wktxn-center" style="width:15%;"><%= l(:label_original) %> <%= l(:field_amount) %></th>
+              <th scope="col" class="wktxn-center" style="width:15%;"><%= l(:label_debit) %></th>
+              <th scope="col" class="wktxn-center" style="width:15%;"><%= l(:label_credit) %></th>
+              <th scope="col" style="width:8%;"></th>
+            </tr>
+          </thead>
+          <tbody id="wktxn-tbody">
+            <% [dlg_ledger1, dlg_ledger2].each_with_index do |sel_ledger, idx| %>
+              <% ri = idx + 1 %>
+              <tr data-wktxn-row>
+                <td>
+                  <%= hidden_field_tag "txn_id_#{ri}", '', :class => 'wktxn-row-id' %>
+                  <%= select_tag "txn_particular_#{ri}", options_for_select(@ledgers, :selected => sel_ledger), :class => 'wktxn-particular' %>
+                </td>
+                <td><span class="wktxn-orig-cur"></span></td>
+                <td><span class="wktxn-orig-amt"></span></td>
+                <td><%= text_field_tag "txn_debit_#{ri}", '', :maxlength => 14, :class => 'wktxn-num wktxn-debit' %></td>
+                <td><%= text_field_tag "txn_credit_#{ri}", '', :maxlength => 14, :class => 'wktxn-num wktxn-credit' %></td>
+                <td style="text-align:center;">
+                  <button type="button" class="wktxn-del-btn" data-wktxn-del-row title="<%= l(:button_delete) %>" aria-label="<%= l(:button_delete) %>">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                  </button>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="wktxn-add-wrap">
+        <button type="button" class="wktxn-add-btn" data-wktxn-add-row>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          <span><%= l(:button_add_row) %></span>
+        </button>
+      </div>
+
+      <div class="wktxn-bottom">
+        <div class="wktxn-comments">
+          <label for="wktxn_cmt"><%= l(:label_comment_plural) %></label>
+          <%= text_area_tag 'txn_cmt', '', :id => 'wktxn_cmt', :rows => 2 %>
+        </div>
+        <div class="wktxn-totals">
+          <div><%= l(:label_total) %></div>
+          <div class="wktxn-tot-val" id="wktxn-debit-total">0</div>
+          <div class="wktxn-tot-val" id="wktxn-credit-total">0</div>
+          <div></div>
+        </div>
+      </div>
+
+      <div class="wktxn-attachments">
+        <%= render partial: "wkdocument/attachment_form", locals: { container: nil, container_type: "WkGlTransaction", deletable: validateERPPermission("A_ACC_PRVLG") } %>
+      </div>
+    </div>
+
+    <div class="wktxn-foot">
+      <button type="submit" class="wktxn-btn wktxn-btn--primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span><%= l(:button_save) %></span>
+      </button>
+      <button type="submit" class="wktxn-btn" name="gltransaction_save_continue" value="<%= l(:button_save_continue) %>">
+        <span><%= l(:button_save_continue) %></span>
+      </button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+  (function() {
+    var dlg = document.getElementById('wktxn-dlg');
+    var form = document.getElementById('wktxn-form');
+    var tbody = document.getElementById('wktxn-tbody');
+    var totalRowInput = document.getElementById('wktxn_totalrow');
+    var debitTotEl = document.getElementById('wktxn-debit-total');
+    var creditTotEl = document.getElementById('wktxn-credit-total');
+    var unableDeleteMsg = '<%= j l(:label_unable_delete) %>';
+    var notNumberMsg = '<%= j l("activerecord.errors.messages.not_a_number") %>';
+    var dbCrMsg = '<%= j l(:label_trans_total_validmsg) %>';
+    var rowValidMsg = '<%= j l(:label_trans_row_validmsg) %>';
+    if (!dlg || !form || !tbody) return;
+
+    function reindexRows() {
+      var rows = tbody.querySelectorAll('tr[data-wktxn-row]');
+      for (var i = 0; i < rows.length; i++) {
+        var n = i + 1;
+        var idInput = rows[i].querySelector('.wktxn-row-id');
+        var sel = rows[i].querySelector('.wktxn-particular');
+        var deb = rows[i].querySelector('.wktxn-debit');
+        var cred = rows[i].querySelector('.wktxn-credit');
+        if (idInput) { idInput.name = 'txn_id_' + n; idInput.id = 'wktxn_id_' + n; }
+        if (sel) { sel.name = 'txn_particular_' + n; sel.id = 'wktxn_particular_' + n; }
+        if (deb) { deb.name = 'txn_debit_' + n; deb.id = 'wktxn_debit_' + n; }
+        if (cred) { cred.name = 'txn_credit_' + n; cred.id = 'wktxn_credit_' + n; }
+      }
+      totalRowInput.value = String(rows.length);
+    }
+
+    function fmtTotal(n) {
+      return Number.isInteger(n) ? String(n) : n.toFixed(2);
+    }
+
+    function updateTotals() {
+      var debSum = 0;
+      var credSum = 0;
+      var debInputs = tbody.querySelectorAll('.wktxn-debit');
+      var credInputs = tbody.querySelectorAll('.wktxn-credit');
+      for (var i = 0; i < debInputs.length; i++) {
+        var dv = debInputs[i].value.trim();
+        if (dv !== '' && !isNaN(dv)) debSum += parseFloat(dv);
+      }
+      for (var j = 0; j < credInputs.length; j++) {
+        var cv = credInputs[j].value.trim();
+        if (cv !== '' && !isNaN(cv)) credSum += parseFloat(cv);
+      }
+      debitTotEl.textContent = fmtTotal(debSum);
+      creditTotEl.textContent = fmtTotal(credSum);
+      return { debit: debSum, credit: credSum };
+    }
+
+    function addRow() {
+      var first = tbody.querySelector('tr[data-wktxn-row]');
+      if (!first) return;
+      var clone = first.cloneNode(true);
+      var idInput = clone.querySelector('.wktxn-row-id');
+      var deb = clone.querySelector('.wktxn-debit');
+      var cred = clone.querySelector('.wktxn-credit');
+      var cur = clone.querySelector('.wktxn-orig-cur');
+      var amt = clone.querySelector('.wktxn-orig-amt');
+      if (idInput) idInput.value = '';
+      if (deb) deb.value = '';
+      if (cred) cred.value = '';
+      if (cur) cur.textContent = '';
+      if (amt) amt.textContent = '';
+      tbody.appendChild(clone);
+      reindexRows();
+      updateTotals();
+    }
+
+    tbody.addEventListener('input', function(e) {
+      var t = e.target;
+      if (!t || !t.classList) return;
+      if (t.classList.contains('wktxn-debit') || t.classList.contains('wktxn-credit')) {
+        var val = t.value.trim();
+        if (val !== '' && isNaN(val)) {
+          alert(val + ' ' + notNumberMsg);
+        }
+        updateTotals();
+      }
+    });
+
+    form.addEventListener('submit', function(e) {
+      reindexRows();
+      var rows = tbody.querySelectorAll('tr[data-wktxn-row]');
+      if (rows.length < 2) {
+        alert(rowValidMsg);
+        e.preventDefault();
+        return;
+      }
+      var totals = updateTotals();
+      if (totals.debit === 0 || Math.abs(totals.debit - totals.credit) > 0.0001) {
+        alert(dbCrMsg);
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('click', function(e) {
+      var target = e.target;
+      if (!target || !target.closest) return;
+      var newBtn = target.closest('[data-wktxn-new]');
+      if (newBtn) {
+        e.preventDefault();
+        reindexRows();
+        updateTotals();
+        dlg.showModal();
+        return;
+      }
+      var closeBtn = target.closest('[data-wktxn-close]');
+      if (closeBtn) {
+        dlg.close();
+        return;
+      }
+      var addBtn = target.closest('[data-wktxn-add-row]');
+      if (addBtn) {
+        addRow();
+        return;
+      }
+      var delBtn = target.closest('[data-wktxn-del-row]');
+      if (delBtn) {
+        var rows = tbody.querySelectorAll('tr[data-wktxn-row]');
+        if (rows.length <= 2) {
+          alert(unableDeleteMsg);
+          return;
+        }
+        var tr = delBtn.closest('tr[data-wktxn-row]');
+        if (tr) tr.parentNode.removeChild(tr);
+        reindexRows();
+        updateTotals();
+      }
+    });
+  })();
 </script>
