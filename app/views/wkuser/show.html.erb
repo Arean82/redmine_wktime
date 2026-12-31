@@ -8,215 +8,589 @@
 <% day = lambda { |d| d.present? ? d.to_date.strftime('%m/%d/%Y') : not_set } %>
 <% hue = (@user.id.to_i * 47) % 360 %>
 
-<div class="rhr-topbar">
-  <div>
-    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
-      <%= link_to l(:label_wk_directory), { controller: 'wkuser', action: 'directory' } %> / <%= @user.name %>
-    </nav>
-    <h1><%= @user.name %></h1>
-  </div>
-  <div class="rhr-actions">
-    <%= link_to({ controller: 'wkuser', action: 'edit', id: @user.id }, :class => 'rhr-btn') do %><%= rhr_icon(:edit) %><span><%= l(:button_edit) %></span><% end %>
-    <button type="button" class="rhr-btn" data-wkemp-chg-open><%= rhr_icon(:briefcase) %><span><%= l(:label_wk_change_employment) %></span></button>
-  </div>
-</div>
-
-<div class="rhr-card">
-  <div class="rhr-profile-head">
-    <span class="rhr-avatar rhr-avatar--lg" aria-hidden="true" style="--rhr-avatar-hue: <%= hue %>"><%= @initials %></span>
+<div class="wkep-wrap">
+  <div class="wkep-topbar">
     <div>
-      <div class="rhr-meta">
-        <% if wk_user&.employee_id.present? %><span><%= wk_user.employee_id %></span><% end %>
-        <% if wk_user&.position.present? %><span><%= wk_user.position.name %></span><% end %>
-        <% if wk_user&.department.present? %><span><%= wk_user.department.name %></span><% end %>
-        <% if wk_user&.location.present? %><span><%= wk_user.location.name %></span><% end %>
-        <span class="rhr-pill rhr-pill--<%= @employment_active ? 'success' : 'warning' %>">
+      <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to l(:label_wk_directory), { controller: 'wkuser', action: 'directory' } %> / <%= @user.name %>
+      </nav>
+      <div class="wkep-heading">
+        <svg class="wkep-heading-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <h1><%= @user.name %></h1>
+      </div>
+    </div>
+    <div class="wkep-actions">
+      <%= link_to({ controller: 'wkuser', action: 'edit', id: @user.id }, :class => 'wkep-btn') do %><%= rhr_icon(:edit) %><span><%= l(:button_edit) %></span><% end %>
+      <button type="button" class="wkep-btn wkep-btn--primary" data-wkemp-chg-open><%= rhr_icon(:briefcase) %><span><%= l(:label_wk_change_employment) %></span></button>
+    </div>
+  </div>
+
+  <div class="wkep-hero">
+    <span class="wkep-hero-avatar" aria-hidden="true"><%= @initials %></span>
+    <div class="wkep-hero-info">
+      <div class="wkep-hero-title">
+        <% if wk_user&.employee_id.present? %><span class="wkep-hero-id"><%= wk_user.employee_id %></span><% end %>
+        <span class="wkep-hero-name"><%= @user.name %></span>
+      </div>
+      <div class="wkep-hero-meta">
+        <% meta_parts = [wk_user&.position&.name, wk_user&.department&.name, wk_user&.location&.name].compact.reject(&:blank?) %>
+        <% if meta_parts.any? %><span><%= meta_parts.join('  ·  ') %></span><% end %>
+        <span class="wkep-status-pill <%= @employment_active ? 'wkep-status-pill--active' : 'wkep-status-pill--left' %>">
+          <span class="wkep-status-dot" aria-hidden="true"></span>
           <%= @employment_active ? l(:label_wk_status_active) : l(:label_wk_status_left) %>
         </span>
       </div>
     </div>
   </div>
-</div>
 
-<%
-  profile_tabs = [
-    [l(:label_overview), { controller: 'wkuser', action: 'show', id: @user.id }, 'overview'],
-    [l(:label_wk_skills), { controller: 'wkskill', action: 'index' }, 'skills'],
-    [l(:label_wk_leave), { controller: 'wkleaverequest', action: 'my_leave' }, 'leave'],
-    [l(:label_attendance), { controller: 'wkmyattendance', action: 'index' }, 'attendance'],
-    [l(:label_wk_holidays), { controller: 'wkpublicholiday', action: 'index' }, 'holidays'],
-    [l(:label_wk_performance), { controller: 'wkperformance', action: 'index' }, 'performance'],
-    [l(:label_expenses), { controller: 'wkexpense', action: 'index' }, 'expenses'],
-    [l(:label_wk_training), { controller: 'wktraining', action: 'index' }, 'training'],
-    [l(:label_wk_documents), { controller: 'wkhrdocument', action: 'index' }, 'documents'],
-    [l(:label_wk_onboarding_tab), { controller: 'wkonboarding', action: 'index' }, 'onboarding'],
-    [l(:label_payroll), { controller: 'wkpayroll', action: 'index' }, 'payroll'],
-    [l(:label_wk_compensation), { controller: 'wkcompensation', action: 'index' }, 'compensation'],
-    [l(:label_wk_payslips), { controller: 'wkmypayslip', action: 'index' }, 'payslips'],
-    [l(:label_activity), { controller: 'wkaudit', action: 'index' }, 'activity']
-  ]
-%>
-<nav class="rhr-tabs" aria-label="<%= l(:label_wk_profile_sections) %>">
-  <% profile_tabs.each do |label, url, key| %>
-    <%= link_to label, url, :'aria-current' => (key == 'overview' ? 'page' : nil) %>
-  <% end %>
-</nav>
-
-<div class="rhr-split">
-  <div>
-    <section class="rhr-card" aria-labelledby="rhr-sec-work">
-      <h2 id="rhr-sec-work"><%= l(:label_wk_work_details) %></h2>
-      <dl class="rhr-dl">
-        <dt><%= l(:label_wk_legal_name) %></dt>
-        <dd><%= @user.name %></dd>
-
-        <dt><%= l(:field_wk_work_email) %></dt>
-        <dd>
-          <% if @user.mail.present? %>
-            <%= mail_to @user.mail %>
-          <% else %><%= not_set %><% end %>
-        </dd>
-
-        <dt><%= l(:field_wk_work_phone) %></dt>
-        <dd><%= value_or_not_set.call(wk_user&.address&.work_phone) %></dd>
-
-        <dt><%= l(:label_position) %></dt>
-        <dd><%= value_or_not_set.call(wk_user&.position&.name) %></dd>
-
-        <dt><%= l(:label_wk_department) %></dt>
-        <dd>
-          <% if wk_user&.department.present? %>
-            <%= link_to wk_user.department.name, { controller: 'wkorg', action: 'index', type: 'DP' } %>
-          <% else %><%= not_set %><% end %>
-        </dd>
-
-        <dt><%= l(:label_wk_location) %></dt>
-        <dd><%= value_or_not_set.call(wk_user&.location&.name) %></dd>
-
-        <dt><%= l(:label_wk_manager) %></dt>
-        <dd>
-          <% if @user.supervisor.present? %>
-            <%= link_to @user.supervisor.name, { controller: 'wkuser', action: 'show', id: @user.supervisor.id } %>
-          <% else %><%= not_set %><% end %>
-        </dd>
-      </dl>
-    </section>
-
-    <section class="rhr-card" aria-labelledby="rhr-sec-employment">
-      <h2 id="rhr-sec-employment"><%= l(:label_wk_employment) %></h2>
-      <dl class="rhr-dl">
-        <dt><%= l(:field_wk_employment_type) %></dt>
-        <dd><%= wk_user&.employment_type.present? ? l("label_wk_employment_type_#{wk_user.employment_type}") : not_set %></dd>
-
-        <dt><%= l(:field_wk_fte) %></dt>
-        <dd><%= value_or_not_set.call(wk_user&.fte) %></dd>
-
-        <dt><%= l(:field_wk_start_date) %></dt>
-        <dd><%= day.call(wk_user&.join_date) %></dd>
-
-        <dt><%= l(:field_wk_probation_end) %></dt>
-        <dd><%= day.call(wk_user&.probation_end_date) %></dd>
-
-        <dt><%= l(:field_wk_contract_end) %></dt>
-        <dd><%= day.call(wk_user&.contract_end_date) %></dd>
-
-        <dt><%= l(:label_wk_job_grade) %></dt>
-        <dd><%= value_or_not_set.call(wk_user&.job_grade&.name) %></dd>
-
-        <dt><%= l(:label_wk_cost_center) %></dt>
-        <dd><%= value_or_not_set.call(wk_user&.cost_center&.name) %></dd>
-
-        <dt><%= l(:label_wk_redmine_login) %></dt>
-        <dd>
-          <% if @user.login.present? %>
-            <%= link_to @user.login, { controller: 'users', action: 'show', id: @user.id } %>
-          <% else %><%= not_set %><% end %>
-        </dd>
-      </dl>
-    </section>
-
-    <section class="rhr-card" aria-labelledby="rhr-sec-personal">
-      <h2 id="rhr-sec-personal"><%= rhr_icon(:lock) %> <%= l(:label_wk_personal_details) %></h2>
-      <dl class="rhr-dl">
-        <dt><%= l(:field_wk_personal_email) %></dt>
-        <dd><%= value_or_not_set.call(wk_user&.address&.email) %></dd>
-
-        <dt><%= l(:field_wk_personal_phone) %></dt>
-        <dd><%= value_or_not_set.call(wk_user&.address&.home_phone) %></dd>
-
-        <dt><%= l(:field_wk_home_address) %></dt>
-        <dd><%= value_or_not_set.call(wk_user&.address&.fullAddress) %></dd>
-
-        <dt><%= l(:label_wk_emergency_contact) %></dt>
-        <dd><%= value_or_not_set.call(wk_user&.emergency_contact) %></dd>
-      </dl>
-    </section>
-  </div>
-
-  <div>
-    <section class="rhr-card" aria-labelledby="rhr-sec-line">
-      <h2 id="rhr-sec-line"><%= l(:label_wk_reporting_line) %></h2>
-      <% chain = [] %>
-      <% current = @user.supervisor %>
-      <% while current.present? && chain.size < 20 %>
-        <% break if chain.include?(current) %>
-        <% chain << current %>
-        <% current = current.supervisor %>
+  <%
+    tab_icons = {
+      'overview' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+      'training' => '<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+      'documents' => '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+      'onboarding' => '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>',
+      'compensation' => '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+      'activity' => '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'
+    }
+    profile_tabs = [
+      [l(:label_overview), { controller: 'wkuser', action: 'show', id: @user.id }, 'overview'],
+      [l(:label_wk_training), { controller: 'wktraining', action: 'completions', user_id: @user.id }, 'training']
+    ]
+    if validateERPPermission('A_EMP') || validateERPPermission('A_ATTEND')
+      profile_tabs << [l(:label_wk_documents), { controller: 'wkhrdocument', action: 'index', employee_id: @user.id }, 'documents']
+    end
+    if validateERPPermission('A_EMP')
+      profile_tabs << [l(:label_wk_onboarding_tab), { controller: 'wkonboarding', action: 'checklist', user_id: @user.id }, 'onboarding']
+    end
+    if validateERPPermission('A_EMP') || validateERPPermission('A_ATTEND') || validateERPPermission('M_BILL')
+      profile_tabs << [l(:label_wk_compensation), { controller: 'wkcompensation', action: 'employee_revisions', employee_id: @user.id }, 'compensation']
+    end
+    if validateERPPermission('A_EMP')
+      profile_tabs << [l(:label_activity), { controller: 'wkaudit', action: 'index', employee_id: @user.id }, 'activity']
+    end
+  %>
+  <nav class="wkep-tabs" aria-label="<%= l(:label_wk_profile_sections) %>">
+    <% profile_tabs.each do |label, url, key| %>
+      <%= link_to url, :class => (key == 'overview' ? 'wkep-tab wkep-tab--active' : 'wkep-tab'), :'aria-current' => (key == 'overview' ? 'page' : nil) do %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%= tab_icons[key].html_safe %></svg>
+        <span><%= label %></span>
       <% end %>
-      <% if chain.any? %>
-        <ol class="rhr-list">
-          <% chain.reverse.each do |person| %>
-            <li>
-              <span class="rhr-person">
-                <% p_parts = person.name.to_s.split(' ').reject(&:blank?) %>
-                <span class="rhr-avatar rhr-avatar--sm" aria-hidden="true" style="--rhr-avatar-hue: <%= (person.id.to_i * 47) % 360 %>"><%= p_parts.first(2).map { |x| x[0].to_s.upcase }.join %></span>
-                <%= link_to person.name, { controller: 'wkuser', action: 'show', id: person.id } %>
-              </span>
-              <span class="rhr-muted rhr-small"><%= person.wk_user&.position&.name %></span>
-            </li>
-          <% end %>
-        </ol>
-      <% end %>
-      <h3 style="margin-top:16px"><%= l(:label_wk_direct_reports) %> (<%= @direct_reports.size %>)</h3>
-      <% if @direct_reports.any? %>
-        <ul class="rhr-list">
-          <% @direct_reports.each do |report| %>
-            <li>
-              <span class="rhr-person">
-                <% r_parts = report.name.to_s.split(' ').reject(&:blank?) %>
-                <span class="rhr-avatar rhr-avatar--sm" aria-hidden="true" style="--rhr-avatar-hue: <%= (report.id.to_i * 47) % 360 %>"><%= r_parts.first(2).map { |x| x[0].to_s.upcase }.join %></span>
-                <%= link_to report.name, { controller: 'wkuser', action: 'show', id: report.id } %>
-              </span>
-              <span class="rhr-muted rhr-small"><%= report.wk_user&.position&.name %></span>
-            </li>
-          <% end %>
-        </ul>
-      <% else %>
-        <p class="rhr-muted"><%= l(:label_wk_no_direct_reports) %></p>
-      <% end %>
-    </section>
-
-    <section class="rhr-card" aria-labelledby="rhr-sec-data">
-      <h2 id="rhr-sec-data"><%= l(:label_wk_personal_data_export) %></h2>
-      <p class="rhr-small rhr-muted"><%= l(:label_wk_export_note) %></p>
-      <%= link_to({ controller: 'wkuser', action: 'export', id: @user.id }, :class => 'rhr-btn rhr-btn--sm') do %><%= rhr_icon(:download) %><span><%= l(:label_wk_download_json) %></span><% end %>
-    </section>
-
-    <% if User.current.allowed_to?(:edit_users, nil, :global => true) || validateERPPermission('A_EMP') %>
-      <section class="rhr-card" aria-labelledby="rhr-sec-admin">
-        <h2 id="rhr-sec-admin"><%= l(:label_wk_record_actions) %></h2>
-        <div class="rhr-actions">
-          <%= link_to l(:label_wk_record_termination), { controller: 'wkuser', action: 'termination_new', id: @user.id }, :class => 'rhr-btn rhr-btn--danger' %>
-          <%= form_tag({ controller: 'wkuser', action: 'destroy', id: @user.id }, :method => :delete, :class => 'button_to',
-                        :data => { :confirm => l(:text_wk_delete_employee_confirm) }) do %>
-            <%= submit_tag l(:button_delete), :class => 'rhr-btn rhr-btn--danger' %>
-          <% end %>
-        </div>
-        <p class="rhr-muted rhr-small" style="margin-top:8px"><%= l(:label_wk_delete_note) %></p>
-      </section>
     <% end %>
+  </nav>
+
+  <div class="wkep-grid">
+    <div class="wkep-col">
+      <section class="wkep-card wkep-card--blue" aria-labelledby="rhr-sec-work">
+        <div class="wkep-card-head">
+          <span class="wkep-card-icon wkep-card-icon--blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          </span>
+          <h2 id="rhr-sec-work"><%= l(:label_wk_work_details) %></h2>
+        </div>
+        <dl class="wkep-dl">
+          <dt><%= l(:label_wk_legal_name) %></dt>
+          <dd><%= @user.name %></dd>
+
+          <dt><%= l(:field_wk_work_email) %></dt>
+          <dd>
+            <% if @user.mail.present? %>
+              <%= mail_to @user.mail %>
+            <% else %><%= not_set %><% end %>
+          </dd>
+
+          <dt><%= l(:field_wk_work_phone) %></dt>
+          <dd><%= value_or_not_set.call(wk_user&.address&.work_phone) %></dd>
+
+          <dt><%= l(:label_position) %></dt>
+          <dd><%= value_or_not_set.call(wk_user&.position&.name) %></dd>
+
+          <dt><%= l(:label_wk_department) %></dt>
+          <dd>
+            <% if wk_user&.department.present? %>
+              <%= link_to wk_user.department.name, { controller: 'wkorg', action: 'index', type: 'DP' } %>
+            <% else %><%= not_set %><% end %>
+          </dd>
+
+          <dt><%= l(:label_wk_location) %></dt>
+          <dd><%= value_or_not_set.call(wk_user&.location&.name) %></dd>
+
+          <dt><%= l(:label_wk_manager) %></dt>
+          <dd>
+            <% if @user.supervisor.present? %>
+              <%= link_to @user.supervisor.name, { controller: 'wkuser', action: 'show', id: @user.supervisor.id } %>
+            <% else %><%= not_set %><% end %>
+          </dd>
+        </dl>
+      </section>
+
+      <section class="wkep-card wkep-card--cyan" aria-labelledby="rhr-sec-employment">
+        <div class="wkep-card-head">
+          <span class="wkep-card-icon wkep-card-icon--cyan" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg>
+          </span>
+          <h2 id="rhr-sec-employment"><%= l(:label_wk_employment) %></h2>
+        </div>
+        <dl class="wkep-dl">
+          <dt><%= l(:field_wk_employment_type) %></dt>
+          <dd><%= wk_user&.employment_type.present? ? l("label_wk_employment_type_#{wk_user.employment_type}") : not_set %></dd>
+
+          <dt><%= l(:field_wk_fte) %></dt>
+          <dd><%= value_or_not_set.call(wk_user&.fte) %></dd>
+
+          <dt><%= l(:field_wk_start_date) %></dt>
+          <dd><%= day.call(wk_user&.join_date) %></dd>
+
+          <dt><%= l(:field_wk_probation_end) %></dt>
+          <dd><%= day.call(wk_user&.probation_end_date) %></dd>
+
+          <dt><%= l(:field_wk_contract_end) %></dt>
+          <dd><%= day.call(wk_user&.contract_end_date) %></dd>
+
+          <dt><%= l(:label_wk_job_grade) %></dt>
+          <dd><%= value_or_not_set.call(wk_user&.job_grade&.name) %></dd>
+
+          <dt><%= l(:label_wk_cost_center) %></dt>
+          <dd><%= value_or_not_set.call(wk_user&.cost_center&.name) %></dd>
+
+          <dt><%= l(:label_wk_redmine_login) %></dt>
+          <dd>
+            <% if @user.login.present? %>
+              <%= link_to @user.login, { controller: 'users', action: 'show', id: @user.id } %>
+            <% else %><%= not_set %><% end %>
+          </dd>
+        </dl>
+      </section>
+
+      <section class="wkep-card wkep-card--purple" aria-labelledby="rhr-sec-personal">
+        <div class="wkep-card-head">
+          <span class="wkep-card-icon wkep-card-icon--purple" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <h2 id="rhr-sec-personal"><%= l(:label_wk_personal_details) %></h2>
+        </div>
+        <dl class="wkep-dl">
+          <dt><%= l(:field_wk_personal_email) %></dt>
+          <dd><%= value_or_not_set.call(wk_user&.address&.email) %></dd>
+
+          <dt><%= l(:field_wk_personal_phone) %></dt>
+          <dd><%= value_or_not_set.call(wk_user&.address&.home_phone) %></dd>
+
+          <dt><%= l(:field_wk_home_address) %></dt>
+          <dd><%= value_or_not_set.call(wk_user&.address&.fullAddress) %></dd>
+
+          <dt><%= l(:label_wk_emergency_contact) %></dt>
+          <dd><%= value_or_not_set.call(wk_user&.emergency_contact) %></dd>
+        </dl>
+      </section>
+    </div>
+
+    <div class="wkep-col">
+      <section class="wkep-card wkep-card--green" aria-labelledby="rhr-sec-line">
+        <div class="wkep-card-head">
+          <span class="wkep-card-icon wkep-card-icon--green" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+          <h2 id="rhr-sec-line"><%= l(:label_wk_reporting_line) %></h2>
+        </div>
+        <% chain = [] %>
+        <% current = @user.supervisor %>
+        <% while current.present? && chain.size < 20 %>
+          <% break if chain.include?(current) %>
+          <% chain << current %>
+          <% current = current.supervisor %>
+        <% end %>
+        <% if chain.any? %>
+          <ol class="wkep-list">
+            <% chain.reverse.each do |person| %>
+              <li>
+                <span class="wkep-person">
+                  <% p_parts = person.name.to_s.split(' ').reject(&:blank?) %>
+                  <span class="wkep-mini-avatar" aria-hidden="true" style="--wkep-hue: <%= (person.id.to_i * 47) % 360 %>"><%= p_parts.first(2).map { |x| x[0].to_s.upcase }.join %></span>
+                  <%= link_to person.name, { controller: 'wkuser', action: 'show', id: person.id } %>
+                </span>
+                <span class="wkep-role"><%= person.wk_user&.position&.name %></span>
+              </li>
+            <% end %>
+          </ol>
+        <% end %>
+        <h3 class="wkep-subhead"><%= l(:label_wk_direct_reports) %> (<%= @direct_reports.size %>)</h3>
+        <% if @direct_reports.any? %>
+          <ul class="wkep-list">
+            <% @direct_reports.each do |report| %>
+              <li>
+                <span class="wkep-person">
+                  <% r_parts = report.name.to_s.split(' ').reject(&:blank?) %>
+                  <span class="wkep-mini-avatar" aria-hidden="true" style="--wkep-hue: <%= (report.id.to_i * 47) % 360 %>"><%= r_parts.first(2).map { |x| x[0].to_s.upcase }.join %></span>
+                  <%= link_to report.name, { controller: 'wkuser', action: 'show', id: report.id } %>
+                </span>
+                <span class="wkep-role"><%= report.wk_user&.position&.name %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="rhr-muted"><%= l(:label_wk_no_direct_reports) %></p>
+        <% end %>
+      </section>
+
+      <section class="wkep-card wkep-card--blue" aria-labelledby="rhr-sec-data">
+        <div class="wkep-card-head">
+          <span class="wkep-card-icon wkep-card-icon--blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </span>
+          <h2 id="rhr-sec-data"><%= l(:label_wk_personal_data_export) %></h2>
+        </div>
+        <p class="wkep-note"><%= l(:label_wk_export_note) %></p>
+        <%= link_to({ controller: 'wkuser', action: 'export', id: @user.id }, :class => 'wkep-btn wkep-btn--sm') do %><%= rhr_icon(:download) %><span><%= l(:label_wk_download_json) %></span><% end %>
+      </section>
+
+      <% if User.current.allowed_to?(:edit_users, nil, :global => true) || validateERPPermission('A_EMP') %>
+        <section class="wkep-card wkep-card--red" aria-labelledby="rhr-sec-admin">
+          <div class="wkep-card-head">
+            <span class="wkep-card-icon wkep-card-icon--red" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r="0.8" fill="currentColor"/></svg>
+            </span>
+            <h2 id="rhr-sec-admin"><%= l(:label_wk_record_actions) %></h2>
+          </div>
+          <div class="wkep-actions">
+            <%= link_to l(:label_wk_record_termination), { controller: 'wkuser', action: 'termination_new', id: @user.id }, :class => 'wkep-btn wkep-btn--danger-outline' %>
+            <%= form_tag({ controller: 'wkuser', action: 'destroy', id: @user.id }, :method => :delete, :class => 'button_to',
+                          :data => { :confirm => l(:text_wk_delete_employee_confirm) }) do %>
+              <%= submit_tag l(:button_delete), :class => 'wkep-btn' %>
+            <% end %>
+          </div>
+          <p class="wkep-note" style="margin-top:10px;"><%= l(:label_wk_delete_note) %></p>
+        </section>
+      <% end %>
+    </div>
   </div>
 </div>
+
+<style>
+  .wkep-wrap {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+    margin: 4px 0 28px;
+  }
+  .wkep-topbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 4px 0 14px;
+  }
+  .wkep-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 2px;
+  }
+  .wkep-heading-icon {
+    width: 28px;
+    height: 28px;
+    color: #0b46e5;
+    flex-shrink: 0;
+  }
+  .wkep-heading h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 24px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+  .wkep-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .wkep-wrap a.wkep-btn,
+  .wkep-wrap button.wkep-btn,
+  .wkep-wrap input.wkep-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkep-wrap a.wkep-btn:hover,
+  .wkep-wrap button.wkep-btn:hover,
+  .wkep-wrap input.wkep-btn:hover {
+    background: #f8fafc !important;
+    background-color: #f8fafc !important;
+  }
+  .wkep-wrap .wkep-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .wkep-wrap .wkep-btn--sm { padding: 7px 12px; font-size: 12.5px; }
+  .wkep-wrap button.wkep-btn--primary {
+    background: #0b46e5 !important;
+    background-color: #0b46e5 !important;
+    border-color: #0b46e5 !important;
+    color: #ffffff !important;
+  }
+  .wkep-wrap button.wkep-btn--primary:hover {
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    border-color: #1e40af !important;
+  }
+  .wkep-wrap a.wkep-btn--danger-outline {
+    border-color: #f87171 !important;
+    color: #b91c1c !important;
+    background: #ffffff !important;
+  }
+  .wkep-wrap a.wkep-btn--danger-outline:hover {
+    background: #fef2f2 !important;
+  }
+  .wkep-hero {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 26px;
+    border-radius: 12px;
+    background: linear-gradient(120deg, #0b326c 0%, #10499c 55%, #1d64c2 100%);
+    color: #ffffff;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgba(11, 50, 108, 0.16);
+  }
+  .wkep-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 180' preserveAspectRatio='none'%3E%3Cpath d='M420 180 C520 70, 650 30, 800 10 L800 180 Z' fill='%23ffffff' fill-opacity='0.06'/%3E%3Cpath d='M510 180 C600 95, 700 65, 800 50 L800 180 Z' fill='%23ffffff' fill-opacity='0.08'/%3E%3C/svg%3E");
+    background-size: cover;
+    background-position: right bottom;
+    pointer-events: none;
+  }
+  .wkep-hero > * { position: relative; z-index: 1; }
+  .wkep-hero-avatar {
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    background: #f5efe0;
+    color: #334155;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 23px;
+    font-weight: 800;
+    flex-shrink: 0;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+  }
+  .wkep-hero-info { min-width: 0; }
+  .wkep-hero-title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wkep-hero-id {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+    letter-spacing: 0.02em;
+  }
+  .wkep-hero-name {
+    font-size: 19px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.2;
+  }
+  .wkep-hero-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.9);
+  }
+  .wkep-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .wkep-status-pill--active { background: #dcfce7; color: #166534; }
+  .wkep-status-pill--left { background: #fef3c7; color: #92400e; }
+  .wkep-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .wkep-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    margin: 12px 0 16px;
+    padding: 0 2px;
+    border-bottom: 1px solid #e2e8f0;
+    background: transparent;
+  }
+  .wkep-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155 !important;
+    text-decoration: none;
+    white-space: nowrap;
+    border-bottom: 2.5px solid transparent;
+    border-radius: 6px 6px 0 0;
+  }
+  .wkep-tab svg { width: 15px; height: 15px; flex-shrink: 0; color: #475569; }
+  .wkep-tab:hover { background: #f8fafc; color: #0f172a !important; }
+  .wkep-tab--active {
+    color: #0b46e5 !important;
+    border-bottom-color: #0b46e5;
+    background: #eff6ff;
+  }
+  .wkep-tab--active svg { color: #0b46e5; }
+  .wkep-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .wkep-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .wkep-card {
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    padding: 18px 20px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .wkep-card--blue { background: linear-gradient(135deg, #f2f7ff 0%, #f9fbff 100%); border-color: #dbeafe; }
+  .wkep-card--cyan { background: linear-gradient(135deg, #eff8ff 0%, #f8fcff 100%); border-color: #bae6fd; }
+  .wkep-card--purple { background: linear-gradient(135deg, #f4f2ff 0%, #faf9ff 100%); border-color: #ddd6fe; }
+  .wkep-card--green { background: linear-gradient(135deg, #f0fdf4 0%, #f8fef9 100%); border-color: #bbf7d0; }
+  .wkep-card--red { background: linear-gradient(135deg, #fef2f2 0%, #fff8f8 100%); border-color: #fecaca; }
+  .wkep-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .wkep-card-head h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+  }
+  .wkep-card-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkep-card-icon svg { width: 17px; height: 17px; }
+  .wkep-card-icon--blue { background: #dbeafe; color: #1d4ed8; }
+  .wkep-card-icon--cyan { background: #e0f2fe; color: #0369a1; }
+  .wkep-card-icon--purple { background: #ede9fe; color: #6d28d9; }
+  .wkep-card-icon--green { background: #dcfce7; color: #15803d; }
+  .wkep-card-icon--red { background: #fee2e2; color: #b91c1c; }
+  .wkep-dl {
+    display: grid;
+    grid-template-columns: minmax(140px, 185px) minmax(0, 1fr);
+    gap: 8px 14px;
+    margin: 0;
+  }
+  .wkep-dl dt {
+    margin: 0;
+    font-size: 13px;
+    color: #475569;
+    font-weight: 500;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .wkep-dl dt::after { content: ":"; color: #94a3b8; font-weight: 400; }
+  .wkep-dl dd {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    min-width: 0;
+    word-break: break-word;
+  }
+  .wkep-dl dd a { color: #1d4ed8; text-decoration: none; }
+  .wkep-dl dd a:hover { text-decoration: underline; }
+  .wkep-subhead {
+    margin: 6px 0 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wkep-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .wkep-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 0;
+    border-top: 1px solid rgba(15, 23, 42, 0.07);
+  }
+  .wkep-list li:first-child { border-top: 0; padding-top: 2px; }
+  .wkep-person { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+  .wkep-person a { font-size: 13px; font-weight: 600; color: #1d4ed8; text-decoration: none; }
+  .wkep-person a:hover { text-decoration: underline; }
+  .wkep-mini-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: hsl(var(--wkep-hue, 215), 75%, 90%);
+    color: hsl(var(--wkep-hue, 215), 55%, 30%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .wkep-role { font-size: 12.5px; color: #475569; text-align: right; white-space: nowrap; }
+  .wkep-note { margin: 0 0 12px; font-size: 12.5px; line-height: 1.45; color: #334155; }
+  @media (max-width: 960px) {
+    .wkep-grid { grid-template-columns: 1fr; }
+    .wkep-dl { grid-template-columns: minmax(110px, 145px) minmax(0, 1fr); }
+    .wkep-hero { padding: 16px 18px; gap: 14px; }
+    .wkep-role { white-space: normal; }
+  }
+</style>
 
 <style>
   dialog.wkemp-chg-dlg {
