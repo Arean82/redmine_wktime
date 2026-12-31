@@ -17,7 +17,7 @@
   </div>
   <div class="rhr-actions">
     <%= link_to({ controller: 'wkuser', action: 'edit', id: @user.id }, :class => 'rhr-btn') do %><%= rhr_icon(:edit) %><span><%= l(:button_edit) %></span><% end %>
-    <%= link_to({ controller: 'wkuser', action: 'employment', id: @user.id }, :class => 'rhr-btn') do %><%= rhr_icon(:briefcase) %><span><%= l(:label_wk_change_employment) %></span><% end %>
+    <button type="button" class="rhr-btn" data-wkemp-chg-open><%= rhr_icon(:briefcase) %><span><%= l(:label_wk_change_employment) %></span></button>
   </div>
 </div>
 
@@ -41,7 +41,6 @@
 <%
   profile_tabs = [
     [l(:label_overview), { controller: 'wkuser', action: 'show', id: @user.id }, 'overview'],
-    [l(:label_wk_employment), { controller: 'wkuser', action: 'employment', id: @user.id }, 'employment'],
     [l(:label_wk_skills), { controller: 'wkskill', action: 'index' }, 'skills'],
     [l(:label_wk_leave), { controller: 'wkleaverequest', action: 'my_leave' }, 'leave'],
     [l(:label_attendance), { controller: 'wkmyattendance', action: 'index' }, 'attendance'],
@@ -218,3 +217,273 @@
     <% end %>
   </div>
 </div>
+
+<style>
+  dialog.wkemp-chg-dlg {
+    width: min(860px, calc(100vw - 24px));
+    max-width: 860px;
+    max-height: calc(100vh - 32px);
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.24);
+    background: #fff;
+    color: #0f172a;
+    overflow: hidden;
+  }
+  dialog.wkemp-chg-dlg[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  dialog.wkemp-chg-dlg::backdrop {
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+  }
+  .wkemp-chg-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 22px 12px;
+    flex-shrink: 0;
+  }
+  .wkemp-chg-head h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #0f172a;
+  }
+  .wkemp-chg-sub {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: #475569;
+  }
+  .wkemp-chg-close {
+    background: transparent;
+    border: 0;
+    font-size: 22px;
+    line-height: 1;
+    color: #475569;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .wkemp-chg-close:hover { background: #f1f5f9; color: #0f172a; }
+  .wkemp-chg-form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+  .wkemp-chg-body {
+    padding: 4px 22px 14px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .wkemp-chg-box {
+    margin: 0;
+    padding: 12px 16px 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #fff;
+  }
+  .wkemp-chg-box legend {
+    padding: 0 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .wkemp-chg-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 16px;
+  }
+  .wkemp-chg-grid-5 {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px 14px;
+  }
+  .wkemp-chg-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .wkemp-chg-field label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #0f172a;
+  }
+  .wkemp-chg-field input,
+  .wkemp-chg-field select,
+  .wkemp-chg-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+  }
+  .wkemp-chg-field input:focus,
+  .wkemp-chg-field select:focus,
+  .wkemp-chg-field textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  }
+  .wkemp-chg-note {
+    margin-top: 12px;
+    max-width: 300px;
+  }
+  .wkemp-chg-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 22px 18px;
+    flex-shrink: 0;
+    border-top: 1px solid #f1f5f9;
+  }
+  dialog.wkemp-chg-dlg button.wkemp-chg-save {
+    background: #0b46e5 !important;
+    background-color: #0b46e5 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    border: 1px solid #0b46e5 !important;
+    border-radius: 6px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  dialog.wkemp-chg-dlg button.wkemp-chg-save:hover,
+  dialog.wkemp-chg-dlg button.wkemp-chg-save:focus-visible {
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    border-color: #1e40af !important;
+    color: #ffffff !important;
+  }
+  .wkemp-chg-cancel {
+    background: #fff;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .wkemp-chg-cancel:hover { background: #f8fafc; }
+  @media (max-width: 820px) {
+    .wkemp-chg-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wkemp-chg-grid-3 { grid-template-columns: 1fr; }
+    .wkemp-chg-note { max-width: none; }
+  }
+</style>
+
+<dialog id="wkemp-chg-dlg" class="wkemp-chg-dlg" aria-labelledby="wkemp-chg-title">
+  <div class="wkemp-chg-head">
+    <div>
+      <h2 id="wkemp-chg-title"><%= @user.name %></h2>
+      <p class="wkemp-chg-sub"><%= l(:label_wk_change_employment) %></p>
+    </div>
+    <button type="button" class="wkemp-chg-close" data-wkemp-chg-close aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <%= form_tag({ controller: 'wkuser', action: 'employment_save', id: @user.id }, :method => :post, :class => 'wkemp-chg-form') do %>
+    <div class="wkemp-chg-body">
+      <fieldset class="wkemp-chg-box">
+        <legend><%= l(:label_wk_change) %></legend>
+        <div class="wkemp-chg-grid-3">
+          <div class="wkemp-chg-field">
+            <label for="chg_dlg_effective_from"><%= l(:label_wk_effective_from) %></label>
+            <%= date_field_tag 'change[effective_from]', Date.current.iso8601, :id => 'chg_dlg_effective_from', :required => true %>
+          </div>
+          <div class="wkemp-chg-field">
+            <label for="chg_dlg_change_reason"><%= l(:label_wk_reason) %></label>
+            <%= select_tag 'change[change_reason]', options_for_select(WkEmploymentChange::REASONS.map { |r| [l(:"label_wk_change_reason_#{r}"), r] }, 'transfer'), :id => 'chg_dlg_change_reason' %>
+          </div>
+          <div class="wkemp-chg-field">
+            <label for="chg_dlg_employment_status"><%= l(:field_status) %></label>
+            <%= select_tag 'change[employment_status]', options_for_select([[l(:label_wk_leave_type_status_active), 'active'], [l(:label_wk_employment_suspended), 'suspended']], @wkuser&.employment_status.presence || 'active'), :id => 'chg_dlg_employment_status' %>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="wkemp-chg-box">
+        <legend><%= l(:label_wk_new_values) %></legend>
+        <div class="wkemp-chg-grid-5">
+          <div class="wkemp-chg-field">
+            <label for="chg_dlg_department_id"><%= l(:label_wk_department) %></label>
+            <%= select_tag 'change[department_id]', options_for_select(@departments, @wkuser&.department_id), :include_blank => true, :id => 'chg_dlg_department_id' %>
+          </div>
+          <div class="wkemp-chg-field">
+            <label for="chg_dlg_position_id"><%= l(:label_wk_position) %></label>
+            <%= select_tag 'change[position_id]', options_for_select(@positions, @wkuser&.position_id), :include_blank => true, :id => 'chg_dlg_position_id' %>
+          </div>
+          <div class="wkemp-chg-field">
+            <label for="chg_dlg_location_id"><%= l(:label_wk_location) %></label>
+            <%= select_tag 'change[location_id]', options_for_select(@locations, @wkuser&.location_id), :include_blank => true, :id => 'chg_dlg_location_id' %>
+          </div>
+          <div class="wkemp-chg-field">
+            <label for="chg_dlg_manager_id"><%= l(:label_wk_manager) %></label>
+            <%= select_tag 'change[manager_id]', options_for_select(@managers, @user.parent_id), :include_blank => true, :id => 'chg_dlg_manager_id' %>
+          </div>
+          <div class="wkemp-chg-field">
+            <label for="chg_dlg_employment_type"><%= l(:field_wk_employment_type) %></label>
+            <%= select_tag 'change[employment_type]', options_for_select(@employment_types, @wkuser&.employment_type), :id => 'chg_dlg_employment_type' %>
+          </div>
+          <div class="wkemp-chg-field">
+            <label for="chg_dlg_fte"><%= l(:field_wk_fte) %></label>
+            <%= number_field_tag 'change[fte]', @wkuser&.fte, :id => 'chg_dlg_fte', :step => '0.001', :min => 0.001, :max => 1 %>
+          </div>
+          <div class="wkemp-chg-field">
+            <label for="chg_dlg_job_grade_id"><%= l(:label_wk_job_grade) %></label>
+            <%= select_tag 'change[job_grade_id]', options_for_select(@job_grades, @wkuser&.job_grade_id), :include_blank => true, :id => 'chg_dlg_job_grade_id' %>
+          </div>
+          <div class="wkemp-chg-field">
+            <label for="chg_dlg_cost_center_id"><%= l(:label_wk_cost_center) %></label>
+            <%= select_tag 'change[cost_center_id]', options_for_select(@cost_centers, @wkuser&.cost_center_id), :include_blank => true, :id => 'chg_dlg_cost_center_id' %>
+          </div>
+        </div>
+        <div class="wkemp-chg-field wkemp-chg-note">
+          <label for="chg_dlg_note"><%= l(:label_wk_note) %></label>
+          <%= text_area_tag 'change[note]', nil, :id => 'chg_dlg_note', :rows => 2, :maxlength => 2000 %>
+        </div>
+      </fieldset>
+    </div>
+    <div class="wkemp-chg-foot">
+      <%= button_tag l(:button_save), :type => 'submit', :class => 'wkemp-chg-save', :name => nil %>
+      <button type="button" class="wkemp-chg-cancel" data-wkemp-chg-close><%= l(:button_cancel) %></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+  (function () {
+    var dlg = document.getElementById('wkemp-chg-dlg');
+    if (!dlg) return;
+    document.querySelectorAll('[data-wkemp-chg-open]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (typeof dlg.showModal === 'function') { dlg.showModal(); } else { dlg.setAttribute('open', 'open'); }
+      });
+    });
+    dlg.querySelectorAll('[data-wkemp-chg-close]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (typeof dlg.close === 'function') { dlg.close(); } else { dlg.removeAttribute('open'); }
+      });
+    });
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) {
+        if (typeof dlg.close === 'function') { dlg.close(); } else { dlg.removeAttribute('open'); }
+      }
+    });
+  })();
+</script>

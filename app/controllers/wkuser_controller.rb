@@ -213,6 +213,7 @@ class WkuserController < WkbaseController
     parts = name.split(' ').reject(&:blank?)
     @initials = parts.first(2).map { |part| part[0].to_s.upcase }.join
     @employment_active = @wkuser&.termination_date.blank? || @wkuser.termination_date >= Date.current
+    load_employment_options
   end
 
   def employment
