@@ -1,17 +1,32 @@
-<div class="invoice-summary-container">
-  <div class="invoice-box blue" data-inv-report="<%= l(:label_invoice) %>" data-inv-from="<%= @from %>" data-inv-to="<%= @to %>" role="button" tabindex="0">
-
-    <div class="count"><%= Setting.plugin_redmine_wktime['wktime_currency']%><%= number_with_precision(@invoice, precision: 2, delimiter: ',') %></div>
-    <div class="label"><%= l(:label_invoice) %></div>
+<% cur = Setting.plugin_redmine_wktime['wktime_currency'] %>
+<div class="wkad-kpis">
+  <div class="invoice-box wkad-kpi wkad-kpi--blue" data-inv-report="<%= l(:label_invoice) %>" data-inv-from="<%= @from %>" data-inv-to="<%= @to %>" role="button" tabindex="0">
+    <span class="wkad-kpi-icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+    </span>
+    <div>
+      <div class="wkad-kpi-label"><%= l(:label_invoice) %></div>
+      <div class="wkad-kpi-val"><%= cur %><%= number_with_precision(@invoice, precision: 2, delimiter: ',') %></div>
+    </div>
   </div>
 
-  <div class="invoice-box green" data-inv-report="<%= l(:label_payments) %>" data-inv-from="<%= @from %>" data-inv-to="<%= @to %>" role="button" tabindex="0">
-    <div class="count"><%= Setting.plugin_redmine_wktime['wktime_currency']%><%= number_with_precision(@payment, precision: 2, delimiter: ',') %></div>
-    <div class="label"><%= l(:label_payments) %></div>
+  <div class="invoice-box wkad-kpi wkad-kpi--green" data-inv-report="<%= l(:label_payments) %>" data-inv-from="<%= @from %>" data-inv-to="<%= @to %>" role="button" tabindex="0">
+    <span class="wkad-kpi-icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+    </span>
+    <div>
+      <div class="wkad-kpi-label"><%= l(:label_payments) %></div>
+      <div class="wkad-kpi-val"><%= cur %><%= number_with_precision(@payment, precision: 2, delimiter: ',') %></div>
+    </div>
   </div>
 
-  <div class="invoice-box red" data-inv-report="<%= l(:wk_field_balance) %>" data-inv-from="<%= @from %>" data-inv-to="<%= @to %>" role="button" tabindex="0">
-    <div class="count"><%= Setting.plugin_redmine_wktime['wktime_currency']%><%= number_with_precision(@balance, precision: 2, delimiter: ',') %></div>
-    <div class="label"><%= l(:wk_field_balance) %></div>
+  <div class="invoice-box wkad-kpi wkad-kpi--amber" data-inv-report="<%= l(:wk_field_balance) %>" data-inv-from="<%= @from %>" data-inv-to="<%= @to %>" role="button" tabindex="0">
+    <span class="wkad-kpi-icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+    </span>
+    <div>
+      <div class="wkad-kpi-label"><%= l(:wk_field_balance) %></div>
+      <div class="wkad-kpi-val"><%= cur %><%= number_with_precision(@balance, precision: 2, delimiter: ',') %></div>
+    </div>
   </div>
 </div>

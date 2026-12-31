@@ -1,29 +1,227 @@
 <% html_title l(:label_admin_dashboards) %>
-  <div class="rhr-topbar">
-    <div>
+<style>
+  .wkad-wrap {
+    margin: 6px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkad-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    margin: 6px 0 16px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .wkad-title-group { display: flex; align-items: center; gap: 14px; }
+  .wkad-icon-box {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: #dbeafe;
+    color: #0b46e5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkad-title-group h1 { margin: 0; padding: 0; border: 0; font-size: 26px; font-weight: 800; color: #0f172a; line-height: 1.15; }
+  a.wkad-my-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 9px;
+    border: 1px solid #93c5fd;
+    background: #eff6ff;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  a.wkad-my-btn:hover { background: #dbeafe; border-color: #60a5fa; color: #0b46e5; text-decoration: none; }
+  .wkad-filter-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .wkad-filter-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
+    gap: 16px 22px;
+    align-items: start;
+  }
+  @media (max-width: 980px) { .wkad-filter-grid { grid-template-columns: 1fr; } }
+  .wkad-filter-sec { min-width: 0; }
+  .wkad-filter-sec + .wkad-filter-sec {
+    padding-left: 22px;
+    border-left: 1px solid #e2e8f0;
+  }
+  @media (max-width: 980px) {
+    .wkad-filter-sec + .wkad-filter-sec { padding-left: 0; border-left: 0; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+  }
+  .wkad-sec-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 10px;
+  }
+  .wkad-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  button.wkad-pill {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: none;
+    white-space: nowrap;
+  }
+  button.wkad-pill:hover { background: #f1f5f9; border-color: #94a3b8; }
+  button.wkad-pill.is-active {
+    border-color: #0b46e5 !important;
+    background: #0b46e5 !important;
+    background-color: #0b46e5 !important;
+    color: #fff !important;
+  }
+  .wkad-dates { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 600; color: #334155; }
+  .wkad-dates input[type="date"] {
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkad-filter-sec select {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+  .wkad-filter-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  a.wkad-clear-btn,
+  button.wkad-apply-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    padding: 0 18px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+  a.wkad-clear-btn {
+    border: 1px solid #93c5fd;
+    background: #fff;
+    color: #0b46e5;
+  }
+  a.wkad-clear-btn:hover { background: #eff6ff; border-color: #0b46e5; text-decoration: none; }
+  button.wkad-apply-btn {
+    border: 1px solid #0b46e5 !important;
+    background: #0b46e5 !important;
+    background-color: #0b46e5 !important;
+    color: #fff !important;
+  }
+  .wkad-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 820px) { .wkad-kpis { grid-template-columns: 1fr; } }
+  .wkad-kpi {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .wkad-kpi:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08); }
+  .wkad-kpi--blue { background: #eef4ff; border-color: #dbeafe; }
+  .wkad-kpi--green { background: #ecfdf3; border-color: #bbf7d0; }
+  .wkad-kpi--amber { background: #fff7e6; border-color: #fde68a; }
+  .wkad-kpi-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkad-kpi--blue .wkad-kpi-icon { background: #dbeafe; color: #0b46e5; }
+  .wkad-kpi--green .wkad-kpi-icon { background: #dcfce7; color: #16a34a; }
+  .wkad-kpi--amber .wkad-kpi-icon { background: #fef3c7; color: #d97706; }
+  .wkad-kpi-label { font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 3px; }
+  .wkad-kpi-val { font-size: 26px; font-weight: 800; color: #0b46e5; line-height: 1.1; }
+</style>
+
+<div class="wkad-wrap">
+  <div class="wkad-head">
+    <div class="wkad-title-group">
+      <span class="wkad-icon-box" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0Z"/></svg>
+      </span>
       <h1><%= l(:label_admin_dashboards) %></h1>
     </div>
-    <div class="rhr-actions">
-      <%= link_to url_for(controller: 'wkdashboard', action: 'hr_hub'), class: 'rhr-btn' do %>
-        <svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-layout" /></svg><%= l(:label_wk_hr_role_dashboards) %>
-      <% end %>
-    </div>
+    <%= link_to url_for(controller: 'wkdashboard', action: 'my_dashboard'), class: 'wkad-my-btn' do %>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+      <span><%= l(:label_my_dashboard) %></span>
+    <% end %>
   </div>
-<%= render :partial => "wkdashboard/filters" %>
 
-<% if showBilling && validateERPPermission("M_BILL") 	%>
-	<%= render :partial => "wkdashboard/invoice_details" %>
-<% end %>
+  <%= render :partial => "wkdashboard/filters" %>
 
-<%= render partial: "wkbase/chartjs" %>
-<%= javascript_include_tag "dashboard", plugin: "redmine_wktime" %>
+  <% if showBilling && validateERPPermission("M_BILL") %>
+    <%= render :partial => "wkdashboard/invoice_details" %>
+  <% end %>
 
-<%= javascript_tag do %>
-	$(document).ready(function(){
-		<% get_graphs_yaml_path.sort.each do |path| %>
-			renderChart(<%= raw url_for(action: "graph", gPath: path).to_json %>, "<%=path%>");
-		<% end %>
-	});
-<% end %>
+  <%= render partial: "wkbase/chartjs" %>
+  <%= javascript_include_tag "dashboard", plugin: "redmine_wktime" %>
 
-<div id="graph"></div>
+  <%= javascript_tag do %>
+    $(document).ready(function(){
+      <% get_graphs_yaml_path.sort.each do |path| %>
+        renderChart(<%= raw url_for(action: "graph", gPath: path).to_json %>, "<%= path %>");
+      <% end %>
+    });
+  <% end %>
+
+  <div id="graph"></div>
+</div>

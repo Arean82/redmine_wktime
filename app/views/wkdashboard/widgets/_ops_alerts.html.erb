@@ -7,7 +7,9 @@
       <thead><tr><th scope="col"><%= l(:label_wk_widget_col_employee) %></th><th scope="col"><%= l(:label_wk_widget_col_kind) %></th><th scope="col"><%= l(:label_wk_widget_col_severity) %></th></tr></thead>
       <tbody>
         <% rows.each do |row| %>
-          <tr><td><%= row[:employee] %></td><td><%= row[:kind] %></td><td><%= row[:severity] %></td></tr>
+          <% sev = row[:severity].to_s.downcase %>
+          <% sev_cls = sev == 'warning' ? 'rhr-pill--warning' : (%w[danger critical error high].include?(sev) ? 'rhr-pill--danger' : 'rhr-pill--info') %>
+          <tr><td><%= row[:employee] %></td><td><%= row[:kind] %></td><td><span class="rhr-pill <%= sev_cls %>"><%= row[:severity] %></span></td></tr>
         <% end %>
       </tbody>
     </table>

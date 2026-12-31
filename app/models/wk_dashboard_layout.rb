@@ -61,7 +61,7 @@ class WkDashboardLayout < ApplicationRecord
   # 12 column grid), as the scraped dashboard lays them out.
   DEFAULT_WIDTHS = {
     'legacy_my_profile' => [4, 3], 'my_leave_balance' => [8, 6],
-    'legacy_leave_approvals' => [6, 3], 'apply_leave' => [3, 3], 'my_attendance' => [3, 3],
+    'legacy_leave_approvals' => [6, 3], 'apply_leave' => [4, 3], 'my_attendance' => [4, 3],
     'my_notifications' => [6, 3], 'upcoming_events' => [6, 3],
     'legacy_holidays_upcoming' => [6, 3], 'leave_history' => [6, 3], 'my_payslips' => [6, 3],
     'my_expenses' => [6, 3], 'my_appraisal' => [6, 3], 'my_goals' => [6, 3],

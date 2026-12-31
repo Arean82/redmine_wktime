@@ -29,9 +29,6 @@ class WkdashboardController < WkbaseController
 	include WkpayrollHelper
 
 	def index
-		if (Setting.plugin_redmine_wktime || {})['wktime_default_dashboard'] == 'hr_hub' && params[:force_admin] != '1'
-			return redirect_to action: 'hr_hub'
-		end
 		if showDashboard && hasSettingPerm
 			set_filter_session
 			setMembers
@@ -163,29 +160,6 @@ class WkdashboardController < WkbaseController
 	# Redirect legacy employee dashboard route to the unified My dashboard.
 	def employee_dashboard
 		redirect_to :action => 'my_dashboard'
-	end
-
-	def hr_hub
-		@tab = params[:hub_tab].presence || 'employee'
-		@user = User.current
-		@is_hr_admin = validateERPPermission('A_EMP')
-		@active_users_count   = @is_hr_admin ? User.active.count : nil
-		@projects_count       = @is_hr_admin ? Project.active.count : nil
-		@pending_leaves_count = @is_hr_admin ? WkLeaveReq.where(status: 'N').count : nil
-		@my_leaves_count      = WkLeaveReq.where(user_id: @user.id).count
-		@team_users           = User.active.where(parent_id: @user.id).limit(20).to_a
-		@recent_invoices      = (showBilling && validateERPPermission('M_BILL')) ? WkInvoice.order(id: :desc).limit(5).to_a : []
-		# Performance dashboard
-		@perf_cycles_count    = WkPerformanceCycle.where(status: 'active').count
-		@perf_goals_count     = WkPerformanceGoal.where(status: 'active').count
-		@perf_reviews_count   = WkPerformanceReview.count
-		@perf_plans_count     = WkPerformancePlan.count
-		@perf_overdue_count   = WkPerformanceReview.where('due_on IS NOT NULL AND due_on < ?', Date.current).count
-		# Recruitment dashboard
-		@req_open_count       = WkRecruitmentRequisition.where(status: 'open').count
-		@candidate_count      = WkRecruitmentCandidate.count
-		@application_count    = WkRecruitmentApplication.where(status: 'active').count
-		@rec_approvals_count  = WkRecruitmentApproval.where(status: 'pending').count
 	end
 
 	def get_inv_payment_balance

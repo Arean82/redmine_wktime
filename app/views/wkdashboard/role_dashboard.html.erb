@@ -121,7 +121,7 @@
   .wkdb-wrap .rhr-dash-card {
     background: #fff;
     border: 1px solid #cbd5e1;
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 15px 18px;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     grid-column: span var(--d, 6);
@@ -129,6 +129,912 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+  }
+  .wkdb-wrap #rhr-card-legacy_my_profile {
+    background: linear-gradient(135deg, #eef4ff 0%, #f8fbff 100%);
+    border-color: #bfdbfe;
+  }
+  .wkdb-wrap #wkdb-card-salary {
+    background: linear-gradient(135deg, #fff6e5 0%, #fffbf2 100%);
+    border-color: #fde68a;
+  }
+  .wkdb-wrap #rhr-card-apply_leave {
+    background: linear-gradient(135deg, #ecfdf3 0%, #f4fdf8 100%);
+    border-color: #bbf7d0;
+    grid-column: span 4 !important;
+  }
+  .wkdb-wrap #rhr-card-my_attendance {
+    background: linear-gradient(135deg, #f3f1ff 0%, #f9f8ff 100%);
+    border-color: #ddd6fe;
+    grid-column: span 4 !important;
+  }
+  @media (max-width: 1100px) {
+    .wkdb-wrap #rhr-card-apply_leave,
+    .wkdb-wrap #rhr-card-my_attendance {
+      grid-column: span 3 !important;
+    }
+  }
+  @media (max-width: 700px) {
+    .wkdb-wrap #rhr-card-apply_leave,
+    .wkdb-wrap #rhr-card-my_attendance {
+      grid-column: 1 / -1 !important;
+    }
+  }
+  .wkdb-wrap #rhr-card-workforce_total {
+    background: linear-gradient(135deg, #eef4ff 0%, #f8fbff 100%);
+    border-color: #bfdbfe;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-workforce_new_joiners {
+    background: linear-gradient(135deg, #ecfdf3 0%, #f4fdf8 100%);
+    border-color: #bbf7d0;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-workforce_exits {
+    background: linear-gradient(135deg, #fff6e5 0%, #fffbf2 100%);
+    border-color: #fde68a;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-leave_today {
+    background: linear-gradient(135deg, #f3f1ff 0%, #f9f8ff 100%);
+    border-color: #ddd6fe;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-workforce_total,
+  .wkdb-wrap #rhr-card-workforce_new_joiners,
+  .wkdb-wrap #rhr-card-workforce_exits,
+  .wkdb-wrap #rhr-card-leave_today {
+    grid-column: span 3 !important;
+  }
+  .wkdb-wrap #rhr-card-workforce_by_department,
+  .wkdb-wrap #rhr-card-workforce_by_status,
+  .wkdb-wrap #rhr-card-leave_overview,
+  .wkdb-wrap #rhr-card-pending_approvals,
+  .wkdb-wrap #rhr-card-onboarding_status,
+  .wkdb-wrap #rhr-card-document_expiry,
+  .wkdb-wrap #rhr-card-recruitment_summary,
+  .wkdb-wrap #rhr-card-legacy_recruitment_open_requisitions {
+    grid-column: span 6 !important;
+  }
+  .wkdb-wrap #rhr-card-appraisal_progress,
+  .wkdb-wrap #rhr-card-work_anniversaries,
+  .wkdb-wrap #rhr-card-upcoming_birthdays,
+  .wkdb-wrap #rhr-card-workforce_gender {
+    grid-column: span 3 !important;
+  }
+  .wkdb-wrap #rhr-card-hr_activity {
+    grid-column: 1 / -1 !important;
+  }
+  .wkdb-wrap #rhr-card-rec_open_positions {
+    background: linear-gradient(135deg, #eef4ff 0%, #f8fbff 100%);
+    border-color: #bfdbfe;
+  }
+  .wkdb-wrap #rhr-card-rec_total_applicants {
+    background: linear-gradient(135deg, #ecfdf3 0%, #f4fdf8 100%);
+    border-color: #bbf7d0;
+  }
+  .wkdb-wrap #rhr-card-rec_offers_released {
+    background: linear-gradient(135deg, #fff6e5 0%, #fffbf2 100%);
+    border-color: #fde68a;
+  }
+  .wkdb-wrap #rhr-card-rec_offers_accepted {
+    background: linear-gradient(135deg, #f3f1ff 0%, #f9f8ff 100%);
+    border-color: #ddd6fe;
+  }
+  .wkdb-wrap #rhr-card-rec_time_to_hire {
+    background: linear-gradient(135deg, #f0f6ff 0%, #f8fbff 100%);
+    border-color: #dbeafe;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-rec_time_to_hire::after {
+    content: "";
+    position: absolute;
+    right: 20px;
+    bottom: 16px;
+    width: 72px;
+    height: 72px;
+    background-repeat: no-repeat;
+    background-size: contain;
+    opacity: 0.14;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");
+  }
+  .wkdb-wrap #rhr-card-rec_open_positions,
+  .wkdb-wrap #rhr-card-rec_total_applicants,
+  .wkdb-wrap #rhr-card-rec_offers_released,
+  .wkdb-wrap #rhr-card-rec_offers_accepted {
+    grid-column: span 3 !important;
+  }
+  .wkdb-wrap #rhr-card-rec_open_positions .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-rec_total_applicants .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-rec_offers_released .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-rec_offers_accepted .rhr-dash-card-tools {
+    display: none;
+  }
+  .wkdb-wrap #rhr-card-rec_open_positions .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-rec_total_applicants .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-rec_offers_released .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-rec_offers_accepted .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-rec_time_to_hire .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-rec_rejected .rhr-dash-kpi-value {
+    font-size: 30px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.1;
+  }
+  .wkdb-wrap #rhr-card-rec_pipeline,
+  .wkdb-wrap #rhr-card-rec_time_to_hire,
+  .wkdb-wrap #rhr-card-rec_interviews,
+  .wkdb-wrap #rhr-card-rec_tasks,
+  .wkdb-wrap #rhr-card-rec_hiring_trend,
+  .wkdb-wrap #rhr-card-rec_sources {
+    grid-column: span 6 !important;
+  }
+  .wkdb-wrap #rhr-card-rec_rejected {
+    grid-column: 1 / -1 !important;
+  }
+  .wkdb-wrap [data-rhr-dashboard="recruitment"] .rhr-dash-grid .rhr-dash-card { order: unset !important; }
+  .wkdb-wrap #rhr-card-perf_active_cycles {
+    background: linear-gradient(135deg, #eef4ff 0%, #f8fbff 100%);
+    border-color: #bfdbfe;
+  }
+  .wkdb-wrap #rhr-card-perf_pending_reviews {
+    background: linear-gradient(135deg, #ecfdf3 0%, #f4fdf8 100%);
+    border-color: #bbf7d0;
+  }
+  .wkdb-wrap #rhr-card-perf_kpi_achievement {
+    background: linear-gradient(135deg, #fff6e5 0%, #fffbf2 100%);
+    border-color: #fde68a;
+  }
+  .wkdb-wrap [data-rhr-dashboard="performance"] #rhr-card-appraisal_progress {
+    background: linear-gradient(135deg, #f3f1ff 0%, #f9f8ff 100%);
+    border-color: #ddd6fe;
+  }
+  .wkdb-wrap [data-rhr-dashboard="performance"] #rhr-card-appraisal_progress .wkdb-card-icon {
+    background: #ede9fe;
+    color: #6d28d9;
+  }
+  .wkdb-wrap #rhr-card-perf_active_cycles,
+  .wkdb-wrap #rhr-card-perf_pending_reviews,
+  .wkdb-wrap #rhr-card-perf_kpi_achievement,
+  .wkdb-wrap [data-rhr-dashboard="performance"] #rhr-card-appraisal_progress {
+    grid-column: span 3 !important;
+  }
+  .wkdb-wrap #rhr-card-perf_active_cycles .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-perf_pending_reviews .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-perf_kpi_achievement .rhr-dash-card-tools,
+  .wkdb-wrap [data-rhr-dashboard="performance"] #rhr-card-appraisal_progress .rhr-dash-card-tools {
+    display: none;
+  }
+  .wkdb-wrap #rhr-card-perf_active_cycles .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-perf_pending_reviews .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-perf_kpi_achievement .rhr-dash-kpi-value {
+    font-size: 30px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.1;
+  }
+  .wkdb-wrap #rhr-card-perf_self_assessment,
+  .wkdb-wrap #rhr-card-perf_manager_review,
+  .wkdb-wrap #rhr-card-perf_goal_completion,
+  .wkdb-wrap #rhr-card-perf_rating_distribution,
+  .wkdb-wrap #rhr-card-perf_department_comparison,
+  .wkdb-wrap #rhr-card-perf_overdue,
+  .wkdb-wrap #rhr-card-perf_improvement_plans,
+  .wkdb-wrap #rhr-card-perf_salary_recommendations {
+    grid-column: span 6 !important;
+  }
+  .wkdb-wrap [data-rhr-dashboard="performance"] .rhr-dash-grid .rhr-dash-card { order: unset !important; }
+  .wkdb-wrap #rhr-card-payroll_total,
+  .wkdb-wrap #rhr-card-payroll_employer {
+    background: linear-gradient(135deg, #eef4ff 0%, #f8fbff 100%);
+    border-color: #bfdbfe;
+  }
+  .wkdb-wrap #rhr-card-payroll_gross {
+    background: linear-gradient(135deg, #ecfdf3 0%, #f4fdf8 100%);
+    border-color: #bbf7d0;
+  }
+  .wkdb-wrap #rhr-card-payroll_net,
+  .wkdb-wrap #rhr-card-reimbursement_pending {
+    background: linear-gradient(135deg, #f3f1ff 0%, #f9f8ff 100%);
+    border-color: #ddd6fe;
+  }
+  .wkdb-wrap #rhr-card-payroll_deductions {
+    background: linear-gradient(135deg, #fff6e5 0%, #fffbf2 100%);
+    border-color: #fde68a;
+  }
+  .wkdb-wrap #rhr-card-payroll_total,
+  .wkdb-wrap #rhr-card-payroll_gross,
+  .wkdb-wrap #rhr-card-payroll_net,
+  .wkdb-wrap #rhr-card-payroll_deductions,
+  .wkdb-wrap #rhr-card-payroll_employer,
+  .wkdb-wrap #rhr-card-reimbursement_pending {
+    grid-column: span 2 !important;
+    padding: 14px 14px;
+  }
+  .wkdb-wrap #rhr-card-payroll_total .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-payroll_gross .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-payroll_net .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-payroll_deductions .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-payroll_employer .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-reimbursement_pending .rhr-dash-card-tools {
+    display: none;
+  }
+  .wkdb-wrap #rhr-card-payroll_total .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-payroll_gross .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-payroll_net .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-payroll_deductions .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-payroll_employer .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-reimbursement_pending .rhr-dash-kpi-value {
+    font-size: 21px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.15;
+    word-break: break-word;
+  }
+  .wkdb-wrap #rhr-card-payroll_status,
+  .wkdb-wrap #rhr-card-payroll_pending_approvals,
+  .wkdb-wrap #rhr-card-payslip_status,
+  .wkdb-wrap #rhr-card-payroll_trend,
+  .wkdb-wrap #rhr-card-payroll_department_cost,
+  .wkdb-wrap #rhr-card-expenses_overview,
+  .wkdb-wrap #rhr-card-payroll_exceptions,
+  .wkdb-wrap #rhr-card-salary_revisions {
+    grid-column: span 6 !important;
+  }
+  .wkdb-wrap [data-rhr-dashboard="finance"] .rhr-dash-grid .rhr-dash-card { order: unset !important; }
+  .wkdb-wrap #rhr-card-exec_workforce_total {
+    background: linear-gradient(135deg, #eef4ff 0%, #f8fbff 100%);
+    border-color: #bfdbfe;
+  }
+  .wkdb-wrap #rhr-card-exec_turnover {
+    background: linear-gradient(135deg, #ecfdf3 0%, #f4fdf8 100%);
+    border-color: #bbf7d0;
+  }
+  .wkdb-wrap #rhr-card-exec_retention {
+    background: linear-gradient(135deg, #fff6e5 0%, #fffbf2 100%);
+    border-color: #fde68a;
+  }
+  .wkdb-wrap #rhr-card-exec_payroll_cost {
+    background: linear-gradient(135deg, #f3f1ff 0%, #f9f8ff 100%);
+    border-color: #ddd6fe;
+  }
+  .wkdb-wrap #rhr-card-exec_org_growth {
+    background: linear-gradient(135deg, #f0fdf6 0%, #f9fefb 100%);
+    border-color: #d1fae5;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-exec_org_growth::after {
+    content: "";
+    position: absolute;
+    right: 22px;
+    bottom: 18px;
+    width: 68px;
+    height: 68px;
+    background-repeat: no-repeat;
+    background-size: contain;
+    opacity: 0.16;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316a34a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='23 6 13.5 15.5 8.5 10.5 1 18'/%3E%3Cpolyline points='17 6 23 6 23 12'/%3E%3C/svg%3E");
+  }
+  .wkdb-wrap #rhr-card-exec_workforce_total,
+  .wkdb-wrap #rhr-card-exec_turnover,
+  .wkdb-wrap #rhr-card-exec_retention,
+  .wkdb-wrap #rhr-card-exec_payroll_cost {
+    grid-column: span 3 !important;
+  }
+  .wkdb-wrap #rhr-card-exec_workforce_total .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-exec_turnover .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-exec_retention .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-exec_payroll_cost .rhr-dash-card-tools {
+    display: none;
+  }
+  .wkdb-wrap #rhr-card-exec_workforce_total .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-exec_turnover .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-exec_retention .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-exec_payroll_cost .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-exec_org_growth .rhr-dash-kpi-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.1;
+  }
+  .wkdb-wrap #rhr-card-exec_workforce_total .rhr-dash-kpi-delta { color: #15803d; font-weight: 600; font-size: 12.5px; }
+  .wkdb-wrap #rhr-card-exec_headcount_trend,
+  .wkdb-wrap #rhr-card-exec_by_department,
+  .wkdb-wrap #rhr-card-exec_org_growth,
+  .wkdb-wrap #rhr-card-exec_salary_trend,
+  .wkdb-wrap #rhr-card-exec_recruitment,
+  .wkdb-wrap #rhr-card-exec_rating_distribution,
+  .wkdb-wrap #rhr-card-exec_expense_trend,
+  .wkdb-wrap #rhr-card-exec_leave_trend {
+    grid-column: span 6 !important;
+  }
+  .wkdb-wrap [data-rhr-dashboard="executive"] .rhr-dash-grid .rhr-dash-card { order: unset !important; }
+  .wkdb-wrap #rhr-card-ops_onboarding {
+    background: linear-gradient(135deg, #ecfdf3 0%, #f4fdf8 100%);
+    border-color: #bbf7d0;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-ops_offboarding {
+    background: linear-gradient(135deg, #f3f1ff 0%, #f9f8ff 100%);
+    border-color: #ddd6fe;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-ops_document_completion {
+    background: linear-gradient(135deg, #fff6e5 0%, #fffbf2 100%);
+    border-color: #fde68a;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap [data-rhr-dashboard="hr_operations"] #rhr-card-document_expiry,
+  .wkdb-wrap #rhr-card-ops_holiday_overview {
+    background: linear-gradient(135deg, #f0f6ff 0%, #f8fbff 100%);
+    border-color: #dbeafe;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-ops_policy_acknowledgement {
+    background: linear-gradient(135deg, #f3f1ff 0%, #f9f8ff 100%);
+    border-color: #ddd6fe;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-ops_expiring_contracts {
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-ops_expiring_contracts::after {
+    content: "";
+    position: absolute;
+    right: 20px;
+    bottom: 16px;
+    width: 68px;
+    height: 68px;
+    background-repeat: no-repeat;
+    background-size: contain;
+    opacity: 0.14;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3Cline x1='8' y1='13' x2='16' y2='13'/%3E%3Cline x1='8' y1='17' x2='14' y2='17'/%3E%3C/svg%3E");
+  }
+  .wkdb-wrap #rhr-card-ops_pending_tasks .rhr-dash-tasks { gap: 8px; }
+  .wkdb-wrap #rhr-card-ops_pending_tasks .rhr-dash-tasks li {
+    background: #eef2ff;
+    border-radius: 7px;
+    padding: 8px 12px;
+    font-weight: 600;
+    color: #0f172a;
+    align-items: center;
+  }
+  .wkdb-wrap #rhr-card-ops_pending_tasks .rhr-dash-tasks li a {
+    color: #0f172a;
+    text-decoration: none;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .wkdb-wrap #rhr-card-ops_pending_tasks .rhr-dash-tasks li:hover { background: #e0e7ff; }
+  .wkdb-wrap #rhr-card-ops_onboarding::after,
+  .wkdb-wrap #rhr-card-ops_offboarding::after,
+  .wkdb-wrap #rhr-card-ops_document_completion::after,
+  .wkdb-wrap [data-rhr-dashboard="hr_operations"] #rhr-card-document_expiry::after,
+  .wkdb-wrap #rhr-card-ops_holiday_overview::after,
+  .wkdb-wrap #rhr-card-ops_policy_acknowledgement::after {
+    content: "";
+    position: absolute;
+    right: 18px;
+    bottom: 12px;
+    width: 60px;
+    height: 60px;
+    background-repeat: no-repeat;
+    background-size: contain;
+    opacity: 0.14;
+    pointer-events: none;
+  }
+  .wkdb-wrap #rhr-card-ops_onboarding::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316a34a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='8.5' cy='7' r='4'/%3E%3Cline x1='20' y1='8' x2='20' y2='14'/%3E%3Cline x1='23' y1='11' x2='17' y2='11'/%3E%3C/svg%3E");
+  }
+  .wkdb-wrap #rhr-card-ops_offboarding::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236d28d9' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpolyline points='16 17 21 12 16 7'/%3E%3Cline x1='21' y1='12' x2='9' y2='12'/%3E%3C/svg%3E");
+  }
+  .wkdb-wrap #rhr-card-ops_document_completion::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z'/%3E%3C/svg%3E");
+  }
+  .wkdb-wrap [data-rhr-dashboard="hr_operations"] #rhr-card-document_expiry::after,
+  .wkdb-wrap #rhr-card-ops_holiday_overview::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");
+  }
+  .wkdb-wrap #rhr-card-ops_policy_acknowledgement::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3C/svg%3E");
+  }
+  .wkdb-wrap #rhr-card-ops_onboarding .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-ops_offboarding .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-ops_document_completion .rhr-dash-card-tools,
+  .wkdb-wrap [data-rhr-dashboard="hr_operations"] #rhr-card-document_expiry .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-ops_pending_tasks .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-ops_holiday_overview .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-ops_policy_acknowledgement .rhr-dash-card-tools {
+    display: none;
+  }
+  .wkdb-wrap #rhr-card-ops_onboarding .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-ops_offboarding .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-ops_document_completion .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-ops_holiday_overview .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-ops_policy_acknowledgement .rhr-dash-kpi-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.1;
+  }
+  /* Row 1: 4 across (3 + 3 + 3 + 3 = 12) */
+  .wkdb-wrap #rhr-card-ops_onboarding { grid-column: span 3 !important; order: 1 !important; }
+  .wkdb-wrap #rhr-card-ops_offboarding { grid-column: span 3 !important; order: 2 !important; }
+  .wkdb-wrap #rhr-card-ops_document_completion { grid-column: span 3 !important; order: 3 !important; }
+  .wkdb-wrap [data-rhr-dashboard="hr_operations"] #rhr-card-document_expiry { grid-column: span 3 !important; order: 4 !important; }
+  /* Row 2: 2 across (5 + 7 = 12) */
+  .wkdb-wrap #rhr-card-ops_pending_tasks { grid-column: span 5 !important; order: 5 !important; }
+  .wkdb-wrap #rhr-card-ops_alerts { grid-column: span 7 !important; order: 6 !important; }
+  /* Row 3-4: 4 + 5 + stacked (3/3) = 12 */
+  .wkdb-wrap #rhr-card-ops_expiring_contracts { grid-column: span 4 !important; grid-row: span 2 !important; order: 7 !important; }
+  .wkdb-wrap #rhr-card-ops_data_completion { grid-column: span 5 !important; grid-row: span 2 !important; order: 8 !important; }
+  .wkdb-wrap #rhr-card-ops_holiday_overview { grid-column: span 3 !important; order: 9 !important; }
+  .wkdb-wrap #rhr-card-ops_policy_acknowledgement { grid-column: span 3 !important; order: 10 !important; }
+  /* My Team (manager) dashboard */
+  .wkdb-wrap #rhr-card-team_count {
+    background: linear-gradient(135deg, #f0f6ff 0%, #f8fbff 100%);
+    border-color: #dbeafe;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-team_availability {
+    background: linear-gradient(135deg, #ecfdf5 0%, #f4fdf8 100%);
+    border-color: #bbf7d0;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-team_expense_approvals {
+    background: linear-gradient(135deg, #fff6e5 0%, #fffbf2 100%);
+    border-color: #fde68a;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-team_appraisal_tasks {
+    background: linear-gradient(135deg, #f3f1ff 0%, #f9f8ff 100%);
+    border-color: #ddd6fe;
+    position: relative;
+    overflow: hidden;
+  }
+  .wkdb-wrap #rhr-card-team_birthdays {
+    background: linear-gradient(135deg, #fdf2f8 0%, #fff7fb 100%);
+    border-color: #fbcfe8;
+  }
+  .wkdb-wrap #rhr-card-team_count::after,
+  .wkdb-wrap #rhr-card-team_availability::after,
+  .wkdb-wrap #rhr-card-team_expense_approvals::after,
+  .wkdb-wrap #rhr-card-team_appraisal_tasks::after {
+    content: "";
+    position: absolute;
+    right: -28px;
+    bottom: -44px;
+    width: 140px;
+    height: 110px;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0.35;
+  }
+  .wkdb-wrap #rhr-card-team_count::after { background: #bfdbfe; }
+  .wkdb-wrap #rhr-card-team_availability::after { background: #bbf7d0; }
+  .wkdb-wrap #rhr-card-team_expense_approvals::after { background: #fde68a; }
+  .wkdb-wrap #rhr-card-team_appraisal_tasks::after { background: #ddd6fe; }
+  .wkdb-wrap #rhr-card-team_count > *,
+  .wkdb-wrap #rhr-card-team_availability > *,
+  .wkdb-wrap #rhr-card-team_expense_approvals > *,
+  .wkdb-wrap #rhr-card-team_appraisal_tasks > * {
+    position: relative;
+    z-index: 1;
+  }
+  .wkdb-wrap #rhr-card-team_count .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-team_availability .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-team_expense_approvals .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-team_appraisal_tasks .rhr-dash-card-tools {
+    display: none;
+  }
+  .wkdb-wrap #rhr-card-team_count .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-team_expense_approvals .rhr-dash-count strong,
+  .wkdb-wrap #rhr-card-team_appraisal_tasks .rhr-dash-count strong {
+    font-size: 28px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.1;
+  }
+  .wkdb-wrap #rhr-card-team_expense_approvals .rhr-dash-count strong,
+  .wkdb-wrap #rhr-card-team_appraisal_tasks .rhr-dash-count strong {
+    display: block;
+    margin-bottom: 2px;
+  }
+  .wkdb-wrap #rhr-card-team_expense_approvals .wkdb-exp-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .wkdb-wrap #rhr-card-team_expense_approvals .wkdb-exp-total {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+  }
+  .wkdb-wrap #rhr-card-team_count .rhr-dash-kpi-delta {
+    color: #15803d;
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+  .wkdb-wrap #rhr-card-team_anniversaries .rhr-dash-cal-date {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+  }
+  /* Row 1: 4 across (3 + 3 + 3 + 3 = 12) */
+  .wkdb-wrap #rhr-card-team_count { grid-column: span 3 !important; order: 1 !important; }
+  .wkdb-wrap #rhr-card-team_availability { grid-column: span 3 !important; order: 2 !important; }
+  .wkdb-wrap #rhr-card-team_expense_approvals { grid-column: span 3 !important; order: 3 !important; }
+  .wkdb-wrap #rhr-card-team_appraisal_tasks { grid-column: span 3 !important; order: 4 !important; }
+  /* Row 2: 3 across (4 + 4 + 4 = 12) */
+  .wkdb-wrap #rhr-card-team_leave_approvals { grid-column: span 4 !important; order: 5 !important; }
+  .wkdb-wrap #rhr-card-team_leave_calendar { grid-column: span 4 !important; order: 6 !important; }
+  .wkdb-wrap #rhr-card-team_attendance { grid-column: span 4 !important; order: 7 !important; }
+  /* Row 3: 2 across (6 + 6 = 12) */
+  .wkdb-wrap #rhr-card-team_goal_progress { grid-column: span 6 !important; order: 8 !important; }
+  .wkdb-wrap #rhr-card-team_onboarding { grid-column: span 6 !important; order: 9 !important; }
+  /* Row 4: 4 across (3 + 3 + 3 + 3 = 12) */
+  .wkdb-wrap #rhr-card-team_performance { grid-column: span 3 !important; order: 10 !important; }
+  .wkdb-wrap #rhr-card-team_birthdays { grid-column: span 3 !important; order: 11 !important; }
+  .wkdb-wrap #rhr-card-team_anniversaries { grid-column: span 3 !important; order: 12 !important; }
+  .wkdb-wrap #rhr-card-team_activity { grid-column: span 3 !important; order: 13 !important; }
+  .wkdb-wrap #rhr-card-wf_utilization {
+    background: linear-gradient(135deg, #fff5f5 0%, #fffafb 100%);
+    border-color: #fecaca;
+  }
+  .wkdb-wrap #rhr-card-wf_open_conflicts {
+    background: linear-gradient(135deg, #f0f6ff 0%, #f8fbff 100%);
+    border-color: #dbeafe;
+  }
+  .wkdb-wrap #rhr-card-wf_utilization .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-wf_open_conflicts .rhr-dash-card-tools {
+    display: none;
+  }
+  .wkdb-wrap #rhr-card-wf_utilization .wkdb-wf-util-val a { color: #0f172a; font-weight: 800; }
+  .wkdb-wrap #rhr-card-wf_utilization,
+  .wkdb-wrap #rhr-card-wf_open_conflicts,
+  .wkdb-wrap #rhr-card-wf_team_load,
+  .wkdb-wrap #rhr-card-wf_overallocated {
+    grid-column: span 6 !important;
+  }
+  .wkdb-wrap [data-rhr-dashboard="workforce"] .rhr-dash-grid .rhr-dash-card { order: unset !important; }
+  .wkdb-wrap #rhr-card-workforce_total .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-workforce_new_joiners .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-workforce_exits .rhr-dash-kpi-value,
+  .wkdb-wrap #rhr-card-leave_today .rhr-dash-kpi-value {
+    font-size: 30px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.1;
+  }
+  .wkdb-wrap #rhr-card-workforce_total .rhr-dash-kpi-delta {
+    color: #15803d;
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+  .wkdb-wrap [data-rhr-dashboard="hr_admin"] .rhr-dash-grid .rhr-dash-card { order: unset !important; }
+  .wkdb-wrap .rhr-dc-track { stroke: #e2e8f0 !important; fill: none !important; }
+  .wkdb-wrap .rhr-dc--donut .rhr-dc-total { fill: #0f172a !important; font-weight: 800; font-size: 24px; }
+  .wkdb-wrap .rhr-dash-filters {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 10px 14px !important;
+    align-items: flex-end !important;
+  }
+  .wkdb-wrap .rhr-dash-filters .rhr-field { flex: 1 1 145px; max-width: 220px; min-width: 125px !important; }
+  .wkdb-wrap .rhr-dash-filters select,
+  .wkdb-wrap .rhr-dash-filters input[type="date"] { width: 100%; }
+  .wkdb-wrap .rhr-dash-filters .rhr-form-actions {
+    margin: 0 0 0 auto !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    flex: 0 0 auto;
+  }
+  .wkdb-wrap #rhr-card-hr_activity .rhr-dash-timeline {
+    border-inline-start: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .wkdb-wrap #rhr-card-hr_activity .rhr-dash-timeline li {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0 4px 18px;
+  }
+  .wkdb-wrap #rhr-card-hr_activity .rhr-dash-timeline li::before {
+    inset-inline-start: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: #0b46e5;
+    border: 0;
+    width: 8px;
+    height: 8px;
+  }
+  @media (max-width: 1100px) {
+    .wkdb-wrap .rhr-dash-filters .rhr-field { flex: 1 1 180px; max-width: none; }
+    .wkdb-wrap .rhr-dash-filters .rhr-form-actions { margin-left: 0 !important; flex-wrap: wrap; }
+    .wkdb-wrap #rhr-card-workforce_total,
+    .wkdb-wrap #rhr-card-workforce_new_joiners,
+    .wkdb-wrap #rhr-card-workforce_exits,
+    .wkdb-wrap #rhr-card-leave_today,
+    .wkdb-wrap #rhr-card-workforce_by_department,
+    .wkdb-wrap #rhr-card-workforce_by_status,
+    .wkdb-wrap #rhr-card-leave_overview,
+    .wkdb-wrap #rhr-card-pending_approvals,
+    .wkdb-wrap #rhr-card-onboarding_status,
+    .wkdb-wrap #rhr-card-document_expiry,
+    .wkdb-wrap #rhr-card-recruitment_summary,
+    .wkdb-wrap #rhr-card-legacy_recruitment_open_requisitions,
+    .wkdb-wrap #rhr-card-appraisal_progress,
+    .wkdb-wrap #rhr-card-work_anniversaries,
+    .wkdb-wrap #rhr-card-upcoming_birthdays,
+    .wkdb-wrap #rhr-card-workforce_gender,
+    .wkdb-wrap #rhr-card-rec_open_positions,
+    .wkdb-wrap #rhr-card-rec_total_applicants,
+    .wkdb-wrap #rhr-card-rec_offers_released,
+    .wkdb-wrap #rhr-card-rec_offers_accepted,
+    .wkdb-wrap #rhr-card-rec_pipeline,
+    .wkdb-wrap #rhr-card-rec_time_to_hire,
+    .wkdb-wrap #rhr-card-rec_interviews,
+    .wkdb-wrap #rhr-card-rec_tasks,
+    .wkdb-wrap #rhr-card-rec_hiring_trend,
+    .wkdb-wrap #rhr-card-rec_sources,
+    .wkdb-wrap #rhr-card-perf_active_cycles,
+    .wkdb-wrap #rhr-card-perf_pending_reviews,
+    .wkdb-wrap #rhr-card-perf_kpi_achievement,
+    .wkdb-wrap #rhr-card-perf_self_assessment,
+    .wkdb-wrap #rhr-card-perf_manager_review,
+    .wkdb-wrap #rhr-card-perf_goal_completion,
+    .wkdb-wrap #rhr-card-perf_rating_distribution,
+    .wkdb-wrap #rhr-card-perf_department_comparison,
+    .wkdb-wrap #rhr-card-perf_overdue,
+    .wkdb-wrap #rhr-card-perf_improvement_plans,
+    .wkdb-wrap #rhr-card-perf_salary_recommendations {
+      grid-column: span 3 !important;
+    }
+    .wkdb-wrap #rhr-card-payroll_total,
+    .wkdb-wrap #rhr-card-payroll_gross,
+    .wkdb-wrap #rhr-card-payroll_net,
+    .wkdb-wrap #rhr-card-payroll_deductions,
+    .wkdb-wrap #rhr-card-payroll_employer,
+    .wkdb-wrap #rhr-card-reimbursement_pending {
+      grid-column: span 2 !important;
+    }
+    .wkdb-wrap #rhr-card-payroll_status,
+    .wkdb-wrap #rhr-card-payroll_pending_approvals,
+    .wkdb-wrap #rhr-card-payslip_status,
+    .wkdb-wrap #rhr-card-payroll_trend,
+    .wkdb-wrap #rhr-card-payroll_department_cost,
+    .wkdb-wrap #rhr-card-expenses_overview,
+    .wkdb-wrap #rhr-card-payroll_exceptions,
+    .wkdb-wrap #rhr-card-salary_revisions {
+      grid-column: span 3 !important;
+    }
+    .wkdb-wrap #rhr-card-exec_workforce_total,
+    .wkdb-wrap #rhr-card-exec_turnover,
+    .wkdb-wrap #rhr-card-exec_retention,
+    .wkdb-wrap #rhr-card-exec_payroll_cost,
+    .wkdb-wrap #rhr-card-exec_headcount_trend,
+    .wkdb-wrap #rhr-card-exec_by_department,
+    .wkdb-wrap #rhr-card-exec_org_growth,
+    .wkdb-wrap #rhr-card-exec_salary_trend,
+    .wkdb-wrap #rhr-card-exec_recruitment,
+    .wkdb-wrap #rhr-card-exec_rating_distribution,
+    .wkdb-wrap #rhr-card-exec_expense_trend,
+    .wkdb-wrap #rhr-card-exec_leave_trend,
+    .wkdb-wrap #rhr-card-ops_pending_tasks,
+    .wkdb-wrap #rhr-card-ops_alerts,
+    .wkdb-wrap #rhr-card-ops_onboarding,
+    .wkdb-wrap #rhr-card-ops_offboarding,
+    .wkdb-wrap #rhr-card-ops_document_completion,
+    .wkdb-wrap #rhr-card-ops_expiring_contracts,
+    .wkdb-wrap #rhr-card-ops_data_completion,
+    .wkdb-wrap #rhr-card-ops_holiday_overview,
+    .wkdb-wrap #rhr-card-ops_policy_acknowledgement {
+      grid-column: span 3 !important;
+      grid-row: auto !important;
+    }
+    .wkdb-wrap #rhr-card-wf_utilization,
+    .wkdb-wrap #rhr-card-wf_open_conflicts,
+    .wkdb-wrap #rhr-card-wf_team_load,
+    .wkdb-wrap #rhr-card-wf_overallocated,
+    .wkdb-wrap #rhr-card-team_count,
+    .wkdb-wrap #rhr-card-team_availability,
+    .wkdb-wrap #rhr-card-team_expense_approvals,
+    .wkdb-wrap #rhr-card-team_appraisal_tasks,
+    .wkdb-wrap #rhr-card-team_leave_approvals,
+    .wkdb-wrap #rhr-card-team_leave_calendar,
+    .wkdb-wrap #rhr-card-team_attendance,
+    .wkdb-wrap #rhr-card-team_goal_progress,
+    .wkdb-wrap #rhr-card-team_onboarding,
+    .wkdb-wrap #rhr-card-team_performance,
+    .wkdb-wrap #rhr-card-team_birthdays,
+    .wkdb-wrap #rhr-card-team_anniversaries,
+    .wkdb-wrap #rhr-card-team_activity {
+      grid-column: span 3 !important;
+    }
+  }
+  @media (max-width: 700px) {
+    .wkdb-wrap .rhr-dash-filters { grid-template-columns: 1fr; }
+    .wkdb-wrap #rhr-card-workforce_total,
+    .wkdb-wrap #rhr-card-workforce_new_joiners,
+    .wkdb-wrap #rhr-card-workforce_exits,
+    .wkdb-wrap #rhr-card-leave_today,
+    .wkdb-wrap #rhr-card-workforce_by_department,
+    .wkdb-wrap #rhr-card-workforce_by_status,
+    .wkdb-wrap #rhr-card-leave_overview,
+    .wkdb-wrap #rhr-card-pending_approvals,
+    .wkdb-wrap #rhr-card-onboarding_status,
+    .wkdb-wrap #rhr-card-document_expiry,
+    .wkdb-wrap #rhr-card-recruitment_summary,
+    .wkdb-wrap #rhr-card-legacy_recruitment_open_requisitions,
+    .wkdb-wrap #rhr-card-appraisal_progress,
+    .wkdb-wrap #rhr-card-work_anniversaries,
+    .wkdb-wrap #rhr-card-upcoming_birthdays,
+    .wkdb-wrap #rhr-card-workforce_gender,
+    .wkdb-wrap #rhr-card-rec_open_positions,
+    .wkdb-wrap #rhr-card-rec_total_applicants,
+    .wkdb-wrap #rhr-card-rec_offers_released,
+    .wkdb-wrap #rhr-card-rec_offers_accepted,
+    .wkdb-wrap #rhr-card-rec_pipeline,
+    .wkdb-wrap #rhr-card-rec_time_to_hire,
+    .wkdb-wrap #rhr-card-rec_interviews,
+    .wkdb-wrap #rhr-card-rec_tasks,
+    .wkdb-wrap #rhr-card-rec_hiring_trend,
+    .wkdb-wrap #rhr-card-rec_sources,
+    .wkdb-wrap #rhr-card-perf_active_cycles,
+    .wkdb-wrap #rhr-card-perf_pending_reviews,
+    .wkdb-wrap #rhr-card-perf_kpi_achievement,
+    .wkdb-wrap #rhr-card-perf_self_assessment,
+    .wkdb-wrap #rhr-card-perf_manager_review,
+    .wkdb-wrap #rhr-card-perf_goal_completion,
+    .wkdb-wrap #rhr-card-perf_rating_distribution,
+    .wkdb-wrap #rhr-card-perf_department_comparison,
+    .wkdb-wrap #rhr-card-perf_overdue,
+    .wkdb-wrap #rhr-card-perf_improvement_plans,
+    .wkdb-wrap #rhr-card-perf_salary_recommendations,
+    .wkdb-wrap #rhr-card-payroll_total,
+    .wkdb-wrap #rhr-card-payroll_gross,
+    .wkdb-wrap #rhr-card-payroll_net,
+    .wkdb-wrap #rhr-card-payroll_deductions,
+    .wkdb-wrap #rhr-card-payroll_employer,
+    .wkdb-wrap #rhr-card-reimbursement_pending,
+    .wkdb-wrap #rhr-card-payroll_status,
+    .wkdb-wrap #rhr-card-payroll_pending_approvals,
+    .wkdb-wrap #rhr-card-payslip_status,
+    .wkdb-wrap #rhr-card-payroll_trend,
+    .wkdb-wrap #rhr-card-payroll_department_cost,
+    .wkdb-wrap #rhr-card-expenses_overview,
+    .wkdb-wrap #rhr-card-payroll_exceptions,
+    .wkdb-wrap #rhr-card-salary_revisions,
+    .wkdb-wrap #rhr-card-exec_workforce_total,
+    .wkdb-wrap #rhr-card-exec_turnover,
+    .wkdb-wrap #rhr-card-exec_retention,
+    .wkdb-wrap #rhr-card-exec_payroll_cost,
+    .wkdb-wrap #rhr-card-exec_headcount_trend,
+    .wkdb-wrap #rhr-card-exec_by_department,
+    .wkdb-wrap #rhr-card-exec_org_growth,
+    .wkdb-wrap #rhr-card-exec_salary_trend,
+    .wkdb-wrap #rhr-card-exec_recruitment,
+    .wkdb-wrap #rhr-card-exec_rating_distribution,
+    .wkdb-wrap #rhr-card-exec_expense_trend,
+    .wkdb-wrap #rhr-card-exec_leave_trend,
+    .wkdb-wrap #rhr-card-ops_pending_tasks,
+    .wkdb-wrap #rhr-card-ops_alerts,
+    .wkdb-wrap #rhr-card-ops_onboarding,
+    .wkdb-wrap #rhr-card-ops_offboarding,
+    .wkdb-wrap #rhr-card-ops_document_completion,
+    .wkdb-wrap #rhr-card-ops_expiring_contracts,
+    .wkdb-wrap #rhr-card-ops_data_completion,
+    .wkdb-wrap #rhr-card-ops_holiday_overview,
+    .wkdb-wrap #rhr-card-ops_policy_acknowledgement,
+    .wkdb-wrap #rhr-card-wf_utilization,
+    .wkdb-wrap #rhr-card-wf_open_conflicts,
+    .wkdb-wrap #rhr-card-wf_team_load,
+    .wkdb-wrap #rhr-card-wf_overallocated,
+    .wkdb-wrap #rhr-card-team_count,
+    .wkdb-wrap #rhr-card-team_availability,
+    .wkdb-wrap #rhr-card-team_expense_approvals,
+    .wkdb-wrap #rhr-card-team_appraisal_tasks,
+    .wkdb-wrap #rhr-card-team_leave_approvals,
+    .wkdb-wrap #rhr-card-team_leave_calendar,
+    .wkdb-wrap #rhr-card-team_attendance,
+    .wkdb-wrap #rhr-card-team_goal_progress,
+    .wkdb-wrap #rhr-card-team_onboarding,
+    .wkdb-wrap #rhr-card-team_performance,
+    .wkdb-wrap #rhr-card-team_birthdays,
+    .wkdb-wrap #rhr-card-team_anniversaries,
+    .wkdb-wrap #rhr-card-team_activity {
+      grid-column: 1 / -1 !important;
+      grid-row: auto !important;
+    }
+  }
+  .wkdb-wrap #rhr-card-workforce_total .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-workforce_new_joiners .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-workforce_exits .rhr-dash-card-tools,
+  .wkdb-wrap #rhr-card-leave_today .rhr-dash-card-tools {
+    display: none;
+  }
+  .wkdb-wrap #rhr-card-workforce_total::after,
+  .wkdb-wrap #rhr-card-workforce_new_joiners::after,
+  .wkdb-wrap #rhr-card-workforce_exits::after,
+  .wkdb-wrap #rhr-card-leave_today::after {
+    content: "";
+    position: absolute;
+    right: 12px;
+    bottom: 8px;
+    width: 62px;
+    height: 62px;
+    background-repeat: no-repeat;
+    background-size: contain;
+    opacity: 0.14;
+    pointer-events: none;
+  }
+  .wkdb-wrap #rhr-card-workforce_total::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M23 21v-2a4 4 0 0 0-3-3.87'/%3E%3Cpath d='M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E");
+  }
+  .wkdb-wrap #rhr-card-workforce_new_joiners::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316a34a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='8.5' cy='7' r='4'/%3E%3Cline x1='20' y1='8' x2='20' y2='14'/%3E%3Cline x1='23' y1='11' x2='17' y2='11'/%3E%3C/svg%3E");
+  }
+  .wkdb-wrap #rhr-card-workforce_exits::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d97706' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpolyline points='16 17 21 12 16 7'/%3E%3Cline x1='21' y1='12' x2='9' y2='12'/%3E%3C/svg%3E");
+  }
+  .wkdb-wrap #rhr-card-leave_today::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236d28d9' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");
+  }
+  .wkdb-card-title-row { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+  .wkdb-card-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: #dbeafe;
+    color: #0b46e5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkdb-card-icon--green { background: #dcfce7; color: #16a34a; }
+  .wkdb-card-icon--amber { background: #fef3c7; color: #d97706; }
+  .wkdb-card-icon--purple { background: #ede9fe; color: #6d28d9; }
+  .wkdb-card-icon--pink { background: #fce7f3; color: #db2777; }
+  .wkdb-sal-row { display: flex; align-items: center; gap: 14px; }
+  .wkdb-sal-badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #fef3c7;
+    color: #d97706;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
   }
   .wkdb-wrap .rhr-dash-card-head {
     display: flex;
@@ -162,6 +1068,7 @@
   .wkdb-wrap .rhr-dc-3 { background: #d97706; fill: #d97706; stroke: #d97706; }
   .wkdb-wrap .rhr-dc-4 { background: #7c3aed; fill: #7c3aed; stroke: #7c3aed; }
   .wkdb-wrap .rhr-dc-6 { background: #16a34a; fill: #16a34a; stroke: #16a34a; }
+  .wkdb-wrap svg.rhr-dc--donut circle { fill: none !important; }
   .wkdb-wrap .rhr-table-wrap {
     overflow-x: auto;
     border: 1px solid #e2e8f0;
@@ -364,13 +1271,50 @@
 <div class="wkdb-wrap">
   <div class="wkdb-topbar">
     <div class="wkdb-heading">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
-        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-      </svg>
+      <% if %w[hr_admin hr_operations manager].include?(@dashboard) %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+      <% elsif @dashboard == 'executive' %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+      <% elsif @dashboard == 'performance' %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+      <% elsif @dashboard == 'workforce' %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+          <polyline points="2 17 12 22 22 17"></polyline>
+          <polyline points="2 12 12 17 22 12"></polyline>
+        </svg>
+      <% elsif @dashboard == 'finance' %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+          <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+        </svg>
+      <% else %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+      <% end %>
       <div>
+        <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+          <%= link_to l(:label_dashboards), role_dashboard_url('employee') %> /
+          <%= titles[@dashboard] || WkDashboardLayout.label_for(@dashboard) %>
+        </nav>
         <h1><%= titles[@dashboard] || WkDashboardLayout.label_for(@dashboard) %></h1>
         <% if @role %>
           <p class="rhr-small rhr-muted" style="margin:2px 0 0;"><%= l(:label_wk_default_layout_of, :name => @role.name) %></p>
@@ -378,6 +1322,11 @@
       </div>
     </div>
     <div class="wkdb-actions">
+      <% if @dashboard == 'employee' && showDashboard && hasSettingPerm %>
+        <%= link_to url_for(controller: 'wkdashboard', action: 'index'), class: 'rhr-btn' do %>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><%= l(:label_admin_dashboards) %>
+        <% end %>
+      <% end %>
       <%= link_to url_for(role_dashboard_url(@dashboard, format: :csv, period: params[:period], from: params[:from], to: params[:to], department_id: params[:department_id], location_id: params[:location_id])),
                   class: 'rhr-btn', title: 'Export CSV' do %>
         <svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-download" /></svg><%= l(:label_wk_export_csv) %>
@@ -392,7 +1341,6 @@
           <svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-edit" /></svg><%= l(:label_wk_dashboard_customize) %>
         <% end %>
       <% end %>
-      <%= link_to l(:label_wk_dashboard_all), { controller: 'wkdashboard', action: 'hr_hub' }, class: 'rhr-btn rhr-btn--ghost' %>
     </div>
   </div>
   <% if @edit %>
@@ -622,20 +1570,32 @@
     %>
     <div class="rhr-dash-grid" data-rhr-dash-grid>
       <%= render partial: 'wkdashboard/dash_card', locals: { key: 'legacy_my_profile', dashboard: @dashboard } %>
-      <section class="rhr-card rhr-dash-card" style="--d:4;--t:6;--od:0;--ot:0;--om:0" aria-labelledby="wkdb-sal-title">
+      <section class="rhr-card rhr-dash-card" id="wkdb-card-salary" style="--d:4;--t:6;--od:0;--ot:0;--om:0" aria-labelledby="wkdb-sal-title">
         <header class="rhr-dash-card-head">
-          <h2 id="wkdb-sal-title"><%= sal_source == 'payslip' ? l(:label_last_salary) : l(:label_last_increment) %></h2>
+          <div class="wkdb-card-title-row">
+            <span class="wkdb-card-icon wkdb-card-icon--amber" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            </span>
+            <h2 id="wkdb-sal-title"><%= sal_source == 'payslip' ? l(:label_last_salary) : l(:label_last_increment) %></h2>
+          </div>
         </header>
         <div class="rhr-dash-body">
           <% if has_sal %>
-            <div class="wkdb-salary-val"><%= sal_curr %> <%= number_with_precision(sal_net, precision: 2, delimiter: ',') %></div>
-            <div class="wkdb-salary-meta">
-              <span class="wkdb-muted"><%= eff_date.present? ? "Effective: #{eff_date}" : '' %></span>
-              <% if inc_pct.present? %>
-                <span class="rhr-pill <%= inc_diff >= 0 ? 'rhr-pill--success' : 'rhr-pill--danger' %>">
-                  <%= inc_diff >= 0 ? '+' : '' %><%= format('%.1f', inc_pct) %>%
-                </span>
-              <% end %>
+            <div class="wkdb-sal-row">
+              <span class="wkdb-sal-badge" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+              </span>
+              <div style="min-width:0;flex:1;">
+                <div class="wkdb-salary-val"><%= sal_curr %> <%= number_with_precision(sal_net, precision: 2, delimiter: ',') %></div>
+                <div class="wkdb-salary-meta">
+                  <span class="wkdb-muted"><%= eff_date.present? ? "Effective: #{eff_date}" : '' %></span>
+                  <% if inc_pct.present? %>
+                    <span class="rhr-pill <%= inc_diff >= 0 ? 'rhr-pill--success' : 'rhr-pill--danger' %>">
+                      <%= inc_diff >= 0 ? '↑ +' : '↓ ' %><%= format('%.1f', inc_pct) %>%
+                    </span>
+                  <% end %>
+                </div>
+              </div>
             </div>
             <p class="wkdb-card-foot-link">
               <a href="#" id="wkdb-open-salary-dlg"
@@ -666,6 +1626,7 @@
       <%= render partial: 'wkdashboard/dash_card', locals: { key: 'legacy_training_due', dashboard: @dashboard } %>
       <%= render partial: 'wkdashboard/dash_card', locals: { key: 'legacy_announcements', dashboard: @dashboard } %>
     </div>
+    <%= render partial: 'wkleaverequest/new_leave_dialog' %>
   <% end %>
   </div>
 </div>

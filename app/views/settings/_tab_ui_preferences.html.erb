@@ -27,8 +27,7 @@
     <label for="settings_wktime_default_dashboard"><%= l(:field_wk_default_dashboard) %></label>
     <%= select_tag 'settings[wktime_default_dashboard]',
           options_for_select([
-            [l(:field_wk_admin_dashboards), 'admin'],
-            [l(:field_wk_hr_dashboards), 'hr_hub']
+            [l(:field_wk_admin_dashboards), 'admin']
           ], @settings['wktime_default_dashboard'].presence || 'admin'),
           id: 'settings_wktime_default_dashboard' %>
   </p>

@@ -309,7 +309,7 @@ class WkgltransactionController < WkaccountingController
 
 		for i in 1..params[:txntotalrow].to_i
 			txnDebitTotal = txnDebitTotal + params["txn_debit_#{i}"].to_f if !params["txn_debit_#{i}"].blank?
-			txnCreditTotal = txnCreditTotal + params["txn_debit_#{i}"].to_f if !params["txn_debit_#{i}"].blank?
+			txnCreditTotal = txnCreditTotal + params["txn_credit_#{i}"].to_f if !params["txn_credit_#{i}"].blank?
 		end
 
 		if ret

@@ -1,21 +1,98 @@
 <%
-	projects = Project.all.map{|project| [project.name, project.id]}
-	project_id = session[controller_name].try( :[], :project_id)
-	period = session[controller_name].try( :[], :period)
-	groupid = session[controller_name].try( :[], :group_id)
+	projects = Project.all.map { |project| [project.name, project.id] }
+	project_id = session[controller_name].try(:[], :project_id)
+	period = session[controller_name].try(:[], :period).presence || 'current_month'
+	period = 'custom' if params.key?(:period) && session[controller_name].try(:[], :period).blank? && @from.present? && @to.present?
+	groupid = session[controller_name].try(:[], :group_id)
+	period_items = [
+		[l(:label_this_week), 'current_week'],
+		[l(:label_last_week), 'last_week'],
+		[l(:label_this_month), 'current_month'],
+		[l(:label_last_month), 'last_month'],
+		[l(:label_this_year), 'current_year'],
+		[l(:label_custom_range), 'custom']
+	]
+	default_period_type = period == 'custom' ? '2' : '1'
 %>
 <%= form_tag({}, method: :get, id: 'query_form') do %>
 	<%= hidden_field_tag "searchlist", controller_name %>
-	<fieldset>
-		<%= render :partial => "wkdashboard/side_bar" %>
-		<div style="display: flex; align-items: center; gap: 10px;padding-top: 5px;">
-			<%= render :partial => 'wktime/date_range' %>
-			<label style="padding-left: 5px;"><%= l(:label_project_plural) %></label>
-			<%= select_tag('project_id', options_for_select( [["",""]] + projects, :selected => project_id), :style => "width:125px;")  %></td>
-			<label style="padding-left: 5px;"><%=l(:label_group_plural)%></label>
-			<%= select_tag('group_id', options_for_select( [["",""]] + (@groups.collect {|p| [p.name, p.id ]}), :selected => groupid), :style => "width:125px;") %>&nbsp
+	<%= hidden_field_tag 'period_type', default_period_type, id: 'period_type' %>
+	<%= hidden_field_tag 'period', period, id: 'wkad_period' %>
+	<div class="wkad-filter-card">
+		<div class="wkad-filter-grid">
+			<div class="wkad-filter-sec">
+				<div class="wkad-sec-title">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+					<span><%= l(:label_date_range) %></span>
+				</div>
+				<div class="wkad-pills">
+					<% period_items.each do |lbl, val| %>
+						<button type="button" class="wkad-pill<%= period == val ? ' is-active' : '' %>" data-wkad-period="<%= val %>"><%= lbl %></button>
+					<% end %>
+				</div>
+				<div class="wkad-dates">
+					<label for="wkad_from"><%= l(:label_wk_from) %></label>
+					<%= date_field_tag 'from', @from, id: 'wkad_from', disabled: (period != 'custom') %>
+					<label for="wkad_to"><%= l(:label_wk_to) %></label>
+					<%= date_field_tag 'to', @to, id: 'wkad_to', disabled: (period != 'custom') %>
+				</div>
+			</div>
+			<div class="wkad-filter-sec">
+				<div class="wkad-sec-title">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+					<label for="wkad_project_id" style="margin:0;cursor:pointer;"><%= l(:label_project_plural) %></label>
+				</div>
+				<%= select_tag('project_id', options_for_select([['', '']] + projects, :selected => project_id), id: 'wkad_project_id') %>
+			</div>
+			<div class="wkad-filter-sec">
+				<div class="wkad-sec-title">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+					<label for="wkad_group_id" style="margin:0;cursor:pointer;"><%= l(:label_group_plural) %></label>
+				</div>
+				<%= select_tag('group_id', options_for_select([['', '']] + (@groups.collect { |p| [p.name, p.id] }), :selected => groupid), id: 'wkad_group_id') %>
+				<div class="wkad-filter-actions">
+					<button type="submit" class="wkad-apply-btn" id="wkad_apply_btn" style="<%= period == 'custom' ? '' : 'display:none;' %>"><%= l(:button_apply) %></button>
+					<%= link_to l(:button_clear), { tab: controller_name, clear: true }, :class => 'wkad-clear-btn' %>
+				</div>
+			</div>
 		</div>
-		<%= submit_tag l(:button_apply), :class => 'button-small', :name => 'submit' %>
-		<%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, :class => 'icon icon-reload' %>
-	</fieldset>
+	</div>
 <% end %>
+<script>
+  (function() {
+    var form = document.getElementById('query_form');
+    var periodInput = document.getElementById('wkad_period');
+    var periodType = document.getElementById('period_type');
+    var fromEl = document.getElementById('wkad_from');
+    var toEl = document.getElementById('wkad_to');
+    var applyBtn = document.getElementById('wkad_apply_btn');
+    var projEl = document.getElementById('wkad_project_id');
+    var grpEl = document.getElementById('wkad_group_id');
+    if (!form || !periodInput) return;
+
+    document.addEventListener('click', function(e) {
+      var pill = e.target && e.target.closest ? e.target.closest('[data-wkad-period]') : null;
+      if (!pill) return;
+      var val = pill.getAttribute('data-wkad-period');
+      periodInput.value = val;
+      var pills = document.querySelectorAll('[data-wkad-period]');
+      for (var i = 0; i < pills.length; i++) pills[i].classList.remove('is-active');
+      pill.classList.add('is-active');
+      if (val === 'custom') {
+        if (periodType) periodType.value = '2';
+        if (fromEl) fromEl.disabled = false;
+        if (toEl) toEl.disabled = false;
+        if (applyBtn) applyBtn.style.display = '';
+      } else {
+        if (periodType) periodType.value = '1';
+        if (fromEl) fromEl.disabled = true;
+        if (toEl) toEl.disabled = true;
+        if (applyBtn) applyBtn.style.display = 'none';
+        form.submit();
+      }
+    });
+
+    if (projEl) projEl.addEventListener('change', function() { form.submit(); });
+    if (grpEl) grpEl.addEventListener('change', function() { form.submit(); });
+  })();
+</script>

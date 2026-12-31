@@ -1,6 +1,6 @@
 <% rows = @metrics.incomplete_profile_rows(20) %>
 <% total = @metrics.employee_scope.distinct.count(:user_id) %>
-<p class="rhr-small rhr-muted"><%= l(:label_wk_dash_complete, :percent => total.zero? ? 100.0 : ((total - @metrics.incomplete_profiles_count).to_f / total * 100).round(1)) %></p>
+<p style="margin:0 0 10px;"><span class="rhr-pill rhr-pill--warning"><%= l(:label_wk_dash_complete, :percent => total.zero? ? 100.0 : ((total - @metrics.incomplete_profiles_count).to_f / total * 100).round(1)) %></span></p>
 <% if rows.empty? %>
   <%= rhr_dash_state(l(:label_wk_no_data)) %>
 <% else %>

@@ -25,7 +25,6 @@ get 'wkdashboard/get_graphs', to: 'wkdashboard#get_graphs'
 get 'wkdashboard/get_detail_report', to: 'wkdashboard#get_detail_report'
 
 get 'wkdashboard/employee_dashboard', to: 'wkdashboard#employee_dashboard'
-get 'wkdashboard/hr_hub', to: 'wkdashboard#hr_hub'
 
 get 'wkdashboard/get_inv_detail_report', to: 'wkdashboard#get_inv_detail_report'
 

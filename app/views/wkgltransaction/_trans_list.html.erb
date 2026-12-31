@@ -48,13 +48,15 @@
 				end
 			end
 			%>
+			<% txn_details_json = entry.transaction_details.map { |d| { id: d.id, ledger_id: d.ledger_id, detail_type: d.detail_type, amount: d.amount, original_currency: d.original_currency, original_amount: d.original_amount } }.to_json %>
+			<% txn_edit_data = { wktxn_edit: true, txn_id: entry.id, txn_type: entry.trans_type, txn_date: entry.trans_date.to_s, txn_cmt: entry.comment.to_s, txn_details: txn_details_json } %>
 			<tr class="trlist" data-toggle="tooltip" data-container="body" data-placement="bottom" title="<%=entry.comment%>">
 				<td class="lbl-txt-align colorcode-bg-setup col-status-<%= entry.trans_type %>"><%=h transTypeHash[entry.trans_type]  %></td>
 				<td class="lbl-txt-align"><%=h entry.trans_date %></td>
-				<td class="lbl-txt-align"><%= @partLedgerName.blank? ? "" : link_to(@partLedgerName, {:controller => controller.controller_name, :action => 'edit', :txn_id => entry.id, id: entry.id, :tab => controller.controller_name}, :title => l(:button_edit)) %></td>
+				<td class="lbl-txt-align"><%= @partLedgerName.blank? ? "" : link_to(@partLedgerName, {:controller => controller.controller_name, :action => 'edit', :txn_id => entry.id, id: entry.id, :tab => controller.controller_name}, :title => l(:button_edit), :data => txn_edit_data) %></td>
 				<td class="lbl-txt-align"><%=h  "%.2f" % @dbAmount unless @dbAmount.blank? %></td>
 				<td class="lbl-txt-align"><%=h  "%.2f" % @crAmount unless @crAmount.blank? %></td>
-				<td class="lbl-txt-align"><%= link_to sprite_icon('edit'), {:controller => controller.controller_name, :action => 'edit', :txn_id => entry.id, id: entry.id, :tab => controller.controller_name},   :title => l(:button_edit) %>
+				<td class="lbl-txt-align"><%= link_to sprite_icon('edit'), {:controller => controller.controller_name, :action => 'edit', :txn_id => entry.id, id: entry.id, :tab => controller.controller_name},   :title => l(:button_edit), :data => txn_edit_data %>
 				<% if validateERPPermission("A_ACC_PRVLG") %>
 					<%= link_to sprite_icon('del'), {:controller => controller.controller_name, :action => 'destroy', :txn_id => entry.id, id: entry.id, :tab => controller.controller_name},  :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete) %>
 				<% end %>

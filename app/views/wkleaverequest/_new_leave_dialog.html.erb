@@ -167,7 +167,8 @@
           </div>
           <div class="wklr-field">
             <label for="wklr_leave_type_id"><%= l(:label_leave_type) %><span class="wklr-req">*</span></label>
-            <%= select_tag('leave_type_id', options_for_select(get_leave_type), :id => 'wklr_leave_type_id', :required => true) %>
+            <% dlg_leave_types = respond_to?(:get_leave_type) ? get_leave_type : Object.new.extend(WkleaverequestHelper).get_leave_type %>
+            <%= select_tag('leave_type_id', options_for_select(dlg_leave_types), :id => 'wklr_leave_type_id', :required => true) %>
             <div class="wklr-hint" id="wklr_available_unit"></div>
           </div>
           <div class="wklr-available" id="wklr_available_hours" aria-live="polite"></div>

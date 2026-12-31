@@ -2,7 +2,8 @@
 <% if rows.empty? %>
   <%= rhr_dash_state(l(:label_wk_nothing_to_show)) %>
 <% else %>
-  <p class="rhr-dash-count"><strong><%= rows.size %></strong> <%= l(:label_wk_awaiting_your_action) %></p>
+  <% total_amount = rows.sum { |row| row[:total].to_f }.round(2) %>
+  <p class="rhr-dash-count"><strong><%= rows.size %></strong> <span class="wkdb-exp-meta"><span><%= l(:label_wk_awaiting_your_action) %></span><span class="wkdb-exp-total"><%= total_amount %></span></span></p>
   <ul class="rhr-list">
     <% rows.each do |row| %>
       <li>
