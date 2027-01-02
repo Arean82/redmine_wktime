@@ -1,5 +1,5 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'leaverequest', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= javascript_include_tag 'leaverequest', :plugin => "erpmine" %>
 
 <div class="rhr-topbar">
   <div>
@@ -54,8 +54,8 @@
 		</div>
 
 		<div class="rhr-field">
-			<label for="start_portion"><%= l(:label_wk_first_day) %></label>
-			<%= select_tag 'start_portion', options_for_select([['', l(:label_wk_full_day)], ['am', l(:label_wk_morning)], ['pm', l(:label_wk_afternoon)]], @leaveReqEntry.try(:start_portion).presence || @leaveReqEntry.try(:half_day)), disabled: @readonly %>
+			<label for="start_portion"><%= l(:label_wk_first_day) %> (portion)</label>
+			<%= select_tag 'start_portion', options_for_select([[l(:label_wk_full_day), ''], [l(:label_wk_morning), 'am'], [l(:label_wk_afternoon), 'pm']], @leaveReqEntry.try(:start_portion).presence || @leaveReqEntry.try(:half_day)), disabled: @readonly %>
 			<div class="rhr-hint"><%= l(:label_wk_first_day_hint) %></div>
 		</div>
 
@@ -67,8 +67,8 @@
 		</div>
 
 		<div class="rhr-field">
-			<label for="end_portion"><%= l(:label_wk_last_day) %></label>
-			<%= select_tag 'end_portion', options_for_select([['', l(:label_wk_full_day)], ['am', l(:label_wk_morning)], ['pm', l(:label_wk_afternoon)]], @leaveReqEntry.try(:end_portion)), disabled: @readonly %>
+			<label for="end_portion"><%= l(:label_wk_last_day) %> (portion)</label>
+			<%= select_tag 'end_portion', options_for_select([[l(:label_wk_full_day), ''], [l(:label_wk_morning), 'am'], [l(:label_wk_afternoon), 'pm']], @leaveReqEntry.try(:end_portion)), disabled: @readonly %>
 			<div class="rhr-hint"><%= l(:label_wk_last_day_hint) %></div>
 		</div>
 

@@ -1,5 +1,5 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<%= stylesheet_link_tag 'wk-modern', plugin: 'redmine_wktime' %>
+<%= stylesheet_link_tag 'wk-modern', plugin: 'erpmine' %>
 <div class="rhr-topbar">
   <div>
     <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
@@ -11,7 +11,25 @@
   </div>
   <div class="rhr-actions">
     <%= link_to l(:label_wk_new_holiday), { controller: 'wkholidayadmin', action: 'holiday_new', calendar_id: @calendar.id }, class: 'rhr-btn rhr-btn--primary' %>
-    <%= link_to l(:label_wk_edit), { controller: 'wkpublicholiday', action: 'calendar_edit', id: @calendar.id }, class: 'rhr-btn' %>
+    <%= link_to l(:label_wk_edit), { controller: 'wkpublicholiday', action: 'calendar_edit', id: @calendar.id }, class: 'rhr-btn',
+          data: {
+            wkhcd_open: '1',
+            wkhcd_mode: 'edit',
+            action: url_for(controller: 'wkpublicholiday', action: 'calendar_save', id: @calendar.id),
+            name: @calendar.name.to_s,
+            code: @calendar.code.to_s,
+            country: @calendar.country_code.to_s,
+            region: @calendar.region_code.to_s,
+            year: @calendar.year.to_s,
+            location_ids: @calendar.location_id_list.join(','),
+            description: @calendar.description.to_s,
+            working_days: @calendar.working_day_list.join(','),
+            quota: @calendar.optional_holidays_per_year.to_s,
+            deadline_days: @calendar.selection_deadline_days.to_s,
+            deadline_date: @calendar.selection_deadline&.strftime('%Y-%m-%d').to_s,
+            managed_by: @calendar.managed_by.to_s,
+            active: (@calendar.active ? '1' : '0')
+          } %>
   </div>
 </div>
 
@@ -160,3 +178,4 @@
     </div>
   <% end %>
 </section>
+<%= render partial: 'wkpublicholiday/calendar_dialog', locals: { return_to: 'calendar_show', locations: @locations } %>

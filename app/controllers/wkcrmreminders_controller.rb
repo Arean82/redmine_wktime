@@ -29,8 +29,14 @@ class WkcrmremindersController < WkcrmController
       return
     end
     @today = Date.current
+    @q = params[:q].to_s.strip
     @due = WkCrmActivity.reminders_due(@today).order(:reminder_on, :id).to_a
     @upcoming = WkCrmActivity.reminders_upcoming(@today + 1, @today + 30).order(:reminder_on, :id).to_a
+    if @q.present?
+      needle = @q.downcase
+      @due = @due.select { |a| a.name.to_s.downcase.include?(needle) }
+      @upcoming = @upcoming.select { |a| a.name.to_s.downcase.include?(needle) }
+    end
   end
 
   def done

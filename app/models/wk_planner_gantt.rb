@@ -655,7 +655,7 @@ class WkPlannerGantt
       # the employee calendar check goes through the capacity cache: the leave
       # rule queries per call and the planner walks whole date ranges
       return WkPlannerCapacity.working_date?(user_id, date) if user_id.present?
-      date.cwday <= 5
+      !WkLeaveRule.non_working_week_days.include?(date.cwday)
     end
 
     # The project calendar of the current thread, memoized per project id so a

@@ -2,53 +2,51 @@
 <script type="text/javascript">
 	productModifyUrl="<%= "#{url_for(:controller => "wklogmaterial", :action => 'modify_product_dd')}" %>";
 	productAssetUrl="<%= "#{url_for(:controller => "wkasset", :action => 'get_product_asset')}" %>";
+	no_asset = '<%= l(:label_no_asset_current_product) %>';
+	apply_warn = '<%= l(:warning_apply_depreciation) %>';
+	assetUrl="<%= "#{url_for(:controller => "wklogmaterial", :action => 'modify_product_dd')}" %>";
 </script>
-<% wktime_helper = Object.new.extend(WktimeHelper) %>
-
-<%= form_tag({:controller => controller_name, :action => 'index', :tab => controller_name}, :method => :get, :id => 'query_form') do %>
-	<%= hidden_field_tag "searchlist", "#{controller_name}" %>
-	<%=h hidden_field_tag('tab', controller_name) %>
-	<script type="text/javascript">
-		no_asset = '<%=l(:label_no_asset_current_product) %>';
-		apply_warn = '<%=l(:warning_apply_depreciation) %>';
-		assetUrl="<%= "#{url_for(:controller => "wklogmaterial", :action => 'modify_product_dd')}" %>";
-	</script>
-	<%
+<%
 	logmaterial_helper = Object.new.extend(WklogmaterialHelper)
 	productArr = logmaterial_helper.getProductArray(WkProduct, '', 'A', true)
-	productId =session[controller_name].try(:[], :product_id)
-	assetId =session[controller_name].try(:[], :inventory_item_id)
+	productId = session[controller_name].try(:[], :product_id)
+	assetId = session[controller_name].try(:[], :inventory_item_id)
 	assetItemArr = controller.getInventoryAssetItems(productId, 'A', true)
-	%>
- 	<fieldset>
-		<legend><%= l(:label_filter_plural) %></legend>
-		<div style="float:right">
-			<%= link_to sprite_icon('add', l(:label_new_depreciation)), url_for(:controller => controller_name, :action => 'new'), :class => 'icon icon-add' %>
-		</div>
-		<div style="display: flex; align-items: center; gap: 10px;">
-		<table>
-			<% if validateERPPermission("B_INV_PRVLG") || validateERPPermission("A_INV_PRVLG") %>
-				<tr>
-					<th scope="row" align="right" ><%= l(:label_product) %></th>
-					<td align="left">
-						<%=h select_tag('product_id', options_for_select(productArr, :selected => (productId.blank? ? productArr : productId) ), :style => "width:155px;", :data => { :wk_action => 'product-asset-changed', :wk_user => User.current.id, :wk_require => true }) %>
-					</td>
-					<th scope="col" align="right" style="padding-left: 10px;"><%= l(:label_asset) %></th>
-					<td align="left">
-						<%=h select_tag('inventory_item_id', options_for_select(assetItemArr, :selected => (assetId.blank? ? productArr : assetId) ), :style => "width:155px;") %>
-					</td>
-				</tr>
-			<% end %>
-		</table>
-		<%= render :partial => 'wktime/date_range' %>
-		<%= hidden_field_tag('generate', false) %>
-		</div>
-		<div>
-			<%= link_to sprite_icon('checked', l(:button_apply)), '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, :class => 'icon icon-checked' %>
-			<%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, class: 'icon icon-reload' %>
-			<% if validateERPPermission("B_INV_PRVLG") || validateERPPermission("A_INV_PRVLG") %>
-				<%= link_to sprite_icon('document', l(:label_apply_depreciation)), 'javascript:depreciatonFormSubmission();', :name => 'generate', :class => 'icon' %>
-			<% end %>
-		</div>
-	</fieldset>
+	page_dep_total = @depreciation_entries.present? ? @depreciation_entries.sum { |e| e.depreciation_amount.to_f } : 0.0
+%>
+<div class="wkinv-kpis wkinv-kpis--2">
+	<div class="wkinv-kpi wkinv-kpi--blue">
+		<span class="wkinv-kpi-icon"><%= wk_icon(:briefcase, 18) %></span>
+		<div><div class="wkinv-kpi-val"><%= @entry_count.to_i %></div><div class="wkinv-kpi-lbl"><%= l(:label_depreciation) %></div></div>
+	</div>
+	<div class="wkinv-kpi wkinv-kpi--amber">
+		<span class="wkinv-kpi-icon"><%= wk_icon(:chart, 18) %></span>
+		<div><div class="wkinv-kpi-val"><%= html_hours("%.2f" % page_dep_total) %></div><div class="wkinv-kpi-lbl"><%= l(:label_depreciation) %> (this page)</div></div>
+	</div>
+</div>
+
+<%= form_tag({:controller => controller_name, :action => 'index', :tab => controller_name}, :method => :get, :id => 'query_form', :class => 'wkinv-filter-card') do %>
+	<%= hidden_field_tag "searchlist", "#{controller_name}" %>
+	<%= hidden_field_tag('tab', controller_name) %>
+	<%= hidden_field_tag('generate', false) %>
+	<div class="wkinv-filter-row">
+		<% if validateERPPermission("B_INV_PRVLG") || validateERPPermission("A_INV_PRVLG") %>
+			<div class="wkinv-f">
+				<label for="product_id"><%= l(:label_product) %></label>
+				<%= select_tag('product_id', options_for_select(productArr, :selected => (productId.blank? ? productArr : productId)), :data => { :wk_action => 'product-asset-changed', :wk_user => User.current.id, :wk_require => true }) %>
+			</div>
+			<div class="wkinv-f">
+				<label for="inventory_item_id"><%= l(:label_asset) %></label>
+				<%= select_tag('inventory_item_id', options_for_select(assetItemArr, :selected => (assetId.blank? ? productArr : assetId))) %>
+			</div>
+		<% end %>
+		<div><%= render :partial => 'wktime/date_range' %></div>
+		<button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+		<%= link_to({tab: controller_name, clear: true}, class: 'wkinv-btn-clear') do %>
+			<span>&#8635; <%= l(:button_clear) %></span>
+		<% end %>
+		<% if validateERPPermission("B_INV_PRVLG") || validateERPPermission("A_INV_PRVLG") %>
+			<%= link_to l(:label_apply_depreciation), 'javascript:depreciatonFormSubmission();', :name => 'generate', :class => 'wkinv-btn-clear' %>
+		<% end %>
+	</div>
 <% end %>

@@ -1,90 +1,138 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkworkforce/tabs', locals: { :active => 'allocations' } %>
-<div class="rhr-topbar">
-  <div><h1><%= @allocation.project&.name %> &middot; <%= @allocation.employee&.name %></h1></div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:button_edit), { controller: 'wkworkforce', action: 'allocation_edit', id: @allocation.id }, icon: :edit) %>
-    <%= form_tag({ controller: 'wkworkforce', action: 'allocation_destroy', id: @allocation.id }, :method => :delete, :style => 'display:inline;') do %>
-      <%= button_tag(:class => 'rhr-btn rhr-btn--danger', :name => nil, :title => l(:label_wk_remove), :data => { :confirm => l(:text_wk_remove_allocation_confirm) }) do %><%= wk_icon(:trash, 16) %><span><%= l(:label_wk_remove) %></span><% end %>
-    <% end %>
+
+<div class="wkwf-wrap">
+  <nav class="wkwf-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' } %> /
+    <%= link_to l(:label_wk_wf_allocations), { controller: 'wkworkforce', action: 'allocations' } %> /
+    <%= @allocation.project&.name %>
+  </nav>
+
+  <div class="wkwf-head">
+    <div class="wkwf-head-left">
+      <div class="wkwf-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+        </svg>
+      </div>
+      <div>
+        <h1><%= @allocation.project&.name %> &middot; <%= @allocation.employee&.name %></h1>
+        <p class="wkwf-sub"><%= @allocation.start_on %> &ndash; <%= @allocation.end_on || '—' %></p>
+      </div>
+    </div>
+    <div class="wkwf-head-actions">
+      <%= wk_btn(l(:button_edit), { controller: 'wkworkforce', action: 'allocation_edit', id: @allocation.id }, icon: :edit, variant: 'primary', html_options: {
+            :data => {
+              :wkalloc_open => '1',
+              :wkalloc_mode => 'edit',
+              :action => url_for(:controller => 'wkworkforce', :action => 'allocation_save', :id => @allocation.id),
+              :project_id => @allocation.project_id,
+              :emp_id => @allocation.employee_id,
+              :role_name => @allocation.role_name.to_s,
+              :status => @allocation.status.to_s,
+              :start => @allocation.start_on&.strftime('%Y-%m-%d').to_s,
+              :end => @allocation.end_on&.strftime('%Y-%m-%d').to_s,
+              :alloc_mode => @allocation.allocation_mode.to_s,
+              :pct => @allocation.allocation_percent.to_s,
+              :hrs => @allocation.allocated_hours.to_s,
+              :critical => (@allocation.critical ? '1' : '0'),
+              :notes => @allocation.notes.to_s
+            }
+          }) %>
+      <%= form_tag({ controller: 'wkworkforce', action: 'allocation_destroy', id: @allocation.id }, :method => :delete, :style => 'display:inline;') do %>
+        <%= button_tag(:class => 'rhr-btn rhr-btn--danger', :name => nil, :title => l(:label_wk_remove), :data => { :confirm => l(:text_wk_remove_allocation_confirm) }) do %><%= wk_icon(:trash, 16) %><span><%= l(:label_wk_remove) %></span><% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <section class="wkwf-card" aria-labelledby="alloc-h-details">
+    <div class="wkwf-card-head">
+      <h2 id="alloc-h-details" class="wkwf-card-title"><%= l(:label_wk_allocation_details) %></h2>
+      <% st_cls = @allocation.status == 'confirmed' ? 'wkwf-badge--success' : (@allocation.status == 'cancelled' ? 'wkwf-badge--muted' : 'wkwf-badge--primary') %>
+      <span class="wkwf-badge <%= st_cls %>"><span class="wkwf-dot"></span><%= l("label_wk_allocation_status_#{@allocation.status}") %></span>
+    </div>
+    <dl class="wkwf-dl">
+      <div class="wkwf-dl-item"><dt><%= l(:label_employee) %></dt><dd><%= @allocation.employee&.name %></dd></div>
+      <div class="wkwf-dl-item"><dt><%= l(:label_wk_wf_project) %></dt><dd><%= @allocation.project&.name %></dd></div>
+      <div class="wkwf-dl-item"><dt><%= l(:label_wk_role_in_project) %></dt><dd><%= @allocation.role_name.presence || '—' %></dd></div>
+      <div class="wkwf-dl-item"><dt><%= l(:label_wk_planned_period) %></dt><dd><%= @allocation.start_on %> &ndash; <%= @allocation.end_on || '—' %></dd></div>
+      <div class="wkwf-dl-item"><dt><%= l(:label_wk_allocation_percent) %></dt><dd><%= @allocation.allocation_percent %>%</dd></div>
+      <div class="wkwf-dl-item"><dt><%= l(:label_wk_planned_hours_in_total) %></dt><dd><%= @allocation.allocated_hours.presence || '—' %></dd></div>
+      <div class="wkwf-dl-item"><dt><%= l(:label_wk_last_changed) %></dt><dd><%= @allocation.updated_at&.strftime('%Y-%m-%d %H:%M') %></dd></div>
+      <div class="wkwf-dl-item"><dt><%= l(:label_wk_notes) %></dt><dd><%= @allocation.notes.presence || '—' %></dd></div>
+    </dl>
+  </section>
+
+  <section class="wkwf-card" aria-labelledby="alloc-h-weeks">
+    <div class="wkwf-card-head"><h2 id="alloc-h-weeks" class="wkwf-card-title"><%= l(:label_wk_week_by_week) %></h2></div>
+    <div class="wkwf-table-wrap">
+      <table class="wkwf-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_wk_week) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_this_allocation_h) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_all_allocations_h) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_capacity_h) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_leave_h) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_capacity_after_leave_h) %></th>
+            <th scope="col" class="ctr"><%= l(:label_wk_utilization) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @weeks.each do |w| %>
+            <tr>
+              <th scope="row"><%= w[:from].strftime('%d/%m/%Y') %> &ndash; <%= w[:to].strftime('%d/%m/%Y') %></th>
+              <td class="num"><%= w[:this_alloc] %></td>
+              <td class="num"><%= w[:all_alloc] %></td>
+              <td class="num"><%= w[:capacity] %></td>
+              <td class="num"><%= w[:leave] %></td>
+              <td class="num"><%= w[:after_leave] %></td>
+              <td class="ctr"><span class="wkwf-pct <%= w[:utilization] > 100 ? 'wkwf-pct--over' : (w[:utilization] > 80 ? 'wkwf-pct--full' : 'wkwf-pct--ok') %>"><%= w[:utilization] %>%</span></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="wkwf-grid-2">
+    <section class="wkwf-card" aria-labelledby="alloc-h-conflicts">
+      <div class="wkwf-card-head"><h2 id="alloc-h-conflicts" class="wkwf-card-title"><%= l(:label_wk_conflicts_of_allocation) %></h2></div>
+      <% if @conflicts.any? %>
+        <div class="wkwf-table-wrap">
+          <table class="wkwf-table">
+            <thead><tr><th scope="col"><%= l(:label_wk_conflict_status) %></th><th scope="col"><%= l(:label_wk_wf_project) %></th><th scope="col"><%= l(:label_period) %></th><th scope="col"><%= l(:label_wk_notes) %></th></tr></thead>
+            <tbody>
+              <% @conflicts.each do |c| %>
+                <tr><td><%= l("label_wk_conflict_status_#{c.kind}") %></td><td><%= c.project&.name %></td><td><%= c.from_date %> &ndash; <%= c.to_date %></td><td><%= c.note %></td></tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="wkwf-empty"><%= l(:label_no_data) %></div>
+      <% end %>
+    </section>
+
+    <section class="wkwf-card" aria-labelledby="alloc-h-history">
+      <div class="wkwf-card-head"><h2 id="alloc-h-history" class="wkwf-card-title"><%= l(:label_wk_change_history) %></h2></div>
+      <% if @history.any? %>
+        <div class="wkwf-table-wrap">
+          <table class="wkwf-table">
+            <thead><tr><th scope="col"><%= l(:label_wk_created) %></th><th scope="col"><%= l(:label_wk_record_type) %></th><th scope="col"><%= l(:label_wk_comment) %></th></tr></thead>
+            <tbody>
+              <% @history.each do |h| %>
+                <tr><td><%= h.occurred_at&.strftime('%Y-%m-%d %H:%M') %></td><td><%= h.action %></td><td><%= h.details %></td></tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="wkwf-empty"><%= l(:label_no_data) %></div>
+      <% end %>
+    </section>
   </div>
 </div>
-
-<section class="rhr-card" aria-labelledby="alloc-h-details">
-  <h2 id="alloc-h-details" class="rhr-card-title"><%= l(:label_wk_allocation_details) %></h2>
-  <dl class="rhr-dl">
-    <dt><%= l(:label_employee) %></dt><dd><%= @allocation.employee&.name %></dd>
-    <dt><%= l(:label_wk_wf_project) %></dt><dd><%= @allocation.project&.name %></dd>
-    <dt><%= l(:label_wk_role_in_project) %></dt><dd><%= @allocation.role_name %></dd>
-    <dt><%= l(:label_wk_planned_period) %></dt><dd><%= @allocation.start_on %> &ndash; <%= @allocation.end_on %></dd>
-    <dt><%= l(:label_wk_allocation_percent) %></dt><dd><%= @allocation.allocation_percent %>%</dd>
-    <dt><%= l(:label_wk_planned_hours_in_total) %></dt><dd><%= @allocation.allocated_hours %></dd>
-    <dt><%= l(:label_wk_notes) %></dt><dd><%= @allocation.notes %></dd>
-    <dt><%= l(:label_wk_last_changed) %></dt><dd><%= @allocation.updated_at %></dd>
-  </dl>
-</section>
-
-<section class="rhr-card" aria-labelledby="alloc-h-conflicts">
-  <h2 id="alloc-h-conflicts" class="rhr-card-title"><%= l(:label_wk_conflicts_of_allocation) %></h2>
-  <% if @conflicts.any? %>
-    <table class="rhr-table">
-      <thead><tr><th scope="col"><%= l(:label_wk_conflict_status) %></th><th scope="col"><%= l(:label_wk_wf_project) %></th><th scope="col"><%= l(:label_wk_from) %></th><th scope="col"><%= l(:label_wk_to) %></th><th scope="col"><%= l(:label_wk_notes) %></th></tr></thead>
-      <tbody>
-        <% @conflicts.each do |c| %>
-          <tr><td><%= l("label_wk_conflict_status_#{c.kind}") %></td><td><%= c.project&.name %></td><td><%= c.from_date %></td><td><%= c.to_date %></td><td><%= c.note %></td></tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
-</section>
-
-<section class="rhr-card" aria-labelledby="alloc-h-weeks">
-  <h2 id="alloc-h-weeks" class="rhr-card-title"><%= l(:label_wk_week_by_week) %></h2>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:label_wk_week) %></th>
-          <th scope="col"><%= l(:label_wk_this_allocation_h) %></th>
-          <th scope="col"><%= l(:label_wk_all_allocations_h) %></th>
-          <th scope="col"><%= l(:label_wk_capacity_h) %></th>
-          <th scope="col"><%= l(:label_wk_leave_h) %></th>
-          <th scope="col"><%= l(:label_wk_capacity_after_leave_h) %></th>
-          <th scope="col"><%= l(:label_wk_utilization) %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @weeks.each do |w| %>
-          <tr>
-            <th scope="row"><%= w[:from].strftime('%d/%m/%Y') %> &ndash; <%= w[:to].strftime('%d/%m/%Y') %></th>
-            <td><%= w[:this_alloc] %></td>
-            <td><%= w[:all_alloc] %></td>
-            <td><%= w[:capacity] %></td>
-            <td><%= w[:leave] %></td>
-            <td><%= w[:after_leave] %></td>
-            <td><%= w[:utilization] %>%</td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section class="rhr-card" aria-labelledby="alloc-h-history">
-  <h2 id="alloc-h-history" class="rhr-card-title"><%= l(:label_wk_change_history) %></h2>
-  <% if @history.any? %>
-    <table class="rhr-table">
-      <thead><tr><th scope="col"><%= l(:label_wk_created) %></th><th scope="col"><%= l(:label_wk_record_type) %></th><th scope="col"><%= l(:label_wk_comment) %></th></tr></thead>
-      <tbody>
-        <% @history.each do |h| %>
-          <tr><td><%= h.occurred_at %></td><td><%= h.action %></td><td><%= h.details %></td></tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
-</section>
+<%= render partial: 'wkworkforce/allocation_dialog', locals: { return_to: 'allocation_show', projects: @projects, users: @employees } %>

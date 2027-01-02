@@ -1,35 +1,66 @@
-<%= title l(:label_wk_crm_project_settings) %>
-<%= render partial: "wkcrm/render_crm_tabs" %>
-
-<div class="wk-crm-project-settings" id="wk-crm-project-settings">
-  <% if @projects.any? %>
-    <%= form_tag({ :controller => 'wkcrmprojectsettings', :action => 'update' }, :method => :post, :id => 'wk_crm_project_settings_form') do %>
-      <table class="list">
-        <thead>
-          <tr>
-            <th scope="col"><%= l(:label_project) %></th>
-            <% @features.each do |feature| %>
-              <th scope="col"><%= l(:"label_wk_crm_project_setting_#{feature}") %></th>
-            <% end %>
-          </tr>
-        </thead>
-        <tbody>
-          <% @projects.each do |project| %>
-            <tr class="<%= cycle('odd', 'even') %>">
-              <td><%= project.name %><%= hidden_field_tag "settings[#{project.id}][_present]", '1' %></td>
-              <% @features.each do |feature| %>
-                <td>
-                  <%= check_box_tag "settings[#{project.id}][#{feature}]", '1', @settings[project.id][feature],
-                                    :id => "wk_crm_ps_#{project.id}_#{feature}" %>
-                </td>
-              <% end %>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-      <p><%= submit_tag l(:button_save), :class => 'wk-btn' %></p>
-    <% end %>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
+<% html_title l(:label_wk_crm_project_settings) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+      <div>
+        <h1><%= l(:label_wk_crm_project_settings) %></h1>
+        <p class="wkinv-subtitle">Enable or disable CRM features per project.</p>
+      </div>
+    </div>
+  </div>
+  <%= render partial: "wkcrm/render_crm_tabs" %>
+  <%= form_tag({ controller: 'wkcrmprojectsettings', action: 'index' }, :method => :get, :class => 'wkinv-filter-card', :role => 'search') do %>
+    <div class="wkinv-filter-row">
+      <div class="wkinv-f">
+        <label for="cps-q"><%= l(:label_wk_search) %></label>
+        <%= search_field_tag 'q', @q, :id => 'cps-q', :placeholder => 'Search projects...' %>
+      </div>
+      <button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+      <%= link_to({ controller: 'wkcrmprojectsettings', action: 'index' }, :class => 'wkinv-btn-clear') do %><span>&#8635; <%= l(:button_clear) %></span><% end %>
+    </div>
   <% end %>
+
+  <div class="wk-crm-project-settings" id="wk-crm-project-settings">
+    <% if @projects.any? %>
+      <%= form_tag({ :controller => 'wkcrmprojectsettings', :action => 'update' }, :method => :post, :id => 'wk_crm_project_settings_form') do %>
+        <div class="wkinv-table-card">
+          <div class="autoscroll">
+            <table class="wk-list-table">
+              <thead>
+                <tr>
+                  <th scope="col"><%= l(:label_project) %></th>
+                  <% @features.each do |feature| %>
+                    <th scope="col" style="text-align:center;"><%= l(:"label_wk_crm_project_setting_#{feature}") %></th>
+                  <% end %>
+                </tr>
+              </thead>
+              <tbody>
+                <% @projects.each do |project| %>
+                  <tr>
+                    <td><strong><%= project.name %></strong><%= hidden_field_tag "settings[#{project.id}][_present]", '1' %></td>
+                    <% @features.each do |feature| %>
+                      <td style="text-align:center;">
+                        <%= check_box_tag "settings[#{project.id}][#{feature}]", '1', @settings[project.id][feature], :id => "wk_crm_ps_#{project.id}_#{feature}" %>
+                      </td>
+                    <% end %>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="wkinv-form-actions">
+          <%= submit_tag l(:button_save), :class => 'wkinv-btn-save' %>
+        </div>
+      <% end %>
+    <% else %>
+      <div class="wkinv-empty-card"><p class="nodata" style="margin:0;"><%= l(:label_no_data) %></p></div>
+    <% end %>
+  </div>
 </div>

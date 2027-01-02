@@ -69,6 +69,12 @@
 
   <div class="wkte-panel">
     <div class="wkte-panel-head"><h2><%= l(:label_wk_exp_tab_advances) %></h2></div>
+    <%= form_tag({ controller: 'wkexpenseadmin', action: 'advances' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'padding:10px 14px; border-bottom:1px solid #e2e8f0;') do %>
+      <div class="rhr-field"><label for="ea-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'ea-q' %></div>
+      <div class="rhr-field"><label for="ea-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Pending', 'pending'], ['Approved', 'approved'], ['Paid', 'paid'], ['Settled', 'settled']], @status_filter.to_s), :id => 'ea-status' %></div>
+      <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+      <%= link_to l(:button_clear), { controller: 'wkexpenseadmin', action: 'advances' }, :class => 'rhr-btn' %>
+    <% end %>
     <% if @advances.any? %>
       <div class="wkte-table-wrap">
         <table class="wkte-table">

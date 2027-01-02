@@ -1,46 +1,60 @@
-<%= javascript_include_tag 'index', plugin: "redmine_wktime" %>
-<%= stylesheet_link_tag 'wk-time', plugin: "redmine_wktime" %>
+<%= javascript_include_tag 'index', plugin: "erpmine" %>
+<%= stylesheet_link_tag 'wk-time', plugin: "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 
 <%= hidden_field_tag 'back_url', url_for(:controller => params[:controller], :action => params[:action]) %>
-<%= form_tag({:controller => controller_name, :action => 'index', :tab => controller_name}, :method => :get, :id => 'query_form') do %>
-	<fieldset>
-		<legend><%= l(:label_filter_plural) %></legend>
-		<div style="float:right">
-			<%= link_to sprite_icon('add', l(:label_new_shipment)), url_for(:controller => controller_name, :action => 'edit'), :class => 'icon icon-add' %>
-		</div>
-		<%= hidden_field_tag "searchlist", controller_name %>
-		<%=h hidden_field_tag('tab', controller_name) %>
-		<%= hidden_field_tag "preview_billing", false %>
-		<script type="text/javascript">
-			accountUrl="<%= "#{url_for(:controller => "wkinvoice", :action => 'get_account_proj_ids')}" %>";
-		</script>
-
-		<%	contactId =session[controller_name].try(:[], :contact_id)
-			accountId =session[controller_name].try(:[], :account_id)
-			rfqId = session[controller_name].try(:[], :rfq_id)
-			filterSession =session[controller_name].try(:[], :polymorphic_filter)
-			projid =session[controller_name].try(:[], :project_id) %>
-
-			<%= render partial: "wkbilling/index_filters", locals: { :contact_id => contactId, :account_id => accountId, :rfq_id => rfqId, :filter_session => filterSession, :project_id => projid, :pjtChanged => false, :isapply => false, :isproject => true, :isAll => true, :blankOptionForPjt => false, :blankForActDD => true, :blankForContactDD => true, :needQuotePoDD => false, :isFilter => true, :loadSIDD => false} %>
-
-			<p style="float:left;"><%= render :partial => 'wktime/date_range' %></p>
-		<div>
-			<%= link_to sprite_icon('checked', l(:button_apply)), '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, :class => 'icon icon-checked' %>
-			<%= link_to sprite_icon('reload', l(:button_clear)), {tab: 'wkshipment', clear: true}, class: 'icon icon-reload' %>
-		</div>
-	</fieldset>
-<% end %>
-<div class="total-hours">
-	<p><%= l(:label_total) %>: &nbsp;
-		<%= @shipmentEntries[0].inventory_items[0].currency unless @shipmentEntries[0].blank? || @shipmentEntries[0].inventory_items[0].blank?%>
-	<%= html_hours("%.2f" % @totalShipAmt) %></p>
+<%
+	contactId = session[controller_name].try(:[], :contact_id)
+	accountId = session[controller_name].try(:[], :account_id)
+	rfqId = session[controller_name].try(:[], :rfq_id)
+	filterSession = session[controller_name].try(:[], :polymorphic_filter)
+	projid = session[controller_name].try(:[], :project_id)
+	ship_currency = (@shipmentEntries[0].present? && @shipmentEntries[0].inventory_items[0].present?) ? @shipmentEntries[0].inventory_items[0].currency : ''
+%>
+<div class="wkinv-kpis wkinv-kpis--2">
+	<div class="wkinv-kpi wkinv-kpi--blue">
+		<span class="wkinv-kpi-icon"><%= wk_icon(:briefcase, 18) %></span>
+		<div><div class="wkinv-kpi-val"><%= @entry_count.to_i %></div><div class="wkinv-kpi-lbl"><%= l(:label_shipment) %></div></div>
+	</div>
+	<div class="wkinv-kpi wkinv-kpi--green">
+		<span class="wkinv-kpi-icon"><%= wk_icon(:chart, 18) %></span>
+		<div><div class="wkinv-kpi-val"><%= ship_currency %> <%= html_hours("%.2f" % @totalShipAmt.to_f) %></div><div class="wkinv-kpi-lbl"><%= l(:label_total) %></div></div>
+	</div>
 </div>
 
-<% if @shipmentEntries.present? %>
-	<%= render :partial => 'wkshipment/shipment_list'%>
-	<% other_formats_links do |f| %>
-		<%= f.link_to_with_query_parameters 'CSV', {} %>
-	<% end %>
-<% else %>
-	<p class="nodata"><%= l(:label_no_data) %></p>
+<%= form_tag({:controller => controller_name, :action => 'index', :tab => controller_name}, :method => :get, :id => 'query_form', :class => 'wkinv-filter-card') do %>
+	<%= hidden_field_tag "searchlist", controller_name %>
+	<%= hidden_field_tag('tab', controller_name) %>
+	<%= hidden_field_tag "preview_billing", false %>
+	<script type="text/javascript">
+		accountUrl="<%= "#{url_for(:controller => "wkinvoice", :action => 'get_account_proj_ids')}" %>";
+	</script>
+	<div class="wkinv-filter-row">
+		<%= render partial: "wkbilling/index_filters", locals: { :contact_id => contactId, :account_id => accountId, :rfq_id => rfqId, :filter_session => filterSession, :project_id => projid, :pjtChanged => false, :isapply => false, :isproject => true, :isAll => true, :blankOptionForPjt => false, :blankForActDD => true, :blankForContactDD => true, :needQuotePoDD => false, :isFilter => true, :loadSIDD => false } %>
+		<div><%= render :partial => 'wktime/date_range' %></div>
+		<button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+		<%= link_to({tab: 'wkshipment', clear: true}, class: 'wkinv-btn-clear') do %>
+			<span>&#8635; <%= l(:button_clear) %></span>
+		<% end %>
+	</div>
 <% end %>
+
+<% if @shipmentEntries.present? %>
+	<%= render :partial => 'wkshipment/shipment_list' %>
+	<div class="wkinv-footer-row">
+		<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+		<% other_formats_links do |f| %>
+			<%= f.link_to_with_query_parameters 'CSV', {} %>
+		<% end %>
+	</div>
+<% else %>
+	<div class="wkinv-empty-card">
+		<p class="nodata" style="margin:0 0 12px;"><%= l(:label_no_data) %></p>
+		<%= link_to url_for(:controller => controller_name, :action => 'edit'),
+			:class => 'wkinv-btn-new',
+			:data => { wkcrm_modal: '1', wkcrm_title: l(:label_new_shipment), wkcrm_list_path: "/#{controller_name}" } do %>
+			<span aria-hidden="true">+</span><span><%= l(:label_new_shipment) %></span>
+		<% end %>
+	</div>
+<% end %>
+<%= render partial: 'wkbase/crm_modal' %>

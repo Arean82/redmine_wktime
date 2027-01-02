@@ -13,39 +13,43 @@
 	end
 	formTitle = @productItem.blank? ? newLbl : editLbl
 %>
+<%= render partial: 'wkbase/modern_page_styles' unless modal %>
+<div class="wkinv-form-wrap">
 <% if modal %>
 	<h3 class="title"><%= formTitle %></h3>
 <% else %>
-	<h2><b><%= formTitle %></b></h2>
+	<h2 class="wkinv-form-heading"><b><%= formTitle %></b></h2>
 <% end %>
 
 <%= form_tag({:controller => controller_name, :action => 'update'}, :method => :post, :id => 'query_form', :remote => modal) do %>
-	<div id="product_item_form" style="max-height: 75vh; overflow-y: auto; overflow-x: hidden; padding-right: 10px;">
-		<%=h hidden_field_tag('product_item_id', @productItem.blank? ? "" :@productItem.id) %>
-		<%=h hidden_field_tag('inventory_item_id', @inventoryItem.blank? ? "" :@inventoryItem.id) %>
-		<%=h hidden_field_tag('product_type', controller.getItemType) %>
+	<div id="product_item_form" class="wkinv-form-card" style="<%= modal ? 'max-height: 70vh; overflow-y: auto; overflow-x: hidden;' : '' %>">
+		<%= hidden_field_tag('product_item_id', @productItem.blank? ? "" : @productItem.id) %>
+		<%= hidden_field_tag('inventory_item_id', @inventoryItem.blank? ? "" : @inventoryItem.id) %>
+		<%= hidden_field_tag('product_type', controller.getItemType) %>
 		<%= call_hook(:view_product_item, :inventoryItem => @inventoryItem) %>
-			<%= render :partial => 'wkproductitem/edit_product_item', locals: {invntItem: @inventoryItem} %>
+		<%= render :partial => 'wkproductitem/edit_product_item', locals: {invntItem: @inventoryItem} %>
 		<div style="clear:both;"></div>
-		<fieldset id="date-range" class="collapsible">
+		<fieldset id="date-range" class="collapsible" style="margin-top:12px;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;">
 			<% expand_additional = @inventoryItem.present? || @parentEntry.present? %>
-			<legend data-wk-action="toggle-fieldset-resize" class="icon icon-<%= expand_additional ? "expanded" : "collapsed" %>"><%= l(:label_additional_info) %></legend>
-			<div class="splitcontent" style="display:<%= expand_additional ? 'flex' : 'none' %>;">
+			<legend data-wk-action="toggle-fieldset-resize" class="icon icon-<%= expand_additional ? "expanded" : "collapsed" %>" style="font-weight:700;color:#0f172a;padding:0 6px;"><%= l(:label_additional_info) %></legend>
+			<div class="splitcontent" style="display:<%= expand_additional ? 'flex' : 'none' %>;gap:16px;flex-wrap:wrap;">
 				<% if controller.showAssetProperties %>
-					<%= render :partial => 'wkasset/asset_property', locals: {invntItem: @inventoryItem, isTransfer: false}%>
+					<%= render :partial => 'wkasset/asset_property', locals: {invntItem: @inventoryItem, isTransfer: false} %>
 				<% end %>
-				<%= render :partial => 'wkproductitem/edit_inventory', locals: {invntItem: @inventoryItem, isTransfer: false}%>
+				<%= render :partial => 'wkproductitem/edit_inventory', locals: {invntItem: @inventoryItem, isTransfer: false} %>
 			</div>
 		</fieldset>
 	</div>
-	<div style="clear:both;"></div>
-	<div align='center' style="position: sticky; bottom: 0; background: #fff; padding: 8px 0 4px; border-top: 1px solid #e0e0e0; margin-top: 8px; z-index: 10;">
-		<%= submit_tag l(:button_save) ,:id => 'wkproductitem_save' %>
-		<% if controller.getItemType == "A" && @inventoryItem && !@inventoryItem.asset_property.is_disposed %>
-			<%= button_tag(l(:label_dispose_asset), type: "button", data: { wk_action: 'href-url', wk_url: url_for(controller: "wkasset", action: "dispose_asset", inventory_item_id: params[:inventory_item_id]) }) %>
-		<% end %>
+	<div class="wkinv-form-actions">
 		<% if modal %>
-			<%= link_to l(:button_cancel), '#', data: { wk_action: 'call', wk_fn: 'hideModal', wk_arg: 'self' } %>
+			<%= link_to l(:button_cancel), '#', :class => 'wkinv-btn-cancel', data: { wk_action: 'call', wk_fn: 'hideModal', wk_arg: 'self' } %>
+		<% else %>
+			<%= link_to l(:button_cancel), url_for(:controller => controller_name, :action => 'index', :tab => controller_name), :class => 'wkinv-btn-cancel' %>
 		<% end %>
+		<% if controller.getItemType == "A" && @inventoryItem && !@inventoryItem.asset_property.is_disposed %>
+			<%= button_tag(l(:label_dispose_asset), type: "button", class: 'wkinv-btn-danger', data: { wk_action: 'href-url', wk_url: url_for(controller: "wkasset", action: "dispose_asset", inventory_item_id: params[:inventory_item_id]) }) %>
+		<% end %>
+		<%= submit_tag l(:button_save), :id => 'wkproductitem_save', :class => 'wkinv-btn-save' %>
 	</div>
 <% end %>
+</div>

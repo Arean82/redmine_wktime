@@ -1,45 +1,141 @@
+<% html_title l(:label_wk_holiday_change_log) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-  <div class="rhr-topbar">
+<%= render partial: "wkholidayadmin/tabs" %>
+<%
+  counts = @change_counts || {}
+  queued_n = counts['queued'].to_i
+  done_n = counts['done'].to_i
+  failed_n = counts['failed'].to_i
+  total_n = queued_n + done_n + failed_n
+%>
+<style>
+  .wkhc-wrap { margin: 6px 0 24px; color: var(--rhr-text, #0f172a); }
+  .wkhc-head-band {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin: 6px 0 14px;
+  }
+  .wkhc-title-row { display: flex; align-items: center; gap: 12px; }
+  .wkhc-title-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 12%, var(--rhr-surface, #fff));
+    color: var(--rhr-primary, #2f4fbf); flex: 0 0 auto;
+  }
+  .wkhc-title-row h1 { margin: 0; padding: 0; border: 0; font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--rhr-text, #0f172a); }
+  .wkhc-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 760px) { .wkhc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .wkhc-kpi {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    border-radius: 12px; border: 1px solid var(--rhr-border, #e2e8f0);
+    background: var(--rhr-surface, #fff); text-decoration: none; color: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .wkhc-kpi:hover { border-color: var(--rhr-primary, #2f4fbf); text-decoration: none; }
+  .wkhc-kpi--active {
+    border-color: var(--rhr-primary, #2f4fbf);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--rhr-primary, #2f4fbf) 14%, transparent);
+  }
+  .wkhc-kpi-val { font-size: 20px; font-weight: 800; line-height: 1.1; color: var(--rhr-text, #0f172a); }
+  .wkhc-kpi-lbl { font-size: 12px; color: var(--rhr-text-muted, #64748b); }
+  .wkhc-kpi-icon { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .wkhc-kpi--blue .wkhc-kpi-icon { background: #eff6ff; color: #2563eb; }
+  .wkhc-kpi--amber .wkhc-kpi-icon { background: #fffbeb; color: #d97706; }
+  .wkhc-kpi--green .wkhc-kpi-icon { background: #f0fdf4; color: #16a34a; }
+  .wkhc-kpi--red .wkhc-kpi-icon { background: #fef2f2; color: #dc2626; }
+  .wkhc-table-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #dbe4f0);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkhc-table-card .rhr-table thead th {
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 9%, var(--rhr-surface, #fff));
+    color: var(--rhr-text, #0f172a);
+    border-bottom: 1px solid color-mix(in srgb, var(--rhr-primary, #2f4fbf) 18%, var(--rhr-border, #cbd5e1));
+  }
+  .wkhc-empty { padding: 36px 20px; text-align: center; color: var(--rhr-text-muted, #64748b); }
+</style>
+
+<div class="wkhc-wrap">
+  <div class="wkhc-head-band">
     <div>
-      <h1><%= l(:label_wk_holiday_change_log) %></h1>
-      <div class="rhr-muted rhr-small"><%= l(:label_wk_holiday_change_log_hint) %></div>
+      <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> / <%= l(:label_wk_holiday_change_log) %>
+      </nav>
+      <div class="wkhc-title-row">
+        <span class="wkhc-title-icon"><%= wk_icon(:file, 22) %></span>
+        <div>
+          <h1><%= l(:label_wk_holiday_change_log) %></h1>
+          <div class="rhr-muted rhr-small"><%= l(:label_wk_holiday_change_log_hint) %></div>
+        </div>
+      </div>
     </div>
     <div class="rhr-actions">
-      <%= link_to l(:label_all), { controller: 'wkholidayadmin', action: 'changes' }, class: "rhr-btn#{@status.blank? ? ' rhr-btn--primary' : ''}" %>
+      <%= link_to "#{l(:label_all)} (#{total_n})", { controller: 'wkholidayadmin', action: 'changes', q: @q.presence }, class: "rhr-btn#{@status.blank? ? ' rhr-btn--primary' : ''}" %>
       <% %w[queued done failed].each do |st| %>
-        <%= link_to l(:"label_wk_change_#{st}"), { controller: 'wkholidayadmin', action: 'changes', status: st },
+        <%= link_to "#{l(:"label_wk_change_#{st}")} (#{counts[st].to_i})",
+                    { controller: 'wkholidayadmin', action: 'changes', status: st, q: @q.presence },
                     class: "rhr-btn#{@status == st ? ' rhr-btn--primary' : ''}" %>
       <% end %>
     </div>
   </div>
-  <%= render partial: "wkholidayadmin/tabs" %>
-  <section class="rhr-card">
+
+  <div class="wkhc-kpis">
+    <%= link_to({ controller: 'wkholidayadmin', action: 'changes' }, class: "wkhc-kpi wkhc-kpi--blue#{@status.blank? ? ' wkhc-kpi--active' : ''}") do %>
+      <span class="wkhc-kpi-icon"><%= wk_icon(:file, 18) %></span>
+      <div><div class="wkhc-kpi-val"><%= total_n %></div><div class="wkhc-kpi-lbl"><%= l(:label_all) %></div></div>
+    <% end %>
+    <%= link_to({ controller: 'wkholidayadmin', action: 'changes', status: 'queued' }, class: "wkhc-kpi wkhc-kpi--amber#{@status == 'queued' ? ' wkhc-kpi--active' : ''}") do %>
+      <span class="wkhc-kpi-icon"><%= wk_icon(:clock, 18) %></span>
+      <div><div class="wkhc-kpi-val"><%= queued_n %></div><div class="wkhc-kpi-lbl"><%= l(:label_wk_change_queued) %></div></div>
+    <% end %>
+    <%= link_to({ controller: 'wkholidayadmin', action: 'changes', status: 'done' }, class: "wkhc-kpi wkhc-kpi--green#{@status == 'done' ? ' wkhc-kpi--active' : ''}") do %>
+      <span class="wkhc-kpi-icon"><%= wk_icon(:check, 18) %></span>
+      <div><div class="wkhc-kpi-val"><%= done_n %></div><div class="wkhc-kpi-lbl"><%= l(:label_wk_change_done) %></div></div>
+    <% end %>
+    <%= link_to({ controller: 'wkholidayadmin', action: 'changes', status: 'failed' }, class: "wkhc-kpi wkhc-kpi--red#{@status == 'failed' ? ' wkhc-kpi--active' : ''}") do %>
+      <span class="wkhc-kpi-icon"><%= wk_icon(:close, 18) %></span>
+      <div><div class="wkhc-kpi-val"><%= failed_n %></div><div class="wkhc-kpi-lbl"><%= l(:label_wk_change_failed) %></div></div>
+    <% end %>
+  </div>
+
+  <%= form_tag({ controller: 'wkholidayadmin', action: 'changes' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+    <%= hidden_field_tag 'status', @status %>
+    <div class="rhr-field"><label for="hc-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'hc-q', :placeholder => 'Employee or calendar...' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkholidayadmin', action: 'changes' }, :class => 'rhr-btn' %>
+  <% end %>
+
+  <section class="wkhc-table-card">
     <% if @changes.any? %>
       <div class="rhr-table-wrap">
         <table class="rhr-table">
           <thead><tr>
-            <th scope="col"><%= l(:label_wk_queued_at) %></th>
+            <th scope="col" style="width:160px;"><%= l(:label_wk_queued_at) %></th>
             <th scope="col"><%= l(:label_wk_reason) %></th>
-            <th scope="col"><%= l(:label_wk_applies_to) %></th>
-            <th scope="col"><%= l(:label_wk_dates) %></th>
-            <th scope="col"><%= l(:field_status) %></th>
-            <th scope="col" style="width:90px;"><%= l(:label_wk_attempts) %></th>
+            <th scope="col" style="width:180px;"><%= l(:label_wk_applies_to) %></th>
+            <th scope="col" style="width:200px;"><%= l(:label_wk_dates) %></th>
+            <th scope="col" style="width:120px;"><%= l(:field_status) %></th>
+            <th scope="col" class="rhr-num" style="width:90px;"><%= l(:label_wk_attempts) %></th>
           </tr></thead>
           <tbody>
             <% @changes.each do |c| %>
               <tr>
-                <td><%= c.queued_at&.strftime('%d/%m/%Y %H:%M') %></td>
-                <td><%= c.reason %></td>
-                <td><%= c.user&.name %></td>
+                <td><%= c.queued_at&.strftime('%d/%m/%Y %H:%M') || '—' %></td>
+                <td><%= c.reason.presence || '—' %></td>
+                <td><strong><%= c.user&.name.presence || '—' %></strong></td>
                 <td><%= c.date_from %> &ndash; <%= c.date_to %></td>
                 <td><span class="rhr-pill rhr-pill--<%= c.status == 'done' ? 'success' : (c.status == 'failed' ? 'danger' : 'warning') %>"><%= l(:"label_wk_change_#{c.status}") %></span></td>
-                <td><%= c.attempts %></td>
+                <td class="rhr-num"><%= c.attempts %></td>
               </tr>
             <% end %>
           </tbody>
         </table>
       </div>
     <% else %>
-      <p class="nodata"><%= l(:label_no_data) %></p>
+      <div class="wkhc-empty"><%= l(:label_no_data) %></div>
     <% end %>
   </section>
+</div>

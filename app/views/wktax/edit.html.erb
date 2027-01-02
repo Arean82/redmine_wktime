@@ -1,18 +1,25 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<%= form_tag({:controller => 'wktax', :action => 'update'}, :method => :post, :id => 'query_form') do %>
-  <%= h hidden_field_tag('tax_id', @taxEntry.blank? ? nil : @taxEntry.id) %>
-  <div class="wk-edit-card">
-    <h3><%= l(:label_tax_detail) %></h3>
-    <div class="wk-edit-row">
-      <label><%= l(:label_taxname) %></label>
-      <%= h text_field_tag("name", @taxEntry.blank? ? nil : @taxEntry.name, size: 20, required: true) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-form-wrap">
+  <h2 class="wkinv-form-heading"><%= l(:label_tax_detail) %></h2>
+  <%= form_tag({:controller => 'wktax', :action => 'update'}, :method => :post, :id => 'query_form') do %>
+    <%= hidden_field_tag('tax_id', @taxEntry.blank? ? nil : @taxEntry.id) %>
+    <div class="wkinv-form-card">
+      <h3><%= l(:label_tax_detail) %></h3>
+      <div class="wkinv-form-grid wkinv-form-grid--2">
+        <div class="wkinv-ff">
+          <label for="name"><%= l(:label_taxname) %> <span style="color:#dc2626;">*</span></label>
+          <%= text_field_tag("name", @taxEntry.blank? ? nil : @taxEntry.name, id: 'name', required: true) %>
+        </div>
+        <div class="wkinv-ff">
+          <label for="rate_pct"><%= l(:label_rate) %> (%) <span style="color:#dc2626;">*</span></label>
+          <%= text_field_tag("rate_pct", @taxEntry.blank? ? nil : @taxEntry.rate_pct, id: 'rate_pct', maxlength: 5, required: true) %>
+        </div>
+      </div>
     </div>
-    <div class="wk-edit-row">
-      <label><%= l(:label_rate) %> (%)</label>
-      <%= h text_field_tag("rate_pct", @taxEntry.blank? ? nil : @taxEntry.rate_pct, size: 10, maxlength: 5, required: true) %>
+    <div class="wkinv-form-actions">
+      <%= link_to l(:button_cancel), { controller: 'wktax', action: 'index' }, class: 'wkinv-btn-cancel' %>
+      <%= submit_tag l(:button_save), id: 'wktax_save', class: 'wkinv-btn-save' %>
     </div>
-    <div class="wk-edit-row">
-      <%= submit_tag l(:button_save), id: 'wktax_save' %>
-    </div>
-  </div>
-<% end %>
+  <% end %>
+</div>

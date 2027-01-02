@@ -1,29 +1,70 @@
-<%= javascript_include_tag 'index', plugin: "redmine_wktime" %>
-<%= stylesheet_link_tag 'wk-time', plugin: "redmine_wktime" %>
+<% html_title l(:label_attribute_group) %>
+<%= javascript_include_tag 'index', plugin: "erpmine" %>
+<%= stylesheet_link_tag 'wk-time', plugin: "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<% name = session[controller_name].try(:[], :name) %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="4" y1="9" x2="20" y2="9"></line>
+        <line x1="4" y1="15" x2="20" y2="15"></line>
+        <line x1="10" y1="3" x2="8" y2="21"></line>
+        <line x1="16" y1="3" x2="14" y2="21"></line>
+      </svg>
+      <div>
+        <h1><%= l(:label_attribute_group) %></h1>
+        <p class="wkinv-subtitle">Organize product attribute groups and variant attributes.</p>
+      </div>
+    </div>
+    <div class="wkinv-actions">
+      <%= render :partial => 'wkproduct/sidebar' %>
+      <%= link_to url_for(:controller => controller_name, :action => 'edit'),
+                  :class => 'wkinv-btn-new',
+                  :data => { wkcrm_modal: '1', wkcrm_title: l(:label_new_attribute_group), wkcrm_list_path: "/#{controller_name}" } do %>
+        <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+        <span><%= l(:label_new_attribute_group) %></span>
+      <% end %>
+    </div>
+  </div>
+  <%= render partial: "wkproduct/render_inventory_tabs" %>
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>" style="margin-bottom:10px;">
+    <%= link_to l(:label_product), { controller: 'wkproduct', action: 'index' } %> / <%= l(:label_attribute_group) %>
+  </nav>
 
-<h2><%= l(:label_attribute_group) %></h2>
-<%= render partial: "wkproduct/render_inventory_tabs" %>
-<% name =session[controller_name].try(:[], :name) %>
-<%= form_tag({:controller => 'wkattributegroup', :action => 'index'}, :method => :get, :id => 'query_form') do %>
-	  <%= hidden_field_tag "searchlist", controller_name %>
-	  <fieldset>
-			<%= hidden_field_tag "tab", "wkattributegroup" %>
-			<label for='name'><%= l(:field_name) %>:</label>
-			<%= text_field_tag 'name', name, :size => 30 %>
-			<%= submit_tag l(:button_apply), :class => "small", :name => nil %>
-			<%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, :class => 'icon icon-reload' %>
-			<div style="float:right;">
-				<%= link_to sprite_icon('add', l(:label_new_attribute_group)), url_for(:controller => controller_name, :action => 'edit'), :class => 'icon icon-add' %>&nbsp;
-				<%= render :partial => 'wkproduct/sidebar' %>
-			</div>
-		</fieldset>
-<% end %>
+  <%= form_tag({:controller => 'wkattributegroup', :action => 'index'}, :method => :get, :id => 'query_form', :class => 'wkinv-filter-card') do %>
+    <%= hidden_field_tag "searchlist", controller_name %>
+    <%= hidden_field_tag "tab", "wkattributegroup" %>
+    <div class="wkinv-filter-row">
+      <div class="wkinv-f">
+        <label for="name"><%= l(:field_name) %></label>
+        <%= text_field_tag 'name', name, :size => 28, :id => 'name', :placeholder => 'Attribute group...' %>
+      </div>
+      <button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+      <%= link_to({tab: controller_name, clear: true}, :class => 'wkinv-btn-clear') do %>
+        <span>&#8635; <%= l(:button_clear) %></span>
+      <% end %>
+    </div>
+  <% end %>
 
-<% if @groupEntries.present? %>
-      <%= render :partial => 'wkattributegroup/group_list'%>
-	<% other_formats_links do |f| %>
-		<%= f.link_to_with_query_parameters 'CSV', {} %>
-	<% end %>
-<% else %>
-	<p class="nodata"><%= l(:label_no_data) %></p>
-<% end %>
+  <% if @groupEntries.present? %>
+    <%= render :partial => 'wkattributegroup/group_list' %>
+    <div class="wkinv-footer-row">
+      <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+      <% other_formats_links do |f| %>
+        <%= f.link_to_with_query_parameters 'CSV', {} %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="wkinv-empty-card">
+      <p class="nodata" style="margin:0 0 12px;"><%= l(:label_no_data) %></p>
+      <%= link_to url_for(:controller => controller_name, :action => 'edit'),
+                  :class => 'wkinv-btn-new',
+                  :data => { wkcrm_modal: '1', wkcrm_title: l(:label_new_attribute_group), wkcrm_list_path: "/#{controller_name}" } do %>
+        <span aria-hidden="true">+</span><span><%= l(:label_new_attribute_group) %></span>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+<%= render partial: 'wkbase/crm_modal' %>

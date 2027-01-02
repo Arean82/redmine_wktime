@@ -1437,3 +1437,18 @@ pt-BR:
   label_date_from: "From"
   label_date_to: "To"
   field_spent_type: "Spent Type"
+
+  # Added from upstream ERPmine 5.2
+  wk_status_partially_submitted: Partially Submitted
+  wk_status_partially_approved: Partially Approved
+  wk_status_partially_rejected: Partially Rejected
+  label_wk_project_total: Project total
+  label_quick_create_error: "Não foi possível criar o novo valor."
+  label_quick_required_error: "Preencha os campos obrigatórios."
+  label_new_uom: "Nova unidade de medida"
+  label_save_add_item: "Salvar e adicionar item"
+  error_product_save_failed: "Não foi possível salvar o produto."
+  label_variants: "Variantes"
+  label_new_variant_value: "Novo %{group}"
+  error_invalid_variant_attributes: "Escolha no máximo um valor de cada grupo de atributos deste produto."
+  label_brands: Marcas

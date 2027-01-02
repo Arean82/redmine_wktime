@@ -1,12 +1,23 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <% latest = @payslips.first %>
 <% status_tone = { 'paid' => 'success', 'issued' => 'success', 'draft' => 'neutral', 'superseded' => 'warning', 'withdrawn' => 'neutral' } %>
 <% period_text = lambda { |p| p.period_range_label } %>
 <div class="rhr-topbar">
   <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_my_payslips) %>
+    </nav>
     <h1><%= l(:label_wk_my_payslips) %></h1>
   </div>
 </div>
+
+<%= form_tag({ controller: 'wkmypayslip', action: 'index' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+  <div class="rhr-field"><label for="mps-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'mps-q' %></div>
+  <div class="rhr-field"><label for="mps-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Draft', 'draft'], ['Issued', 'issued'], ['Paid', 'paid'], ['Superseded', 'superseded'], ['Withdrawn', 'withdrawn']], @status_filter.to_s), :id => 'mps-status' %></div>
+  <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+  <%= link_to l(:button_clear), { controller: 'wkmypayslip', action: 'index' }, :class => 'rhr-btn' %>
+<% end %>
 
 <section class="rhr-card">
   <% if latest.present? %>

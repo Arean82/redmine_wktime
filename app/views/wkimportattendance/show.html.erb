@@ -1,29 +1,39 @@
-<h2><%= l(:label_import_attendance) %></h2>
-<% if @errorMsg.blank? %>
-	<% if  @importCount > 0 %>
-	  <p style="color:green;"><%= l(:notice_import_finished, :count => @importCount) %></p>
-	<% end %>
-
-	<% if !@errorHash.blank? && @errorHash.count > 0 %>
-	  <p style="color:red;"><%= l(:notice_import_finished_with_errors, :count => @errorHash.count, :total => (@errorHash.count + @importCount)) %></p>
-
-	  <table id="unsaved-items" class="list">
-		<thead>
-		<tr>
-		  <th scope="col">Row</th>
-		  <th scope="col">Message</th>
-		</tr>
-		</thead>
-		<tbody>
-		<% @errorHash.each do |item| %>
-		<tr>
-		  <td><%= item[0] %></td>
-		  <td><%= simple_format_without_paragraph item[1] %></td>
-		</tr>
-		<% end %>
-		</tbody>
-	  </table>
-	<% end %>
-<% else %>
-	<p style="color:red;"><%= @errorMsg.html_safe %></p>
-<% end %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <div><h1><%= l(:label_import_attendance) %></h1></div>
+    </div>
+  </div>
+  <div class="wkinv-form-card">
+    <% if @errorMsg.blank? %>
+      <% if @importCount > 0 %>
+        <div class="flash notice"><%= l(:notice_import_finished, :count => @importCount) %></div>
+      <% end %>
+      <% if @errorHash.present? && @errorHash.count > 0 %>
+        <div class="flash error"><%= l(:notice_import_finished_with_errors, :count => @errorHash.count, :total => (@errorHash.count + @importCount)) %></div>
+        <div class="wkinv-table-card" style="margin-top:12px;">
+          <table id="unsaved-items" class="wk-list-table">
+            <thead>
+              <tr>
+                <th scope="col" style="width:80px;">Row</th>
+                <th scope="col">Message</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @errorHash.each do |item| %>
+                <tr>
+                  <td><%= item[0] %></td>
+                  <td><%= simple_format_without_paragraph item[1] %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    <% else %>
+      <div class="flash error"><%= @errorMsg.html_safe %></div>
+    <% end %>
+  </div>
+</div>

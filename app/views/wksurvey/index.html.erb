@@ -1,14 +1,79 @@
-<%= title controller.ItemLabel %>
-<%= javascript_include_tag 'index', plugin: "redmine_wktime" %>
-<%= stylesheet_link_tag 'wk-time', plugin: "redmine_wktime" %>
-<%= render :partial => 'index_filter' %>
+<% html_title controller.ItemLabel %>
+<%= javascript_include_tag 'index', plugin: "erpmine" %>
+<%= stylesheet_link_tag 'wk-time', plugin: "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<%
+  entries = @all_surveys || []
+  open_n = entries.count { |e| e.status == 'O' }
+  draft_n = entries.count { |e| e.status == 'N' }
+  closed_n = entries.count { |e| e.status == 'C' }
+  new_survey_url = url_for(:project_id => params[:project_id], :controller => "wksurvey", :action => "edit")
+%>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 11l3 3L22 4"></path>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+      </svg>
+      <div>
+        <h1><%= controller.ItemLabel %></h1>
+        <p class="wkinv-subtitle">Create surveys, collect responses, and analyze results.</p>
+      </div>
+    </div>
+    <% if @survey_perm %>
+      <div class="wkinv-actions">
+        <%= link_to new_survey_url,
+                    :class => 'wkinv-btn-new',
+                    :data => { wkcrm_modal: '1', wkcrm_title: controller.newItemLabel, wkcrm_list_path: "/#{controller_name}" } do %>
+          <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+          <span><%= controller.newItemLabel %></span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
 
-<% if @all_surveys.present? %>
-	<%= render :partial => 'survey_list' %>
-    <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
-	<% other_formats_links do |f| %>
-		<%= f.link_to_with_query_parameters 'CSV', {} %>
-	<% end %>
-<% else %>
-	<p class="nodata"><%= l(:label_no_data) %></p>
-<% end %>
+  <div class="wkinv-kpis" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+    <div class="wkinv-kpi wkinv-kpi--blue">
+      <span class="wkinv-kpi-icon"><%= wk_icon(:file, 18) %></span>
+      <div><div class="wkinv-kpi-val"><%= @entry_count.to_i %></div><div class="wkinv-kpi-lbl"><%= controller.ItemLabel %></div></div>
+    </div>
+    <div class="wkinv-kpi wkinv-kpi--green">
+      <span class="wkinv-kpi-icon"><%= wk_icon(:check, 18) %></span>
+      <div><div class="wkinv-kpi-val"><%= open_n %></div><div class="wkinv-kpi-lbl">Open (this page)</div></div>
+    </div>
+    <div class="wkinv-kpi wkinv-kpi--amber">
+      <span class="wkinv-kpi-icon"><%= wk_icon(:clock, 18) %></span>
+      <div><div class="wkinv-kpi-val"><%= draft_n %></div><div class="wkinv-kpi-lbl">New (this page)</div></div>
+    </div>
+    <div class="wkinv-kpi wkinv-kpi--violet">
+      <span class="wkinv-kpi-icon"><%= wk_icon(:chart, 18) %></span>
+      <div><div class="wkinv-kpi-val"><%= closed_n %></div><div class="wkinv-kpi-lbl">Closed (this page)</div></div>
+    </div>
+  </div>
+
+  <%= render :partial => 'index_filter' %>
+
+  <% if @all_surveys.present? %>
+    <%= render :partial => 'survey_list' %>
+    <div class="wkinv-footer-row">
+      <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+      <% other_formats_links do |f| %>
+        <%= f.link_to_with_query_parameters 'CSV', {} %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="wkinv-empty-card">
+      <p class="nodata" style="margin:0 0 12px;"><%= l(:label_no_data) %></p>
+      <% if @survey_perm %>
+        <%= link_to new_survey_url,
+                    :class => 'wkinv-btn-new',
+                    :data => { wkcrm_modal: '1', wkcrm_title: controller.newItemLabel, wkcrm_list_path: "/#{controller_name}" } do %>
+          <span aria-hidden="true">+</span><span><%= controller.newItemLabel %></span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+<%= render partial: 'wkbase/crm_modal' %>

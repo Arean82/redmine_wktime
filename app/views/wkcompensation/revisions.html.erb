@@ -1,50 +1,254 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: "wkcompensation/tabs" %>
-<div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_comp_revisions) %></h2><div class="rhr-muted rhr-small"><%= @revisions.size %> <%= @revisions.size == 1 ? "revision" : "revisions" %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_compensation), { controller: 'wkcompensation', action: 'index' }, icon: :chevron) %></div>
-</div>
-<%= form_tag({ controller: 'wkcompensation', action: 'revisions' }, :method => :get) do %>
-  <div class="rhr-filters">
-    <label for="status"><%= l(:field_status) %></label>
-    <%= select_tag 'status', options_for_select(WkCompensationRevision::STATUSES, @status), :include_blank => true %>
-    <div class="rhr-actions">
-      <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:filter) %><span><%= l(:button_apply) %></span><% end %>
+<%
+  status_tone = {
+    'applied' => 'success',
+    'approved' => 'info',
+    'submitted' => 'info',
+    'draft' => 'warning',
+    'rejected' => 'danger'
+  }
+  is_admin = validateERPPermission('A_EMP')
+  has_row_actions = is_admin && @revisions.any? { |r| %w[draft submitted approved].include?(r.status) }
+%>
+
+<style>
+  .wkrev-wrap {
+    margin: 4px 0 32px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkrev-bc { font-size: 13px; color: #64748b; margin: 2px 0 8px; }
+  .wkrev-bc a { color: #1d4ed8; text-decoration: none; font-weight: 500; }
+  .wkrev-bc a:hover { text-decoration: underline; }
+  .wkrev-head { margin: 0 0 14px; }
+  .wkrev-title { display: flex; align-items: center; gap: 11px; }
+  .wkrev-title svg { width: 28px; height: 28px; color: #1d4ed8; flex-shrink: 0; }
+  .wkrev-title h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 26px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.15;
+  }
+  .wkrev-count { font-size: 13px; color: #475569; margin-top: 4px; }
+  .wkrev-filter-card {
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 12px;
+    padding: 12px 18px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wkrev-filter-card label {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    width: auto;
+    float: none;
+  }
+  .wkrev-filter-card select {
+    height: 36px;
+    min-width: 150px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 13.5px;
+  }
+  button.wkrev-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 7px;
+    border: 1px solid #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button.wkrev-btn-primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+  .wkrev-table-card {
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .wkrev-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+  table.wkrev-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 14px;
+    background: #fff;
+    min-width: 680px;
+  }
+  table.wkrev-table thead th {
+    background: #eaf1fc;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 11px 16px;
+    border-bottom: 1px solid #cbd5e1;
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.wkrev-table tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  table.wkrev-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkrev-table tbody tr:hover td { background: #f8fbff; }
+  .wkrev-emp {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+    color: #0f172a;
+  }
+  .wkrev-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #edf4ff;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkrev-avatar svg { width: 17px; height: 17px; }
+  .wkrev-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wkrev-pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .wkrev-pill--success { background: #dcfce7; color: #15803d; }
+  .wkrev-pill--info { background: #dbeafe; color: #1d4ed8; }
+  .wkrev-pill--warning { background: #fef3c7; color: #b45309; }
+  .wkrev-pill--danger { background: #fee2e2; color: #b91c1c; }
+</style>
+
+<div class="wkrev-wrap">
+  <nav class="wkrev-bc" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_compensation), { controller: 'wkcompensation', action: 'index' } %> / <%= l(:label_wk_comp_revisions) %>
+  </nav>
+
+  <div class="wkrev-head">
+    <div class="wkrev-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg>
+      <h1><%= l(:label_wk_comp_revisions) %></h1>
     </div>
+    <div class="wkrev-count"><%= @revisions.size %> <%= @revisions.size == 1 ? 'revision' : 'revisions' %></div>
   </div>
-<% end %>
-<div class="rhr-card">
-  <% if @revisions.any? %>
-    <table class="rhr-table">
-      <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col" style="width:120px;"><%= l(:label_wk_comp_effective_from) %></th><th scope="col" style="width:110px;"><%= l(:field_wk_amount) %></th><th scope="col" style="width:90px;"><%= l(:label_wk_comp_currency) %></th><th scope="col"><%= l(:label_wk_comp_structures) %></th><th scope="col" style="width:100px;"><%= l(:field_status) %></th><th scope="col" class="actions"></th></tr></thead>
-      <tbody>
-        <% @revisions.each do |r| %>
-          <tr>
-            <td><%= r.employee&.name %></td><td><%= r.effective_from %></td><td><%= r.base_amount %></td>
-            <td><%= r.currency %></td><td><%= r.structure&.name %></td><td><%= r.status %></td>
-            <td class="actions">
-              <% if r.status == 'draft' && validateERPPermission('A_EMP') %>
-                <%= form_tag({ controller: 'wkcompensation', action: 'revision_decide', id: r.id }, :method => :post, :style => 'display:inline;') do %>
-                  <%= hidden_field_tag 'decision', 'submitted' %>
-                  <%= button_tag(:class => 'wk-btn rhr-btn--primary wk-btn-icon', :name => nil, :title => l(:button_submit)) do %><%= wk_icon(:check, 16) %><% end %>
-                <% end %>
-              <% elsif r.status == 'submitted' && validateERPPermission('A_EMP') %>
-                <%= form_tag({ controller: 'wkcompensation', action: 'revision_decide', id: r.id }, :method => :post, :style => 'display:inline;') do %>
-                  <%= hidden_field_tag 'decision', 'approved' %>
-                  <%= button_tag(:class => 'wk-btn rhr-btn--primary wk-btn-icon', :name => nil, :title => l(:button_wk_approve)) do %><%= wk_icon(:check, 16) %><% end %>
-                <% end %>
-              <% elsif r.status == 'approved' && validateERPPermission('A_EMP') %>
-                <%= form_tag({ controller: 'wkcompensation', action: 'revision_apply', id: r.id }, :method => :post, :style => 'display:inline;') do %>
-                  <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:check, 16) %><span><%= l(:label_wk_comp_apply) %></span><% end %>
-                <% end %>
-              <% end %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
+
+  <%= form_tag({ controller: 'wkcompensation', action: 'revisions' }, :method => :get, :class => 'wkrev-filter-card', :role => 'search') do %>
+    <label for="status"><%= l(:field_status) %></label>
+    <%= select_tag 'status', options_for_select([[l(:label_wk_all), '']] + WkCompensationRevision::STATUSES.map { |s| [s.capitalize, s] }, @status.to_s), :id => 'status' %>
+    <button type="submit" class="wkrev-btn-primary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      <span><%= l(:button_apply) %></span>
+    </button>
   <% end %>
+
+  <div class="wkrev-table-card">
+    <% if @revisions.any? %>
+      <div class="wkrev-table-wrap">
+        <table class="wkrev-table">
+          <thead>
+            <tr>
+              <th scope="col" style="padding-left:58px;"><%= l(:label_employee) %></th>
+              <th scope="col" style="width:150px;"><%= l(:label_wk_comp_effective_from) %></th>
+              <th scope="col" style="width:130px;"><%= l(:field_wk_amount) %></th>
+              <th scope="col" style="width:110px;"><%= l(:label_wk_comp_currency) %></th>
+              <th scope="col"><%= l(:label_wk_comp_structures) %></th>
+              <th scope="col" style="width:130px;"><%= l(:field_status) %></th>
+              <% if has_row_actions %>
+                <th scope="col" style="width:130px;"></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <% @revisions.each do |r| %>
+              <% tone = status_tone[r.status] || 'info' %>
+              <tr>
+                <td>
+                  <div class="wkrev-emp">
+                    <span class="wkrev-avatar" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                    </span>
+                    <span><%= r.employee&.name %></span>
+                  </div>
+                </td>
+                <td><%= r.effective_from %></td>
+                <td><%= number_with_delimiter(r.base_amount) %></td>
+                <td><%= r.currency %></td>
+                <td><%= r.structure&.name %></td>
+                <td><span class="wkrev-pill wkrev-pill--<%= tone %>"><%= r.status.to_s.capitalize %></span></td>
+                <% if has_row_actions %>
+                  <td style="text-align:right;white-space:nowrap;">
+                    <% if r.status == 'draft' %>
+                      <%= form_tag({ controller: 'wkcompensation', action: 'revision_decide', id: r.id }, :method => :post, :style => 'display:inline;margin:0;') do %>
+                        <%= hidden_field_tag 'decision', 'submitted' %>
+                        <button type="submit" class="wkrev-btn-primary" style="height:30px;padding:0 10px;font-size:12px;"><%= l(:button_submit) %></button>
+                      <% end %>
+                    <% elsif r.status == 'submitted' %>
+                      <%= form_tag({ controller: 'wkcompensation', action: 'revision_decide', id: r.id }, :method => :post, :style => 'display:inline;margin:0;') do %>
+                        <%= hidden_field_tag 'decision', 'approved' %>
+                        <button type="submit" class="wkrev-btn-primary" style="height:30px;padding:0 10px;font-size:12px;"><%= l(:button_wk_approve) %></button>
+                      <% end %>
+                    <% elsif r.status == 'approved' %>
+                      <%= form_tag({ controller: 'wkcompensation', action: 'revision_apply', id: r.id }, :method => :post, :style => 'display:inline;margin:0;') do %>
+                        <button type="submit" class="wkrev-btn-primary" style="height:30px;padding:0 10px;font-size:12px;"><%= l(:label_wk_comp_apply) %></button>
+                      <% end %>
+                    <% end %>
+                  </td>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="nodata"><%= l(:label_no_data) %></p>
+    <% end %>
+  </div>
 </div>

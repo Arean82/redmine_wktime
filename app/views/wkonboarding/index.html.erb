@@ -1,53 +1,656 @@
-<%= stylesheet_link_tag 'wk-modern', plugin: 'redmine_wktime' %>
+<%
+  is_me = @user.id == User.current.id
+  is_admin = validateERPPermission('A_EMP')
+  cat_opts = [[l(:label_wk_all), '']] + (@categories || []).map { |c| [c, c] }
+%>
+<%= stylesheet_link_tag 'wk-modern', plugin: 'erpmine' %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 
-<div class="rhr-topbar">
-  <div>
-    <h1><%= @user.id == User.current.id ? l(:label_wk_my_tasks) : "#{l(:label_wk_employee_onboarding)} — #{@user.name}" %></h1>
+<style>
+  .wkmt-wrap {
+    margin: 4px 0 32px;
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkmt-wrap *, .wkmt-wrap *::before, .wkmt-wrap *::after { box-sizing: border-box; }
+  .wkmt-crumb {
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+    margin: 0 0 10px;
+  }
+  .wkmt-crumb a {
+    color: var(--rhr-primary, #2f4fbf) !important;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .wkmt-crumb a:hover { text-decoration: underline; }
+
+  /* Header with 4 KPI cards */
+  .wkmt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin: 0 0 18px;
+  }
+  .wkmt-head-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 240px;
+  }
+  .wkmt-head-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkmt-head-icon svg { width: 24px; height: 24px; }
+  .wkmt-head h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 25px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+    line-height: 1.15;
+  }
+  .wkmt-sub {
+    margin: 3px 0 0;
+    font-size: 13.5px;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wkmt-kpis {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wkmt-kpi {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 146px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.06));
+  }
+  .wkmt-kpi-ico {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkmt-kpi-ico svg { width: 19px; height: 19px; }
+  .wkmt-kpi-ico--total { background: var(--rhr-primary-soft, #e8edfb); color: var(--rhr-primary, #2f4fbf); }
+  .wkmt-kpi-ico--pending { background: var(--rhr-warning-bg, #fdf1dc); color: var(--rhr-warning-fg, #8a4b00); }
+  .wkmt-kpi-ico--done { background: var(--rhr-success-bg, #e3f4ea); color: var(--rhr-success-fg, #17663a); }
+  .wkmt-kpi-ico--overdue { background: var(--rhr-danger-bg, #fbe5e5); color: var(--rhr-danger-fg, #a12222); }
+  .wkmt-kpi-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .wkmt-kpi-lbl {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--rhr-text-muted, #556070);
+    margin-top: 2px;
+  }
+
+  /* Filter card */
+  .wkmt-filter-card {
+    display: block;
+    width: 100%;
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.06));
+    padding: 13px 16px;
+    margin: 0 0 16px;
+  }
+  .wkmt-filter-card form {
+    display: flex !important;
+    align-items: flex-end !important;
+    gap: 14px !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .wkmt-search-wrap {
+    position: relative;
+    flex: 1.4 1 220px;
+    min-width: 180px;
+  }
+  .wkmt-search-wrap svg {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 15px;
+    color: var(--rhr-text-muted, #556070);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .wkmt-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 0.9 1 150px;
+    min-width: 135px;
+  }
+  .wkmt-field label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+  }
+  .wkmt-filter-card input[type="search"],
+  .wkmt-filter-card select {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 36px !important;
+    border-radius: 7px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 13px !important;
+    margin: 0 !important;
+  }
+  .wkmt-filter-card .wkmt-search-wrap input[type="search"] { padding: 0 12px 0 34px !important; }
+  .wkmt-filter-card select {
+    padding: 0 26px 0 10px !important;
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+  }
+  .wkmt-filter-card input:focus,
+  .wkmt-filter-card select:focus {
+    outline: none !important;
+    border-color: var(--rhr-focus, #2f4fbf) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent) !important;
+  }
+  .wkmt-divider {
+    width: 1px;
+    height: 34px;
+    background: var(--rhr-border, #d9dee6);
+    flex-shrink: 0;
+  }
+  @media (max-width: 860px) { .wkmt-divider { display: none; } }
+
+  /* Toggle switch */
+  .wkmt-switch-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 36px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--rhr-text, #1b2230);
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .wkmt-switch-wrap input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .wkmt-switch-track {
+    position: relative;
+    width: 38px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--rhr-border-strong, #b9c1cd);
+    transition: background 0.15s ease;
+    flex-shrink: 0;
+  }
+  .wkmt-switch-track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+  .wkmt-switch-wrap input:checked + .wkmt-switch-track {
+    background: var(--rhr-primary, #2f4fbf);
+  }
+  .wkmt-switch-wrap input:checked + .wkmt-switch-track::after {
+    transform: translateX(16px);
+  }
+
+  /* Buttons */
+  .wkmt-filter-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+  .wkmt-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    padding: 0 18px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    white-space: nowrap;
+    vertical-align: middle !important;
+  }
+  .wkmt-btn-primary {
+    background: var(--rhr-primary, #2f4fbf) !important;
+    border: 1px solid var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-on-primary, #fff) !important;
+  }
+  .wkmt-btn-primary:hover {
+    background: var(--rhr-primary-hover, #243f9e) !important;
+    border-color: var(--rhr-primary-hover, #243f9e) !important;
+  }
+  .wkmt-btn-secondary {
+    background: var(--rhr-surface, #fff) !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  .wkmt-btn-secondary:hover { background: var(--rhr-surface-hover, #eef1f6) !important; }
+
+  /* Table card */
+  .wkmt-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.06));
+    overflow: hidden;
+  }
+  .wkmt-table-wrap { overflow-x: auto; }
+  table.wkmt-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  table.wkmt-table thead th {
+    text-align: left;
+    padding: 12px 16px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-text, #1b2230);
+    font-size: 12.5px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    white-space: nowrap;
+  }
+  table.wkmt-table thead th.wkmt-center,
+  table.wkmt-table tbody td.wkmt-center { text-align: center; }
+  table.wkmt-table tbody td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    color: var(--rhr-text, #1b2230);
+    vertical-align: middle;
+  }
+  table.wkmt-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkmt-table tbody tr:hover td { background: var(--rhr-surface-hover, #eef1f6); }
+  .wkmt-task-name { font-weight: 700; color: var(--rhr-text, #1b2230); }
+  .wkmt-task-note { display: block; font-size: 12px; font-weight: 500; color: var(--rhr-text-muted, #556070); margin-top: 2px; }
+  .wkmt-th-ico { display: inline-flex; align-items: center; gap: 6px; }
+  .wkmt-th-ico svg { width: 14px; height: 14px; color: var(--rhr-text, #1b2230); }
+  .wkmt-date-cell { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .wkmt-date-cell svg { width: 14px; height: 14px; color: var(--rhr-text-muted, #556070); }
+
+  /* Category pill */
+  .wkmt-cat {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wkmt-cat svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .wkmt-cat--it { background: var(--rhr-primary-soft, #e8edfb); color: var(--rhr-primary, #2f4fbf); }
+  .wkmt-cat--training { background: #efe9fe; color: #6d28d9; }
+  .wkmt-cat--hr { background: var(--rhr-success-bg, #e3f4ea); color: var(--rhr-success-fg, #17663a); }
+  .wkmt-cat--default { background: var(--rhr-neutral-bg, #eceef2); color: var(--rhr-neutral-fg, #444d5c); }
+
+  /* Status pill */
+  .wkmt-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wkmt-status .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .wkmt-status--pending, .wkmt-status--in_progress { background: var(--rhr-warning-bg, #fdf1dc); color: var(--rhr-warning-fg, #8a4b00); }
+  .wkmt-status--completed { background: var(--rhr-success-bg, #e3f4ea); color: var(--rhr-success-fg, #17663a); }
+  .wkmt-status--skipped, .wkmt-status--cancelled { background: var(--rhr-neutral-bg, #eceef2); color: var(--rhr-neutral-fg, #444d5c); }
+
+  /* Row action icons */
+  .wkmt-row-acts { display: inline-flex; align-items: center; gap: 6px; }
+  a.wkmt-ico-btn, button.wkmt-ico-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    border: 1px solid var(--rhr-border, #d9dee6) !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    text-decoration: none !important;
+    cursor: pointer;
+  }
+  a.wkmt-ico-btn:hover, button.wkmt-ico-btn:hover {
+    background: var(--rhr-primary-soft, #e8edfb) !important;
+    border-color: var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-primary, #2f4fbf) !important;
+  }
+  a.wkmt-ico-btn svg, button.wkmt-ico-btn svg { width: 15px; height: 15px; }
+
+  .wkmt-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--rhr-border, #d9dee6);
+    background: var(--rhr-surface, #fff);
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wkmt-empty {
+    padding: 36px 18px;
+    text-align: center;
+    color: var(--rhr-text-muted, #556070);
+    font-size: 13.5px;
+  }
+
+  /* Task detail dialog */
+  dialog.wkmt-dlg {
+    padding: 0; border: 0; border-radius: 12px;
+    width: min(500px, calc(100vw - 32px)); max-width: 100%; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff); color: var(--rhr-text, #1b2230);
+  }
+  dialog.wkmt-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkmt-dlg-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 18px; background: var(--rhr-primary, #2f4fbf); color: var(--rhr-on-primary, #fff);
+  }
+  .wkmt-dlg-head h2 { margin: 0; padding: 0; border: 0; font-size: 16.5px; font-weight: 700; color: var(--rhr-on-primary, #fff); }
+  .wkmt-dlg-close { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: #fff; font-size: 22px; cursor: pointer; }
+  .wkmt-dlg-body { padding: 16px 18px; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px 14px; font-size: 13.5px; }
+  .wkmt-dlg-lbl { font-weight: 700; color: var(--rhr-text-muted, #556070); }
+  .wkmt-dlg-foot { display: flex; justify-content: flex-end; padding: 12px 18px; border-top: 1px solid var(--rhr-border, #d9dee6); }
+</style>
+
+<div class="wkmt-wrap">
+  <nav class="wkmt-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= is_me ? l(:label_wk_my_tasks) : l(:label_wk_employee_onboarding) %>
+  </nav>
+
+  <div class="wkmt-head">
+    <div class="wkmt-head-left">
+      <div class="wkmt-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          <path d="m9 16 2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <h1><%= is_me ? 'My Tasks' : "#{l(:label_wk_employee_onboarding)} — #{@user.name}" %></h1>
+        <div class="wkmt-sub">Tasks assigned to you and their current status.</div>
+      </div>
+    </div>
+
+    <div class="wkmt-kpis">
+      <div class="wkmt-kpi">
+        <span class="wkmt-kpi-ico wkmt-kpi-ico--total" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        </span>
+        <div>
+          <div class="wkmt-kpi-val"><%= @total_count.to_i %></div>
+          <div class="wkmt-kpi-lbl">Total Tasks</div>
+        </div>
+      </div>
+      <div class="wkmt-kpi">
+        <span class="wkmt-kpi-ico wkmt-kpi-ico--pending" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </span>
+        <div>
+          <div class="wkmt-kpi-val"><%= @pending_count.to_i %></div>
+          <div class="wkmt-kpi-lbl">Pending</div>
+        </div>
+      </div>
+      <div class="wkmt-kpi">
+        <span class="wkmt-kpi-ico wkmt-kpi-ico--done" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </span>
+        <div>
+          <div class="wkmt-kpi-val"><%= @completed_count.to_i %></div>
+          <div class="wkmt-kpi-lbl">Completed</div>
+        </div>
+      </div>
+      <div class="wkmt-kpi">
+        <span class="wkmt-kpi-ico wkmt-kpi-ico--overdue" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        </span>
+        <div>
+          <div class="wkmt-kpi-val"><%= @overdue_count.to_i %></div>
+          <div class="wkmt-kpi-lbl">Overdue</div>
+        </div>
+      </div>
+    </div>
   </div>
-  <div class="rhr-actions">
-    <%= link_to l(:label_wk_onboarding_templates), { controller: 'wkonboarding', action: 'templates' }, class: 'rhr-btn rhr-btn--ghost' %>
-    <% if @user.id != User.current.id %>
-      <%= link_to l(:label_wk_back_to_me), { controller: 'wkonboarding', action: 'index' }, class: 'rhr-btn rhr-btn--ghost' %>
+
+  <div class="wkmt-filter-card">
+    <%= form_tag({ controller: 'wkonboarding', action: 'index' }, :method => :get, :role => 'search') do %>
+      <%= hidden_field_tag('user_id', @user.id) unless is_me %>
+      <div class="wkmt-search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <%= search_field_tag 'q', @q, :id => 'ob-q', :placeholder => 'Search tasks...', 'aria-label' => l(:label_wk_search) %>
+      </div>
+      <div class="wkmt-divider" aria-hidden="true"></div>
+      <div class="wkmt-field">
+        <label for="ob-status"><%= l(:field_status) %></label>
+        <%= select_tag 'status',
+              options_for_select([[l(:label_wk_all), ''], ['Pending', 'pending'], ['In progress', 'in_progress'], ['Completed', 'completed'], ['Skipped', 'skipped'], ['Cancelled', 'cancelled']], @status_filter.to_s),
+              :id => 'ob-status' %>
+      </div>
+      <div class="wkmt-field">
+        <label for="ob-cat"><%= l(:label_wk_category) %></label>
+        <%= select_tag 'category', options_for_select(cat_opts, @category_filter.to_s), :id => 'ob-cat' %>
+      </div>
+      <div class="wkmt-divider" aria-hidden="true"></div>
+      <label class="wkmt-switch-wrap" for="ob-finished">
+        <input type="checkbox" id="ob-finished" name="include_finished" value="1" <%= @include_finished ? 'checked' : '' %>>
+        <span class="wkmt-switch-track" aria-hidden="true"></span>
+        <span>Include finished tasks</span>
+      </label>
+      <div class="wkmt-filter-btns">
+        <button type="submit" class="wkmt-btn wkmt-btn-primary"><%= l(:button_apply) %></button>
+        <%= link_to l(:button_clear), { controller: 'wkonboarding', action: 'index', user_id: (is_me ? nil : @user.id) }, :class => 'wkmt-btn wkmt-btn-secondary' %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="wkmt-card">
+    <% if @tasks.any? %>
+      <div class="wkmt-table-wrap">
+        <table class="wkmt-table">
+          <caption class="rhr-visually-hidden"><%= l(:label_wk_my_tasks) %></caption>
+          <thead>
+            <tr>
+              <th scope="col" class="wkmt-center" style="width:46px;"><input type="checkbox" disabled aria-label="Select task"></th>
+              <th scope="col"><%= l(:label_wk_task) %></th>
+              <th scope="col" style="width:150px;"><%= l(:label_wk_category) %></th>
+              <th scope="col" style="width:140px;"><%= l(:field_status) %></th>
+              <th scope="col" style="width:140px;">
+                <span class="wkmt-th-ico">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                  <span><%= l(:label_wk_due) %></span>
+                </span>
+              </th>
+              <th scope="col" style="width:140px;">
+                <span class="wkmt-th-ico">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                  <span><%= l(:label_wk_completed) %></span>
+                </span>
+              </th>
+              <th scope="col" class="wkmt-center" style="width:96px;"><%= l(:label_wk_actions) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @tasks.each do |t| %>
+              <%
+                cat = t.category.to_s
+                cat_key = cat.downcase.include?('it') ? 'it' : (cat.downcase.include?('train') ? 'training' : (cat.downcase.include?('hr') ? 'hr' : 'default'))
+                st = t.status.to_s
+                st_label = st.tr('_', ' ').capitalize
+              %>
+              <tr>
+                <td class="wkmt-center">
+                  <%= form_tag({ controller: 'wkonboarding', action: 'toggle', user_id: @user.id }, method: :post, id: "toggle_#{t.id}", style: 'display:none;') do %>
+                    <%= hidden_field_tag 'task_id', t.id %>
+                  <% end %>
+                  <%= check_box_tag 'done', '1', st == 'completed', form: "toggle_#{t.id}", data: { wk_action: 'submit-form' } %>
+                </td>
+                <td>
+                  <span class="wkmt-task-name"><%= t.name %></span>
+                  <% if t.notes.present? %><span class="wkmt-task-note"><%= t.notes %></span><% end %>
+                </td>
+                <td>
+                  <% if cat.present? %>
+                    <span class="wkmt-cat wkmt-cat--<%= cat_key %>">
+                      <% if cat_key == 'it' %>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                      <% elsif cat_key == 'training' %>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                      <% else %>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                      <% end %>
+                      <span><%= cat %></span>
+                    </span>
+                  <% else %>
+                    &mdash;
+                  <% end %>
+                </td>
+                <td>
+                  <span class="wkmt-status wkmt-status--<%= st %>">
+                    <span class="dot"></span><span><%= st_label %></span>
+                  </span>
+                </td>
+                <td>
+                  <% if t.due_date.present? %>
+                    <span class="wkmt-date-cell">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                      <span><%= t.due_date %></span>
+                    </span>
+                  <% else %>
+                    &mdash;
+                  <% end %>
+                </td>
+                <td><%= t.completed_on.presence || '–' %></td>
+                <td class="wkmt-center">
+                  <div class="wkmt-row-acts">
+                    <button type="button" class="wkmt-ico-btn" title="View task" aria-label="View task"
+                            data-wkmt-view
+                            data-name="<%= h(t.name) %>"
+                            data-category="<%= h(cat.presence || '–') %>"
+                            data-status="<%= h(st_label) %>"
+                            data-due="<%= h(t.due_date.to_s.presence || '–') %>"
+                            data-completed="<%= h(t.completed_on.to_s.presence || '–') %>"
+                            data-notes="<%= h(t.notes.to_s.presence || '–') %>">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                    <% if is_admin %>
+                      <%= link_to({ controller: 'wkonboarding', action: 'destroy', task_id: t.id, user_id: @user.id },
+                                  method: :delete, class: 'wkmt-ico-btn',
+                                  data: { confirm: l(:text_are_you_sure) }, title: l(:button_delete), 'aria-label' => l(:button_delete)) do %>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                      <% end %>
+                    <% end %>
+                  </div>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <div class="wkmt-footer">Showing 1 &ndash; <%= @tasks.size %> of <%= @tasks.size %></div>
+    <% else %>
+      <div class="wkmt-empty"><%= l(:label_wk_no_onboarding_tasks) %></div>
     <% end %>
   </div>
 </div>
 
-<p class="rhr-small"><a href="<%= url_for(controller: 'wkonboarding', action: 'index', user_id: @user.id, include_finished: (@include_finished ? nil : '1')) %>"><%= @include_finished ? l(:label_wk_hide_finished_tasks) : l(:label_wk_include_finished_tasks) %></a></p>
-
-<% if @tasks.any? %>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <caption class="rhr-visually-hidden"><%= l(:label_wk_my_tasks) %></caption>
-      <thead>
-        <tr><th scope="col" style="width:40px;"></th><th scope="col"><%= l(:label_wk_task) %></th><th scope="col" style="width:130px;"><%= l(:label_wk_category) %></th><th scope="col" style="width:120px;"><%= l(:field_status) %></th><th scope="col" style="width:110px;"><%= l(:label_wk_due) %></th><th scope="col" style="width:110px;"><%= l(:label_wk_completed) %></th><th scope="col" style="width:130px;"><%= l(:label_wk_actions) %></th></tr>
-      </thead>
-      <tbody>
-        <% @tasks.each do |t| %>
-          <tr>
-            <td>
-              <%= form_tag({ controller: 'wkonboarding', action: 'toggle', user_id: @user.id }, method: :post, id: "toggle_#{t.id}") do %>
-                <%= hidden_field_tag 'task_id', t.id %>
-              <% end %>
-              <%= check_box_tag 'done', '1', t.status == 'completed', form: "toggle_#{t.id}", data: { wk_action: 'submit-form' } %>
-            </td>
-            <td><%= t.name %><% if t.notes.present? %> <span class="rhr-small rhr-muted"><%= t.notes %></span><% end %></td>
-            <td><%= t.category %></td>
-            <td><%= t.status %></td>
-            <td><%= t.due_date %></td>
-            <td><%= t.completed_on %></td>
-            <td class="rhr-num">
-              <% if validateERPPermission('A_EMP') %>
-                <%= link_to({ controller: 'wkonboarding', action: 'destroy', task_id: t.id, user_id: @user.id },
-                            method: :delete, class: 'rhr-btn rhr-btn--sm rhr-btn--ghost',
-                            data: { confirm: l(:text_are_you_sure) }, 'aria-label' => l(:button_delete)) do %><%= wk_icon(:trash) %><% end %>
-              <% end %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+<dialog class="wkmt-dlg" id="wkmt-view-dlg" aria-labelledby="wkmt-dlg-title">
+  <div class="wkmt-dlg-head">
+    <h2 id="wkmt-dlg-title">Task details</h2>
+    <button type="button" class="wkmt-dlg-close" data-wkmt-close aria-label="<%= l(:button_close) %>">&times;</button>
   </div>
-<% else %>
-  <div class="rhr-empty" role="status"><%= wk_icon(:file) %><p><%= l(:label_wk_no_onboarding_tasks) %></p></div>
-<% end %>
+  <div class="wkmt-dlg-body">
+    <div class="wkmt-dlg-lbl"><%= l(:label_wk_task) %></div><div id="wkmt-d-name"></div>
+    <div class="wkmt-dlg-lbl"><%= l(:label_wk_category) %></div><div id="wkmt-d-cat"></div>
+    <div class="wkmt-dlg-lbl"><%= l(:field_status) %></div><div id="wkmt-d-status"></div>
+    <div class="wkmt-dlg-lbl"><%= l(:label_wk_due) %></div><div id="wkmt-d-due"></div>
+    <div class="wkmt-dlg-lbl"><%= l(:label_wk_completed) %></div><div id="wkmt-d-done"></div>
+    <div class="wkmt-dlg-lbl"><%= l(:label_wk_note) %></div><div id="wkmt-d-notes"></div>
+  </div>
+  <div class="wkmt-dlg-foot">
+    <button type="button" class="wkmt-btn wkmt-btn-secondary" data-wkmt-close><%= l(:button_close) %></button>
+  </div>
+</dialog>
+
+<script>
+  (function() {
+    var dlg = document.getElementById('wkmt-view-dlg');
+    if (!dlg) return;
+    document.addEventListener('click', function(e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var btn = t.closest('[data-wkmt-view]');
+      if (btn) {
+        var d = btn.dataset;
+        document.getElementById('wkmt-d-name').textContent = d.name || '–';
+        document.getElementById('wkmt-d-cat').textContent = d.category || '–';
+        document.getElementById('wkmt-d-status').textContent = d.status || '–';
+        document.getElementById('wkmt-d-due').textContent = d.due || '–';
+        document.getElementById('wkmt-d-done').textContent = d.completed || '–';
+        document.getElementById('wkmt-d-notes').textContent = d.notes || '–';
+        dlg.showModal();
+        return;
+      }
+      if (t.closest('[data-wkmt-close]')) dlg.close();
+    });
+  })();
+</script>

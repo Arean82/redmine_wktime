@@ -57,8 +57,8 @@ include WkaccountingHelper
 		if isDiffCur
 			#orgAmount = amount
 			orgCurrency = currency
-			toCurrency = Setting.plugin_redmine_wktime['wktime_currency']
-			exchangeRate = getExchangeRate(orgCurrency, toCurrency)
+			toCurrency = Setting.plugin_erpmine['wktime_currency']
+			exchangeRate = getExchangeRate(orgCurrency, toCurrency, date: trasdate)
 			# unless exchangeRate.blank?
 				# amount = orgAmount * exchangeRate
 				# currency = toCurrency
@@ -111,9 +111,9 @@ include WkaccountingHelper
 		glTransaction
 	end
 	
-	def getExchangeRate(fromCurency, toCurrency)
+	def getExchangeRate(fromCurency, toCurrency, date: nil)
 		exchangeRate = nil
-		rec, inverted = WkExCurrencyRate.lookup(fromCurency, toCurrency)
+		rec, inverted = WkExCurrencyRate.lookup(fromCurency, toCurrency, date: date)
 		unless rec.blank?
 			exchangeRate = inverted ? (1.0 / rec.ex_rate) : rec.ex_rate
 		end
@@ -125,14 +125,14 @@ include WkaccountingHelper
 		# transType = 'c'
 		# transType = 'd' if fluctuation < 0
 		# fluctLedgerId = getSettingCfId("payment_fluctuation_ledger")
-		# transDetail = saveTransDetail(fluctLedgerId, transId, transType, fluctuation.abs, Setting.plugin_redmine_wktime['wktime_currency'], nil, nil)
+		# transDetail = saveTransDetail(fluctLedgerId, transId, transType, fluctuation.abs, Setting.plugin_erpmine['wktime_currency'], nil, nil)
 	# end
 	
-	def getExchangedAmount(currency, amount)
+	def getExchangedAmount(currency, amount, date: nil)
 		amount = amount.to_f
-		toCurrency = Setting.plugin_redmine_wktime['wktime_currency']
+		toCurrency = Setting.plugin_erpmine['wktime_currency']
 		if currency != toCurrency
-			exchangeRate = getExchangeRate(currency, toCurrency)
+			exchangeRate = getExchangeRate(currency, toCurrency, date: date)
 			unless exchangeRate.blank?
 				amount = amount * exchangeRate
 			end

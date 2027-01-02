@@ -1,6 +1,5 @@
-<%= title l(:label_product) %>
-<%= render partial: "wkproduct/render_inventory_tabs" %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<% html_title l(:label_product) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%
 	categoryId = session[controller_name].try(:[], :category_id)
 	name = session[controller_name].try(:[], :name)
@@ -11,6 +10,93 @@
 	dlg_taxes = WkTax.order(:name).pluck(:name, :id)
 	dlg_types = getProductTypeHash(true).invert
 %>
+<style>
+  .wkpr-wrap { margin: 6px 0 24px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #0f172a; }
+  .wkpr-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 4px 0 12px; flex-wrap: wrap; }
+  .wkpr-heading { display: flex; align-items: flex-start; gap: 12px; }
+  .wkpr-heading svg { width: 32px; height: 32px; color: #1d4ed8; flex-shrink: 0; margin-top: 2px; }
+  .wkpr-heading h1 { margin: 0; font-size: 22px; font-weight: 700; color: #0f172a; line-height: 1.2; border: 0; padding: 0; }
+  .wkpr-subtitle { margin: 3px 0 0; font-size: 13px; color: #334155; }
+  a.wkpr-btn-new {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    height: 36px; padding: 0 16px; background: #1d4ed8; border: 1px solid #1d4ed8;
+    border-radius: 7px; color: #fff !important; font-size: 13.5px; font-weight: 600;
+    text-decoration: none !important; box-sizing: border-box; white-space: nowrap;
+  }
+  a.wkpr-btn-new:hover { background: #1e40af; border-color: #1e40af; }
+  .wkpr-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
+  @media (max-width: 720px) { .wkpr-kpis { grid-template-columns: 1fr; } }
+  .wkpr-kpi {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    border-radius: 10px; border: 1px solid #cbd5e1; background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wkpr-kpi-icon { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .wkpr-kpi--blue .wkpr-kpi-icon { background: #eff6ff; color: #2563eb; }
+  .wkpr-kpi--violet .wkpr-kpi-icon { background: #f5f3ff; color: #7c3aed; }
+  .wkpr-kpi--green .wkpr-kpi-icon { background: #f0fdf4; color: #16a34a; }
+  .wkpr-kpi-val { font-size: 20px; font-weight: 800; line-height: 1.1; color: #0f172a; }
+  .wkpr-kpi-lbl { font-size: 12px; color: #64748b; }
+  .wkpr-filter-card {
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+    padding: 12px 16px; margin: 0 0 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap;
+  }
+  .wkpr-f { display: flex; flex-direction: column; gap: 4px; }
+  .wkpr-f label { font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkpr-filter-card input[type="text"], .wkpr-filter-card select {
+    height: 34px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13px; color: #0f172a; background: #fff; box-sizing: border-box;
+  }
+  button.wkpr-btn-apply {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+    background: #1d4ed8; border: 1px solid #1d4ed8; border-radius: 7px;
+    color: #fff !important; font-size: 13px; font-weight: 600; cursor: pointer; box-sizing: border-box;
+  }
+  button.wkpr-btn-apply:hover { background: #1e40af; border-color: #1e40af; }
+  a.wkpr-btn-clear {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 7px;
+    color: #0f172a; font-size: 13px; font-weight: 600; text-decoration: none; box-sizing: border-box;
+  }
+  a.wkpr-btn-clear:hover { background: #f8fafc; border-color: #94a3b8; text-decoration: none; }
+  .wkpr-empty-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 36px 20px; text-align: center; }
+</style>
+<div class="wkpr-wrap">
+  <div class="wkpr-topbar">
+    <div class="wkpr-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+        <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+        <line x1="12" y1="22.08" x2="12" y2="12"></line>
+      </svg>
+      <div>
+        <h1><%= l(:label_product) %></h1>
+        <p class="wkpr-subtitle">Manage products, categories, units, and applicable taxes.</p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <%= render :partial => 'sidebar' %>
+      <a href="<%= url_for(:controller => controller_name, :action => 'edit') %>" class="wkpr-btn-new" data-wkprd-new>
+        <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+        <span><%= l(:label_new_product) %></span>
+      </a>
+    </div>
+  </div>
+  <%= render partial: "wkproduct/render_inventory_tabs" %>
+  <div class="wkpr-kpis">
+    <div class="wkpr-kpi wkpr-kpi--blue">
+      <span class="wkpr-kpi-icon"><%= wk_icon(:briefcase, 18) %></span>
+      <div><div class="wkpr-kpi-val"><%= @entry_count.to_i %></div><div class="wkpr-kpi-lbl"><%= l(:label_product) %></div></div>
+    </div>
+    <div class="wkpr-kpi wkpr-kpi--violet">
+      <span class="wkpr-kpi-icon"><%= wk_icon(:file, 18) %></span>
+      <div><div class="wkpr-kpi-val"><%= dlg_categories.size %></div><div class="wkpr-kpi-lbl"><%= l(:field_category) %></div></div>
+    </div>
+    <div class="wkpr-kpi wkpr-kpi--green">
+      <span class="wkpr-kpi-icon"><%= wk_icon(:check, 18) %></span>
+      <div><div class="wkpr-kpi-val"><%= dlg_uoms.size %></div><div class="wkpr-kpi-lbl"><%= l(:label_uom) %></div></div>
+    </div>
+  </div>
 <style>
   dialog.wkprd-dlg {
     padding: 0;
@@ -158,36 +244,40 @@
     background-color: #0939ba !important;
   }
 </style>
-<%= form_tag({:controller => 'wkproduct', :action => 'index'}, :method => :get, :id => 'query_form') do %>
-	<%= hidden_field_tag "searchlist", controller_name %>
-	<%=h hidden_field_tag('tab', controller_name) %>
-	<div class="wk-filter-bar" style="display:block;">
-		<div style="float:right">
-			<a href="<%= url_for(:controller => controller_name, :action => 'edit') %>" class="icon icon-add" data-wkprd-new><%= sprite_icon('add', l(:label_new_product)) %></a>&nbsp;
-			<%= render :partial => 'sidebar' %>
-		</div>
-		<table>
-			<tr>
-				<%=h hidden_field_tag('tab', "wkproduct") %>
-				<th scope="row"><label ><%= l(:field_category) %></label></th>
-				<td><%=h select_tag("category_id", generic_options_for_select(WkProductCategory, nil, 'name', 'name', 'id', categoryId, true), :disabled => false) %></td>
-				<th scope="col"><label for='name' style="padding-left: 10px;"><%= l(:field_name) %></label><th scope="col">
-				<td><%= text_field_tag 'name', name, :size => 30 %></td>
-				<td><%= submit_tag l(:button_apply), :class => "small", :name => nil %></td>
-				<td><%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, class: 'icon icon-reload' %></td>
-			</tr>
-		</table>
-	</div>
+<%= form_tag({:controller => 'wkproduct', :action => 'index'}, :method => :get, :id => 'query_form', :class => 'wkpr-filter-card') do %>
+  <%= hidden_field_tag "searchlist", controller_name %>
+  <%= hidden_field_tag 'tab', "wkproduct" %>
+  <div class="wkpr-f">
+    <label for="category_id"><%= l(:field_category) %></label>
+    <%= select_tag("category_id", generic_options_for_select(WkProductCategory, nil, 'name', 'name', 'id', categoryId, true), :id => 'category_id') %>
+  </div>
+  <div class="wkpr-f">
+    <label for="name"><%= l(:field_name) %></label>
+    <%= text_field_tag 'name', name, :size => 28, :id => 'name', :placeholder => 'Product name...' %>
+  </div>
+  <button type="submit" class="wkpr-btn-apply">&#10003; <%= l(:button_apply) %></button>
+  <%= link_to({ tab: controller_name, clear: true }, :class => 'wkpr-btn-clear') do %>
+    <span>&#8635; <%= l(:button_clear) %></span>
+  <% end %>
 <% end %>
 
 <% if @productEntries.present? %>
-	<%= render :partial => 'wkproduct/product_list'%>
-	<% other_formats_links do |f| %>
-		<%= f.link_to_with_query_parameters 'CSV', {} %>
-	<% end %>
+  <%= render :partial => 'wkproduct/product_list' %>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;">
+    <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+    <% other_formats_links do |f| %>
+      <%= f.link_to_with_query_parameters 'CSV', {} %>
+    <% end %>
+  </div>
 <% else %>
-	<p class="nodata"><%= l(:label_no_data) %></p>
+  <div class="wkpr-empty-card">
+    <p class="nodata" style="margin:0 0 12px;"><%= l(:label_no_data) %></p>
+    <a href="<%= url_for(:controller => controller_name, :action => 'edit') %>" class="wkpr-btn-new" data-wkprd-new>
+      <span aria-hidden="true">+</span><span><%= l(:label_new_product) %></span>
+    </a>
+  </div>
 <% end %>
+</div>
 
 <dialog class="wkprd-dlg" id="wkprd-dlg" aria-labelledby="wkprd-dlg-title">
   <div class="wkprd-head">

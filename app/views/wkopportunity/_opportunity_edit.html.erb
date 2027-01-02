@@ -1,4 +1,4 @@
-<%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'index', :plugin => "erpmine" %>
 <script type="text/javascript">
   actRelatedUrl="<%= "#{url_for(:controller => "wkcrm", :action => 'get_act_related_ids', :additionalContactType => controller.additionalContactType, :additionalAccountType => controller.additionalAccountType)}" %>";
 </script>
@@ -168,7 +168,7 @@
   }
 </style>
 
-<%= form_tag({:controller => 'wkopportunity', :action => 'update'}, :method => :get, :id => 'query_form') do %>
+<%= form_tag({:controller => 'wkopportunity', :action => 'update'}, :method => :post, :id => 'query_form') do %>
   <%= hidden_field_tag('opp_id', (!@oppEditEntry.blank? ? @oppEditEntry[0].id : "")) %>
 
   <section class="wkoe-card">
@@ -187,7 +187,7 @@
           <div class="wkoe-row">
             <label for="opp_amount"><%= l(:label_opportunity_amount) %><span class="wkoe-req">*</span></label>
             <div class="wk-field-pair">
-              <%= select_tag("currency", options_for_select(wkexpense_helper.options_for_currency, :selected => (!@oppEditEntry.blank? ? @oppEditEntry[0].currency : Setting.plugin_redmine_wktime['wktime_currency']))) %>
+              <%= select_tag("currency", options_for_select(wkexpense_helper.options_for_currency, :selected => (!@oppEditEntry.blank? ? @oppEditEntry[0].currency : Setting.plugin_erpmine['wktime_currency']))) %>
               <%= text_field_tag("opp_amount", (!@oppEditEntry.blank? && !@oppEditEntry[0].amount.blank? ? @oppEditEntry[0].amount : ""), :maxlength => 10, :id => 'opp_amount') %>
             </div>
           </div>

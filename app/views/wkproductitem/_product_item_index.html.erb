@@ -1,95 +1,108 @@
-<%= stylesheet_link_tag 'wk-time', plugin: "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-time', plugin: "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= hidden_field_tag 'back_url', url_for(:controller => params[:controller], :action => params[:action]) %>
 <script type="text/javascript">
 	productModifyUrl="<%= "#{url_for(:controller => "wklogmaterial", :action => 'modify_product_dd')}" %>";
 </script>
-	<%= form_tag({:controller => controller_name, :action => 'index', :tab => controller_name}, :method => :get, :id =>
-     'query_form') do %>
-		<%= hidden_field_tag "searchlist", controller_name %>
-		<%=h hidden_field_tag('tab', controller_name) %>
-		<%
-			wktime_helper = Object.new.extend(WktimeHelper)
-			productId = session[controller_name].try(:[], :product_id)
-			brandId = session[controller_name].try(:[], :brand_id)
-			locationId =session[controller_name].try(:[], :location_id)
-			availabilityId =session[controller_name].try(:[], :availability)
-			projectId =session[controller_name].try(:[], :project_id)
-			isDisposed =session[controller_name].try(:[], :is_dispose)
-			showOnMap =session[controller_name].try(:[], :show_on_map)
-			availableItems =session[controller_name].try(:[], :available_items)
-			brandSql = nil
-			if productId.present?
-				brandSql = 'id in (select brand_id from wk_brand_products where product_id = ' + productId.to_s + get_comp_cond('wk_brand_products') + ')'
-			end
-		%>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-		<div class="wk-filter-bar" style="display:block;">
-			<div style="float:right">
-				<% if controller.getItemType == "I" %>
-					<%= link_to sprite_icon('add', l(:label_assemble_item)), url_for(controller: controller_name, action: 'assemble_item', isAssemble: true), class: 'icon icon-add' %>
-				<% end %>
-				<%= link_to sprite_icon('add', controller.newItemLabel), url_for(:controller => controller_name, :action => 'edit', :newItem => true), :class => 'icon icon-add' %>
-			</div>
-			
+<%
+	wktime_helper = Object.new.extend(WktimeHelper)
+	productId = session[controller_name].try(:[], :product_id)
+	brandId = session[controller_name].try(:[], :brand_id)
+	locationId = session[controller_name].try(:[], :location_id)
+	availabilityId = session[controller_name].try(:[], :availability)
+	projectId = session[controller_name].try(:[], :project_id)
+	isDisposed = session[controller_name].try(:[], :is_dispose)
+	showOnMap = session[controller_name].try(:[], :show_on_map)
+	availableItems = session[controller_name].try(:[], :available_items)
+	brandSql = nil
+	if productId.present?
+		brandSql = 'id in (select brand_id from wk_brand_products where product_id = ' + productId.to_i.to_s + get_comp_cond('wk_brand_products') + ')'
+	end
+	item_count = @entry_count.to_i
+	page_count = @productInventory.present? ? @productInventory.size : 0
+%>
+<div class="wkinv-kpis wkinv-kpis--2">
+	<div class="wkinv-kpi wkinv-kpi--blue">
+		<span class="wkinv-kpi-icon"><%= wk_icon(:briefcase, 18) %></span>
+		<div><div class="wkinv-kpi-val"><%= item_count %></div><div class="wkinv-kpi-lbl"><%= controller.getItemType == "A" ? l(:label_asset) : l(:label_item) %></div></div>
+	</div>
+	<div class="wkinv-kpi wkinv-kpi--green">
+		<span class="wkinv-kpi-icon"><%= wk_icon(:check, 18) %></span>
+		<div><div class="wkinv-kpi-val"><%= page_count %></div><div class="wkinv-kpi-lbl">Shown on this page</div></div>
+	</div>
+</div>
 
-			<div class="wk-filters">
-				<%= render partial: "wklocation/multi_lvl_loc_dropdown",
-					locals: { layout: "horizontal", field_name: "location_id",
-						selected_value: locationId, form_id: "query_form" } %>
-				<% if controller.getItemType == "I" || controller.getItemType == "A" %>
-					<span class="wk-filter">
-						<%= l(:label_product) %>
-						<%=h select_tag("product_id", generic_options_for_select(WkProduct, nil, 'name', 'name', 'id', productId, true), :data => controller.getItemType == "I" ? { :wk_action => 'product-changed-fields', :wk_user => User.current.id, :wk_fields => [['brand_id', false, true]] } : {}) %>
-					</span>
-				<% end %>
-				<% if controller.getItemType == "I" %>
-					<span class="wk-filter">
-						<%= l(:label_brand) %>
-						<%=h select_tag("brand_id", generic_options_for_select(WkBrand, brandSql, 'name', 'name', 'id', brandId, true)) %>
-					</span>
-				<% else %>
-					<span class="wk-filter">
-						<%= l(:label_availability) %>
-						<%=h select_tag("availability", options_for_select(availabilityHash.invert, :selected=> availabilityId)) %>
-					</span>
-				<% end %>
-				<% if controller.showProjectField %>
-					<span class="wk-filter">
-						<%= l(:label_project) %>
-						<%=h select_tag("project_id", options_for_select(getProjectArr, :selected=> projectId)) %>
-					</span>
-				<% end %>
-				<% if controller.getItemType == "A" %>
-					<label class="wk-filter"><%= check_box_tag('is_dispose', 1, isDisposed) %> <%= l(:label_disposed) %></label>
-				<% end %>
-				<% if controller.getItemType == "I" %>
-					<label class="wk-filter"><%= l(:label_show_available_items) %> <%= check_box_tag('available_items', 1, availableItems) %></label>
-					<span class="wk-filter">
-						<%= l(:label_text_search) %>
-						<%= text_field_tag 'name', controller.getSession(:name), :size => 15 %>
-					</span>
-				<% end %>
-				<span class="wk-filter">
-					<%= link_to sprite_icon('checked', l(:button_apply)), '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, :class => 'icon icon-checked' %>
-					<%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, class: 'icon icon-reload' %>
-				</span>
-				<% if wktime_helper.isChecked('asset_save_geo_location') && params[:controller] == 'wkasset' %>
-					<label class="wk-filter">
-						<%= check_box_tag('show_on_map', true, showOnMap, data: { wk_action: 'submit-form-id', wk_form: 'query_form' }) %>
-						<%= l(:label_show_on_map) %>
-					</label>
-				<% end %>
-			</div>
+<%= form_tag({:controller => controller_name, :action => 'index', :tab => controller_name}, :method => :get, :id => 'query_form', :class => 'wkinv-filter-card') do %>
+	<%= hidden_field_tag "searchlist", controller_name %>
+	<%= hidden_field_tag('tab', controller_name) %>
+	<div class="wkinv-filter-row">
+		<div class="wkinv-f">
+			<%= render partial: "wklocation/multi_lvl_loc_dropdown",
+				locals: { layout: "horizontal", field_name: "location_id",
+					selected_value: locationId, form_id: "query_form" } %>
 		</div>
-		<br>
-	<% end %>
+		<% if controller.getItemType == "I" || controller.getItemType == "A" %>
+			<div class="wkinv-f">
+				<label for="product_id"><%= l(:label_product) %></label>
+				<%= select_tag("product_id", generic_options_for_select(WkProduct, nil, 'name', 'name', 'id', productId, true), :data => controller.getItemType == "I" ? { :wk_action => 'product-changed-fields', :wk_user => User.current.id, :wk_fields => [['brand_id', false, true]] } : {}) %>
+			</div>
+		<% end %>
+		<% if controller.getItemType == "I" %>
+			<div class="wkinv-f">
+				<label for="brand_id"><%= l(:label_brand) %></label>
+				<%= select_tag("brand_id", generic_options_for_select(WkBrand, brandSql, 'name', 'name', 'id', brandId, true)) %>
+			</div>
+		<% else %>
+			<div class="wkinv-f">
+				<label for="availability"><%= l(:label_availability) %></label>
+				<%= select_tag("availability", options_for_select(availabilityHash.invert, :selected => availabilityId)) %>
+			</div>
+		<% end %>
+		<% if controller.showProjectField %>
+			<div class="wkinv-f">
+				<label for="project_id"><%= l(:label_project) %></label>
+				<%= select_tag("project_id", options_for_select(getProjectArr, :selected => projectId)) %>
+			</div>
+		<% end %>
+		<% if controller.getItemType == "A" %>
+			<label class="wkinv-chk"><%= check_box_tag('is_dispose', 1, isDisposed) %> <%= l(:label_disposed) %></label>
+		<% end %>
+		<% if controller.getItemType == "I" %>
+			<label class="wkinv-chk"><%= check_box_tag('available_items', 1, availableItems) %> <%= l(:label_show_available_items) %></label>
+			<div class="wkinv-f">
+				<label for="name"><%= l(:label_text_search) %></label>
+				<%= text_field_tag 'name', controller.getSession(:name), :size => 18, :placeholder => 'Search...' %>
+			</div>
+		<% end %>
+		<button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+		<%= link_to({tab: controller_name, clear: true}, class: 'wkinv-btn-clear') do %>
+			<span>&#8635; <%= l(:button_clear) %></span>
+		<% end %>
+		<% if wktime_helper.isChecked('asset_save_geo_location') && params[:controller] == 'wkasset' %>
+			<label class="wkinv-chk">
+				<%= check_box_tag('show_on_map', true, showOnMap, data: { wk_action: 'submit-form-id', wk_form: 'query_form' }) %>
+				<%= l(:label_show_on_map) %>
+			</label>
+		<% end %>
+	</div>
+<% end %>
 
 <% if @productInventory.present? %>
-	<%= render :partial => 'wkproductitem/product_item_list'%>
- 	<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
-	<% other_formats_links do |f| %>
-		<%= f.link_to_with_query_parameters 'CSV', {} %>
-	<% end %>
+	<%= render :partial => 'wkproductitem/product_item_list' %>
+	<div class="wkinv-footer-row">
+		<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+		<% other_formats_links do |f| %>
+			<%= f.link_to_with_query_parameters 'CSV', {} %>
+		<% end %>
+	</div>
 <% else %>
-	<p class="nodata"><%= l(:label_no_data) %></p>
+	<div class="wkinv-empty-card">
+		<p class="nodata" style="margin:0 0 12px;"><%= l(:label_no_data) %></p>
+		<%= link_to url_for(:controller => controller_name, :action => 'edit', :newItem => true),
+			:class => 'wkinv-btn-new',
+			:data => { wkcrm_modal: '1', wkcrm_title: controller.newItemLabel, wkcrm_list_path: "/#{controller_name}" } do %>
+			<span aria-hidden="true">+</span><span><%= controller.newItemLabel %></span>
+		<% end %>
+	</div>
 <% end %>
+<%= render partial: 'wkbase/crm_modal' %>

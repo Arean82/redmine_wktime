@@ -114,7 +114,10 @@ class WkmyattendanceController < WkbaseController
   end
 
   def corrections
-    @corrections = WkAttendanceCorrection.where(:user_id => User.current.id).order(:work_on => :desc, :id => :desc).limit(100).to_a
+    @state_filter = params[:state].presence
+    scope = WkAttendanceCorrection.where(:user_id => User.current.id).order(:work_on => :desc, :id => :desc)
+    scope = scope.where(:state => @state_filter) if @state_filter.present?
+    @corrections = scope.limit(100).to_a
     @punches = WkAttendance.where(:user_id => User.current.id).order(:start_time => :desc).limit(30).to_a
     @work_on = parse_date(params[:work_on])
   end

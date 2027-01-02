@@ -1,5 +1,5 @@
 <%
-  default_currencies = '$, €, £, ₹, ¥, 円, ₩, CHF, DKK, Ft, Rp, kr, R$, руб., Kč, kn, zł, RM, ฿, A$, C$, AED, SGD'
+  default_currencies = WkExCurrencyRate.default_currencies_list
   current_currencies_str = @settings['wktime_custom_currencies'].presence || default_currencies
   builtin_providers = [
     ['Frankfurter (Free, No Key)', 'frankfurter'],
@@ -13,7 +13,7 @@
   custom_options = custom_providers.map { |p| ["#{p['name']} (Custom)", "custom:#{p['name']}"] }
   providers = builtin_providers + custom_options
   selected_provider = @settings['wktime_fx_provider'].presence || 'frankfurter'
-  fx_base = (@settings['wktime_fx_base_currency'].presence || 'USD').to_s.upcase
+  fx_base = WkExCurrencyRate.default_fx_base_iso
   db_rates = if defined?(WkExCurrencyRate) && WkExCurrencyRate.table_exists?
                WkExCurrencyRate.where(from_c: WkExCurrencyRate.equivalents(fx_base)).each_with_object({}) do |r, h|
                  h[WkExCurrencyRate.to_iso(r.to_c)] = r.ex_rate.to_f
@@ -90,18 +90,7 @@
       <div class="wk-fx-field">
         <label for="settings_wktime_fx_base_currency">Set exchange rates against (Base Currency)</label>
         <%= select_tag 'settings[wktime_fx_base_currency]',
-              options_for_select([
-                ['USD – US Dollar', 'USD'],
-                ['EUR – Euro', 'EUR'],
-                ['GBP – British Pound', 'GBP'],
-                ['INR – Indian Rupee', 'INR'],
-                ['JPY – Japanese Yen', 'JPY'],
-                ['AED – UAE Dirham', 'AED'],
-                ['SGD – Singapore Dollar', 'SGD'],
-                ['CHF – Swiss Franc', 'CHF'],
-                ['AUD – Australian Dollar', 'AUD'],
-                ['CAD – Canadian Dollar', 'CAD']
-              ], @settings['wktime_fx_base_currency'].presence || 'USD'),
+              options_for_select(WkExCurrencyRate.base_currency_options, fx_base),
               id: 'settings_wktime_fx_base_currency' %>
         <em class="wk-fx-hint">All other currency rates will be calculated against this currency.</em>
       </div>
@@ -138,13 +127,33 @@
               class: 'wk-fx-switch' %>
       </div>
 
+      <div class="wk-fx-toggle-row">
+        <label for="settings_wktime_fx_keep_history">Keep Exchange Rate History</label>
+        <%= hidden_field_tag 'settings[wktime_fx_keep_history]', '0' %>
+        <%= check_box_tag 'settings[wktime_fx_keep_history]', '1',
+              (!@settings.key?('wktime_fx_keep_history') || @settings['wktime_fx_keep_history'].to_s != '0'),
+              id: 'settings_wktime_fx_keep_history',
+              class: 'wk-fx-switch' %>
+      </div>
+
+      <div class="wk-fx-toggle-row">
+        <label for="settings_wktime_fx_use_historical_rate">Use Historical Rate by Transaction Date</label>
+        <%= hidden_field_tag 'settings[wktime_fx_use_historical_rate]', '0' %>
+        <%= check_box_tag 'settings[wktime_fx_use_historical_rate]', '1',
+              @settings['wktime_fx_use_historical_rate'].to_i == 1,
+              id: 'settings_wktime_fx_use_historical_rate',
+              class: 'wk-fx-switch' %>
+      </div>
+
       <div class="wk-fx-sched-row">
         <label for="settings_wktime_fx_frequency">Fetch Frequency</label>
         <%= select_tag 'settings[wktime_fx_frequency]',
               options_for_select([
+                ['Every 15 minutes', 'every_15m'],
+                ['Every 30 minutes', 'every_30m'],
+                ['Hourly', 'hourly'],
                 ['Daily', 'daily'],
                 ['Weekly', 'weekly'],
-                ['Hourly', 'hourly'],
                 ['Custom (Cron)', 'custom']
               ], @settings['wktime_fx_frequency'].presence || 'daily'),
               id: 'settings_wktime_fx_frequency' %>
@@ -177,11 +186,11 @@
       <div class="wk-fx-sched-row">
         <label for="settings_wktime_fx_retention_days">History Retention (days)</label>
         <%= number_field_tag 'settings[wktime_fx_retention_days]',
-              (@settings['wktime_fx_retention_days'].presence || 90),
-              min: 1, max: 90,
+              (@settings['wktime_fx_retention_days'].present? ? @settings['wktime_fx_retention_days'] : 365),
+              min: 0, max: 3650,
               id: 'settings_wktime_fx_retention_days' %>
       </div>
-      <em class="wk-fx-hint" style="text-align:right;">Max 90 days. Older rates are purged on each sync.</em>
+      <em class="wk-fx-hint" style="text-align:right;">0 = keep forever. Older records are purged on each save/sync.</em>
 
       <div class="wk-fx-summary" id="wk_fx_cron_human">Runs: Every day at 06:00</div>
     </div>
@@ -195,7 +204,9 @@
       </div>
       <div class="wk-fx-status-item">
         <div class="wk-fx-status-label">Next Scheduled Sync</div>
-        <div class="wk-fx-status-val"><%= @settings['wktime_fx_next_sync'].presence || 'Not scheduled' %></div>
+        <% next_sync_time = WkExCurrencyRate.next_scheduled_sync(@settings) %>
+        <div class="wk-fx-status-val"><%= next_sync_time ? next_sync_time.strftime('%d %b %Y, %H:%M') : 'Not scheduled' %></div>
+        <div class="wk-fx-hint" style="margin-top:2px;">Runs automatically in-app.</div>
       </div>
       <div>
         <span class="wk-fx-badge <%= @settings['wktime_fx_last_sync'].present? ? 'wk-fx-badge-ok' : 'wk-fx-badge-idle' %>">
@@ -207,31 +218,7 @@
   </div>
 </fieldset>
 
-<fieldset class="box tabular wk-settings-card wk-fx-rates-card">
-  <legend>Exchange Rates</legend>
-  <div class="wk-cur-header">
-    <div>
-      <div class="wk-cur-title">Exchange Rates</div>
-      <div class="wk-cur-sub">Latest exchange rates for supported currencies against <strong id="wk_fx_rates_base_lbl"><%= @settings['wktime_fx_base_currency'].presence || 'USD' %></strong>.</div>
-    </div>
-    <span class="wk-fx-asof-pill" id="wk_fx_asof_pill">
-      As of: <%= @settings['wktime_fx_last_sync'].presence || 'Not synced yet' %> (<%= @settings['wktime_fx_base_currency'].presence || 'USD' %> = 1.0000)
-    </span>
-  </div>
-  <table class="wk-list-table" id="wk_fx_rates_table">
-    <thead>
-      <tr>
-        <th scope="col" style="width:44px;">#</th>
-        <th scope="col">Currency</th>
-        <th scope="col">Country / Region</th>
-        <th scope="col" style="width:90px;">Code</th>
-        <th scope="col" style="width:170px; text-align:right;">Exchange Rate</th>
-        <th scope="col" style="width:170px;">Last Updated</th>
-      </tr>
-    </thead>
-    <tbody id="wk_fx_rates_tbody"></tbody>
-  </table>
-</fieldset>
+<%= render partial: 'wkexchangerate/rates_table', locals: { fx_base: fx_base, show_sync_btn: false } %>
 
 <style>
   #wk-fx-provider-modal .wk-fx-form-grid {
@@ -315,31 +302,7 @@
   }
 
   (function() {
-    var META = {
-      '$':    { name: 'US Dollar',        country: 'United States',        code: 'USD' },
-      '€':    { name: 'Euro',             country: 'Eurozone',             code: 'EUR' },
-      '£':    { name: 'British Pound',    country: 'United Kingdom',       code: 'GBP' },
-      '₹':    { name: 'Indian Rupee',     country: 'India',                code: 'INR' },
-      '¥':    { name: 'Japanese Yen',     country: 'Japan',                code: 'JPY' },
-      '円':   { name: 'Japanese Yen',     country: 'Japan',                code: 'JPY' },
-      '₩':    { name: 'South Korean Won', country: 'South Korea',          code: 'KRW' },
-      'CHF':  { name: 'Swiss Franc',      country: 'Switzerland',          code: 'CHF' },
-      'DKK':  { name: 'Danish Krone',     country: 'Denmark',              code: 'DKK' },
-      'Ft':   { name: 'Hungarian Forint', country: 'Hungary',              code: 'HUF' },
-      'Rp':   { name: 'Indonesian Rupiah',country: 'Indonesia',            code: 'IDR' },
-      'kr':   { name: 'Nordic Krone',     country: 'Norway / Sweden',      code: 'NOK' },
-      'R$':   { name: 'Brazilian Real',   country: 'Brazil',               code: 'BRL' },
-      'руб.': { name: 'Russian Ruble',    country: 'Russia',               code: 'RUB' },
-      'Kč':   { name: 'Czech Koruna',     country: 'Czech Republic',       code: 'CZK' },
-      'kn':   { name: 'Croatian Kuna',    country: 'Croatia',              code: 'HRK' },
-      'zł':   { name: 'Polish Zloty',     country: 'Poland',               code: 'PLN' },
-      'RM':   { name: 'Malaysian Ringgit',country: 'Malaysia',             code: 'MYR' },
-      '฿':    { name: 'Thai Baht',        country: 'Thailand',             code: 'THB' },
-      'A$':   { name: 'Australian Dollar',country: 'Australia',            code: 'AUD' },
-      'C$':   { name: 'Canadian Dollar',  country: 'Canada',               code: 'CAD' },
-      'AED':  { name: 'UAE Dirham',       country: 'United Arab Emirates', code: 'AED' },
-      'SGD':  { name: 'Singapore Dollar', country: 'Singapore',            code: 'SGD' }
-    };
+    var META = <%= WkExCurrencyRate::CURRENCY_META.to_json.html_safe %>;
 
     var hidden = document.getElementById('settings_wktime_custom_currencies');
     var tbody = document.getElementById('wk_cur_tbody');
@@ -479,49 +442,15 @@
     }
 
     function renderRates() {
-      if (!ratesTbody) return;
-      var base = baseSel ? baseSel.value : 'USD';
-      if (baseLbl) baseLbl.textContent = base;
-      if (asofPill) asofPill.textContent = 'As of: ' + lastSyncStr + ' (' + base + ' = 1.0000)';
-      ratesTbody.innerHTML = '';
-
-      items.forEach(function(it, idx) {
-        var tr = document.createElement('tr');
-
-        var tdNum = document.createElement('td');
-        tdNum.textContent = String(idx + 1);
-        tr.appendChild(tdNum);
-
-        var tdName = document.createElement('td');
-        tdName.textContent = it.name;
-        tr.appendChild(tdName);
-
-        var tdCountry = document.createElement('td');
-        tdCountry.textContent = it.country || '—';
-        tr.appendChild(tdCountry);
-
-        var tdCode = document.createElement('td');
-        tdCode.textContent = it.code;
-        tr.appendChild(tdCode);
-
-        var tdRate = document.createElement('td');
-        tdRate.style.textAlign = 'right';
-        tdRate.style.fontVariantNumeric = 'tabular-nums';
-        if (it.code === base) {
-          tdRate.textContent = '1.0000';
-        } else if (cachedRates && cachedRates[it.code] != null) {
-          tdRate.textContent = Number(cachedRates[it.code]).toFixed(4);
-        } else {
-          tdRate.textContent = '—';
-        }
-        tr.appendChild(tdRate);
-
-        var tdUpd = document.createElement('td');
-        tdUpd.textContent = lastSyncStr;
-        tr.appendChild(tdUpd);
-
-        ratesTbody.appendChild(tr);
-      });
+      var base = baseSel ? baseSel.value : '<%= j WkExCurrencyRate.default_fx_base_iso %>';
+      if (window.wkFxRatesWidget) {
+        window.wkFxRatesWidget.refresh({
+          base: base,
+          rates: cachedRates,
+          lastSync: lastSyncStr,
+          items: items
+        });
+      }
     }
 
     if (baseSel) baseSel.addEventListener('change', renderRates);
@@ -576,7 +505,13 @@
       var isCustom = (freq === 'custom');
       if (cronRow) cronRow.style.display = isCustom ? 'grid' : 'none';
       if (cronFmtHint) cronFmtHint.style.display = isCustom ? 'block' : 'none';
-      if (freq === 'hourly') {
+      if (freq === 'every_15m') {
+        cronInp.value = '*/15 * * * *';
+        timeSel.disabled = true;
+      } else if (freq === 'every_30m') {
+        cronInp.value = '*/30 * * * *';
+        timeSel.disabled = true;
+      } else if (freq === 'hourly') {
         cronInp.value = '0 * * * *';
         timeSel.disabled = true;
       } else if (freq === 'daily') {

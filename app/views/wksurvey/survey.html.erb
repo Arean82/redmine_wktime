@@ -1,5 +1,8 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'survey', :plugin => "redmine_wktime" %>
+<% html_title @survey.name %>
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= javascript_include_tag 'survey', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
 <%
 	url = url_for(controller: 'wksurvey', action: 'print_survey', survey_id: params[:survey_id], groupName: params[:groupName],
 		surveyForID: params[:surveyForID], surveyForType: params[:surveyForType], response_id: params[:response_id])
@@ -8,13 +11,23 @@
 	var warn_survey_mandatory = "<%= l(:warn_survey_mandatory) %>";
 	var warn_survey_submit = "<%= l(:warn_survey_submit) %>";
 </script>
-<div class ="contextual">
-	<%= link_to l(:label_export_invoice), "javascript:void(window.open('#{url}', '_blank', 'location=yes,scrollbars=yes,status=yes'));",
-		style: 'color:blue;text-decoration: underline;' %>
-</div>
-<%= title @survey.name %>
-<div>
-	<fieldset class="box tabular">
-		<%= render :partial => 'wksurvey/survey', :local => {:params => params}%>
-	</fieldset>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 11l3 3L22 4"></path>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+      </svg>
+      <div>
+        <h1><%= @survey.name %></h1>
+      </div>
+    </div>
+    <div class="wkinv-actions">
+      <%= link_to l(:button_back), { controller: controller_name, action: 'index' }, class: 'wkinv-btn-sec' %>
+      <%= link_to l(:label_export_invoice), "javascript:void(window.open('#{url}', '_blank', 'location=yes,scrollbars=yes,status=yes'));", class: 'wkinv-btn-sec' %>
+    </div>
+  </div>
+  <div class="wkinv-form-card">
+    <%= render :partial => 'wksurvey/survey', :locals => {:params => params} %>
+  </div>
 </div>

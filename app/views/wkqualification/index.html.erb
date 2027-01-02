@@ -1,7 +1,12 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_qualifications) %></h2><div class="rhr-muted rhr-small"><%= @qualifications.size %> <%= @qualifications.size == 1 ? "qualification" : "qualifications" %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_qualifications) %>
+    </nav>
+    <h2><%= l(:label_wk_qualifications) %></h2><div class="rhr-muted rhr-small"><%= @qualifications.size %> <%= @qualifications.size == 1 ? "qualification" : "qualifications" %></div>
+  </div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_employment_changes), { controller: 'wkemploymentchange', action: 'index' }, icon: :chevron) %></div>
 </div>
 
@@ -24,6 +29,13 @@
 </div>
 
 <div class="rhr-card">
+  <%= form_tag({ controller: 'wkqualification', action: 'index' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin-bottom:12px;') do %>
+    <div class="rhr-field"><label for="qual-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'qual-q' %></div>
+    <div class="rhr-field"><label for="qual-user"><%= l(:label_employee) %></label><%= select_tag 'user_id', options_for_select([[l(:label_wk_all), '']] + @users.map { |u| [u.name, u.id] }, @user&.id.to_s), :id => 'qual-user' %></div>
+    <div class="rhr-field"><label for="qual-kind"><%= l(:label_wk_type) %></label><%= select_tag 'kind', options_for_select([[l(:label_wk_all), '']] + WkEmployeeQualification::KINDS.map { |k| [l("label_wk_qualification_kind_#{k}"), k] }, @kind.to_s), :id => 'qual-kind' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkqualification', action: 'index' }, :class => 'rhr-btn' %>
+  <% end %>
   <% if @qualifications.any? %>
     <table class="rhr-table">
       <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col"><%= l(:field_wk_qualification) %></th><th scope="col" style="width:120px;"><%= l(:label_wk_type) %></th><th scope="col"><%= l(:label_wk_institution) %></th><th scope="col" style="width:110px;"><%= l(:label_wk_issued_on) %></th><th scope="col" style="width:110px;"><%= l(:label_wk_expires_on) %></th><th scope="col" style="width:110px;"><%= l(:field_status) %></th><th scope="col" class="actions"></th></tr></thead>

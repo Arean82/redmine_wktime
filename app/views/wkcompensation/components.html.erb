@@ -1,10 +1,137 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: 'wkcompensation/tabs' %>
+<% is_admin = validateERPPermission('A_EMP') %>
+<style>
+  dialog.wkpc-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    width: min(980px, calc(100vw - 32px));
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.34);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkpc-dlg[open] {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  dialog.wkpc-dlg form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    margin: 0;
+  }
+  dialog.wkpc-dlg::backdrop {
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(4px);
+  }
+  .wkpc-dlg-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 22px;
+    background: #1d4ed8;
+    color: #fff;
+  }
+  .wkpc-dlg-title {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #fff;
+  }
+  dialog.wkpc-dlg button.wkpc-dlg-x {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0 !important;
+    border-radius: 7px;
+    background: transparent !important;
+    color: #fff !important;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  dialog.wkpc-dlg button.wkpc-dlg-x:hover { background: rgba(255, 255, 255, 0.18) !important; }
+  .wkpc-dlg-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 14px 20px 14px;
+    overflow-y: auto;
+  }
+  .wkpc-dlg-foot {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 22px 18px;
+    background: #fff;
+    border-top: 1px solid #e2e8f0;
+  }
+  dialog.wkpc-dlg button.wkpc-dlg-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 20px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1 !important;
+    background: #fff !important;
+    color: #0f172a !important;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  dialog.wkpc-dlg button.wkpc-dlg-cancel:hover { background: #f8fafc !important; }
+  dialog.wkpc-dlg button.wkpc-dlg-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 24px;
+    border-radius: 8px;
+    border: 1px solid #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  dialog.wkpc-dlg button.wkpc-dlg-save:hover,
+  dialog.wkpc-dlg button.wkpc-dlg-save:focus-visible {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    color: #fff !important;
+  }
+</style>
+
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_comp_components) %></h2><div class="rhr-muted rhr-small"><%= @components.size %> <%= @components.size == 1 ? "component" : "components" %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_compensation), { controller: 'wkcompensation', action: 'index' } %> / <%= l(:label_wk_comp_components) %>
+    </nav>
+    <h2><%= l(:label_wk_comp_components) %></h2><div class="rhr-muted rhr-small"><%= @components.size %> <%= @components.size == 1 ? "component" : "components" %></div>
+  </div>
   <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_compensation), { controller: 'wkcompensation', action: 'index' }, icon: :chevron) %>
-    <%= wk_btn(l(:label_wk_new_component), { controller: 'wkcompensation', action: 'component_edit' }, icon: :plus, variant: 'primary') %>
+    <% if is_admin %>
+      <button type="button" class="rhr-btn rhr-btn--primary" onclick="var d=document.getElementById('wkpc-dlg'); if(d && d.showModal){d.showModal();}">
+        <%= wk_icon(:plus) %><span><%= l(:label_wk_new_component) %></span>
+      </button>
+    <% end %>
   </div>
 </div>
 <%= form_tag({ controller: 'wkcompensation', action: 'components' }, :method => :get, :class => 'rhr-filters') do %>
@@ -31,9 +158,11 @@
             <td><%= c.code %></td><td><%= c.name %></td><td><%= c.kind %></td><td><%= c.calculation %></td>
             <td><%= c.country_code %></td><td><%= c.status %></td>
             <td class="actions">
-              <%= wk_icon_btn(:edit, { controller: 'wkcompensation', action: 'component_edit', id: c.id }, title: l(:button_edit)) %>
-              <%= form_tag({ controller: 'wkcompensation', action: 'component_destroy', id: c.id }, :method => :delete, :style => 'display:inline;') do %>
-                <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete)) do %><%= wk_icon(:trash, 16) %><% end %>
+              <% if is_admin %>
+                <button type="button" class="wk-btn wk-btn-icon" title="<%= l(:button_edit) %>" onclick="var d=document.getElementById('wkpc-edit-dlg-<%= c.id %>'); if(d && d.showModal){d.showModal();}"><%= wk_icon(:edit, 16) %></button>
+                <%= form_tag({ controller: 'wkcompensation', action: 'component_destroy', id: c.id }, :method => :delete, :style => 'display:inline;') do %>
+                  <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete)) do %><%= wk_icon(:trash, 16) %><% end %>
+                <% end %>
               <% end %>
             </td>
           </tr>
@@ -44,3 +173,55 @@
     <p class="nodata"><%= l(:label_no_data) %></p>
   <% end %>
 </div>
+
+<% if is_admin %>
+  <dialog id="wkpc-dlg" class="wkpc-dlg" aria-labelledby="wkpc-dlg-title">
+    <div class="wkpc-dlg-head">
+      <div class="wkpc-dlg-title" id="wkpc-dlg-title">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        <span><%= l(:label_wk_new_component) %></span>
+      </div>
+      <button type="button" class="wkpc-dlg-x" aria-label="<%= l(:button_cancel) %>" onclick="document.getElementById('wkpc-dlg').close();">&times;</button>
+    </div>
+    <%= form_tag({ controller: 'wkcompensation', action: 'component_save' }, :method => :post) do %>
+      <%= hidden_field_tag 'return_to', url_for(controller: 'wkcompensation', action: 'components') %>
+      <div class="wkpc-dlg-body">
+        <%= render partial: 'wkcompensation/component_form', locals: { component: WkCompensationComponent.new, id_prefix: 'dlg_' } %>
+      </div>
+      <div class="wkpc-dlg-foot">
+        <button type="button" class="wkpc-dlg-cancel" onclick="document.getElementById('wkpc-dlg').close();"><%= l(:button_cancel) %></button>
+        <button type="submit" class="wkpc-dlg-save"><%= l(:button_save) %></button>
+      </div>
+    <% end %>
+  </dialog>
+  <% @components.each do |c| %>
+    <dialog id="wkpc-edit-dlg-<%= c.id %>" class="wkpc-dlg" aria-labelledby="wkpc-edit-dlg-title-<%= c.id %>">
+      <div class="wkpc-dlg-head">
+        <div class="wkpc-dlg-title" id="wkpc-edit-dlg-title-<%= c.id %>">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span><%= c.name %></span>
+        </div>
+        <button type="button" class="wkpc-dlg-x" aria-label="<%= l(:button_cancel) %>" onclick="document.getElementById('wkpc-edit-dlg-<%= c.id %>').close();">&times;</button>
+      </div>
+      <%= form_tag({ controller: 'wkcompensation', action: 'component_save', id: c.id }, :method => :post) do %>
+        <%= hidden_field_tag 'return_to', url_for(controller: 'wkcompensation', action: 'components') %>
+        <div class="wkpc-dlg-body">
+          <%= render partial: 'wkcompensation/component_form', locals: { component: c, id_prefix: "edit_#{c.id}_" } %>
+        </div>
+        <div class="wkpc-dlg-foot">
+          <button type="button" class="wkpc-dlg-cancel" onclick="document.getElementById('wkpc-edit-dlg-<%= c.id %>').close();"><%= l(:button_cancel) %></button>
+          <button type="submit" class="wkpc-dlg-save"><%= l(:button_save) %></button>
+        </div>
+      <% end %>
+    </dialog>
+  <% end %>
+  <script>
+    (function() {
+      document.querySelectorAll('dialog.wkpc-dlg').forEach(function(dlg) {
+        dlg.addEventListener('click', function(ev) {
+          if (ev.target === dlg) dlg.close();
+        });
+      });
+    })();
+  </script>
+<% end %>

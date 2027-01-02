@@ -1,4 +1,4 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: "wkrecruitment/tabs", locals: { active: 'candidates' } %>
 <style>
@@ -141,7 +141,12 @@
 </style>
 
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_rec_candidates) %></h2><div class="rhr-muted rhr-small"><%= @candidates.size %> <%= @candidates.size == 1 ? "candidate" : "candidates" %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_recruitment), { controller: 'wkrecruitment', action: 'index' } %> / <%= l(:label_wk_rec_candidates) %>
+    </nav>
+    <h2><%= l(:label_wk_rec_candidates) %></h2><div class="rhr-muted rhr-small"><%= @candidates.size %> <%= @candidates.size == 1 ? "candidate" : "candidates" %></div>
+  </div>
   <div class="rhr-actions">
     <%= wk_btn(l(:label_wk_recruitment), { controller: 'wkrecruitment', action: 'index' }, icon: :chevron) %>
     <button type="button" class="rhr-btn rhr-btn--primary" id="wkrc-new-btn"><%= wk_icon(:plus) %><span><%= l(:label_wk_new_candidate) %></span></button>

@@ -1,5 +1,6 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkleaverequest/sub_tabs", locals: { active: :calendar } %>
 
 <% prev_month = (@start_date - 1.day).strftime('%Y-%m') %>
 <% next_month = (@end_date + 1.day).strftime('%Y-%m') %>
@@ -197,6 +198,9 @@
 </style>
 
 <div class="wktcal-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_team_calendar) %>
+  </nav>
   <h1 class="wktcal-title"><%= l(:label_wk_team_calendar) %></h1>
 
   <div class="wktcal-filter-card">

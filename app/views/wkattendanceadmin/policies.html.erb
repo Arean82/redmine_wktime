@@ -1,101 +1,162 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%
+  loc_map = @location_names || {}
+  period_labels = {
+    'weekly' => l(:label_wk_period_weekly),
+    'biweekly' => l(:label_wk_period_biweekly),
+    'semi_monthly' => l(:label_wk_period_semi_monthly),
+    'monthly' => l(:label_wk_period_monthly)
+  }
+%>
+<style>
+  .wkaap-wrap {
+    margin: 4px 0 32px;
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkaap-wrap *, .wkaap-wrap *::before, .wkaap-wrap *::after { box-sizing: border-box; }
+  .wkaap-crumb { font-size: 13px; color: var(--rhr-text-muted, #556070); margin: 0 0 10px; }
+  .wkaap-crumb a { color: var(--rhr-primary, #2f4fbf) !important; text-decoration: none; font-weight: 600; }
+  .wkaap-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 0 0 16px; }
+  .wkaap-head h1 { margin: 0 !important; padding: 0 !important; border: 0 !important; font-size: 24px !important; font-weight: 800 !important; }
+  .wkaap-sub { margin: 3px 0 0; font-size: 13px; color: var(--rhr-text-muted, #556070); }
+  .wkaap-wrap .rhr-btn {
+    height: 36px; min-height: 36px; line-height: 1; padding: 0 14px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border-radius: 8px; font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  }
+  .wkaap-filter-card {
+    background: var(--rhr-surface, #fff); border: 1px solid var(--rhr-border, #d9dee6); border-radius: 12px;
+    padding: 13px 16px; margin: 0 0 16px; display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;
+  }
+  .wkaap-f { display: flex; flex-direction: column; gap: 4px; flex: 1 1 180px; }
+  .wkaap-f label { font-size: 12px; font-weight: 700; color: var(--rhr-text-muted, #556070); margin: 0 !important; }
+  .wkaap-f input, .wkaap-f select {
+    width: 100% !important; height: 36px !important; padding: 0 10px !important; margin: 0 !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important; border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important; font-size: 13px !important;
+  }
+  .wkaap-f select { appearance: auto !important; -webkit-appearance: menulist !important; padding-right: 22px !important; }
+  .wkaap-card { background: var(--rhr-surface, #fff); border: 1px solid var(--rhr-border, #d9dee6); border-radius: 12px; overflow: hidden; }
+  .wkaap-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .wkaap-table thead th {
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 8%, var(--rhr-surface, #fff));
+    color: var(--rhr-text, #1b2230); font-size: 12px; font-weight: 700; text-align: left;
+    padding: 11px 14px; border-bottom: 1px solid var(--rhr-border, #d9dee6);
+  }
+  .wkaap-table tbody td, .wkaap-table tbody th { padding: 10px 14px; border-bottom: 1px solid var(--rhr-border, #eaedf2); text-align: left; }
+  .wkaap-table tbody tr:last-child td, .wkaap-table tbody tr:last-child th { border-bottom: 0; }
+  .wkaap-table .actions { text-align: right; white-space: nowrap; }
+  .wkaap-icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+    border-radius: 7px; border: 1px solid var(--rhr-border, #dbeafe); background: var(--rhr-primary-soft, #eff6ff);
+    color: var(--rhr-primary, #1d4ed8); cursor: pointer; text-decoration: none;
+  }
+  .wkaap-icon-btn--del { border-color: #fee2e2; background: #fef2f2; color: #dc2626; }
+  .wkaap-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .wkaap-badge--active { background: var(--rhr-success-bg, #e3f4ea); color: var(--rhr-success-fg, #17663a); }
+  .wkaap-badge--inactive { background: var(--rhr-surface-2, #f1f5f9); color: var(--rhr-text-muted, #475569); }
+  .wkaap-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .wkaap-empty { text-align: center; padding: 30px 18px; color: var(--rhr-text-muted, #556070); }
+</style>
 
-<div class="rhr-topbar">
-  <div>
-    <h2><%= l(:label_wk_attendance_policies) %></h2>
-    <div class="rhr-muted rhr-small"><%= @policies.size %> <%= @policies.size == 1 ? "policy" : "policies" %></div>
-  </div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_attendance_admin), { controller: 'wkattendanceadmin', action: 'index' }, icon: :chevron) %>
-  </div>
-</div>
+<div class="wkaap-wrap">
+  <nav class="wkaap-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_attendance_setup), { controller: 'wkattendanceadmin', action: 'index' } %> / <%= l(:label_wk_attendance_policies) %>
+  </nav>
 
-<div class="rhr-card">
-  <%= form_tag({ controller: 'wkattendanceadmin', action: 'policy_save', :id => @policy.id }, :method => :post, :class => 'rhr-form') do %>
-    <fieldset class="rhr-fieldset">
-      <legend><%= l(:label_wk_policy) %></legend>
-      <div class="rhr-fields">
-        <div class="rhr-field"><label for="pol_name" class="rhr-required"><%= l(:field_wk_policy_name) %></label>
-          <%= text_field_tag 'policy[name]', @policy.name, :id => 'pol_name', :required => true, :maxlength => 100 %></div>
-        <div class="rhr-field"><label for="pol_code" class="rhr-required"><%= l(:label_wk_code) %></label>
-          <%= text_field_tag 'policy[code]', @policy.code, :id => 'pol_code', :required => true, :maxlength => 30 %></div>
-        <div class="rhr-field"><label for="pol_period"><%= l(:label_wk_timesheet_period) %></label>
-          <%= select_tag 'policy[period_kind]', options_for_select([
-                [l(:label_wk_period_weekly), 'weekly'],
-                [l(:label_wk_period_semi_monthly), 'semi_monthly'],
-                [l(:label_wk_period_monthly), 'monthly']], @policy.timesheet_period.presence || 'monthly'), :id => 'pol_period' %></div>
-        <div class="rhr-field"><label for="pol_round"><%= l(:label_wk_round_clock_times) %></label>
-          <%= select_tag 'policy[round_to_minutes]', options_for_select([
-                [l(:label_wk_round_none), 0], [l(:label_wk_round_5), 5], [l(:label_wk_round_10), 10],
-                [l(:label_wk_round_15), 15], [l(:label_wk_round_30), 30]], @policy.round_to_minutes || 0), :id => 'pol_round' %></div>
-        <div class="rhr-field"><label for="pol_ot"><%= l(:label_wk_overtime_after) %></label>
-          <%= text_field_tag 'policy[overtime_after_hours]', @policy.overtime_after_hours, :id => 'pol_ot', :size => 6 %>
-          <div class="rhr-hint"><%= l(:label_wk_overtime_after_hint) %></div></div>
-        <div class="rhr-field"><label for="pol_grace"><%= l(:field_wk_grace_minutes) %></label>
-          <%= number_field_tag 'policy[grace_minutes]', @policy.grace_minutes || 0, :id => 'pol_grace', :min => 0, :max => 240 %></div>
-        <div class="rhr-field"><label for="pol_autoclose"><%= l(:field_wk_auto_close_hours) %></label>
-          <%= number_field_tag 'policy[auto_close_hours]', @policy.auto_close_hours, :id => 'pol_autoclose', :min => 0, :max => 48 %></div>
-        <div class="rhr-field"><label for="pol_break_after"><%= l(:label_wk_automatic_break_after) %></label>
-          <%= text_field_tag 'policy[break_after_hours]', @policy.break_after_hours, :id => 'pol_break_after', :size => 6 %></div>
-        <div class="rhr-field"><label for="pol_break"><%= l(:label_wk_break_length) %></label>
-          <%= number_field_tag 'policy[break_minutes]', @policy.break_minutes || 0, :id => 'pol_break', :min => 0, :max => 240 %>
-          <div class="rhr-hint"><%= l(:label_wk_break_length_hint) %></div></div>
-        <div class="rhr-field"><label for="pol_te"><%= l(:label_wk_redmine_time_entries) %></label>
-          <%= select_tag 'policy[time_entries_mode]', options_for_select([
-                [l(:label_wk_time_entries_off), 'off'],
-                [l(:label_wk_time_entries_show), 'show'],
-                [l(:label_wk_time_entries_evidence), 'evidence']], @policy.redmine_time_entries? ? 'show' : 'off'), :id => 'pol_te' %></div>
-        <div class="rhr-field"><label for="pol_web">
-          <%= hidden_field_tag 'policy[web_clock]', '0' %>
-          <%= check_box_tag 'policy[web_clock]', '1', @policy.new_record? ? true : @policy.web_clock?, :id => 'pol_web' %>
-          <%= l(:label_wk_browser_clock_in) %></label></div>
-        <div class="rhr-field"><label for="pol_appr">
-          <%= hidden_field_tag 'policy[period_approval]', '0' %>
-          <%= check_box_tag 'policy[period_approval]', '1', @policy.new_record? ? true : @policy.period_approval?, :id => 'pol_appr' %>
-          <%= l(:label_wk_timesheets_need_approval) %></label></div>
-        <div class="rhr-field rhr-field--wide"><label for="pol_desc"><%= l(:label_wk_description) %></label>
-          <%= text_area_tag 'policy[description]', @policy.description, :id => 'pol_desc', :rows => 2, :maxlength => 2000 %></div>
-      </div>
-    </fieldset>
-    <div class="rhr-form-actions">
-      <button type="submit" class="rhr-btn rhr-btn--primary" name=""><%= @policy.persisted? ? l(:button_save) : l(:label_wk_create) %></button>
-      <%= link_to l(:button_cancel), { controller: 'wkattendanceadmin', action: 'index' }, class: 'rhr-btn rhr-btn--ghost' %>
+  <div class="wkaap-head">
+    <div>
+      <h1><%= l(:label_wk_attendance_policies) %></h1>
+      <p class="wkaap-sub"><%= @policies.size %> <%= @policies.size == 1 ? 'policy' : 'policies' %></p>
     </div>
+    <button type="button" class="rhr-btn rhr-btn--primary" id="wkaap-new-btn" data-wkattp-open="1" data-wkattp-mode="new">
+      <%= wk_icon(:plus) %><span><%= l(:label_wk_new_policy) %></span>
+    </button>
+  </div>
+
+  <%= form_tag({ controller: 'wkattendanceadmin', action: 'policies' }, :method => :get, :class => 'wkaap-filter-card', :role => 'search') do %>
+    <div class="wkaap-f" style="flex:2 1 240px;"><label for="aap-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'aap-q' %></div>
+    <div class="wkaap-f" style="max-width:200px;"><label for="aap-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Active', 'active'], ['Inactive', 'inactive']], @status_filter.to_s), :id => 'aap-status' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkattendanceadmin', action: 'policies' }, :class => 'rhr-btn rhr-btn--ghost' %>
   <% end %>
+
+  <div class="wkaap-card">
+    <% if @policies.any? %>
+      <div style="overflow-x:auto;">
+        <table class="wkaap-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:field_wk_policy_name) %></th>
+              <th scope="col"><%= l(:label_wk_timesheet_period) %></th>
+              <th scope="col"><%= l(:field_wk_grace_minutes) %></th>
+              <th scope="col"><%= l(:field_wk_auto_close_hours) %></th>
+              <th scope="col"><%= l(:label_wk_location) %></th>
+              <th scope="col"><%= l(:field_status) %></th>
+              <th scope="col" class="actions"><%= l(:label_wk_actions) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @policies.each do |p| %>
+              <% edit_data = {
+                   wkattp_open: '1', wkattp_mode: 'edit', id: p.id,
+                   name: p.name.to_s, code: p.code.to_s, status: p.status.to_s,
+                   period: p.timesheet_period.to_s, round: p.round_to_minutes.to_i.to_s,
+                   ot: p.overtime_after_hours.to_s, grace: p.grace_minutes.to_i.to_s,
+                   autoclose: p.auto_close_hours.to_s, break_after: p.break_after_hours.to_s,
+                   break: p.break_minutes.to_i.to_s, te: (p.redmine_time_entries? ? '1' : '0'),
+                   location_ids: p.location_id_list.join(','),
+                   web: (p.web_clock? ? '1' : '0'), appr: (p.period_approval? ? '1' : '0'),
+                   description: p.description.to_s
+                 }
+                 loc_str = p.location_id_list.map { |id| loc_map[id] }.compact.join(', ') %>
+              <tr>
+                <th scope="row"><%= link_to p.name, { controller: 'wkattendanceadmin', action: 'policies', id: p.id }, id: "wkaap-edit-#{p.id}", data: edit_data %></th>
+                <td><%= period_labels[p.timesheet_period.to_s] || p.timesheet_period %></td>
+                <td><%= p.grace_minutes %></td>
+                <td><%= p.auto_close_hours %></td>
+                <td><%= loc_str.presence || l(:label_wk_all) %></td>
+                <td>
+                  <span class="wkaap-badge wkaap-badge--<%= p.status == 'active' ? 'active' : 'inactive' %>">
+                    <span class="wkaap-dot"></span><%= p.status == 'active' ? l(:label_wk_status_active) : p.status.to_s.capitalize %>
+                  </span>
+                </td>
+                <td class="actions">
+                  <%= link_to({ controller: 'wkattendanceadmin', action: 'policies', id: p.id }, class: 'wkaap-icon-btn', title: l(:button_edit), 'aria-label' => l(:button_edit), data: edit_data) do %>
+                    <%= wk_icon(:edit, 15) %>
+                  <% end %>
+                  <%= form_tag({ controller: 'wkattendanceadmin', action: 'policy_destroy', id: p.id }, :method => :delete, :style => 'display:inline;margin:0;') do %>
+                    <%= hidden_field_tag 'return_to', 'policies' %>
+                    <button type="submit" class="wkaap-icon-btn wkaap-icon-btn--del" title="<%= l(:button_delete) %>" aria-label="<%= l(:button_delete) %>" data-confirm="<%= l(:text_are_you_sure) %>">
+                      <%= wk_icon(:trash, 15) %>
+                    </button>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="wkaap-empty"><%= l(:label_no_data) %></div>
+    <% end %>
+  </div>
 </div>
 
-<div class="rhr-card">
-  <% if @policies.any? %>
-    <table class="rhr-table">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:field_wk_policy_name) %></th>
-          <th scope="col" style="width:130px;"><%= l(:field_wk_grace_minutes) %></th>
-          <th scope="col" style="width:140px;"><%= l(:field_wk_auto_close_hours) %></th>
-          <th scope="col"><%= l(:label_wk_location) %></th>
-          <th scope="col" style="width:90px;"><%= l(:field_status) %></th>
-          <th scope="col" class="actions"></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @policies.each do |p| %>
-          <tr>
-            <td><%= p.name %></td>
-            <td><%= p.grace_minutes %></td>
-            <td><%= p.auto_close_hours %></td>
-            <td><%= WkLocation.where(:id => p.location_id_list).pluck(:name).join(', ') %></td>
-            <td><%= p.status %></td>
-            <td class="actions">
-              <%= form_tag({ controller: 'wkattendanceadmin', action: 'policy_destroy', id: p.id }, :method => :delete, :style => 'display:inline;') do %>
-                <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete)) do %><%= wk_icon(:trash, 16) %><% end %>
-              <% end %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
+<%= render partial: 'wkattendanceadmin/policy_dialog', locals: { return_to: 'policies', locations: @locations } %>
+
+<% if params[:new].present? || @policy&.persisted? %>
+<script>
+(function() {
+  <% if params[:new].present? %>
+    var btn = document.getElementById('wkaap-new-btn');
+    if (btn) btn.click();
+  <% elsif @policy&.persisted? %>
+    var el = document.getElementById('wkaap-edit-<%= @policy.id %>');
+    if (el) el.click();
   <% end %>
-</div>
+})();
+</script>
+<% end %>

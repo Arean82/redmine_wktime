@@ -1,4 +1,4 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <style>
   dialog.wkrq-dlg {
@@ -186,7 +186,12 @@
   }
 </style>
 <div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_recruitment) %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_recruitment) %>
+    </nav>
+    <h1><%= l(:label_wk_recruitment) %></h1>
+  </div>
   <div class="rhr-actions">
     <button type="button" class="rhr-btn rhr-btn--primary" id="wkrq-new-btn"><%= l(:label_wk_new_requisition) %></button>
   </div>

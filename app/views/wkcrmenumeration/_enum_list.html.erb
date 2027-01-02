@@ -1,4 +1,5 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<div class="wkinv-table-card">
 <div class="autoscroll">
   <table class="wk-list-table">
     <thead>
@@ -8,23 +9,29 @@
         <%= sort_header_tag('position', :caption => l(:label_position)) %>
         <th scope="col"><%= l(:field_active) %></th>
         <th scope="col"><%= l(:field_is_default) %></th>
-        <th scope="col"></th>
+        <th scope="col" style="text-align:center;">Actions</th>
       </tr>
     </thead>
     <tbody>
       <% @crmenum.each do |entry| %>
+        <% display_name = I18n.t("#{entry.name.gsub('.', '/')}", :default => entry.name) %>
+        <% edit_url = {:controller => 'wkcrmenumeration', :action => 'edit', :enum_id => entry.id, id: entry.id, :tab => 'wkcrmenumeration'} %>
+        <% modal_data = { wkcrm_modal: '1', wkcrm_title: "#{l(:button_edit)}: #{display_name}", wkcrm_list_path: '/wkcrmenumeration' } %>
         <tr>
-          <td><%= h enumType[entry.enum_type] %></td>
-          <td><%= link_to I18n.t("#{entry.name.gsub('.', '/')}", :default => entry.name), {:controller => 'wkcrmenumeration', :action => 'edit', :enum_id => entry.id, id: entry.id, :tab => 'wkcrmenumeration'}, :title => l(:button_edit) %></td>
-          <td><%= h entry.position unless entry.position.blank? %></td>
-          <td><%= h checked_image entry.active? %></td>
-          <td><%= h checked_image entry.is_default? %></td>
-          <td class="actions">
-            <%= link_to sprite_icon('edit'), {:controller => 'wkcrmenumeration', :action => 'edit', :enum_id => entry.id, id: entry.id, :tab => 'wkcrmenumeration'}, :title => l(:button_edit) %>
-            <%= link_to sprite_icon('del'),  {:controller => 'wkcrmenumeration', :action => 'destroy', :enum_id => entry.id, id: entry.id, :tab => 'wkcrmenumeration'}, :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete) %>
+          <td><%= enumType[entry.enum_type] %></td>
+          <td><%= link_to display_name, edit_url, :class => 'wkinv-name-link', :data => modal_data %></td>
+          <td><%= entry.position unless entry.position.blank? %></td>
+          <td><%= checked_image entry.active? %></td>
+          <td><%= checked_image entry.is_default? %></td>
+          <td style="text-align:center;">
+            <span class="wkinv-act-btns">
+              <%= link_to sprite_icon('edit'), edit_url, 'aria-label' => l(:button_edit), :class => 'wkinv-act-edit', :data => modal_data %>
+              <%= link_to sprite_icon('del'), {:controller => 'wkcrmenumeration', :action => 'destroy', :enum_id => entry.id, id: entry.id, :tab => 'wkcrmenumeration'}, :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, 'aria-label' => l(:button_delete), :class => 'wkinv-act-del' %>
+            </span>
           </td>
         </tr>
       <% end %>
     </tbody>
   </table>
+</div>
 </div>

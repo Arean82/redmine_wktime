@@ -1,5 +1,5 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <% opportunityHelper = Object.new.extend(WkopportunityHelper) %>
 <% salestagehash = opportunityHelper.getSaleStageHash %>
 <style>
@@ -148,7 +148,7 @@
           <% stage_id = opportunityHelper.get_sales_stage(entry) %>
           <tr>
             <td><input type="checkbox" class="wk-crm-bulk-cb" name="ids[]" value="<%= entry.id %>" /></td>
-            <td><%= link_to entry.name, {:controller => 'wkopportunity', :action => 'edit', :opp_id => entry.id, :tab => 'wkopportunity', id: entry.id}, :title => l(:button_edit), :class => 'wkop-name-link' %></td>
+            <td><%= link_to entry.name, {:controller => 'wkopportunity', :action => 'edit', :opp_id => entry.id, :tab => 'wkopportunity', id: entry.id}, :title => l(:button_edit), :class => 'wkop-name-link', :data => { wkcrm_modal: '1', wkcrm_title: "#{l(:button_edit)}: #{entry.name}", wkcrm_list_path: '/wkopportunity' } %></td>
             <td><%=h relatedHash[entry.parent_type] %></td>
             <td>
               <% if stage_id.present? %>
@@ -161,7 +161,7 @@
             <td><%=h entry.updated_at.localtime.strftime("%Y-%m-%d") %></td>
             <td>
               <div class="wkop-row-actions">
-                <%= link_to({:controller => 'wkopportunity', :action => 'edit', :opp_id => entry.id, :tab => 'wkopportunity', id: entry.id}, :title => l(:button_edit), :class => 'wkop-act-edit') do %>
+                <%= link_to({:controller => 'wkopportunity', :action => 'edit', :opp_id => entry.id, :tab => 'wkopportunity', id: entry.id}, :title => l(:button_edit), :class => 'wkop-act-edit', :data => { wkcrm_modal: '1', wkcrm_title: "#{l(:button_edit)}: #{entry.name}", wkcrm_list_path: '/wkopportunity' }) do %>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 20h9"></path>
                     <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>

@@ -1,61 +1,342 @@
-<% own_page = %w[employees holidays attendance payroll_identifiers] %>
+<%
+  own_page = %w[employees holidays attendance payroll_identifiers]
+  cat_styles = {
+    'organization' => {
+      bg: '#f2edfd', chip: '#e6dcfb', fg: '#5b21b6',
+      svg: '<rect x="4" y="3" width="10" height="18" rx="1"/><rect x="14" y="8" width="6" height="13" rx="1"/><line x1="7" y1="7" x2="7.01" y2="7"/><line x1="11" y1="7" x2="11.01" y2="7"/><line x1="7" y1="11" x2="7.01" y2="11"/><line x1="11" y1="11" x2="11.01" y2="11"/><line x1="7" y1="15" x2="7.01" y2="15"/><line x1="11" y1="15" x2="11.01" y2="15"/>'
+    },
+    'employees and groups' => {
+      bg: '#e9f2ff', chip: '#d4e6ff', fg: '#1d4ed8',
+      svg: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
+    },
+    'leave' => {
+      bg: '#e7f6f1', chip: '#cdeee3', fg: '#0f766e',
+      svg: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'
+    },
+    'holidays' => {
+      bg: '#fef4e4', chip: '#fce5be', fg: '#b45309',
+      svg: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M12 13l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 15.1l2-.3z"/>'
+    },
+    'onboarding' => {
+      bg: '#fdf0f4', chip: '#fad8e3', fg: '#be123c',
+      svg: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>'
+    },
+    'recruitment' => {
+      bg: '#e9f4ff', chip: '#d1e8ff', fg: '#1d4ed8',
+      svg: '<circle cx="10" cy="8" r="4"/><path d="M3 20c0-3.5 3.1-6 7-6"/><circle cx="17" cy="17" r="3"/><line x1="19.2" y1="19.2" x2="21.5" y2="21.5"/>'
+    },
+    'performance' => {
+      bg: '#efeafd', chip: '#dfd4fb', fg: '#5b21b6',
+      svg: '<line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="9"/><line x1="18" y1="20" x2="18" y2="4"/>'
+    },
+    'attendance' => {
+      bg: '#e6f9ed', chip: '#c9f2d8', fg: '#15803d',
+      svg: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>'
+    },
+    'training' => {
+      bg: '#ecf0ff', chip: '#d7e0ff', fg: '#1d4ed8',
+      svg: '<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>'
+    },
+    'payroll' => {
+      bg: '#fef4e4', chip: '#fce5be', fg: '#b45309',
+      svg: '<ellipse cx="9" cy="6" rx="5" ry="2.2"/><path d="M4 6v4c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2V6"/><path d="M4 10v4c0 1.2 2.2 2.2 5 2.2 1.2 0 2.3-.2 3.2-.5"/><ellipse cx="16.5" cy="13.5" rx="4.5" ry="2"/><path d="M12 13.5v4c0 1.1 2 2 4.5 2s4.5-.9 4.5-2v-4"/>'
+    },
+    'expenses' => {
+      bg: '#e9f2ff', chip: '#d4e6ff', fg: '#1d4ed8',
+      svg: '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>'
+    }
+  }
+  default_style = {
+    bg: '#eef4ff', chip: '#dbeafe', fg: '#1d4ed8',
+    svg: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'
+  }
+%>
+<%= stylesheet_link_tag 'wk-modern', plugin: 'erpmine' %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<%= stylesheet_link_tag 'wk-modern', plugin: 'redmine_wktime' %>
-<div class="rhr-topbar">
-  <div>
-    <h1><%= l(:label_wk_import) %></h1>
-  </div>
-</div>
-<p class="rhr-muted"><%= l(:label_wk_import_hint) %></p>
-<div class="rhr-grid">
-  <% @groups.each do |category, imports| %>
-    <% anchor = 'rhr-di-' + category.downcase.tr(' ', '-') %>
-    <section class="rhr-card" aria-labelledby="<%= anchor %>">
-      <h2 id="<%= anchor %>"><%= category %></h2>
-      <ul class="rhr-list">
-        <% imports.each do |import| %>
-          <li>
-            <span><%= link_to import.title, { controller: 'wkhrimport', action: 'show', slug: import.slug } %></span>
-            <% if own_page.include?(import.slug) %>
-              <span class="rhr-pill"><%= l(:label_wk_own_page) %></span>
-            <% elsif WkHrImport.supported?(import) %>
-              <%= link_to({ controller: 'wkhrimport', action: 'template', slug: import.slug }, class: 'rhr-btn rhr-btn--sm rhr-btn--ghost', :title => l(:label_wk_download_template), 'aria-label' => l(:label_wk_download_template)) do %><%= rhr_icon(:download) %><% end %>
-            <% end %>
-          </li>
-        <% end %>
-      </ul>
-    </section>
-  <% end %>
-</div>
-<section class="rhr-card" aria-labelledby="rhr-di-history">
-  <h2 id="rhr-di-history"><%= l(:label_wk_my_recent_imports) %></h2>
-  <% if @recent_imports.empty? %>
-    <div class="rhr-empty" role="status"><%= rhr_icon(:list) %><p><%= l(:label_wk_import_empty) %></p></div>
-  <% else %>
-    <div class="rhr-table-wrap">
-      <table class="rhr-table">
-        <thead>
-          <tr>
-            <th scope="col" style="width:170px;"><%= l(:field_time) %></th>
-            <th scope="col"><%= l(:field_user) %></th>
-            <th scope="col"><%= l(:label_wk_record_type) %></th>
-            <th scope="col" style="width:110px;"><%= l(:label_wk_created) %></th>
-            <th scope="col" style="width:110px;"><%= l(:label_wk_skipped) %></th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @recent_imports.each do |r| %>
-            <% parts = r.details.to_s.split('; ').map { |p| p.split(': ', 2) }.to_h %>
-            <tr>
-              <td><%= r.occurred_at.present? ? r.occurred_at.strftime('%d/%m/%Y %H:%M') : '' %></td>
-              <td><%= r.user&.name %></td>
-              <td><%= r.employee_number %></td>
-              <td class="rhr-num"><%= parts['created'] %></td>
-              <td class="rhr-num"><%= parts['skipped'] %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
+
+<style>
+  .wkimp-wrap {
+    margin: 4px 0 32px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkimp-bc { font-size: 13px; color: #64748b; margin: 2px 0 8px; }
+  .wkimp-bc a { color: #1d4ed8; text-decoration: none; font-weight: 500; }
+  .wkimp-bc a:hover { text-decoration: underline; }
+  .wkimp-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 18px;
+  }
+  .wkimp-head-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkimp-head-icon svg { width: 25px; height: 25px; }
+  .wkimp-head h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 26px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.15;
+  }
+  .wkimp-sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #334155;
+    line-height: 1.4;
+  }
+  .wkimp-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 1180px) { .wkimp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .wkimp-grid { grid-template-columns: 1fr; } }
+  .wkimp-card {
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .wkimp-card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    border-bottom: 1px solid #e6ecf5;
+  }
+  .wkimp-cat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkimp-cat-icon svg { width: 19px; height: 19px; }
+  .wkimp-card-head h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+  .wkimp-list {
+    list-style: none;
+    margin: 0;
+    padding: 4px 16px 8px;
+  }
+  .wkimp-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #e9eef5;
+    font-size: 13.5px;
+  }
+  .wkimp-list li:last-child { border-bottom: 0; }
+  .wkimp-item-link {
+    color: #0f172a;
+    font-weight: 600;
+    text-decoration: none;
+    line-height: 1.3;
+  }
+  .wkimp-item-link:hover { color: #1d4ed8; text-decoration: underline; }
+  .wkimp-dl {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    color: #1e3a8a;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+  .wkimp-dl:hover { background: #edf4ff; color: #1d4ed8; }
+  .wkimp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #e8f1ff;
+    color: #1e3a8a;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .wkimp-pill::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .wkimp-hist-card {
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 12px;
+    padding: 18px 20px 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .wkimp-hist-head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 0 0 12px;
+  }
+  .wkimp-hist-head h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .wkimp-empty {
+    text-align: center;
+    padding: 30px 16px 18px;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    font-size: 13.5px;
+  }
+  .wkimp-empty svg { width: 42px; height: 42px; color: #94a3b8; }
+  .wkimp-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+  table.wkimp-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 13.5px;
+    background: #fff;
+  }
+  table.wkimp-table thead th {
+    background: #eaf1fc;
+    color: #0f172a;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-bottom: 1px solid #cbd5e1;
+    text-align: left;
+  }
+  table.wkimp-table tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+  }
+  table.wkimp-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkimp-table td.num,
+  table.wkimp-table th.num { text-align: right; }
+</style>
+
+<div class="wkimp-wrap">
+  <nav class="wkimp-bc" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to 'HR (Admin)', { controller: 'wkleaveadmin', action: 'index' } %> / <%= l(:label_wk_import) %>
+  </nav>
+
+  <div class="wkimp-head">
+    <span class="wkimp-head-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </span>
+    <div>
+      <h1><%= l(:label_wk_import) %></h1>
+      <p class="wkimp-sub"><%= l(:label_wk_import_hint) %></p>
     </div>
-  <% end %>
-</section>
+  </div>
+
+  <div class="wkimp-grid">
+    <% @groups.each do |category, imports| %>
+      <% anchor = 'rhr-di-' + category.downcase.tr(' ', '-') %>
+      <% st = cat_styles[category.to_s.downcase] || default_style %>
+      <section class="wkimp-card" aria-labelledby="<%= anchor %>">
+        <div class="wkimp-card-head" style="background:<%= st[:bg] %>;">
+          <span class="wkimp-cat-icon" style="background:<%= st[:chip] %>;color:<%= st[:fg] %>;" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><%= st[:svg].html_safe %></svg>
+          </span>
+          <h2 id="<%= anchor %>"><%= category %></h2>
+        </div>
+        <ul class="wkimp-list">
+          <% imports.each do |import| %>
+            <li>
+              <%= link_to import.title, { controller: 'wkhrimport', action: 'show', slug: import.slug }, :class => 'wkimp-item-link' %>
+              <% if own_page.include?(import.slug) %>
+                <span class="wkimp-pill"><%= l(:label_wk_own_page) %></span>
+              <% elsif WkHrImport.supported?(import) %>
+                <%= link_to({ controller: 'wkhrimport', action: 'template', slug: import.slug }, :class => 'wkimp-dl', :title => l(:label_wk_download_template), 'aria-label' => l(:label_wk_download_template)) do %>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <% end %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </div>
+
+  <section class="wkimp-hist-card" aria-labelledby="rhr-di-history">
+    <div class="wkimp-hist-head">
+      <span class="wkimp-cat-icon" style="background:#e8f1ff;color:#1d4ed8;" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg>
+      </span>
+      <h2 id="rhr-di-history"><%= l(:label_wk_my_recent_imports) %></h2>
+    </div>
+    <% if @recent_imports.empty? %>
+      <div class="wkimp-empty" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 11v6"/><polyline points="9.5 14.5 12 17 14.5 14.5"/></svg>
+        <div><%= l(:label_wk_import_empty) %></div>
+      </div>
+    <% else %>
+      <div class="wkimp-table-wrap">
+        <table class="wkimp-table">
+          <thead>
+            <tr>
+              <th scope="col" style="width:170px;"><%= l(:field_time) %></th>
+              <th scope="col"><%= l(:field_user) %></th>
+              <th scope="col"><%= l(:label_wk_record_type) %></th>
+              <th scope="col" class="num" style="width:110px;"><%= l(:label_wk_created) %></th>
+              <th scope="col" class="num" style="width:110px;"><%= l(:label_wk_skipped) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @recent_imports.each do |r| %>
+              <% parts = r.details.to_s.split('; ').map { |p| p.split(': ', 2) }.to_h %>
+              <tr>
+                <td><%= r.occurred_at.present? ? r.occurred_at.strftime('%d/%m/%Y %H:%M') : '' %></td>
+                <td><%= r.user&.name %></td>
+                <td><%= r.employee_number %></td>
+                <td class="num"><%= parts['created'] %></td>
+                <td class="num"><%= parts['skipped'] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  </section>
+</div>

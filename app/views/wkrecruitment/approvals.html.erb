@@ -1,10 +1,21 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: "wkrecruitment/tabs", locals: { active: 'approvals' } %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_rec_approvals) %></h2><div class="rhr-muted rhr-small"><%= @approvals.size %> <%= @approvals.size == 1 ? "approval" : "approvals" %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_recruitment), { controller: 'wkrecruitment', action: 'index' } %> / <%= l(:label_wk_rec_approvals) %>
+    </nav>
+    <h2><%= l(:label_wk_rec_approvals) %></h2><div class="rhr-muted rhr-small"><%= @approvals.size %> <%= @approvals.size == 1 ? "approval" : "approvals" %></div>
+  </div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_rec_job_board), { controller: 'wkrecruitment', action: 'board' }, icon: :file) %><%= wk_btn(l(:label_wk_recruitment), { controller: 'wkrecruitment', action: 'index' }, icon: :chevron) %></div>
 </div>
+<%= form_tag({ controller: 'wkrecruitment', action: 'approvals' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+  <div class="rhr-field"><label for="ra-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'ra-q' %></div>
+  <div class="rhr-field"><label for="ra-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Pending', 'pending'], ['Approved', 'approved'], ['Rejected', 'rejected']], @status_filter.to_s), :id => 'ra-status' %></div>
+  <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+  <%= link_to l(:button_clear), { controller: 'wkrecruitment', action: 'approvals' }, :class => 'rhr-btn' %>
+<% end %>
 <div class="rhr-card">
   <% if @approvals.any? %>
     <table class="rhr-table">

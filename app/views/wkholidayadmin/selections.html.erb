@@ -1,7 +1,12 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_holiday_selections) %></h2><div class="rhr-muted rhr-small">Year: <%= @year %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> / <%= l(:label_wk_holiday_selections) %>
+    </nav>
+    <h2><%= l(:label_wk_holiday_selections) %></h2><div class="rhr-muted rhr-small">Year: <%= @year %></div>
+  </div>
   <div class="rhr-actions">
     <%= wk_btn(l(:label_wk_holiday_assignments), { controller: 'wkholidayadmin', action: 'assignments' }, icon: :chevron) %>
     <%= wk_btn(l(:label_wk_holiday_overrides), { controller: 'wkholidayadmin', action: 'overrides' }, icon: :calendar) %>
@@ -27,6 +32,13 @@
 </div>
 
 <div class="rhr-card">
+  <%= form_tag({ controller: 'wkholidayadmin', action: 'selections' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin-bottom:12px;') do %>
+    <%= hidden_field_tag 'year', @year %>
+    <div class="rhr-field"><label for="hs-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'hs-q' %></div>
+    <div class="rhr-field"><label for="hs-state"><%= l(:field_status) %></label><%= select_tag 'state', options_for_select([[l(:label_wk_all), '']] + WkHolidaySelection::STATES.map { |s| [s.capitalize, s] }, @state_filter.to_s), :id => 'hs-state' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkholidayadmin', action: 'selections', year: @year }, :class => 'rhr-btn' %>
+  <% end %>
   <% if @selections.any? %>
     <table class="rhr-table">
       <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col"><%= l(:label_wk_holiday) %></th><th scope="col" style="width:130px;"><%= l(:field_status) %></th><th scope="col"><%= l(:field_wk_description) %></th><th scope="col" class="actions"></th></tr></thead>

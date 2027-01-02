@@ -165,7 +165,6 @@ get 'wkattendance', :to => 'wkattendance#index'
 
 post 'wkattendance', :to => 'wkattendance#index'
 
-get 'wkattendance/index_legacy', :to => 'wkattendance#index_legacy'
 
 get 'wkattendance/edit', :to => 'wkattendance#edit'
 
@@ -177,7 +176,6 @@ get 'wkattendance/get_project_by_issue', :to => 'wkattendance#get_project_by_iss
 
 get 'wkattendance/clockindex', :to => 'wkattendance#clockindex'
 
-get 'wkattendance/clockindex_legacy', :to => 'wkattendance#clockindex_legacy'
 
 get 'wkattendance/:id/clockedit', :to => 'wkattendance#clockedit'
 
@@ -209,6 +207,7 @@ post 'wkpublicholiday/update', :to => 'wkpublicholiday#update'
 
 get 'wkleaverequest', :to => 'wkleaverequest#index'
 get 'wkleaverequest/my_leave', :to => 'wkleaverequest#my_leave'
+get 'wkleaverequest/ledger/:leave_type_id', :to => 'wkleaverequest#ledger'
 get 'wkleaverequest/approvals', :to => 'wkleaverequest#approvals'
 get 'wkleaverequest/delegations', :to => 'wkleaverequest#delegations'
 # Leave administration
@@ -223,9 +222,9 @@ delete 'wkattendanceadmin/policies/:id', :to => 'wkattendanceadmin#policy_destro
 get 'wkattendanceadmin/corrections', :to => 'wkattendanceadmin#corrections'
 post 'wkattendanceadmin/corrections/:id/decide', :to => 'wkattendanceadmin#correction_decide'
 get 'wkattendanceadmin/team', :to => 'wkattendanceadmin#team'
+get 'wkattendanceadmin/import', :to => 'wkattendanceadmin#import_attendance'
 
 # Payroll administration
-get 'wkpayroll/index_legacy', :to => 'wkpayroll#index_legacy'
 get 'wkpayrolladmin', :to => 'wkpayrolladmin#index'
 get 'wkpayrolladmin/groups', :to => 'wkpayrolladmin#groups'
 post 'wkpayrolladmin/groups', :to => 'wkpayrolladmin#group_save'
@@ -368,6 +367,7 @@ get 'wkperformance/cycles/new', :to => 'wkperformance#cycle_new'
 get 'wkperformance/cycles/:id', :to => 'wkperformance#cycle'
 post 'wkperformance/cycles', :to => 'wkperformance#cycle_save'
 post 'wkperformance/cycles/:id', :to => 'wkperformance#cycle_save'
+patch 'wkperformance/cycles/:id', :to => 'wkperformance#cycle_save'
 delete 'wkperformance/cycles/:id', :to => 'wkperformance#cycle_destroy'
 post 'wkperformance/review_add', :to => 'wkperformance#review_add'
 get 'wkperformance/reviews', :to => 'wkperformance#reviews'
@@ -384,13 +384,17 @@ get 'wkperformance/templates', :to => 'wkperformance#templates'
 get 'wkperformance/templates/new', :to => 'wkperformance#template_edit'
 get 'wkperformance/templates/:id/edit', :to => 'wkperformance#template_edit'
 post 'wkperformance/templates', :to => 'wkperformance#template_save'
+post 'wkperformance/templates/standard', :to => 'wkperformance#template_standard'
 post 'wkperformance/templates/:id', :to => 'wkperformance#template_save'
+patch 'wkperformance/templates/:id', :to => 'wkperformance#template_save'
 delete 'wkperformance/templates/:id', :to => 'wkperformance#template_destroy'
 get 'wkperformance/plans', :to => 'wkperformance#plans'
 post 'wkperformance/plans', :to => 'wkperformance#plan_save'
 delete 'wkperformance/plans/:id', :to => 'wkperformance#plan_destroy'
 get 'wkperformance/recommendations', :to => 'wkperformance#recommendations'
 post 'wkperformance/recommendations', :to => 'wkperformance#recommendation_save'
+post 'wkperformance/recommendations/:id', :to => 'wkperformance#recommendation_save'
+patch 'wkperformance/recommendations/:id', :to => 'wkperformance#recommendation_save'
 delete 'wkperformance/recommendations/:id', :to => 'wkperformance#recommendation_destroy'
 
 # Recruitment
@@ -429,6 +433,8 @@ get 'wkrecruitment/jobs', :to => 'wkrecruitment#jobs'
 post 'wkrecruitment/jobs/:id/post', :to => 'wkrecruitment#job_post'
 post 'wkrecruitment/jobs/:id/apply', :to => 'wkrecruitment#job_apply'
 post 'wkrecruitment/stages', :to => 'wkrecruitment#stage_save'
+post 'wkrecruitment/stages/:id', :to => 'wkrecruitment#stage_save'
+patch 'wkrecruitment/stages/:id', :to => 'wkrecruitment#stage_save'
 delete 'wkrecruitment/stages/:id', :to => 'wkrecruitment#stage_destroy'
 get 'wkrecruitment/approvals', :to => 'wkrecruitment#approvals'
 post 'wkrecruitment/approvals/:id', :to => 'wkrecruitment#approval_decide'
@@ -452,6 +458,7 @@ get 'wkcompensation/employees', :to => 'wkcompensation#employees'
 get 'wkcompensation/employees/:employee_id', :to => 'wkcompensation#employee_revisions'
 post 'wkcompensation/employees/:employee_id', :to => 'wkcompensation#revision_save'
 get 'wkcompensation/revisions', :to => 'wkcompensation#revisions'
+get 'wkcompensation/rule_packs', :to => 'wkcompensation#rule_packs'
 post 'wkcompensation/revisions/:id', :to => 'wkcompensation#revision_decide'
 
 # Workforce
@@ -478,6 +485,8 @@ get 'wkworkforce/timesheets', :to => 'wkworkforce#timesheets'
 # HR reports (wave 5)
 get 'wkhrreport', :to => 'wkhrreport#index'
 get 'wkhrreport/export/:slug', :to => 'wkhrreport#export'
+post 'wkhrreport/export/:slug', :to => 'wkhrreport#export'
+get 'wkhrreport/export_pdf/:slug', :to => 'wkhrreport#export_pdf'
 get 'wkhrreport/:slug', :to => 'wkhrreport#show'
 
 # HR imports (wave 5)
@@ -517,8 +526,12 @@ delete 'wkwebhooks/:id', :to => 'wkwebhooks#destroy'
 get 'wkaccess/roles/new', :to => 'wkaccess#role_new'
 get 'wkaccess/roles/:id/edit', :to => 'wkaccess#role_edit'
 post 'wkaccess/roles', :to => 'wkaccess#role_save'
+post 'wkaccess/roles/:id', :to => 'wkaccess#role_save'
+patch 'wkaccess/roles/:id', :to => 'wkaccess#role_save'
 delete 'wkaccess/roles/:id', :to => 'wkaccess#role_destroy'
 post 'wkaccess/assignments', :to => 'wkaccess#assignment_save'
+post 'wkaccess/assignments/:id', :to => 'wkaccess#assignment_save'
+patch 'wkaccess/assignments/:id', :to => 'wkaccess#assignment_save'
 delete 'wkaccess/assignments/:id', :to => 'wkaccess#assignment_destroy'
 get 'wkhrimport/:slug', :to => 'wkhrimport#show'
 get 'wkhrimport/:slug/template', :to => 'wkhrimport#template'
@@ -573,6 +586,7 @@ get 'wkholidayadmin/calendars/:id/holidays/new', :to => 'wkholidayadmin#holiday_
 get 'wkholidayadmin/categories', :to => 'wkpublicholiday#categories'
 get 'wkholidayadmin/categories/new', :to => 'wkpublicholiday#category_new'
 get 'wkholidayadmin/categories/:id/edit', :to => 'wkpublicholiday#category_edit'
+get 'wkholidayadmin/holiday_list', :to => 'wkpublicholiday#holiday_list'
 get 'wkholidayadmin/groups/:id', :to => 'wkholidayadmin#group_show'
 get 'wkholidayadmin/import', :to => 'wkholidayadmin#import'
 get 'wkholidayadmin/export', :to => 'wkholidayadmin#export', :defaults => { :format => 'csv' }
@@ -607,7 +621,6 @@ delete 'wkemployeeassets/:id', :to => 'wkemployeeasset#destroy'
 get 'wktraining/sessions/:id/attendees', :to => 'wktraining#session_attendees'
 post 'wktraining/sessions/:id/attendees', :to => 'wktraining#attendee_add'
 delete 'wktraining/attendees/:id', :to => 'wktraining#attendee_destroy'
-get 'wktraining/completions', :to => 'wktraining#completions'
 
 # HR document download (phase 2)
 get 'wkhrdocument/:id/download', :to => 'wkhrdocument#download'
@@ -637,6 +650,7 @@ get 'wkpayrolladmin/rule_packs/new', :to => 'wkpayrolladmin#rule_pack_edit'
 get 'wkpayrolladmin/rule_packs/:id/edit', :to => 'wkpayrolladmin#rule_pack_edit'
 post 'wkpayrolladmin/rule_packs', :to => 'wkpayrolladmin#rule_pack_save'
 post 'wkpayrolladmin/rule_packs/:id', :to => 'wkpayrolladmin#rule_pack_save'
+patch 'wkpayrolladmin/rule_packs/:id', :to => 'wkpayrolladmin#rule_pack_save'
 delete 'wkpayrolladmin/rule_packs/:id', :to => 'wkpayrolladmin#rule_pack_destroy'
 get 'wkpayrolladmin/payslips/:id', :to => 'wkpayrolladmin#payslip_show'
 post 'wkpayrolladmin/payslips/:id/calculate', :to => 'wkpayrolladmin#payslip_calculate'
@@ -799,7 +813,6 @@ post 'wkleaveadmin/balances/generate', :to => 'wkleaveadmin#generate_accruals'
 get 'wkleaveadmin/balances/:user_id/:leave_type_id', :to => 'wkleaveadmin#balance_detail'
 get 'wkleaveadmin/balances/:id', :to => 'wkleaveadmin#balance_show', :constraints => { :id => /[0-9]+/ }
 get 'wkleaverequest/calendar', :to => 'wkleaverequest#calendar'
-get 'wkleaverequest/calendar_legacy', :to => 'wkleaverequest#calendar_legacy'
 
 post 'wkleaverequest/delegations', :to => 'wkleaverequest#delegation_save'
 delete 'wkleaverequest/delegations/:id', :to => 'wkleaverequest#delegation_destroy'
@@ -817,7 +830,6 @@ post 'wkleaverequest/approvals/:id/decide', :to => 'wkleaverequest#approval_deci
 get 'wkleaverequest/get_leave_available_hours', :to => 'wkleaverequest#get_leave_available_hours'
 
 get 'wkleaverequest/get_leave_options', :to => 'wkleaverequest#get_leave_options'
-get 'wkleaverequest/:id', :to => 'wkleaverequest#show'
 
 #For HR payroll
 
@@ -980,7 +992,7 @@ get 'wklead/edit', :to => 'wklead#edit'
 
 post 'wklead/update', :to => 'wklead#update'
 
-get 'wklead/covert', :to => 'wklead#convert'
+get 'wklead/convert', :to => 'wklead#convert'
 
 delete 'wklead/:id', :to => 'wklead#destroy'
 
@@ -1004,7 +1016,8 @@ get 'wkopportunity/edit', :to => 'wkopportunity#edit'
 
 get 'wkopportunity/:id/edit', :to => 'wkopportunity#edit'
 
-get 'wkopportunity/update', :to => 'wkopportunity#update'
+post 'wkopportunity/update', :to => 'wkopportunity#update'
+patch 'wkopportunity/update', :to => 'wkopportunity#update'
 
 delete 'wkopportunity/:id', :to => 'wkopportunity#destroy'
 
@@ -1600,6 +1613,7 @@ delete 'wktax/:id', :to => 'wktax#destroy'
 get 'wkexchangerate', :to => 'wkexchangerate#index'
 
 post 'wkexchangerate/update', :to => 'wkexchangerate#update'
+post 'wkexchangerate/save_rate', :to => 'wkexchangerate#save_rate'
 post 'wkexchangerate/sync_rates', :to => 'wkexchangerate#sync_rates'
 
 # For Settings Permission
@@ -1758,6 +1772,8 @@ get 'wkonboarding/templates/new', :to => 'wkonboarding#template_new'
 get 'wkonboarding/templates/:id/edit', :to => 'wkonboarding#template_edit'
 post 'wkonboarding/template_task_save', :to => 'wkonboarding#template_task_save'
 post 'wkonboarding/template_task_add', :to => 'wkonboarding#template_task_add'
+post 'wkonboarding/template_task_duplicate', :to => 'wkonboarding#template_task_duplicate'
+post 'wkonboarding/template_task_destroy', :to => 'wkonboarding#template_task_destroy'
 post 'wkonboarding/checklists', :to => 'wkonboarding#checklist_start'
 post 'wkonboarding/task_update', :to => 'wkonboarding#task_update'
 get 'wkhrdocument/categories/new', :to => 'wkhrdocument#category_new'
@@ -1853,7 +1869,6 @@ get 'wkholidayadmin/groups/:id/holidays/new', :to => 'wkholidayadmin#holiday_new
 post 'wkperformance/cycles/:id/complete', :to => 'wkperformance#cycle_complete'
 post 'wkperformance/cycles/:id/cancel', :to => 'wkperformance#cycle_cancel'
 post 'wkperformance/reviews/:id/request_feedback', :to => 'wkperformance#review_request_feedback'
-post 'wkperformance/templates/standard', :to => 'wkperformance#template_standard'
 post 'wkperformance/plan_objectives/:id/status', :to => 'wkperformance#plan_objective_status'
 post 'wkperformance/plans/:id/checkpoints', :to => 'wkperformance#plan_add_checkpoint'
 post 'wkperformance/plans/:id/extend', :to => 'wkperformance#plan_extend'
@@ -1869,3 +1884,15 @@ post 'wkorg/locations/:id', :to => 'wkorg#location_save'
 get 'wkaccess/webhooks', :to => 'wkwebhooks#index'
 get 'wkaccess/webhooks/new', :to => 'wkwebhooks#new'
 post 'wkaccess/webhooks', :to => 'wkwebhooks#save'
+
+# Added from upstream ERPmine 5.2
+get 'wksalesquote/docx', :to => 'wksalesquote#download_docx'
+get 'wksalesquote/load_order_items', :to => 'wksalesquote#load_order_items'
+get 'wkinvoice/load_order_items', :to => 'wkinvoice#load_order_items'
+get 'wkquote/load_order_items', :to => 'wkquote#load_order_items'
+get 'wkpurchaseorder/load_order_items', :to => 'wkpurchaseorder#load_order_items'
+get 'wksupplierinvoice/load_order_items', :to => 'wksupplierinvoice#load_order_items'
+post 'wkbase/board_view', :to => 'wkbase#board_view'
+post 'wkproduct/create_reference', :to => 'wkproduct#create_reference'
+get 'wkproductitem/variant_options', :to => 'wkproductitem#variant_options'
+get 'wkexchangerate/update', :to => 'wkexchangerate#update'

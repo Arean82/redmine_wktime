@@ -1,67 +1,83 @@
-<%= title l(:label_activity_plural) %>
-<%= render partial: "wkcrm/render_crm_tabs" %>
+<% html_title l(:label_activity_plural) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<%
+  actTypeHash = { "" => "" }.merge(acttypeHash.invert)
+  relatedArrHash = { "" => "" }.merge(relatedHash.invert)
+  actType = session[controller_name].try(:[], :activity_type)
+  actRelated = session[controller_name].try(:[], :related_to)
+  status = session[controller_name].try(:[], :status)
+  assignee = session[controller_name].try(:[], :assignee)
+  show_on_map = session[controller_name].try(:[], :show_on_map)
+  users = groupOfUsers.map { |name, id| id == User.current.id ? ['<< me >>', id] : [name, id] }
+%>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>
+      </svg>
+      <div>
+        <h1><%= l(:label_activity_plural) %></h1>
+        <p class="wkinv-subtitle">Track calls, meetings, tasks, and follow-up activities.</p>
+      </div>
+    </div>
+    <div class="wkinv-actions">
+      <%= link_to url_for(:controller => controller_name, :action => 'edit'),
+                  class: 'wkinv-btn-new',
+                  data: { wkcrm_modal: '1', wkcrm_title: controller.get_activity_label, wkcrm_list_path: "/#{controller_name}" } do %>
+        <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span><span><%= controller.get_activity_label %></span>
+      <% end %>
+    </div>
+  </div>
+  <%= render partial: "wkcrm/render_crm_tabs" %>
 
-<% actType = ["", ""] %>
-<% actType << acttypeHash.to_a %>
-<%  actTypehash = Hash[*actType.flatten].invert %>
+  <%= form_tag({:controller => "wkcrmactivity", :action => 'index', :tab => "wkcrmactivity"}, :method => :get, :id => 'query_form', :class => 'wkinv-filter-card') do %>
+    <%= hidden_field_tag "searchlist", controller_name %>
+    <%= hidden_field_tag('tab', "wkcrmactivity") %>
+    <%= hidden_field_tag('generate', false) %>
+    <div class="wkinv-filter-row">
+      <div class="wkinv-f">
+        <label for="activity_type"><%= l(:label_activity_type) %></label>
+        <%= select_tag("activity_type", options_for_select(actTypeHash, :selected => actType.to_s), id: 'activity_type') %>
+      </div>
+      <div class="wkinv-f">
+        <label for="related_to"><%= l(:label_relates_to) %></label>
+        <%= select_tag("related_to", options_for_select(relatedArrHash, :selected => actRelated.to_s), id: 'related_to') %>
+      </div>
+      <div class="wkinv-f">
+        <label for="status"><%= l(:field_status) %></label>
+        <%= select_tag("status", options_for_select(activityStatusHash.invert, status.present? ? status : []), multiple: true, id: 'status', style: 'height:64px;') %>
+      </div>
+      <div class="wkinv-f">
+        <label for="assignee"><%= l(:field_assigned_to) %></label>
+        <%= select_tag("assignee", options_for_select(users, :selected => assignee.to_s), id: 'assignee') %>
+      </div>
+      <div><%= render :partial => 'wktime/date_range' %></div>
+    </div>
+    <div class="wkinv-filter-row" style="margin-top:10px;">
+      <button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+      <%= link_to({tab: controller_name, clear: true}, class: 'wkinv-btn-clear') do %><span>&#8635; <%= l(:button_clear) %></span><% end %>
+      <% if isChecked('crm_save_geo_location') %>
+        <label class="wkinv-chk"><%= check_box_tag('show_on_map', true, show_on_map || false) %> <%= l(:label_show_on_map) %></label>
+      <% end %>
+      <label class="wkinv-chk"><%= check_box_tag('show_calendar', true, params[:show_calendar] || false) %> <%= l(:label_show_calendar) %></label>
+    </div>
+  <% end %>
 
-<% relatedArr = ["", ""] %>
-<% relatedArr << relatedHash.to_a %>
-<%  relatedArrhash = Hash[*relatedArr.flatten].invert %>
-
-<fieldset>
-<%= form_tag({:controller => "wkcrmactivity", :action => 'index', :tab => "wkcrmactivity"}, :method => :get, :id => 'query_form') do %>
-	<%= hidden_field_tag "searchlist", controller_name %>
-	<%=h hidden_field_tag('tab', "wkcrmactivity") %>
-	<%	actType =session[controller_name].try(:[], :activity_type)
-		actRelated = session[controller_name].try(:[], :related_to)
-		status = session[controller_name].try(:[], :status)
-		assignee = session[controller_name].try(:[], :assignee)
-		show_on_map = session[controller_name].try(:[], :show_on_map) %>
-	<% users = groupOfUsers.map { |name, id| id == User.current.id ? ['<< me >>', id] : [name, id] } %>
-		<div style="float:right">
-			<%= link_to sprite_icon('add', controller.get_activity_label), url_for(:controller => controller_name, :action => 'edit'), :class => 'icon icon-add' %>
-		</div>
-		<table>
-			<th scope="row" align="left" ><%= l(:label_activity_type) %>:</th>
-			<td  align="left"><%=h select_tag("activity_type", options_for_select(actTypehash, :selected => !actType.blank? ? actType : ""), :style => "width:190px;") %></td>
-			<th scope="col" align="left" style="padding-left:10px;"><%= l(:label_relates_to) %>:</th>
-			<td align="left"><%=h select_tag("related_to", options_for_select(relatedArrhash, :selected => (!actRelated.blank? ? actRelated : "")), :style => "width:200px;") %></td>
-			<th scope="col" align="left" style="padding-left:10px;"><%= l(:field_status) %>:</th>
-			<td align="left"><%= select_tag("status", options_for_select((activityStatusHash).invert, !status.blank? ? status : []), multiple: true, style: "width:200px")%></td> 
-			<th scope="col" align="left" style="padding-left:10px;"><%= l(:field_assigned_to) %>:</th>
-			<td align="left"><%= select_tag("assignee", options_for_select(users, :selected => !assignee.blank? ? assignee : ""), :style => "width:200px;") %></td>
-		</td>
-		</table>
-		<%= render :partial => 'wktime/date_range' %>
-		<%= hidden_field_tag('generate', false) %>
-		<div style="padding-top: 5px;">
-			<%= link_to sprite_icon('checked', l(:button_apply)), '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, :class => 'icon icon-checked' %>
-			<%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, class: 'icon icon-reload' %>
-			<% if isChecked('crm_save_geo_location') %>
-				<label style="padding-left:5px">
-					<%= check_box_tag('show_on_map', true, show_on_map || false) %>
-					<%= l(:label_show_on_map) %>
-				</label>
-			<% end %>
-
-			<label style="padding-left:5px">
-				<%= check_box_tag('show_calendar', true, params[:show_calendar] || false) %>
-				<%= l(:label_show_calendar) %>
-			</label>
-		</div>
-<% end %>
-</fieldset>
-
-<% if @activity.present? %>
-	<%= render partial: "activity_list", locals: { activities: @activity } %>
-		<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
-		<% other_formats_links do |f| %>
-			<%= f.link_to_with_query_parameters 'CSV', {} %>
-	<% end %>
-<% else %>
-	<p class="nodata"><%= l(:label_no_data) %></p>
-<% end %>
+  <% if @activity.present? %>
+    <%= render partial: "activity_list", locals: { activities: @activity } %>
+    <div class="wkinv-footer-row">
+      <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+      <% other_formats_links do |f| %>
+        <%= f.link_to_with_query_parameters 'CSV', {} %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="wkinv-empty-card"><p class="nodata" style="margin:0;"><%= l(:label_no_data) %></p></div>
+  <% end %>
+</div>
+<%= render partial: 'wkbase/crm_modal' %>
 
 <% content_for :header_tags do %>
   <script>

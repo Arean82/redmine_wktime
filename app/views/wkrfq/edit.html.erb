@@ -1,41 +1,117 @@
-<%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
-<%= form_tag({:controller => 'wkrfq', :action => 'update'}, :method => :post, :id => 'query_form') do %>
-<h2><b><%=l(:label_rfq_details) %></b></h2>
-<fieldset class="box tabular" >
-	<legend><%= l(:label_rfq_details) %></legend>	
-	<%=h hidden_field_tag('rfq_id', @rfqEntry.blank? ? nil : @rfqEntry.id) %>
-	<table >
-		<tr>
-			<th scope="row" align="left"><%= l(:field_name) %></th>
-			<td align="left" style="padding-left:40px;"><%=h text_field_tag("name",@rfqEntry.blank? ? nil : @rfqEntry.name, :required => true,:size => 85) %> </td></tr>
-		</tr>
-		<% unless @rfqEntry.blank? %>
-			<tr>
-				<th scope="row" align="left"><%= l(:field_status) %></th>
-				<td align="left" style="padding-left:40px;">
-					<%=h select_tag('status',options_for_select(getRfqStatusHash.invert, :selected => @rfqEntry.blank? ? getRfqStatusHash.invert : @rfqEntry.status )) %>  
-				</td></tr>
-			</tr>
-		<% end %>
-		<tr>			
-			<th scope="row" align="left"><%= l(:label_start_date) %></th> 
-			<td align="left" style="padding-left:40px;"><%=h date_field_tag('start_date', (@rfqEntry.blank? ? Date.today.to_s : @rfqEntry.start_date.to_s), :size => 10, :data => { :wk_action => 'date-range-validation', :wk_from => 'start_date', :wk_to => 'end_date' }) %> <%= calendar_for('start_date') %></td>
-		</tr>
-		<tr>
-			<th scope="row" align="left"><%= l(:label_end_date) %></th> 
-			<td align="left" style="padding-left:40px;"><%=h date_field_tag('end_date', (@rfqEntry.blank? ? (Date.today+30).to_s : @rfqEntry.end_date.to_s), :size => 10, :data => { :wk_action => 'date-range-validation', :wk_from => 'start_date', :wk_to => 'end_date' }) %> <%= calendar_for('end_date') %></td>
-		</tr>
-		<tr>				
-			<th scope="row" align="left"><%= l(:field_description) %></th>
-			<td colspan=4 align="left" style="padding-left:40px;"><%=h text_area_tag("description",@rfqEntry.blank? ? '' : @rfqEntry.description, :maxlength => 255, :style => "width:600px; height:120px;") %> </td>
-		</tr>
-	</table>	
-</fieldset>
-<%= submit_tag l(:button_save), :class => "small", :name => nil %>
-<% end %>
-<% unless @rfqEntry.blank? %>
-	</br>
-	<div>
-		<%= render partial: "wkcrm/accordion_section", locals: { currentObj: @rfqEntry }%>
-	</div>
-<% end %>
+<% is_new = @rfqEntry.blank? %>
+<% page_title = is_new ? l(:label_new_rfq) : l(:label_rfq_details) %>
+<% html_title page_title %>
+<%= javascript_include_tag 'index', :plugin => "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<style>
+  .wkrfqe-page-wrap {
+    margin: 4px 0 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkrfqe-heading { display: flex; align-items: flex-start; gap: 12px; margin: 4px 0 14px; }
+  .wkrfqe-heading svg { width: 30px; height: 30px; color: #1d4ed8; flex-shrink: 0; margin-top: 2px; }
+  .wkrfqe-heading h1 { margin: 0; font-size: 22px; font-weight: 700; color: #0f172a; line-height: 1.2; border: 0; padding: 0; }
+  .wkrfqe-subtitle { margin: 3px 0 0; font-size: 13px; color: #475569; }
+  .wkrfqe-card {
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+    overflow: hidden; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkrfqe-card-head {
+    background: #dceafe; border-bottom: 1px solid #cbd5e1; padding: 10px 18px;
+    font-size: 14px; font-weight: 700; color: #1e3a8a;
+  }
+  .wkrfqe-card-body { padding: 16px 18px; }
+  .wkrfqe-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  @media (max-width: 600px) { .wkrfqe-grid { grid-template-columns: 1fr; } }
+  .wkrfqe-span-2 { grid-column: span 2; }
+  @media (max-width: 600px) { .wkrfqe-span-2 { grid-column: auto; } }
+  .wkrfqe-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .wkrfqe-f label { font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkrfqe-f input[type="text"],
+  .wkrfqe-f input[type="date"],
+  .wkrfqe-f select,
+  .wkrfqe-f textarea {
+    width: 100%; max-width: 100%; padding: 7px 10px; border: 1px solid #cbd5e1;
+    border-radius: 7px; font-size: 13px; color: #0f172a; background: #fff;
+    box-sizing: border-box; font-family: inherit;
+  }
+  .wkrfqe-f textarea { min-height: 90px; resize: vertical; }
+  .wkrfqe-f input:focus, .wkrfqe-f select:focus, .wkrfqe-f textarea:focus {
+    outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wkrfqe-actions {
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    padding-top: 12px; border-top: 1px solid #e2e8f0;
+  }
+  a.wkrfqe-btn-cancel {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 38px; padding: 0 18px; border-radius: 8px;
+    border: 1px solid #cbd5e1; background: #fff; color: #0f172a !important;
+    font-size: 13.5px; font-weight: 600; text-decoration: none !important; box-sizing: border-box;
+  }
+  a.wkrfqe-btn-cancel:hover { background: #f8fafc; border-color: #94a3b8; }
+  input[type="submit"].wkrfqe-btn-save {
+    height: 38px; padding: 0 22px; border-radius: 8px;
+    border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff !important;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; box-sizing: border-box; box-shadow: none;
+  }
+  input[type="submit"].wkrfqe-btn-save:hover { background: #1e40af; border-color: #1e40af; }
+</style>
+
+<div class="wkrfqe-page-wrap">
+  <div class="wkrfqe-heading">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+      <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+    </svg>
+    <div>
+      <h1><%= page_title %></h1>
+      <p class="wkrfqe-subtitle"><%= is_new ? 'Create a new request for quotation.' : 'Update RFQ details and dates.' %></p>
+    </div>
+  </div>
+
+  <%= form_tag({ :controller => 'wkrfq', :action => 'update' }, :method => :post, :id => 'query_form') do %>
+    <%= hidden_field_tag('rfq_id', is_new ? nil : @rfqEntry.id) %>
+    <section class="wkrfqe-card">
+      <div class="wkrfqe-card-head"><%= l(:label_rfq_details) %></div>
+      <div class="wkrfqe-card-body">
+        <div class="wkrfqe-grid">
+          <div class="wkrfqe-f<%= is_new ? ' wkrfqe-span-2' : '' %>">
+            <label for="rfq_edit_name"><%= l(:field_name) %> <span style="color:#dc2626;">*</span></label>
+            <%= text_field_tag("name", is_new ? nil : @rfqEntry.name, :id => 'rfq_edit_name', :required => true) %>
+          </div>
+          <% unless is_new %>
+            <div class="wkrfqe-f">
+              <label for="rfq_edit_status"><%= l(:field_status) %></label>
+              <%= select_tag('status', options_for_select(getRfqStatusHash.invert, :selected => @rfqEntry.status), :id => 'rfq_edit_status') %>
+            </div>
+          <% end %>
+          <div class="wkrfqe-f">
+            <label for="start_date"><%= l(:label_start_date) %></label>
+            <%= date_field_tag('start_date', (is_new ? Date.today.to_s : @rfqEntry.start_date.to_s), :id => 'start_date', :data => { :wk_action => 'date-range-validation', :wk_from => 'start_date', :wk_to => 'end_date' }) %>
+          </div>
+          <div class="wkrfqe-f">
+            <label for="end_date"><%= l(:label_end_date) %></label>
+            <%= date_field_tag('end_date', (is_new ? (Date.today + 30).to_s : @rfqEntry.end_date.to_s), :id => 'end_date', :data => { :wk_action => 'date-range-validation', :wk_from => 'start_date', :wk_to => 'end_date' }) %>
+          </div>
+          <div class="wkrfqe-f wkrfqe-span-2">
+            <label for="rfq_edit_desc"><%= l(:field_description) %></label>
+            <%= text_area_tag("description", is_new ? '' : @rfqEntry.description, :id => 'rfq_edit_desc', :maxlength => 255) %>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="wkrfqe-actions">
+      <%= link_to l(:button_cancel), { :controller => 'wkrfq', :action => 'index', :tab => 'wkrfq' }, :class => 'wkrfqe-btn-cancel' %>
+      <%= submit_tag l(:button_save), :class => 'wkrfqe-btn-save', :name => nil %>
+    </div>
+  <% end %>
+
+  <% unless is_new %>
+    <div style="margin-top:14px;">
+      <%= render partial: "wkcrm/accordion_section", locals: { currentObj: @rfqEntry } %>
+    </div>
+  <% end %>
+</div>

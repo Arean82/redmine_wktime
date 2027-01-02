@@ -1,0 +1,158 @@
+<style>
+  dialog.wkorg-dlg {
+    padding: 0; border: 0; border-radius: 12px;
+    width: min(640px, calc(100vw - 32px)); max-width: 100%; max-height: calc(100vh - 36px);
+    overflow: hidden; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff); color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  }
+  dialog.wkorg-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkorg-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkorg-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkorg-dlg-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; background: var(--rhr-primary, #2f4fbf); color: var(--rhr-on-primary, #fff); flex: 0 0 auto;
+  }
+  .wkorg-dlg-head h2 { margin: 0; padding: 0; border: 0; font-size: 18px; font-weight: 700; color: var(--rhr-on-primary, #fff); line-height: 1.2; }
+  .wkorg-dlg-close { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--rhr-on-primary, #fff); font-size: 24px; line-height: 1; cursor: pointer; }
+  .wkorg-dlg-close:hover { background: rgba(255, 255, 255, 0.16); }
+  .wkorg-dlg-body { padding: 18px 20px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wkorg-dlg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+  @media (max-width: 560px) { .wkorg-dlg-grid { grid-template-columns: 1fr; } }
+  .wkorg-dlg-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .wkorg-dlg-span-2 { grid-column: span 2; }
+  @media (max-width: 560px) { .wkorg-dlg-span-2 { grid-column: auto; } }
+  .wkorg-dlg-field label { font-size: 13px; font-weight: 700; color: var(--rhr-text, #1b2230); margin: 0 !important; }
+  .wkorg-dlg-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkorg-dlg-field input, .wkorg-dlg-field select, .wkorg-dlg-field textarea {
+    width: 100% !important; max-width: 100% !important; box-sizing: border-box !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important; border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important; color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important; font-size: 13.5px !important; margin: 0 !important;
+  }
+  .wkorg-dlg-field input, .wkorg-dlg-field select { height: 36px !important; padding: 0 10px !important; }
+  .wkorg-dlg-field select { appearance: auto !important; -webkit-appearance: menulist !important; padding-right: 24px !important; }
+  .wkorg-dlg-field input[readonly] {
+    background: var(--rhr-surface-2, #f0f2f5) !important;
+    border-color: var(--rhr-border, #d9dee6) !important;
+    color: var(--rhr-text-muted, #556070) !important;
+    cursor: not-allowed;
+  }
+  .wkorg-dlg-field textarea { min-height: 70px; padding: 8px 10px !important; resize: vertical; }
+  .wkorg-dlg-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    padding: 13px 20px; border-top: 1px solid var(--rhr-border, #d9dee6); background: var(--rhr-surface, #fff); flex: 0 0 auto;
+  }
+</style>
+
+<dialog class="wkorg-dlg" id="wkorg-loc-dlg" aria-labelledby="wkorg-loc-title"
+        data-new-title="New <%= h(l(:label_wk_locations)) %>"
+        data-edit-title="Edit <%= h(l(:label_wk_locations)) %>"
+        data-new-submit="<%= h(l(:label_wk_create)) %>"
+        data-edit-submit="<%= h(l(:button_save)) %>">
+  <div class="wkorg-dlg-head">
+    <h2 id="wkorg-loc-title">New <%= l(:label_wk_locations) %></h2>
+    <button type="button" class="wkorg-dlg-close" data-wkloc-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+  </div>
+  <form id="wkorg-loc-form" action="/wkorg/locations" method="post">
+    <%= hidden_field_tag 'authenticity_token', form_authenticity_token %>
+    <div class="wkorg-dlg-body">
+      <div class="wkorg-dlg-grid">
+        <div class="wkorg-dlg-field">
+          <label for="wkloc_name"><%= l(:label_wk_name) %><span class="wkorg-dlg-req">*</span></label>
+          <input type="text" name="item[name]" id="wkloc_name" maxlength="150" required>
+        </div>
+        <div class="wkorg-dlg-field">
+          <label for="wkloc_code"><%= l(:label_wk_code) %><span class="wkorg-dlg-req">*</span></label>
+          <input type="text" name="item[code]" id="wkloc_code" maxlength="30" required>
+        </div>
+        <div class="wkorg-dlg-field">
+          <label for="wkloc_country_code"><%= l(:label_wk_country_code_field) %></label>
+          <input type="text" name="item[country_code]" id="wkloc_country_code" maxlength="2">
+        </div>
+        <div class="wkorg-dlg-field">
+          <label for="wkloc_time_zone"><%= l(:label_wk_time_zone) %></label>
+          <%= select_tag 'item[time_zone]', options_for_select(@time_zones || []), :include_blank => true, :id => 'wkloc_time_zone' %>
+        </div>
+        <div class="wkorg-dlg-field wkorg-dlg-span-2">
+          <label for="wkloc_address"><%= l(:label_wk_address) %></label>
+          <textarea name="item[address]" id="wkloc_address" rows="2"></textarea>
+        </div>
+        <div class="wkorg-dlg-field">
+          <label for="wkloc_location_type_id"><%= l(:field_type) %></label>
+          <%= select_tag 'item[location_type_id]', options_for_select(@location_types || []), :include_blank => true, :id => 'wkloc_location_type_id' %>
+        </div>
+        <div class="wkorg-dlg-field">
+          <label for="wkloc_active"><%= l(:field_status) %></label>
+          <%= select_tag 'item[active]', options_for_select([[l(:label_wk_leave_type_status_active), '1'], [l(:label_wk_leave_type_status_inactive), '0']], '1'), :id => 'wkloc_active' %>
+        </div>
+      </div>
+    </div>
+    <div class="wkorg-dlg-foot">
+      <button type="button" class="rhr-btn" data-wkloc-close><%= l(:button_cancel) %></button>
+      <button type="submit" class="rhr-btn rhr-btn--primary" id="wkorg-loc-submit"><%= l(:label_wk_create) %></button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  (function() {
+    var dlg = document.getElementById('wkorg-loc-dlg');
+    if (!dlg || dlg.dataset.bound === '1') return;
+    dlg.dataset.bound = '1';
+
+    var form = document.getElementById('wkorg-loc-form');
+    var titleEl = document.getElementById('wkorg-loc-title');
+    var submitEl = document.getElementById('wkorg-loc-submit');
+    var setVal = function(id, val) {
+      var el = document.getElementById(id);
+      if (el) el.value = (val == null ? '' : String(val));
+    };
+
+    document.addEventListener('click', function(e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest('[data-wkloc-new]')) {
+        e.preventDefault();
+        form.action = '/wkorg/locations';
+        titleEl.textContent = dlg.dataset.newTitle;
+        submitEl.textContent = dlg.dataset.newSubmit;
+        setVal('wkloc_name', '');
+        setVal('wkloc_code', '');
+        document.getElementById('wkloc_name').readOnly = false;
+        document.getElementById('wkloc_code').readOnly = false;
+        document.getElementById('wkloc_name').required = true;
+        document.getElementById('wkloc_code').required = true;
+        setVal('wkloc_country_code', '');
+        setVal('wkloc_time_zone', '');
+        setVal('wkloc_address', '');
+        setVal('wkloc_location_type_id', '');
+        setVal('wkloc_active', '1');
+        dlg.showModal();
+        return;
+      }
+      var editBtn = t.closest('[data-wkloc-edit]');
+      if (editBtn) {
+        e.preventDefault();
+        var d = editBtn.dataset;
+        form.action = '/wkorg/locations/' + d.id;
+        titleEl.textContent = dlg.dataset.editTitle;
+        submitEl.textContent = dlg.dataset.editSubmit;
+        setVal('wkloc_name', d.name);
+        setVal('wkloc_code', d.code);
+        document.getElementById('wkloc_name').readOnly = true;
+        document.getElementById('wkloc_code').readOnly = true;
+        document.getElementById('wkloc_name').required = false;
+        document.getElementById('wkloc_code').required = false;
+        setVal('wkloc_country_code', d.countryCode || '');
+        setVal('wkloc_time_zone', d.timeZone || '');
+        setVal('wkloc_address', d.address || '');
+        setVal('wkloc_location_type_id', d.locationTypeId || '');
+        setVal('wkloc_active', d.active === '0' ? '0' : '1');
+        dlg.showModal();
+        return;
+      }
+      if (t.closest('[data-wkloc-close]')) dlg.close();
+    });
+  })();
+</script>

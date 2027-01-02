@@ -11,8 +11,8 @@ class LegacyHrPagesDesignTest < WktimePagesTestCase
     ensure_builtin_groups
     @admin = sign_in(create_test_user('legacy_admin', true))
     %w[A_EMP A_ATTEND A_SKILL S_SHIFT E_SHIFT A_DEVICE].each { |p| grant_erp_permission(@admin, p) }
-    @previous_settings = Setting.plugin_redmine_wktime
-    Setting.plugin_redmine_wktime = (@previous_settings || {}).merge(
+    @previous_settings = Setting.plugin_erpmine
+    Setting.plugin_erpmine = (@previous_settings || {}).merge(
       'wktime_enable_skills_module' => '1',
       'wktime_enable_shift scheduling_module' => '1',
       'wktime_enable_referrals_module' => '1',
@@ -21,7 +21,7 @@ class LegacyHrPagesDesignTest < WktimePagesTestCase
   end
 
   teardown do
-    Setting.plugin_redmine_wktime = @previous_settings || {}
+    Setting.plugin_erpmine = @previous_settings || {}
   end
 
   test 'the legacy HR pages render in the HR design' do

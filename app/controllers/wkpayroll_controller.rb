@@ -20,7 +20,7 @@ class WkpayrollController < WkbaseController
 	menu_item :wkhradmin
 	before_action :require_login
 	before_action :check_perm_and_redirect, :only => [:edit, :user_salary_settings]
-	before_action :check_admin_perm_and_redirect, :only => [:index, :index_legacy]
+	before_action :check_admin_perm_and_redirect, :only => [:index]
 	before_action :check_setting_admin_perm_and_redirect, :only => [:payrollsettings, :save_bulk_edit]
 
 	include WkpayrollHelper
@@ -73,10 +73,6 @@ class WkpayrollController < WkbaseController
 			}
 		end
 
-	end
-
-	def index_legacy
-		redirect_to :action => 'index'
 	end
 
 	def payrollEntries

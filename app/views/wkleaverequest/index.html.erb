@@ -1,64 +1,607 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkleaverequest/sub_tabs", locals: { active: :requests } %>
 
-<% 	group_id =session[controller_name].try(:[], :group_id)
-	userID =session[controller_name].try(:[], :user_id)
-	statusList = {'' => ''}.merge(getLeaveStatus)
+<%
+  group_id = session[controller_name].try(:[], :group_id)
+  userID = session[controller_name].try(:[], :user_id)
+  statusList = { '' => 'All Status' }.merge(getLeaveStatus)
+  leave_types_opts = [['All Types', '']] + get_leave_type
 %>
 
-<div class="rhr-topbar">
-  <div>
-    <h2><%= l(:label_leave_request) %></h2>
-    <div class="rhr-muted rhr-small"><%= @leave_count.to_i %> <%= l(:label_leave_request) %></div>
+<style>
+  .wklri-wrap {
+    margin: 4px 0 32px;
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    color: var(--rhr-text, #1b2230);
+  }
+  .wklri-wrap *, .wklri-wrap *::before, .wklri-wrap *::after {
+    box-sizing: border-box;
+  }
+
+  /* Header */
+  .wklri-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 0 0 16px;
+  }
+  .wklri-head-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+  .wklri-head-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wklri-head-icon svg { width: 24px; height: 24px; }
+  .wklri-head h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 25px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+    line-height: 1.15;
+  }
+  .wklri-sub {
+    margin: 3px 0 0;
+    font-size: 13.5px;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wklri-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Uniform buttons */
+  .wklri-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    padding: 0 15px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    white-space: nowrap;
+    vertical-align: middle !important;
+  }
+  .wklri-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .wklri-btn-secondary {
+    background: var(--rhr-surface, #fff) !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  .wklri-btn-secondary:hover {
+    background: var(--rhr-surface-hover, #eef1f6) !important;
+  }
+  .wklri-btn-primary {
+    background: var(--rhr-primary, #2f4fbf) !important;
+    border: 1px solid var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-on-primary, #fff) !important;
+  }
+  .wklri-btn-primary:hover {
+    background: var(--rhr-primary-hover, #243f9e) !important;
+    border-color: var(--rhr-primary-hover, #243f9e) !important;
+  }
+
+  /* Filter card */
+  .wklri-filter-card {
+    display: block;
+    width: 100%;
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.06));
+    padding: 14px 16px;
+    margin: 0 0 16px;
+  }
+  .wklri-filter-card form {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .wklri-filters {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .wklri-search-wrap {
+    position: relative;
+    flex: 1.5 1 210px;
+    min-width: 190px;
+  }
+  .wklri-search-wrap svg {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 15px;
+    color: var(--rhr-text-muted, #556070);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .wklri-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 118px;
+    flex: 1 1 128px;
+  }
+  .wklri-field label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+    line-height: 1.2;
+  }
+  .wklri-filters select,
+  .wklri-filters input[type="search"],
+  .wklri-filters input[type="date"],
+  .wklri-filters input[type="text"] {
+    height: 36px !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 13px !important;
+  }
+  .wklri-filters .wklri-search-wrap input[type="search"] {
+    padding-left: 34px !important;
+  }
+  .wklri-filters select {
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+    padding-right: 24px !important;
+  }
+  .wklri-filters select:focus,
+  .wklri-filters input:focus {
+    outline: none !important;
+    border-color: var(--rhr-focus, #2f4fbf) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent) !important;
+  }
+  .wklri-date-wrap {
+    flex: 1 1 135px;
+    min-width: 130px;
+  }
+  .wklri-date-wrap .wk-date-range {
+    display: flex !important;
+    align-items: flex-end !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .wklri-date-wrap .wk-date-range > .rhr-field:first-of-type {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 !important;
+    flex: 1 1 130px;
+    min-width: 120px;
+  }
+  .wklri-date-wrap #date_range_wrapper {
+    align-items: center;
+    gap: 6px;
+    margin: 0 !important;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .wklri-date-wrap #date_range_wrapper input[type="date"] {
+    width: 145px !important;
+  }
+  .wklri-date-wrap .rhr-field label {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-text, #1b2230) !important;
+    margin: 0 !important;
+    line-height: 1.2;
+  }
+  .wklri-filter-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex: 0 0 auto;
+  }
+
+  /* Table card */
+  .wklri-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.06));
+    overflow: hidden;
+  }
+  .wklri-table-wrap { overflow-x: auto; }
+  table.wklri-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  table.wklri-table thead th {
+    padding: 12px 16px;
+    text-align: left;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-text, #1b2230);
+    font-size: 12.5px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    white-space: nowrap;
+  }
+  table.wklri-table thead th a {
+    color: var(--rhr-text, #1b2230) !important;
+    text-decoration: none !important;
+    font-weight: 700;
+  }
+  table.wklri-table thead th a:hover {
+    color: var(--rhr-primary, #2f4fbf) !important;
+  }
+  table.wklri-table tbody td {
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    color: var(--rhr-text, #1b2230);
+    vertical-align: middle;
+  }
+  table.wklri-table tbody tr:last-child td { border-bottom: 0; }
+  table.wklri-table tbody tr:hover td { background: var(--rhr-surface-hover, #eef1f6); }
+
+  .wklri-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .wklri-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 11.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wklri-avatar--0 { background: #fdebd0; color: #9c4a00; }
+  .wklri-avatar--1 { background: #e8e0fa; color: #5b31a8; }
+  .wklri-avatar--2 { background: #d9ecff; color: #15569b; }
+  .wklri-avatar--3 { background: #ddf3e6; color: #166534; }
+  .wklri-user a {
+    color: var(--rhr-text, #1b2230) !important;
+    font-weight: 700;
+    text-decoration: none !important;
+  }
+  .wklri-user a:hover {
+    color: var(--rhr-primary, #2f4fbf) !important;
+    text-decoration: underline !important;
+  }
+
+  .wklri-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+  }
+  .wklri-type svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  .wklri-type-ico--vacation { color: #7c3aed; }
+  .wklri-type-ico--annual { color: var(--rhr-primary, #2f4fbf); }
+  .wklri-type-ico--sick { color: #dc2626; }
+  .wklri-type-ico--personal { color: #0d9488; }
+  .wklri-type-ico--default { color: var(--rhr-primary, #2f4fbf); }
+
+  .wklri-date-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .wklri-date-cell svg {
+    width: 14px;
+    height: 14px;
+    color: var(--rhr-text-muted, #556070);
+    flex-shrink: 0;
+  }
+
+  .wklri-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wklri-pill svg { width: 12px; height: 12px; flex-shrink: 0; }
+  .wklri-pill--S, .wklri-pill--A {
+    background: var(--rhr-success-bg, #e3f4ea);
+    color: var(--rhr-success-fg, #17663a);
+  }
+  .wklri-pill--R {
+    background: var(--rhr-danger-bg, #fbe5e5);
+    color: var(--rhr-danger-fg, #a12222);
+  }
+  .wklri-pill--C, .wklri-pill--N {
+    background: var(--rhr-neutral-bg, #eceef2);
+    color: var(--rhr-neutral-fg, #444d5c);
+  }
+
+  .wklri-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  a.wklri-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    border: 1px solid var(--rhr-border, #d9dee6);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230) !important;
+    text-decoration: none !important;
+  }
+  a.wklri-icon-btn:hover {
+    background: var(--rhr-primary-soft, #e8edfb);
+    border-color: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-primary, #2f4fbf) !important;
+  }
+  a.wklri-icon-btn svg { width: 15px; height: 15px; }
+
+  .wklri-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 18px;
+    border-top: 1px solid var(--rhr-border, #d9dee6);
+    background: var(--rhr-surface, #fff);
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wklri-footer-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .wklri-footer .pagination { margin: 0 !important; display: inline-flex; align-items: center; }
+  .wklri-footer ul.pages { margin: 0; display: inline-flex; align-items: center; gap: 4px; list-style: none; padding: 0; }
+  .wklri-footer .wklri-pager { display: inline-flex; align-items: center; gap: 4px; }
+  .wklri-footer .wklri-pager a,
+  .wklri-footer .wklri-pager span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid var(--rhr-border, #d9dee6);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none !important;
+  }
+  .wklri-footer .wklri-pager a:hover { background: var(--rhr-surface-hover, #eef1f6); }
+  .wklri-footer .wklri-pager span.is-active {
+    background: var(--rhr-primary, #2f4fbf);
+    border-color: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff) !important;
+  }
+  .wklri-footer .wklri-pager span.is-disabled { opacity: 0.45; cursor: not-allowed; }
+  .wklri-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .wklri-per-page select {
+    height: 32px !important;
+    padding: 0 24px 0 10px !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 13px !important;
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+  }
+  .wklri-empty {
+    padding: 28px 18px;
+    text-align: center;
+    color: var(--rhr-text-muted, #556070);
+    font-size: 13.5px;
+  }
+</style>
+
+<div class="wklri-wrap">
+  <div class="wklri-head">
+    <div class="wklri-head-left">
+      <div class="wklri-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>
+        </svg>
+      </div>
+      <div>
+        <h1><%= l(:label_leave_request) %></h1>
+        <div class="wklri-sub">Manage and track leave requests.</div>
+      </div>
+    </div>
+    <div class="wklri-actions">
+      <%= link_to(url_for(controller: controller_name, action: 'index', format: 'csv'), class: 'wklri-btn wklri-btn-secondary') do %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span><%= l(:button_wk_export_csv) %></span>
+      <% end %>
+      <button type="button" class="wklri-btn wklri-btn-primary" data-wklr-new-open>
+        <span aria-hidden="true">+</span>
+        <span><%= l(:label_new_leave_request) %></span>
+      </button>
+    </div>
   </div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_my_leave), { controller: 'wkleaverequest', action: 'my_leave' }, icon: :calendar) %>
-    <%= wk_btn(l(:label_wk_leave_calendar), { controller: 'wkleaverequest', action: 'calendar' }, icon: :calendar) %>
-    <% if isLeaveReqAdmin %>
-      <%= wk_btn(l(:label_wk_leave_approvals), { controller: 'wkleaverequest', action: 'approvals' }, icon: :check) %>
-      <%= wk_btn(l(:label_wk_leave_admin), { controller: 'wkleaveadmin', action: 'index' }, icon: :settings) %>
+
+  <div class="wklri-filter-card">
+    <%= form_tag({ controller: controller_name, action: 'index' }, method: :get, data: { controller: controller_name }) do %>
+    <%= hidden_field_tag('searchlist', controller_name) %>
+    <%= hidden_field_tag('tab', controller_name) %>
+    <div class="wklri-filters">
+      <div class="wklri-search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input type="search" id="wklri-quick-search" placeholder="Search by user or reason..." aria-label="Search by user or reason">
+      </div>
+      <% if isLeaveReqAdmin %>
+        <div class="wklri-field">
+          <label for="group_id"><%= l(:label_group_plural) %></label>
+          <%= select_tag('group_id', options_for_select([['All Groups', 0]] + (@groups.collect { |p| [p.name, p.id] }),
+                :selected => group_id), :id => 'group_id', :data => { :wk_action => 'grp-changed', :wk_user => User.current.id }) %>
+        </div>
+        <div class="wklri-field">
+          <label for="user_id"><%= l(:label_member) %></label>
+          <%= select_tag('user_id', options_for_select([[l(:all_users_for_select), 0]] + @members, :selected => userID), :id => 'user_id') %>
+        </div>
+      <% end %>
+      <div class="wklri-field">
+        <label for="leave_type"><%= l(:label_leave_type) %></label>
+        <%= select_tag('leave_type', options_for_select(leave_types_opts, session[controller_name].try(:[], :leave_type)), :id => 'leave_type') %>
+      </div>
+      <div class="wklri-field">
+        <label for="lveStatus"><%= l(:field_status) %></label>
+        <%= select_tag('lveStatus', options_for_select(statusList.invert, session[controller_name].try(:[], :lveStatus)), :id => 'lveStatus') %>
+      </div>
+      <div class="wklri-date-wrap">
+        <%= render :partial => 'wktime/date_range' %>
+      </div>
+      <div class="wklri-filter-btns">
+        <button type="submit" class="wklri-btn wklri-btn-primary"><%= l(:button_apply) %></button>
+        <%= link_to l(:button_clear), { tab: controller_name, clear: true }, class: 'wklri-btn wklri-btn-secondary' %>
+      </div>
+    </div>
     <% end %>
-    <%= wk_btn(l(:button_wk_export_csv), url_for(controller: controller_name, action: 'index', format: 'csv'), icon: :download) %>
-    <button type="button" class="rhr-btn rhr-btn--primary" data-wklr-new-open><%= wk_icon(:plus) %><span><%= l(:label_new_leave_request) %></span></button>
+  </div>
+
+  <div class="wklri-card">
+    <% if @leaveReqEntires.present? %>
+      <%= render :partial => 'leaverequest_list' %>
+      <div class="wklri-footer">
+        <div id="wklri-showing">
+          <%
+            total = @leave_count.to_i
+            offset = @leave_pages ? @leave_pages.offset : 0
+            shown_from = total > 0 ? offset + 1 : 0
+            shown_to = [offset + @leaveReqEntires.size, total].min
+          %>
+          Showing <%= shown_from %> &ndash; <%= shown_to %> of <%= total %>
+        </div>
+        <div class="wklri-footer-right">
+          <% if @leave_pages && @leave_pages.last_page.to_i > 0 %>
+            <% cur_page = @leave_pages.page.to_i %>
+            <% total_pages = @leave_pages.last_page.to_i %>
+            <% base_q = request.query_parameters.except('page') %>
+            <div class="wklri-pager" role="navigation" aria-label="Pagination">
+              <% if cur_page > 1 %>
+                <%= link_to '<', url_for(base_q.merge('page' => cur_page - 1)), :'aria-label' => 'Previous page' %>
+              <% else %>
+                <span class="is-disabled" aria-disabled="true">&lt;</span>
+              <% end %>
+              <% (1..total_pages).each do |pnum| %>
+                <% if pnum == cur_page %>
+                  <span class="is-active" aria-current="page"><%= pnum %></span>
+                <% else %>
+                  <%= link_to pnum, url_for(base_q.merge('page' => pnum)) %>
+                <% end %>
+              <% end %>
+              <% if cur_page < total_pages %>
+                <%= link_to '>', url_for(base_q.merge('page' => cur_page + 1)), :'aria-label' => 'Next page' %>
+              <% else %>
+                <span class="is-disabled" aria-disabled="true">&gt;</span>
+              <% end %>
+            </div>
+          <% end %>
+          <div class="wklri-per-page">
+            <label for="wklri-per-page">Rows per page:</label>
+            <select id="wklri-per-page" data-base-url="<%= url_for(controller: controller_name, action: 'index') %>">
+              <% current_per = @leave_pages ? @leave_pages.per_page.to_i : (params[:per_page].to_i > 0 ? params[:per_page].to_i : 25) %>
+              <% [10, 20, 25, 50, 100].each do |n| %>
+                <option value="<%= n %>" <%= (current_per == n) ? 'selected' : '' %>><%= n %></option>
+              <% end %>
+            </select>
+          </div>
+        </div>
+      </div>
+    <% else %>
+      <div class="wklri-empty"><%= l(:label_no_data) %></div>
+    <% end %>
   </div>
 </div>
 
-<%= form_tag({controller: controller_name, action: 'index'}, method: :get) do %>
-<div class="rhr-filters">
-  <%= hidden_field_tag("searchlist", controller_name) %>
-  <%= hidden_field_tag('tab', controller_name) %>
-  <% period = session[:wkleaverequest].try(:[], :period) %>
-  <% if isLeaveReqAdmin %>
-    <label><%= l(:label_group_plural) %></label>
-    <%= select_tag('group_id', options_for_select([["", 0]] + (@groups.collect { |p| [p.name, p.id] }),
-          :selected => group_id), :data => { :wk_action => 'grp-changed', :wk_user => User.current.id }, :style => "width:220px;") %>
-    <label><%= l(:label_member) %></label>
-    <%= select_tag('user_id', options_for_select([[l(:all_users_for_select), 0]] + @members, :selected => userID), :style => "width:180px;") %>
-  <% end %>
-  <label><%= l(:label_leave_type) %></label>
-  <%= select_tag('leave_type', options_for_select(get_leave_type.unshift(['', '']), session[controller_name].try(:[], :leave_type))) %>
-  <label><%= l(:field_status) %></label>
-  <%= select_tag('lveStatus', options_for_select(statusList.invert, session[controller_name].try(:[], :lveStatus))) %>
-  <div style="display:flex; align-items:center; gap:6px;">
-    <%= render :partial => 'wktime/date_range' %>
-  </div>
-  <div class="rhr-actions">
-    <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %>
-      <%= wk_icon(:filter) %><span><%= l(:button_apply) %></span>
-    <% end %>
-    <%= wk_btn(l(:button_clear), { tab: controller_name, clear: true }, icon: :refresh, variant: 'ghost') %>
-  </div>
-</div>
-<% end %>
-
-<% if @leaveReqEntires.present? %>
-	<%= render :partial => 'leaverequest_list'%>
-	<span class="pagination"><%= pagination_links_full @leave_pages, @leave_count %></span>
-	<% other_formats_links do |f| %>
-		<%= f.link_to_with_query_parameters 'CSV', {} %>
-	<% end %>
-<% else %>
-	<p class="nodata"><%= l(:label_no_data) %></p>
-<% end %>
+<script>
+  (function() {
+    var searchEl = document.getElementById('wklri-quick-search');
+    var table = document.querySelector('table.wklri-table tbody');
+    if (searchEl && table) {
+      searchEl.addEventListener('input', function() {
+        var q = searchEl.value.trim().toLowerCase();
+        var rows = table.querySelectorAll('tr');
+        rows.forEach(function(tr) {
+          var hay = (tr.dataset.search || tr.textContent || '').toLowerCase();
+          tr.style.display = (!q || hay.indexOf(q) >= 0) ? '' : 'none';
+        });
+      });
+    }
+    var perSel = document.getElementById('wklri-per-page');
+    if (perSel) {
+      perSel.addEventListener('change', function() {
+        var u = new URL(window.location.href);
+        u.searchParams.set('per_page', perSel.value);
+        u.searchParams.set('page', '1');
+        window.location.href = u.toString();
+      });
+    }
+  })();
+</script>
 
 <%= render partial: 'wkleaverequest/new_leave_dialog' %>

@@ -1,4 +1,91 @@
-<%= title l(:label_contracts) %>
-<%= render partial: "wkbilling/render_billing_tabs" %>
+<% html_title l(:label_contracts) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<style>
+  .wkct-wrap {
+    margin: 6px 0 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkct-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 12px;
+    flex-wrap: wrap;
+  }
+  .wkct-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .wkct-heading svg {
+    width: 32px;
+    height: 32px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wkct-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+    border: 0;
+    padding: 0;
+  }
+  .wkct-subtitle {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #334155;
+  }
+  a.wkct-btn-new {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 16px;
+    background: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none !important;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  a.wkct-btn-new:hover {
+    background: #1e40af;
+    border-color: #1e40af;
+  }
+</style>
 
-<%= render :partial => 'wkcontract/contract_index'%>
+<div class="wkct-wrap">
+  <div class="wkct-topbar">
+    <div class="wkct-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+        <path d="M9 15l2 2 4-4"></path>
+      </svg>
+      <div>
+        <h1><%= l(:label_contracts) %></h1>
+        <p class="wkct-subtitle">Manage customer and vendor contracts.</p>
+      </div>
+    </div>
+    <%= link_to url_for(:controller => controller_name, :action => 'edit'),
+                :class => 'wkct-btn-new',
+                :data => { wkcrm_modal: '1', wkcrm_title: l(:label_new_contract), wkcrm_list_path: '/wkcontract' } do %>
+      <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+      <span><%= l(:label_new_contract) %></span>
+    <% end %>
+  </div>
+
+  <%= render partial: "wkbilling/render_billing_tabs" %>
+  <%= render :partial => 'wkcontract/contract_index' %>
+</div>
+
+<%= render partial: 'wkbase/crm_modal' %>

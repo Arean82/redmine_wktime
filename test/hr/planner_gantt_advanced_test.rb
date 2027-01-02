@@ -176,8 +176,8 @@ class PlannerGanttAdvancedTest < WktimePagesTestCase
     first = issue!('Design', MON, TUE)
     second = issue!('Build', WED, FRI)
     precedes!(first, second)
-    previous = Setting.plugin_redmine_wktime
-    Setting.plugin_redmine_wktime = (previous || {}).merge('wktime_gantt_critical_path' => '1')
+    previous = Setting.plugin_erpmine
+    Setting.plugin_erpmine = (previous || {}).merge('wktime_gantt_critical_path' => '1')
     begin
       sign_in(@admin)
       get '/planner/gantt', :params => { :project_id => @project.id, :tab => 'dependencies',
@@ -190,7 +190,7 @@ class PlannerGanttAdvancedTest < WktimePagesTestCase
       assert_response :success
       assert JSON.parse(response.body)['critical']
     ensure
-      Setting.plugin_redmine_wktime = previous
+      Setting.plugin_erpmine = previous
     end
   end
 

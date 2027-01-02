@@ -1,9 +1,10 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkperformance/admin_tabs" %>
 <div class="rhr-topbar">
   <div>
-    <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
-      <%= link_to l(:label_wk_perf_cycles), { controller: 'wkperformance', action: 'cycles' } %> /
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      HR (Admin) / <%= link_to l(:label_wk_perf_cycles), { controller: 'wkperformance', action: 'cycles' } %> /
       <%= @cycle.new_record? ? l(:label_wk_new) : @cycle.name %>
     </nav>
     <h1><%= @cycle.new_record? ? l(:label_wk_new_cycle) : "#{l(:label_wk_edit)}: #{@cycle.name}" %></h1>
@@ -17,7 +18,10 @@
     <div class="rhr-fields">
       <div class="rhr-field rhr-field--wide">
         <label for="cyc-name"><%= l(:label_wk_name) %></label>
-        <%= text_field_tag 'cycle[name]', @cycle.name, :id => 'cyc-name', :required => true, :maxlength => 100 %>
+        <%= text_field_tag 'cycle[name]', @cycle.name, :id => 'cyc-name', :required => @cycle.new_record?, :disabled => @cycle.persisted?, :maxlength => 100 %>
+        <% if @cycle.persisted? %>
+          <span class="rhr-small rhr-muted">Name cannot be changed after creation.</span>
+        <% end %>
       </div>
       <div class="rhr-field rhr-field--wide">
         <label for="cyc-desc"><%= l(:label_wk_perf_description) %></label>

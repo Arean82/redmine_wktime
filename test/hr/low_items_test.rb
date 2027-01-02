@@ -78,8 +78,8 @@ class LowItemsTest < WktimePagesTestCase
   end
 
   test 'the invoice summary cards carry data attributes instead of inline handlers' do
-    previous = Setting.plugin_redmine_wktime
-    Setting.plugin_redmine_wktime = (previous || {}).merge('wktime_enable_billing_module' => '1',
+    previous = Setting.plugin_erpmine
+    Setting.plugin_erpmine = (previous || {}).merge('wktime_enable_billing_module' => '1',
                                                            'wktime_enable_dashboards_module' => '1')
     begin
       get '/wkdashboard'
@@ -87,7 +87,7 @@ class LowItemsTest < WktimePagesTestCase
       assert_includes response.body, 'data-inv-report'
       assert_not_includes response.body, 'onclick='
     ensure
-      Setting.plugin_redmine_wktime = previous || {}
+      Setting.plugin_erpmine = previous || {}
     end
   end
 end

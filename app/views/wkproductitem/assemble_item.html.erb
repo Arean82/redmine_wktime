@@ -1,31 +1,35 @@
-<%= stylesheet_link_tag 'wk-time', plugin: "redmine_wktime" %>
-<%= javascript_include_tag 'index', plugin: "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-time', plugin: "erpmine" %>
+<%= javascript_include_tag 'index', plugin: "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
 <script type="text/javascript">
 	productModifyUrl="<%= "#{url_for(controller: "wklogmaterial", action: 'modify_product_dd')}" %>";
 	productItemUrl="<%= "#{url_for(controller: "wkproductitem", action: 'get_item_details')}" %>";
 	delImg = '<%= sprite_icon("del") %>';
 </script>
-<h2><b><%= l(:label_assemble_item) %></b></h2>
-<%= form_tag({controller: controller_name, action: 'update'}, method: :post, id: 'query_form') do %>
-  <div id="product_item_form">
-		<%= hidden_field_tag('product_item_id', @productItem&.id || "") %>
-		<%= hidden_field_tag('inventory_item_id', @inventoryItem&.id || "") %>
-		<%= hidden_field_tag('product_type', controller.getItemType) %>
-		<%= render :partial => 'wkproductitem/edit_product_item', locals: {invntItem: @inventoryItem} %>
-		<div style="clear:both;"></div>
-		<fieldset id="date-range" class="collapsible">
-			<legend class="icon icon-expanded" data-wk-action="toggle-fieldset"><%= l(:label_additional_info) %></legend>
-			<div class="splitcontent">
-				<%= render :partial => 'wkproductitem/edit_inventory', locals: {invntItem: @inventoryItem, isTransfer: false}%>
-			</div>
-		</fieldset>
-	</div>
-  <div style="clear:both"></div>
-  <div>
-    <%= render partial: "child_component", locals: { component: []} %>
-  </div>
-<%= submit_tag l(:button_save),  hidden: false, id: 'items_save'%>
-<% end %>
+<div class="wkinv-form-wrap">
+  <h2 class="wkinv-form-heading"><b><%= l(:label_assemble_item) %></b></h2>
+  <%= form_tag({controller: controller_name, action: 'update'}, method: :post, id: 'query_form') do %>
+    <div id="product_item_form" class="wkinv-form-card">
+      <%= hidden_field_tag('product_item_id', @productItem&.id || "") %>
+      <%= hidden_field_tag('inventory_item_id', @inventoryItem&.id || "") %>
+      <%= hidden_field_tag('product_type', controller.getItemType) %>
+      <%= render :partial => 'wkproductitem/edit_product_item', locals: {invntItem: @inventoryItem} %>
+      <div style="clear:both;"></div>
+      <fieldset id="date-range" class="collapsible" style="margin-top:12px;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;">
+        <legend class="icon icon-expanded" data-wk-action="toggle-fieldset" style="font-weight:700;color:#0f172a;padding:0 6px;"><%= l(:label_additional_info) %></legend>
+        <div class="splitcontent">
+          <%= render :partial => 'wkproductitem/edit_inventory', locals: {invntItem: @inventoryItem, isTransfer: false} %>
+        </div>
+      </fieldset>
+    </div>
+    <div class="wkinv-form-card">
+      <%= render partial: "child_component", locals: { component: [] } %>
+    </div>
+    <div class="wkinv-form-actions">
+      <%= link_to l(:button_cancel), url_for(:controller => controller_name, :action => 'index', :tab => controller_name), :class => 'wkinv-btn-cancel' %>
+      <%= submit_tag l(:button_save), hidden: false, id: 'items_save', class: 'wkinv-btn-save' %>
+    </div>
+  <% end %>
 <%
     locationArr = permitted_location_options(nil, indent: false, final_only: true)
     productArr = getProductArray(WkProduct, '', 'I', false)
@@ -35,9 +39,9 @@
     productSNs = getProductSNs(itemArr[0][1]) if itemArr.present?
 %>
 <div id="assembleItem">
-  <div class="box tabular" style="width: 100%;">
+  <div class="box tabular" style="width: 100%; border-radius: 8px; border: 1px solid #cbd5e1;">
     <%= hidden_field_tag 'product_serial_numbers', productSNs.to_json || [] %>
-    <%= hidden_field_tag 'item_avail_quantity'%>
+    <%= hidden_field_tag 'item_avail_quantity' %>
     <table style="width: 100%;">
       <tr>
         <th scope="row"><%= l(:field_location) %></th>
@@ -53,14 +57,17 @@
       </tr>
       <tr>
         <th scope="row"><%= l(:field_quantity) %></th>
-        <td><%= text_field_tag('quantity')%> <%= l(:label_available_quantity)%>: <span id="avail_quantity"></span> </td>
+        <td><%= text_field_tag('quantity') %> <%= l(:label_available_quantity) %>: <span id="avail_quantity"></span></td>
       </tr>
       <tr>
         <th scope="row"><%= l(:label_serial_number) %></th>
-        <td><%= text_area_tag('serial_no','', class: 'itemSN')%><div><%= l(:label_serial_number_note) %></div>
-        <span class="icon icon-warning warning" id="warn_serial_number" style="background-color: unset; border: 0;display:none;"><%= l(:warn_sn_range) %></span></td>
+        <td>
+          <%= text_area_tag('serial_no', '', class: 'itemSN') %>
+          <div><%= l(:label_serial_number_note) %></div>
+          <span class="icon icon-warning warning" id="warn_serial_number" style="background-color: unset; border: 0;display:none;"><%= l(:warn_sn_range) %></span>
         </td>
       </tr>
     </table>
   </div>
+</div>
 </div>

@@ -1,13 +1,10 @@
-<%= title l(:label_wktime) %>
-<div style="clear: both;"></div>
+<% html_title(l(:label_wktime)) -%>
 <script type="text/javascript">
    wktimeIndexUrl = '<%=url_for(:controller => "wktime", :tab => "wktime")%>';
    wkexpIndexUrl = '<%=url_for(:controller => "wkexpense", :tab => "wkexpense")%>';
 </script>
 
-<% if (Setting.plugin_redmine_wktime || {})['wktime_navigation_layout'].to_s == 'top' %>
+<% if (Setting.plugin_erpmine || {})['wktime_navigation_layout'].to_s == 'top' %>
 <%= render_tabs time_expense_tabs %>
 <% end %>
 <%= render :partial => 'te_index' %>
-
-<% html_title(l(:label_ta)) -%>

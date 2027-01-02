@@ -28,6 +28,8 @@ class WkcrmrecentviewsController < WkcrmController
       render_403
       return
     end
+    @q = params[:q].to_s.strip
     @views = WkCrmRecentView.for_user(User.current).preload(:viewable).reject { |view| view.viewable.nil? }
+    @views = @views.select { |v| v.viewable.to_s.downcase.include?(@q.downcase) } if @q.present?
   end
 end

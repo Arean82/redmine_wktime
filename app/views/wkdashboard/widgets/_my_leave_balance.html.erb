@@ -1,5 +1,7 @@
 <% rows = @metrics.my_leave_balances %>
 <% issue_by_name = WkUserLeave.leaveCounts.to_a.each_with_object({}) { |r, h| h[r.subject.to_s] = r.issue_id } %>
+<% hist_ids = issue_by_name.values.compact.uniq %>
+<% hist_by_issue = hist_ids.any? ? WkUserLeave.where(:user_id => User.current.id, :issue_id => hist_ids).order(:accrual_on => :desc).to_a.group_by(&:issue_id) : {} %>
 <% if rows.empty? %>
   <%= rhr_dash_state(l(:label_wk_no_leave_balance)) %>
 <% else %>
@@ -10,7 +12,7 @@
       <% total_f = avail_f + used_f %>
       <% pct = total_f > 0 ? ((avail_f / total_f) * 100).round(1) : 0 %>
       <% issue_id = issue_by_name[label.to_s] %>
-      <% hist = issue_id.present? ? WkUserLeave.detailReport(issue_id).map { |lv|
+      <% hist = issue_id.present? ? (hist_by_issue[issue_id] || []).map { |lv|
            { date: lv.accrual_on.to_s, available: lv.balance.to_i + lv.accrual.to_i, used: lv.used.to_i,
              closing: lv.balance.to_i + lv.accrual.to_i - lv.used.to_i }
          } : [] %>

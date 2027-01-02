@@ -9,7 +9,7 @@ module WktimeMcp
   module_function
 
   def setting(key)
-    (::Setting.plugin_redmine_wktime || {})[key]
+    (::Setting.plugin_erpmine || {})[key]
   rescue StandardError
     nil
   end
@@ -36,8 +36,8 @@ module WktimeMcp
     return value unless value.empty?
 
     value = generate_token
-    current = ::Setting.plugin_redmine_wktime.is_a?(Hash) ? ::Setting.plugin_redmine_wktime : {}
-    ::Setting.plugin_redmine_wktime = current.merge('wktime_mcp_token' => value)
+    current = ::Setting.plugin_erpmine.is_a?(Hash) ? ::Setting.plugin_erpmine : {}
+    ::Setting.plugin_erpmine = current.merge('wktime_mcp_token' => value)
     value
   end
 end

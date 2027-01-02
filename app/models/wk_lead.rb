@@ -38,6 +38,7 @@ class WkLead < ApplicationRecord
   has_many :crm_notes, as: :noteable, class_name: 'WkCrmNote', :dependent => :destroy
   belongs_to :account, :class_name => 'WkAccount'
   belongs_to :created_by_user, :class_name => 'User'
+  belongs_to :updated_by_user, :class_name => 'User', :optional => true
   belongs_to :address, :class_name => 'WkAddress'
   belongs_to :contact, :class_name => 'WkCrmContact', :dependent => :destroy
   belongs_to :referred, foreign_key: "referred_by", primary_key: "id", class_name: "User"

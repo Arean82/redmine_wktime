@@ -113,11 +113,11 @@ class EmployeeEditTest < WktimePagesTestCase
   end
 
   def with_plugin_settings(values)
-    previous = Setting.plugin_redmine_wktime
-    Setting.plugin_redmine_wktime = (previous || {}).merge(values)
+    previous = Setting.plugin_erpmine
+    Setting.plugin_erpmine = (previous || {}).merge(values)
     yield
   ensure
-    Setting.plugin_redmine_wktime = previous || {}
+    Setting.plugin_erpmine = previous || {}
   end
 
   def attendance_settings(clock)
@@ -170,7 +170,7 @@ class EmployeeEditTest < WktimePagesTestCase
   end
 
   test 'the UI preferences page offers the clock choice and a block heading per section' do
-    get '/settings/plugin/redmine_wktime'
+    get '/settings/plugin/erpmine'
     assert_response :success
     assert_includes response.body, 'settings[wktime_attendance_clock]'
     ['Employee directory', 'Dashboards', 'Display', 'Attendance clock', 'Navigation', 'Webhooks'].each do |heading|

@@ -72,6 +72,10 @@
       window.actRelatedDd.apply(window, args);
     },
     'submit-form-id': function (el, e) {
+      if (e && e.type !== 'click') { return; }
+      var tag = el.tagName ? el.tagName.toUpperCase() : '';
+      var type = el.type ? el.type.toLowerCase() : '';
+      if (tag === 'SELECT' || (tag === 'INPUT' && (type === 'checkbox' || type === 'radio'))) { return; }
       var f = document.getElementById(el.getAttribute('data-wk-form'));
       if (f) { e.preventDefault(); f.submit(); }
     },
@@ -246,7 +250,13 @@
     },
     'pay-invoices': function () { call('paySelectedInvoices'); },
     'crm-bulk-submit': function () { call('wkCrmBulkSubmit'); },
-    'submit-form': function (el) { if (el.form) { el.form.submit(); } },
+    'submit-form': function (el, e) {
+      if (e && e.type !== 'click') { return; }
+      var tag = el.tagName ? el.tagName.toUpperCase() : '';
+      var type = el.type ? el.type.toLowerCase() : '';
+      if (tag === 'SELECT' || (tag === 'INPUT' && (type === 'checkbox' || type === 'radio'))) { return; }
+      if (el.form) { el.form.submit(); }
+    },
     'payroll-submit': function () { call('payrollFormSubmission', true); },
     'payroll-preview': function () { call('payrollFormSubmission', false); },
     'crm-bulk-mail': function () { call('wkCrmBulkMail'); },
@@ -307,7 +317,15 @@
 
   var changes = {
     'call': function (el) { callWithArg(el); },
-    'submit-form': function (el) { if (el.form) { el.form.submit(); } },
+    'submit-form': function (el, e) {
+      if (e && e.type !== 'change') { return; }
+      if (el.form) { el.form.submit(); }
+    },
+    'submit-form-id': function (el, e) {
+      if (e && e.type !== 'change') { return; }
+      var f = document.getElementById(el.getAttribute('data-wk-form'));
+      if (f) { f.submit(); }
+    },
     'question-type-changed': function (el) { call('questionTypeChanged', el); },
     'show-factor': function (el) { call('showFactor', el); },
     'show-hide-div': function () { call('showAndHideDiv'); },

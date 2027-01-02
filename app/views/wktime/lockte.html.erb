@@ -1,19 +1,26 @@
-<h2><%= l(:label_lock) %></h2>
-<%= form_tag({:controller => controller_name, :action => 'lockupdate'}, :method => :post, :id => 'te_lock') do %>
-	<table>
-	<tr>
-	<th scope="row" width="220px"><%=l(:field_lock_date)%></th>
-	<td><%=h date_field_tag('lock_date',!@lock.blank? && @lock.size >0 ? @lock[0].lock_date : '', :required => true) %><%= calendar_for('lock_date') %> 
-	</td>
-	</tr>
-	<% if !@lock.blank? && @lock.size >0 %>
-		<tr>
-		<td colspan="2">
-		<%= l(:label_last_lock_by, :date => @lock[0].lock_date, :name => @lock[0].creator.name)  %>
-		</td>
-		</tr>
-	<% end %>
-	</table>
-	
-	<%= submit_tag l(:button_save), :id => 'lock_add' %>
-<% end %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-form-wrap">
+  <h2 class="wkinv-form-heading"><%= l(:label_lock) %></h2>
+  <%= form_tag({:controller => controller_name, :action => 'lockupdate'}, :method => :post, :id => 'te_lock') do %>
+    <div class="wkinv-form-card">
+      <h3><%= l(:label_lock) %></h3>
+      <div class="wkinv-form-grid wkinv-form-grid--2">
+        <div class="wkinv-ff">
+          <label for="lock_date"><%= l(:field_lock_date) %></label>
+          <%= date_field_tag('lock_date', (!@lock.blank? && @lock.size > 0 ? @lock[0].lock_date : ''), :id => 'lock_date', :required => true) %>
+          <%= calendar_for('lock_date') %>
+        </div>
+        <% if !@lock.blank? && @lock.size > 0 %>
+          <div class="wkinv-ff" style="justify-content:center;">
+            <label>Last locked</label>
+            <div style="font-size:13px;color:#475569;"><%= l(:label_last_lock_by, :date => @lock[0].lock_date, :name => @lock[0].creator&.name) %></div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+    <div class="wkinv-form-actions">
+      <%= link_to l(:button_cancel), url_for(:controller => controller_name, :action => 'index'), :class => 'wkinv-btn-cancel' %>
+      <%= submit_tag l(:button_save), :id => 'lock_add', :class => 'wkinv-btn-save' %>
+    </div>
+  <% end %>
+</div>

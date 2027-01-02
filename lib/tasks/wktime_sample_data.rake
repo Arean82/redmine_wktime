@@ -17,6 +17,25 @@ module WktimeSampleData
   JOB_GRADES = ['G1 - Junior', 'G2 - Mid', 'G3 - Senior', 'G4 - Principal'].freeze
   COST_CENTERS = ['CC-100 Engineering', 'CC-200 Operations', 'CC-300 HR'].freeze
   DEPARTMENTS = ['Engineering', 'Operations', 'Human Resources'].freeze
+  ORG_CODES = {
+    'Engineering' => 'ENG',
+    'Operations' => 'OPS',
+    'Human Resources' => 'HR',
+    'Chief Executive Officer' => 'CEO',
+    'Software Engineer' => 'SWE',
+    'Senior Engineer' => 'SR-ENG',
+    'Team Lead' => 'TL',
+    'QA Engineer' => 'QA',
+    'HR Executive' => 'HR-EXEC',
+    'G1 - Junior' => 'G1',
+    'G2 - Mid' => 'G2',
+    'G3 - Senior' => 'G3',
+    'G4 - Principal' => 'G4',
+    'CC-100 Engineering' => 'CC-100',
+    'CC-200 Operations' => 'CC-200',
+    'CC-300 HR' => 'CC-300',
+    'Northwind Labs' => 'NW-LABS'
+  }.freeze
   COURSES = [
     { name: 'Effective code review', category: 'Engineering', mandatory: false, hours: 4.0,
       code: 'ENG-210', delivery: 'classroom', description: 'Reading code for defects and design.' },
@@ -452,7 +471,7 @@ module WktimeSampleData
     missing = required_tables.reject { |t| ActiveRecord::Base.connection.table_exists?(t) }
     unless missing.empty?
       abort("ERPmine demo data: missing tables #{missing.join(', ')} in the #{Rails.env} database. " \
-            "Run: RAILS_ENV=#{Rails.env} bundle exec rake redmine:plugins:migrate NAME=redmine_wktime")
+            "Run: RAILS_ENV=#{Rails.env} bundle exec rake redmine:plugins:migrate NAME=erpmine")
     end
 
     stats = Hash.new(0)
@@ -490,7 +509,7 @@ module WktimeSampleData
   # A small solid-colour PNG built in code (no image file in the repository),
   # stored the way the Branding page stores it: the plugin setting `hr_branding`.
   def seed_branding(stats)
-    current = (Setting.plugin_redmine_wktime || {})['hr_branding']
+    current = (Setting.plugin_erpmine || {})['hr_branding']
     current = {} unless current.is_a?(Hash)
     # A logo the customer uploaded is left alone; the demo logo this task wrote
     # (demo-logo.png) is refreshed so an older install gets the current mark.
@@ -500,7 +519,7 @@ module WktimeSampleData
     updated = current.merge('logo_filename' => 'demo-logo.png',
                             'logo_content_type' => 'image/png',
                             'logo_data' => Base64.strict_encode64(png))
-    Setting.plugin_redmine_wktime = (Setting.plugin_redmine_wktime || {}).merge('hr_branding' => updated)
+    Setting.plugin_erpmine = (Setting.plugin_erpmine || {}).merge('hr_branding' => updated)
     stats[:branding_logo] += 1
   end
 
@@ -610,12 +629,16 @@ module WktimeSampleData
   def seed_enumerations(enum_type, names, stats)
     names.each_with_index.map do |name, idx|
       entry = WkCrmEnumeration.find_or_initialize_by(enum_type: enum_type, name: name)
+      code_val = ORG_CODES[name]
       if entry.new_record?
         entry.position = idx + 1
         entry.active = true
         entry.is_default = idx.zero?
+        entry.code = code_val if code_val.present? && entry.respond_to?(:code=)
         entry.save!
         stats[:"enum_#{enum_type}"] += 1
+      elsif code_val.present? && entry.respond_to?(:code=) && entry.code.blank?
+        entry.update_columns(:code => code_val)
       end
       entry
     end
@@ -703,7 +726,7 @@ module WktimeSampleData
   end
 
   def seed_onboarding(users, stats)
-    template = (Setting.plugin_redmine_wktime['wktime_onboarding_template'] rescue nil).to_s
+    template = (Setting.plugin_erpmine['wktime_onboarding_template'] rescue nil).to_s
     lines = template.strip.empty? ? DEFAULT_ONBOARDING : template.split("\n")
 
     has_owner = WkOnboardingTask.column_names.include?('owner')
@@ -2015,7 +2038,7 @@ module WktimeSampleData
     end
 
     return if users.last.nil?
-    settings = Setting.plugin_redmine_wktime || {}
+    settings = Setting.plugin_erpmine || {}
     stored = settings['wktime_gantt_capacity']
     stored = stored.is_a?(Hash) ? stored.stringify_keys : {}
     overrides = { users.last.id => PLANNER_CAPACITY_HOURS }
@@ -2028,7 +2051,7 @@ module WktimeSampleData
       changed = true
     end
     return unless changed
-    Setting.plugin_redmine_wktime = settings.merge('wktime_gantt_capacity' => stored)
+    Setting.plugin_erpmine = settings.merge('wktime_gantt_capacity' => stored)
     stats[:planner_capacity_overrides] += 1
   end
 

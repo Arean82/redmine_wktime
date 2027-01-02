@@ -1,10 +1,512 @@
-<nav class="rhr-tabs" aria-label="<%= l(:label_wk_organization) %>">
-  <% [['departments', :label_wk_departments, { controller: 'wkorg', action: 'index', type: 'DP' }],
-      ['positions', :label_wk_positions, { controller: 'wkorg', action: 'index', type: 'PS' }],
-      ['locations', :label_wk_locations, { controller: 'wkorg', action: 'locations' }],
-      ['job_grades', :label_wk_job_grades, { controller: 'wkorg', action: 'index', type: 'JG' }],
-      ['cost_centers', :label_wk_cost_centers, { controller: 'wkorg', action: 'index', type: 'CC' }],
-      ['skills', :label_wk_skills, { controller: 'wkorg', action: 'skills' }]].each do |tab, label, url| %>
-    <%= link_to l(label), url, 'aria-current': (@org_tab == tab ? 'page' : nil) %>
+<style>
+  .wko-wrap {
+    margin: 4px 0 32px;
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    color: var(--rhr-text, #1b2230);
+  }
+  .wko-wrap *, .wko-wrap *::before, .wko-wrap *::after {
+    box-sizing: border-box;
+  }
+
+  /* Breadcrumb */
+  .wko-crumb {
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+    margin: 0 0 10px;
+  }
+  .wko-crumb a {
+    color: var(--rhr-primary, #2f4fbf) !important;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .wko-crumb a:hover { text-decoration: underline; }
+
+  /* Page header */
+  .wko-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 0 0 16px;
+  }
+  .wko-head-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+  .wko-head-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wko-head-icon svg { width: 25px; height: 25px; }
+  .wko-head h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 25px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+    line-height: 1.15;
+  }
+  .wko-sub {
+    margin: 3px 0 0;
+    font-size: 13.5px;
+    color: var(--rhr-text-muted, #556070);
+  }
+
+  /* Icon tab strip */
+  nav.wko-tabs {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    flex-wrap: wrap;
+    margin: 0 0 16px;
+    padding: 0;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+  }
+  nav.wko-tabs a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 18px;
+    margin-bottom: -1px;
+    border-bottom: 2.5px solid transparent;
+    border-radius: 8px 8px 0 0;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none !important;
+    white-space: nowrap;
+  }
+  nav.wko-tabs a + a::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 11px;
+    bottom: 11px;
+    width: 1px;
+    background: var(--rhr-border, #d9dee6);
+  }
+  nav.wko-tabs a svg {
+    width: 17px;
+    height: 17px;
+    color: var(--rhr-text-muted, #556070);
+    flex-shrink: 0;
+  }
+  nav.wko-tabs a:hover {
+    background: var(--rhr-surface-hover, #eef1f6);
+    color: var(--rhr-primary, #2f4fbf) !important;
+  }
+  nav.wko-tabs a:hover svg {
+    color: var(--rhr-primary, #2f4fbf);
+  }
+  nav.wko-tabs a.is-active {
+    background: var(--rhr-surface, #fff);
+    border-bottom-color: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-primary, #2f4fbf) !important;
+  }
+  nav.wko-tabs a.is-active::before,
+  nav.wko-tabs a.is-active + a::before {
+    display: none;
+  }
+  nav.wko-tabs a.is-active svg {
+    color: var(--rhr-primary, #2f4fbf);
+  }
+
+  /* Buttons */
+  .wko-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    padding: 0 18px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    white-space: nowrap;
+    vertical-align: middle !important;
+  }
+  .wko-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .wko-btn-primary {
+    background: var(--rhr-primary, #2f4fbf) !important;
+    border: 1px solid var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-on-primary, #fff) !important;
+  }
+  .wko-btn-primary:hover {
+    background: var(--rhr-primary-hover, #243f9e) !important;
+    border-color: var(--rhr-primary-hover, #243f9e) !important;
+  }
+  .wko-btn-secondary {
+    background: var(--rhr-surface, #fff) !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  .wko-btn-secondary:hover {
+    background: var(--rhr-surface-hover, #eef1f6) !important;
+  }
+
+  /* Filter card */
+  .wko-filter-card {
+    display: block;
+    width: 100%;
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.06));
+    padding: 12px 16px;
+    margin: 0 0 16px;
+  }
+  .wko-filter-card form {
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .wko-search-wrap {
+    position: relative;
+    flex: 1 1 280px;
+    max-width: 440px;
+    min-width: 200px;
+  }
+  .wko-search-wrap svg {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--rhr-text-muted, #556070);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .wko-filter-card input[type="search"],
+  .wko-filter-card select {
+    height: 36px !important;
+    border-radius: 7px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 13.5px !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+  .wko-filter-card .wko-search-wrap input[type="search"] {
+    width: 100% !important;
+    padding: 0 12px 0 34px !important;
+  }
+  .wko-status-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+  .wko-status-group label {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+    white-space: nowrap;
+  }
+  .wko-status-group select {
+    min-width: 160px;
+    padding: 0 26px 0 12px !important;
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+  }
+  .wko-filter-card input:focus,
+  .wko-filter-card select:focus {
+    outline: none !important;
+    border-color: var(--rhr-focus, #2f4fbf) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent) !important;
+  }
+  .wko-filter-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex: 0 0 auto;
+  }
+
+  /* Table card */
+  .wko-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.06));
+    overflow: hidden;
+  }
+  .wko-table-wrap { overflow-x: auto; }
+  table.wko-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  table.wko-table thead th {
+    text-align: left;
+    padding: 12px 16px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-text, #1b2230);
+    font-size: 12.5px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    white-space: nowrap;
+  }
+  table.wko-table thead th.wko-center,
+  table.wko-table tbody td.wko-center { text-align: center; }
+  table.wko-table thead th.wko-th-idx { width: 52px; text-align: center; }
+  table.wko-table tbody td.wko-idx { text-align: center; color: var(--rhr-text-muted, #556070); font-weight: 600; font-variant-numeric: tabular-nums; }
+  table.wko-table tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    color: var(--rhr-text, #1b2230);
+    vertical-align: middle;
+  }
+  table.wko-table tbody tr:last-child td { border-bottom: 0; }
+  table.wko-table tbody tr:hover td { background: var(--rhr-surface-hover, #eef1f6); }
+
+  /* Item cell with pastel icon badge */
+  .wko-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .wko-item-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wko-item-ico svg { width: 18px; height: 18px; }
+  .wko-item-ico--0 { background: var(--rhr-primary-soft, #e8edfb); color: var(--rhr-primary, #2f4fbf); }
+  .wko-item-ico--1 { background: #efe9fe; color: #6d28d9; }
+  .wko-item-ico--2 { background: var(--rhr-success-bg, #e3f4ea); color: var(--rhr-success-fg, #17663a); }
+  .wko-item-ico--3 { background: var(--rhr-warning-bg, #fdf1dc); color: var(--rhr-warning-fg, #8a4b00); }
+  .wko-item-name {
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    text-decoration: none !important;
+  }
+  a.wko-item-name:hover {
+    color: var(--rhr-primary, #2f4fbf) !important;
+    text-decoration: underline !important;
+  }
+  .wko-item-meta {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wko-item-meta a {
+    color: var(--rhr-primary, #2f4fbf) !important;
+    text-decoration: none;
+  }
+  .wko-item-meta a:hover { text-decoration: underline; }
+
+  /* Code chip */
+  .wko-code {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-text, #1b2230);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .wko-code--empty {
+    background: var(--rhr-surface-2, #f0f2f5);
+    color: var(--rhr-text-muted, #556070);
+    font-weight: 600;
+  }
+
+  /* People link */
+  .wko-people {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 700;
+    color: var(--rhr-primary, #2f4fbf) !important;
+    text-decoration: none !important;
+    white-space: nowrap;
+  }
+  .wko-people:hover { text-decoration: underline !important; }
+  .wko-people svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .wko-th-ico {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wko-th-ico svg { width: 14px; height: 14px; color: var(--rhr-text-muted, #556070); }
+
+  /* Status pill */
+  .wko-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wko-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .wko-pill--active { background: var(--rhr-success-bg, #e3f4ea); color: var(--rhr-success-fg, #17663a); }
+  .wko-pill--inactive { background: var(--rhr-warning-bg, #fdf1dc); color: var(--rhr-warning-fg, #8a4b00); }
+
+  /* Action icon buttons */
+  .wko-row-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  a.wko-act-btn,
+  button.wko-act-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    border: 1px solid var(--rhr-border, #d9dee6) !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    text-decoration: none !important;
+    cursor: pointer;
+  }
+  a.wko-act-btn:hover,
+  button.wko-act-btn:hover {
+    background: var(--rhr-primary-soft, #e8edfb) !important;
+    border-color: var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-primary, #2f4fbf) !important;
+  }
+  button.wko-act-btn--danger:hover {
+    background: var(--rhr-danger-bg, #fbe5e5) !important;
+    border-color: color-mix(in srgb, var(--rhr-danger-fg, #a12222) 35%, var(--rhr-border, #d9dee6)) !important;
+    color: var(--rhr-danger-fg, #a12222) !important;
+  }
+  a.wko-act-btn svg,
+  button.wko-act-btn svg { width: 15px; height: 15px; }
+
+  /* Footer pagination */
+  .wko-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 18px;
+    border-top: 1px solid var(--rhr-border, #d9dee6);
+    background: var(--rhr-surface, #fff);
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wko-footer-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .wko-pager { display: inline-flex; align-items: center; gap: 4px; }
+  .wko-pager button {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid var(--rhr-border, #d9dee6);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .wko-pager button:hover:not(:disabled) { background: var(--rhr-surface-hover, #eef1f6); }
+  .wko-pager button.is-active {
+    background: var(--rhr-primary, #2f4fbf);
+    border-color: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+  }
+  .wko-pager button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .wko-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .wko-per-page select {
+    height: 30px !important;
+    padding: 0 22px 0 8px !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 12.5px !important;
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+  }
+  .wko-empty {
+    padding: 28px 18px;
+    text-align: center;
+    color: var(--rhr-text-muted, #556070);
+    font-size: 13.5px;
+  }
+</style>
+
+<nav class="wko-tabs" aria-label="<%= l(:label_wk_organization) %>">
+  <%= link_to('/wkorg/departments', class: (@org_tab == 'departments' ? 'is-active' : nil), 'aria-current': (@org_tab == 'departments' ? 'page' : nil)) do %>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+    <span><%= l(:label_wk_departments) %></span>
+  <% end %>
+  <%= link_to('/wkorg/positions', class: (@org_tab == 'positions' ? 'is-active' : nil), 'aria-current': (@org_tab == 'positions' ? 'page' : nil)) do %>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+    <span><%= l(:label_wk_positions) %></span>
+  <% end %>
+  <%= link_to('/wkorg/locations', class: (@org_tab == 'locations' ? 'is-active' : nil), 'aria-current': (@org_tab == 'locations' ? 'page' : nil)) do %>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    <span><%= l(:label_wk_locations) %></span>
+  <% end %>
+  <%= link_to('/wkorg/job_grades', class: (@org_tab == 'job_grades' ? 'is-active' : nil), 'aria-current': (@org_tab == 'job_grades' ? 'page' : nil)) do %>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+    <span><%= l(:label_wk_job_grades) %></span>
+  <% end %>
+  <%= link_to('/wkorg/cost_centers', class: (@org_tab == 'cost_centers' ? 'is-active' : nil), 'aria-current': (@org_tab == 'cost_centers' ? 'page' : nil)) do %>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+    <span><%= l(:label_wk_cost_centers) %></span>
+  <% end %>
+  <%= link_to('/wkorg/skills', class: (@org_tab == 'skills' ? 'is-active' : nil), 'aria-current': (@org_tab == 'skills' ? 'page' : nil)) do %>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    <span><%= l(:label_wk_skills) %></span>
+  <% end %>
+  <%= link_to('/wkuser/org_chart', class: (@org_tab == 'org_chart' ? 'is-active' : nil), 'aria-current': (@org_tab == 'org_chart' ? 'page' : nil)) do %>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg>
+    <span><%= l(:label_org_chart) %></span>
   <% end %>
 </nav>

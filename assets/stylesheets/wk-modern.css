@@ -1,5 +1,5 @@
 /* =============================================================
-   wk-modern.css  –  Modern card/grid styling for redmine_wktime
+   wk-modern.css  –  Modern card/grid styling for erpmine
    Scoped to wk* controller pages and the plugin settings tabs.
    ============================================================= */
 
@@ -359,7 +359,7 @@
   cursor: pointer;
 }
 /* Modern Save / Apply button on ERPmine settings page */
-#settings.plugin-redmine_wktime input[type="submit"] {
+#settings.plugin-erpmine input[type="submit"] {
   margin-top: 14px;
   padding: 8px 20px;
   height: auto;
@@ -375,11 +375,11 @@
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
   transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
-#settings.plugin-redmine_wktime input[type="submit"]:hover {
+#settings.plugin-erpmine input[type="submit"]:hover {
   background: #1d4ed8;
   border-color: #1d4ed8;
 }
-#settings.plugin-redmine_wktime input[type="submit"]:focus-visible {
+#settings.plugin-erpmine input[type="submit"]:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
 }
@@ -714,13 +714,13 @@
   background: #f8fafc;
 }
 /* Clean underline tab strip (matching branding / modern Settings UI) */
-#settings.plugin-redmine_wktime .wk-modern .wk-tabs-shell {
+#settings.plugin-erpmine .wk-modern .wk-tabs-shell {
   display: flex;
   align-items: center;
   gap: 6px;
   margin: 0 0 18px 0;
 }
-#settings.plugin-redmine_wktime .wk-modern .wk-tabs-viewport {
+#settings.plugin-erpmine .wk-modern .wk-tabs-viewport {
   flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
@@ -728,14 +728,14 @@
   scrollbar-width: none;
   scroll-behavior: smooth;
 }
-#settings.plugin-redmine_wktime .wk-modern .tabs {
+#settings.plugin-erpmine .wk-modern .tabs {
   margin: 0;
   border-bottom: 1px solid #e2e8f0;
   overflow: visible;
   width: max-content;
   min-width: 100%;
 }
-#settings.plugin-redmine_wktime .wk-modern .wk-tabs-arrow {
+#settings.plugin-erpmine .wk-modern .wk-tabs-arrow {
   flex: 0 0 auto;
   width: 28px;
   height: 28px;
@@ -751,15 +751,15 @@
   cursor: pointer;
   padding: 0;
 }
-#settings.plugin-redmine_wktime .wk-modern .wk-tabs-arrow:hover:not(:disabled) {
+#settings.plugin-erpmine .wk-modern .wk-tabs-arrow:hover:not(:disabled) {
   background: #f1f5f9;
   color: #0f172a;
 }
-#settings.plugin-redmine_wktime .wk-modern .wk-tabs-arrow:disabled {
+#settings.plugin-erpmine .wk-modern .wk-tabs-arrow:disabled {
   opacity: 0.35;
   cursor: default;
 }
-#settings.plugin-redmine_wktime .wk-modern .tabs ul {
+#settings.plugin-erpmine .wk-modern .tabs ul {
   display: flex;
   flex-wrap: nowrap;
   gap: 2px 4px;
@@ -768,13 +768,13 @@
   padding: 0;
   background: transparent;
 }
-#settings.plugin-redmine_wktime .wk-modern .tabs ul li {
+#settings.plugin-erpmine .wk-modern .tabs ul li {
   float: none;
   margin: 0;
   list-style: none;
   flex-shrink: 0;
 }
-#settings.plugin-redmine_wktime .wk-modern .tabs ul li a {
+#settings.plugin-erpmine .wk-modern .tabs ul li a {
   display: inline-block;
   padding: 7px 13px;
   font-size: 13px;
@@ -787,19 +787,19 @@
   white-space: nowrap;
   transition: color 0.15s ease, background 0.15s ease;
 }
-#settings.plugin-redmine_wktime .wk-modern .tabs ul li a:hover {
+#settings.plugin-erpmine .wk-modern .tabs ul li a:hover {
   color: #0f172a;
   background: #f1f5f9;
   text-decoration: none;
 }
-#settings.plugin-redmine_wktime .wk-modern .tabs ul li a.selected {
+#settings.plugin-erpmine .wk-modern .tabs ul li a.selected {
   color: #ffffff;
   font-weight: 600;
   background: #2563eb;
   border-color: #2563eb;
 }
 /* Full-width tinted card header bars (matching reference screenshots) */
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card {
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card {
   padding: 0 !important;
   border: 1px solid #d7e0eb;
   border-radius: 8px;
@@ -807,7 +807,7 @@
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-head {
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card > .wk-ref-head {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -818,25 +818,25 @@
   font-size: 13px;
   font-weight: 700;
 }
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-head svg {
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card > .wk-ref-head svg {
   width: 16px;
   height: 16px;
   stroke: #2563eb;
   flex-shrink: 0;
 }
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-body {
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card > .wk-ref-body {
   padding: 16px 20px;
 }
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-body > p:last-child {
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card > .wk-ref-body > p:last-child {
   margin-bottom: 0;
 }
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card .wk-ref-toggle-row > select {
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card .wk-ref-toggle-row > select {
   width: auto;
   min-width: 72px;
 }
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-body input[type="text"],
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-body select,
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card > .wk-ref-body textarea {
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card > .wk-ref-body input[type="text"],
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card > .wk-ref-body select,
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card > .wk-ref-body textarea {
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   font-size: 13px;
@@ -844,7 +844,7 @@
   box-sizing: border-box;
 }
 /* Ensure help text (em) in ref cards always spans full width cleanly */
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card p > em {
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card p > em {
   grid-column: 1 / -1;
   text-align: start;
   font-size: 12px;
@@ -852,24 +852,24 @@
   line-height: 1.45;
   margin-top: 2px;
 }
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card table.wk-list-table {
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card table.wk-list-table {
   width: 100% !important;
   max-width: 100% !important;
   margin-top: 10px;
 }
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card table.wk-list-table tbody th {
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card table.wk-list-table tbody th {
   text-align: left;
   padding: 8px 12px;
   color: #1e293b;
   font-weight: 600;
   border-bottom: 1px solid #f1f5f9;
 }
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card p.wk-note-line {
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card p.wk-note-line {
   display: block;
   width: 100%;
   text-align: start;
 }
-#settings.plugin-redmine_wktime .wk-modern fieldset.wk-ref-card p.wk-form-actions {
+#settings.plugin-erpmine .wk-modern fieldset.wk-ref-card p.wk-form-actions {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -894,7 +894,7 @@
   color: #1e293b;
 }
 /* Tinted card header legends + Approval System 2-column split */
-#settings.plugin-redmine_wktime .wk-modern fieldset > legend {
+#settings.plugin-erpmine .wk-modern fieldset > legend {
   background: #eff6ff;
   color: #1e40af;
   border: 1px solid #dbeafe;
@@ -930,7 +930,7 @@
 .tabular.settings .wk-modern .wk-approval-right .wk-inline-group select {
   min-width: 60px;
 }
-#settings.plugin-redmine_wktime .wk-modern .tabs-buttons {
+#settings.plugin-erpmine .wk-modern .tabs-buttons {
   display: none !important;
 }
 

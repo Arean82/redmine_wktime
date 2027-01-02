@@ -1,36 +1,64 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkperformance/admin_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_perf_templates) %></h2><div class="rhr-muted rhr-small"><%= @templates.size %> <%= @templates.size == 1 ? "template" : "templates" %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      HR (Admin) / <%= link_to l(:label_wk_perf_cycles), { controller: 'wkperformance', action: 'cycles' } %> / <%= l(:label_wk_perf_templates) %>
+    </nav>
+    <h2><%= l(:label_wk_perf_templates) %></h2><div class="rhr-muted rhr-small"><%= @templates.size %> <%= @templates.size == 1 ? "template" : "templates" %></div>
+  </div>
   <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_performance), { controller: 'wkperformance', action: 'index' }, icon: :chevron) %>
-    <%= wk_btn(l(:label_wk_new_template), { controller: 'wkperformance', action: 'template_edit' }, icon: :plus, variant: 'primary') %>
+    <button type="button" class="rhr-btn rhr-btn--primary" data-wkpt-open><%= wk_icon(:plus) %><span><%= l(:label_wk_new_template) %></span></button>
   </div>
 </div>
 <div class="rhr-card">
-  <%= form_tag({ controller: 'wkperformance', action: 'template_standard' }, :method => :post, :style => 'display:inline;') do %>
-    <%= button_tag l(:label_wk_perf_add_standard_form), :class => 'rhr-btn rhr-btn--primary', :name => nil %>
+  <%= form_tag({ controller: 'wkperformance', action: 'templates' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin-bottom:12px;') do %>
+    <div class="rhr-field"><label for="pt-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'pt-q' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkperformance', action: 'templates' }, :class => 'rhr-btn' %>
   <% end %>
+  <div style="margin-bottom:12px;">
+    <%= form_tag({ controller: 'wkperformance', action: 'template_standard' }, :method => :post, :style => 'display:inline;') do %>
+      <%= button_tag l(:label_wk_perf_add_standard_form), :class => 'rhr-btn', :name => nil %>
+    <% end %>
+  </div>
   <% if @templates.any? %>
-    <table class="rhr-table">
-      <thead><tr><th scope="col"><%= l(:field_wk_policy_name) %></th><th scope="col" style="width:110px;"><%= l(:label_wk_perf_scale) %></th><th scope="col" style="width:100px;"><%= l(:label_wk_perf_questions) %></th><th scope="col" style="width:150px;"><%= l(:label_wk_perf_participants) %></th><th scope="col" style="width:90px;"><%= l(:field_status) %></th><th scope="col" class="actions"><%= l(:label_wk_perf_actions) %></th></tr></thead>
-      <tbody>
-        <% @templates.each do |t| %>
-          <tr>
-            <td><%= t.name %></td><td><%= t.max_rating %></td><td><%= t.questions.size %></td>
-            <td><%= [('self' if t.include_self), ('manager' if t.include_manager), ('peers' if t.include_peers)].compact.join(', ') %></td>
-            <td><%= t.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></td>
-            <td class="actions">
-              <%= wk_icon_btn(:edit, { controller: 'wkperformance', action: 'template_edit', id: t.id }, title: l(:button_edit)) %>
-              <%= form_tag({ controller: 'wkperformance', action: 'template_destroy', id: t.id }, :method => :delete, :style => 'display:inline;') do %>
-                <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete)) do %><%= wk_icon(:trash, 16) %><% end %>
-              <% end %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+    <div class="rhr-table-wrap">
+      <table class="rhr-table">
+        <thead><tr><th scope="col"><%= l(:field_wk_policy_name) %></th><th scope="col" style="width:110px;"><%= l(:label_wk_perf_scale) %></th><th scope="col" style="width:100px;"><%= l(:label_wk_perf_questions) %></th><th scope="col" style="width:150px;"><%= l(:label_wk_perf_participants) %></th><th scope="col" style="width:90px;"><%= l(:field_status) %></th><th scope="col" class="actions"><%= l(:label_wk_perf_actions) %></th></tr></thead>
+        <tbody>
+          <% @templates.each do |t| %>
+            <% template_payload = {
+                 id: t.id, name: t.name, description: t.description,
+                 max_rating: t.max_rating, rating_labels: t.rating_labels,
+                 include_self: t.include_self, include_manager: t.include_manager,
+                 include_peers: t.include_peers, active: t.active,
+                 questions: t.questions.map { |q| {
+                   section_title: q.section_title, prompt: q.prompt, kind: q.kind,
+                   answered_by: q.answered_by, weight: q.weight, required: q.required
+                 } }
+               }.to_json %>
+            <tr>
+              <td><strong><%= t.name %></strong></td>
+              <td><%= t.max_rating %></td>
+              <td><%= t.questions.size %></td>
+              <td><%= [('self' if t.include_self), ('manager' if t.include_manager), ('peers' if t.include_peers)].compact.join(', ') %></td>
+              <td><span class="rhr-pill rhr-pill--<%= t.active ? 'success' : 'neutral' %>"><%= t.active ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></span></td>
+              <td class="actions">
+                <button type="button" class="wk-btn wk-btn-icon" data-wkpt-open data-template="<%= template_payload %>" title="<%= l(:button_edit) %>" aria-label="<%= l(:button_edit) %>"><%= wk_icon(:edit, 16) %></button>
+                <%= form_tag({ controller: 'wkperformance', action: 'template_destroy', id: t.id }, :method => :delete, :style => 'display:inline;', :data => { :confirm => l(:text_are_you_sure) }) do %>
+                  <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete), :aria => { :label => l(:button_delete) }) do %><%= wk_icon(:trash, 16) %><% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
   <% else %>
     <p class="nodata"><%= l(:label_no_data) %></p>
   <% end %>
 </div>
+
+<%= render partial: 'wkperformance/template_dialog' %>

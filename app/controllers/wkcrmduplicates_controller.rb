@@ -31,8 +31,14 @@ class WkcrmduplicatesController < WkcrmController
       render_403
       return
     end
+    @q = params[:q].to_s.strip
     @contact_groups = WkCrmContact.duplicate_groups
     @account_groups = WkAccount.duplicate_groups
+    if @q.present?
+      needle = @q.downcase
+      @contact_groups = @contact_groups.select { |g| Array(g).any? { |c| c.name.to_s.downcase.include?(needle) } }
+      @account_groups = @account_groups.select { |g| Array(g).any? { |a| a.name.to_s.downcase.include?(needle) } }
+    end
   end
 
   def merge

@@ -1,5 +1,5 @@
-<%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'index', :plugin => "erpmine" %>
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
 <%= render partial: 'wkexpense/te_styles' %>
 <script type="text/javascript">
   prevTab = 'tab-<%= "#{controller_name}" %>';
@@ -9,24 +9,54 @@
   rAppEmailUrl = "<%= "#{url_for(:controller => controller_name, :action => 'send_appr_reminder_email')}" %>";
 </script>
 
+<%
+  t_entries = @entries || []
+  t_approved = t_entries.count { |e| e.status == 'a' }
+  t_pending = t_entries.count { |e| ['n', 's', ''].include?(e.status.to_s) }
+%>
 <div class="wkte-wrap">
   <div class="wkte-head">
-    <div>
-      <h1><%= l(:"label_#{controller_name}") %></h1>
-      <p class="wkte-sub">Review, submit and manage weekly timesheets.</p>
+    <div class="wkte-title-row">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <polyline points="12 7 12 12 15.5 14"></polyline>
+      </svg>
+      <div>
+        <h1><%= l(:"label_#{controller_name}") %></h1>
+        <p class="wkte-sub">Review, submit and manage weekly timesheets.</p>
+      </div>
     </div>
     <% if @currentUser_loggable_projects.present? %>
       <div class="wkte-actions">
         <% if validateERPPermission('A_TE_PRVLG') %>
-          <%= link_to url_for(:controller => controller_name, :action => 'lockte'), :class => 'wkte-btn' do %>
+          <%= link_to url_for(:controller => controller_name, :action => 'lockte'), :class => 'wkte-btn', :data => { wkcrm_modal: '1', wkcrm_title: l(:label_lock), wkcrm_list_path: "/#{controller_name}" } do %>
             <span><%= l(:label_lock) %></span>
           <% end %>
         <% end %>
-        <%= link_to url_for(action: 'edit', user_id: User.current.id, startday: Date.today, prev_template: true), :class => 'wkte-btn wkte-btn--primary' do %>
+        <%= link_to url_for(action: 'edit', user_id: User.current.id, startday: Date.today, prev_template: true), :class => 'wkte-btn wkte-btn--primary', :data => { wkcrm_modal: '1', wkcrm_title: l(:"button_new_#{controller_name}"), wkcrm_list_path: "/#{controller_name}" } do %>
           <span aria-hidden="true">+</span><span><%= l(:"button_new_#{controller_name}") %></span>
         <% end %>
       </div>
     <% end %>
+  </div>
+
+  <div class="wkte-cards" role="list">
+    <div class="wkte-metric" role="listitem">
+      <div class="wkte-metric-val"><%= @entry_count.to_i %></div>
+      <div class="wkte-metric-lbl"><%= l(:"label_#{controller_name}") %></div>
+    </div>
+    <div class="wkte-metric" role="listitem">
+      <div class="wkte-metric-val"><%= "#{@unit}" %> <%= controller.total_all(@total_hours) %></div>
+      <div class="wkte-metric-lbl"><%= l(:label_total) %></div>
+    </div>
+    <div class="wkte-metric" role="listitem">
+      <div class="wkte-metric-val"><%= t_approved %></div>
+      <div class="wkte-metric-lbl">Approved (this page)</div>
+    </div>
+    <div class="wkte-metric" role="listitem">
+      <div class="wkte-metric-val"><%= t_pending %></div>
+      <div class="wkte-metric-lbl">Draft / Submitted (this page)</div>
+    </div>
   </div>
 
   <% if !@manage_projects.blank? %>
@@ -125,7 +155,7 @@
           <%= link_to({ project_id: @project, issue_id: @issue, tab: controller_name, clear: true }, :class => 'wkte-btn') do %>
             <span><%= l(:button_clear) %></span>
           <% end %>
-          <% if !Setting.plugin_redmine_wktime['wktime_use_approval_system'].blank? && Setting.plugin_redmine_wktime['wktime_use_approval_system'].to_i == 1 && !@manage_projects.blank? %>
+          <% if !Setting.plugin_erpmine['wktime_use_approval_system'].blank? && Setting.plugin_erpmine['wktime_use_approval_system'].to_i == 1 && !@manage_projects.blank? %>
             <%= link_to l(:label_wk_reminder), "javascript:showReminderEmailDlg('Send Reminder Email');", :class => 'wkte-btn' %>
           <% end %>
         </div>
@@ -151,3 +181,4 @@
     <div class="wkte-empty"><%= l(:label_no_data) %></div>
   <% end %>
 </div>
+<%= render partial: 'wkbase/crm_modal' %>

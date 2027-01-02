@@ -1,115 +1,181 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<% helperObj = Object.new.extend(WkorderentityHelper) %>
-<div class="autoscroll">
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-	<table class="wk-list-table">
-		<thead>
-			<tr>
-				<% if action_name == "index" && !@previewBilling  %>
-					<%= sort_header_tag('invoice_number', :caption => controller.getLabelInvNum, class: "lbl-txt-align") %>
-					<%= sort_header_tag('name', :caption => l(:field_name), class: "lbl-txt-align") %>
-					<th scope="col" class="lbl-txt-align"><%= l(:label_project) %></th>
-					<%= sort_header_tag('status', :caption => l(:field_status), class: "lbl-txt-align") %>
-					<%= sort_header_tag('invoice_date', :caption => controller.getDateLbl, class: "lbl-txt-align") %>
-					<%= sort_header_tag('start_date', :caption => l(:field_start_date), class: "lbl-txt-align") %>
-					<%= sort_header_tag('end_date', :caption => l(:label_end_date), class: "lbl-txt-align") %>
-					<%= sort_header_tag('quantity', :caption => l(:field_quantity), class: "lbl-txt-align") %>
-					<%= sort_header_tag('original_amount', :caption => l(:field_original_amount), class: "lbl-txt-align") %>
-					<%= sort_header_tag('amount', :caption => l(:field_amount), class: "lbl-txt-align") %>
-					<%= sort_header_tag('modified', :caption => l(:field_status_modified_by), class: "lbl-txt-align") %>
-					<% if controller.isInvPaymentLink %>
-						<th scope="col"></th>
-					<% end %>
-					<th scope="col"></th>
-				<% else %>
-					<th scope="col" class="lbl-txt-align"><%= controller.getLabelInvNum %></th>
-					<!-- <th class="lbl-txt-align"><%# = l(:field_type) %></th> -->
-					<th scope="col" class="lbl-txt-align"><%= l(:field_name) %></th>
-					<th scope="col" class="lbl-txt-align"><%= l(:label_project) %></th>
-					<th scope="col" class="lbl-txt-align"><%= l(:field_status) %></th>
-					<th scope="col" class="lbl-txt-align"><%= controller.getDateLbl %></th>
-					<th scope="col" class="lbl-txt-align"><%= l(:field_start_date) %></th>
-					<th scope="col" class="lbl-txt-align"><%= l(:label_end_date) %></th>
-					<th scope="col" class="lbl-txt-align"><%= l(:field_quantity) %></th>
-					<th scope="col" class="lbl-txt-align"><%= l(:field_original_amount) %></th>
-					<th scope="col" class="lbl-txt-align"><%= l(:field_amount) %></th>
-					<th scope="col" class="lbl-txt-align"><%= l(:field_status_modified_by) %></th>
-					<% if controller.isInvPaymentLink %>
-						<th scope="col"></th>
-					<% end %>
-					<th scope="col"></th>
-				<% end %>
-			</tr>
-		</thead>
-		<tbody>
-				<% if !@previewBilling %>
-					<% @invoiceEntries.each do |entry| %>
-						<%
-						count = entry.invoice_items.uniq().count(:project_id)
-						projectName = ((count > 1 || entry.invoice_items[0].blank? || entry.invoice_items[0].project.blank?) ? "" : entry.invoice_items[0].project.name)
-						invoice_org_Amount = entry.invoice_items.sum(:original_amount)
-						invoiceAmount = entry.invoice_items.sum(:amount)
-						orgCurrency = entry.invoice_items[0].original_currency unless entry.invoice_items[0].blank?
-						currency = entry.invoice_items[0].currency unless entry.invoice_items[0].blank?
-						%>
-						<tr class="<%= cycle("odd", "even") %>" >
-							<td class="lbl-txt-align"><%=h entry.invoice_number  %></td>
-							<!-- <td class="lbl-txt-align"><%# =h entry.parent_type == 'WkAccount' ? 'Account' : 'Contact'  %></td> -->
-							<td class="lbl-txt-align"><%= link_to entry.parent.name, {:controller => controller.redirect_controller, :action => 'edit', :invoice_id => entry.id, :new_invoice => false, :preview_billing => false, :tab => controller.redirect_controller, id: entry.id}, :title => l(:button_edit)  %></td>
-							<td class="lbl-txt-align"><%=h projectName %></td>
+<%
+  helperObj = Object.new.extend(WkorderentityHelper)
+  status_map = helperObj.getSIStatus.invert
+  entries = @invoiceEntries || []
+  entry_ids = entries.map(&:id)
+  items_by_inv = (!@previewBilling && entry_ids.any?) ? WkInvoiceItem.where(invoice_id: entry_ids).includes(:project).group_by(&:invoice_id) : {}
+  credit_ids = (!@previewBilling && entry_ids.any?) ? WkInvoiceItem.where(credit_invoice_id: entry_ids).distinct.pluck(:credit_invoice_id) : []
+  paid_ids = (!@previewBilling && entry_ids.any?) ? WkPaymentItem.where(invoice_id: entry_ids).distinct.pluck(:invoice_id) : []
+  locked_inv_ids = (credit_ids + paid_ids).uniq
+  list_path = "/#{controller_name}"
+%>
+<style>
+  .wkb-table-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .wkb-table-scroll { overflow-x: auto; }
+  table.wkb-table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13px; }
+  table.wkb-table thead th {
+    background: #dceafe; color: #1e3a8a; font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.02em; text-align: left;
+    padding: 11px 14px; border-bottom: 1px solid #cbd5e1; white-space: nowrap;
+  }
+  table.wkb-table thead th a { color: #1e3a8a; text-decoration: none; }
+  table.wkb-table thead th a:hover { text-decoration: underline; }
+  table.wkb-table thead th a.sort { display: inline-flex; align-items: center; gap: 4px; padding: 0 18px 0 0; background-repeat: no-repeat !important; background-position: right center !important; background-color: transparent !important; }
+  table.wkb-table thead th a.sort:has(svg) { background-image: none !important; padding: 0 !important; }
+  table.wkb-table thead th a.sort svg.icon-svg { width: 14px; height: 14px; flex-shrink: 0; }
+  table.wkb-table tbody td { padding: 11px 14px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: middle; }
+  table.wkb-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkb-table tbody tr:hover td { background: #f8fafc; }
+  .wkb-num { text-align: right; white-space: nowrap; }
+  .wkb-name-link { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+  .wkb-name-link:hover { color: #1e40af; text-decoration: underline; }
+  .wkb-status-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .wkb-status-pill.is-o { background: #dbeafe; color: #1e40af; }
+  .wkb-status-pill.is-c { background: #dcfce7; color: #166534; }
+  .wkb-status-pill.is-other { background: #f1f5f9; color: #475569; }
+  .wkb-row-actions { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  a.wkb-act-edit {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    border-radius: 6px; background: #eff6ff; border: 1px solid #dbeafe; color: #1d4ed8; text-decoration: none;
+  }
+  a.wkb-act-edit:hover { background: #dbeafe; }
+  a.wkb-act-del {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    border-radius: 6px; background: #fef2f2; border: 1px solid #fee2e2; color: #dc2626; text-decoration: none;
+  }
+  a.wkb-act-del:hover { background: #fee2e2; }
+</style>
 
-							<td class="lbl-txt-align colorcode-bg-setup col-status-<%= entry.status %>"><%=h helperObj.getSIStatus.invert[entry.status]  %></td>
-							<td class="lbl-txt-align"><%=h format_date(entry.invoice_date)  %></td>
-							<td class="lbl-txt-align"><%=h format_date(entry.start_date)  %></td>
-							<td class="lbl-txt-align"><%=h format_date(entry.end_date)  %></td>
-							<td class="lbl-txt-align"><%=h html_hours("%.2f" % entry.invoice_items.sum(:quantity))   %></td>
-							<td class="lbl-txt-align"><%= orgCurrency %><%=h html_hours("%.2f" % invoice_org_Amount) %></td>
-							<td class="lbl-txt-align"><%= currency %> <%=h html_hours("%.2f" % invoiceAmount) %></td>
-							<td class="lbl-txt-align"><%=h entry&.modifier&.name  %></td>
-							<% if controller.isInvPaymentLink %>
-								<td class="lbl-txt-align" id="pay-link">
-									<% if entry.total_invoice_amount - entry.total_paid_amount > 0 %>
-										<%= link_to sprite_icon('document', l(:label_pay_invoice)), url_for(:controller => controller.getPaymentController, :action => 'edit', :load_payment => true, :related_to => entry.parent_type, :related_parent => entry.parent_id, :project_id => 0 ),  :class => 'icon' %>
-									<% end %>
-								</td>
-							<% end %>
-							<td class="lbl-txt-align">
-								<%= link_to sprite_icon('edit'), {:controller => controller.redirect_controller, :action => 'edit', :invoice_id => entry.id, :new_invoice => false, :preview_billing => false, :tab => controller.redirect_controller, id: entry.id}, :title => l(:button_edit) %>
-								<% if isEditableInvoice(entry.id) && controller.deletePermission  %>
-									<%= link_to sprite_icon('del'), {:controller => controller.redirect_controller, :action => 'destroy', :invoice_id => entry.id, id: entry.id, :tab => controller.redirect_controller},  :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete) %>
-								<% end %>
-							</td>
-						</tr>
-					<% end %>
-				<% else %>
-					<% list = @invList.first(@limit*@entry_pages.page).last(@limit)  %>
-					<% list.each do |key, value| %>
-						<% unless value.empty?  %>
-							<%
-								toCurrency = Setting.plugin_redmine_wktime['wktime_currency']
-								amount = getExchangedAmount(@currency, value['amount'])
-							%>
-							<tr class="<%= cycle("odd", "even") %> col-status-<%=(value['status'] == 'o' ? 'open' : 'closed').capitalize%>">
-								<td class="lbl-txt-align"><%=h l(:label_unbilled)  %></td>
-								<!-- <td class="lbl-txt-align"><%#=h value['parent_type'] == 'WkAccount' ? 'Account' : 'Contact'  %></td> -->
-								<td class="lbl-txt-align"><%= link_to value['name'], {:controller => controller.controller_name, :action => 'edit', :new_invoice => true, :related_to =>  value['parent_type'], :related_parent => value['parent_id'], :project_id => (value['isAccountBilling'] ? 0 : value['project_id']), :start_date => value['start_date'], :end_date => value['end_date'], :populate_items =>1, :preview_billing => true, :tab => controller.controller_name, id: value['id']}, :title => l(:button_edit)  %></td>
-								<td class="lbl-txt-align"><%=h value['project'] %></td>
-								<td class="lbl-txt-align col-status"><%=h (value['status'] == 'o' ? 'open' : 'closed')  %></td>
-								<td class="lbl-txt-align"><%=h Date.today  %></td>
-								<td class="lbl-txt-align"><%=h value['start_date']  %></td>
-								<td class="lbl-txt-align"><%=h value['end_date']  %></td>
-								<td class="lbl-txt-align"><%=h value['quantity']  %></td>
-								<td class="lbl-txt-align"><%= @currency %> <%=h html_hours("%.2f" % value['amount'] ) unless value['amount'].blank?  %></td>
-								<td class="lbl-txt-align"><%= toCurrency %> <%=h amount %></td>
-								<td class="lbl-txt-align"><%=h User.current.name  %></td>
-								<td class="lbl-txt-align"><%= link_to sprite_icon('edit'), {:controller => controller.controller_name, :action => 'edit', :new_invoice => true, :related_to =>  value['parent_type'], :related_parent => value['parent_id'], :project_id => (value['isAccountBilling'] ? 0 : value['project_id']), :start_date => value['start_date'], :end_date => value['end_date'], :populate_items =>1, :preview_billing => true, :tab => controller.controller_name, id: value['id']},
-														:title => l(:button_edit) %>
-								</td>
-							</tr>
-						<% end %>
-					<% end %>
-			<% end %>
-		</tbody>
-	</table>
+<div class="wkb-table-card">
+  <div class="wkb-table-scroll">
+    <table class="wkb-table">
+      <thead>
+        <tr>
+          <% if action_name == "index" && !@previewBilling %>
+            <%= sort_header_tag('invoice_number', :caption => controller.getLabelInvNum) %>
+            <%= sort_header_tag('name', :caption => l(:field_name)) %>
+            <th scope="col"><%= l(:label_project) %></th>
+            <%= sort_header_tag('status', :caption => l(:field_status)) %>
+            <%= sort_header_tag('invoice_date', :caption => controller.getDateLbl) %>
+            <%= sort_header_tag('start_date', :caption => l(:field_start_date)) %>
+            <%= sort_header_tag('end_date', :caption => l(:label_end_date)) %>
+            <%= sort_header_tag('quantity', :caption => l(:field_quantity)) %>
+            <%= sort_header_tag('original_amount', :caption => l(:field_original_amount)) %>
+            <%= sort_header_tag('amount', :caption => l(:field_amount)) %>
+            <%= sort_header_tag('modified', :caption => l(:field_status_modified_by)) %>
+          <% else %>
+            <th scope="col"><%= controller.getLabelInvNum %></th>
+            <th scope="col"><%= l(:field_name) %></th>
+            <th scope="col"><%= l(:label_project) %></th>
+            <th scope="col"><%= l(:field_status) %></th>
+            <th scope="col"><%= controller.getDateLbl %></th>
+            <th scope="col"><%= l(:field_start_date) %></th>
+            <th scope="col"><%= l(:label_end_date) %></th>
+            <th scope="col"><%= l(:field_quantity) %></th>
+            <th scope="col"><%= l(:field_original_amount) %></th>
+            <th scope="col"><%= l(:field_amount) %></th>
+            <th scope="col"><%= l(:field_status_modified_by) %></th>
+          <% end %>
+          <% if controller.isInvPaymentLink %>
+            <th scope="col"></th>
+          <% end %>
+          <th scope="col" style="width:80px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if !@previewBilling %>
+          <% entries.each do |entry| %>
+            <%
+              inv_items = items_by_inv[entry.id] || []
+              proj_ids = inv_items.map(&:project_id).uniq
+              first_item = inv_items.first
+              projectName = ((proj_ids.size > 1 || first_item.blank? || first_item.project.blank?) ? '—' : first_item.project.name)
+              invoice_org_Amount = inv_items.sum { |it| it.original_amount.to_f }
+              invoiceAmount = inv_items.sum { |it| it.amount.to_f }
+              invoiceQty = inv_items.sum { |it| it.quantity.to_f }
+              orgCurrency = first_item&.original_currency
+              currency = first_item&.currency
+              edit_url = { :controller => controller.redirect_controller, :action => 'edit', :invoice_id => entry.id, :new_invoice => false, :preview_billing => false, :tab => controller.redirect_controller, id: entry.id }
+              edit_title = "#{l(:button_edit)}: #{entry.invoice_number.presence || entry.parent&.name}"
+              pill_cls = entry.status == 'o' ? 'is-o' : (entry.status == 'c' ? 'is-c' : 'is-other')
+              is_editable = !locked_inv_ids.include?(entry.id)
+            %>
+            <tr>
+              <td><strong><%= entry.invoice_number.presence || '—' %></strong></td>
+              <td><%= link_to entry.parent&.name.to_s, edit_url, :title => l(:button_edit), :class => 'wkb-name-link', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: list_path } %></td>
+              <td><%= projectName %></td>
+              <td><span class="wkb-status-pill <%= pill_cls %>"><%= status_map[entry.status] || entry.status %></span></td>
+              <td><%= format_date(entry.invoice_date) %></td>
+              <td><%= format_date(entry.start_date) %></td>
+              <td><%= format_date(entry.end_date) %></td>
+              <td class="wkb-num"><%= html_hours("%.2f" % invoiceQty) %></td>
+              <td class="wkb-num"><%= orgCurrency %><%= html_hours("%.2f" % invoice_org_Amount) %></td>
+              <td class="wkb-num"><%= currency %> <%= html_hours("%.2f" % invoiceAmount) %></td>
+              <td><%= entry&.modifier&.name.presence || '—' %></td>
+              <% if controller.isInvPaymentLink %>
+                <td id="pay-link">
+                  <% if entry.total_invoice_amount - entry.total_paid_amount > 0 %>
+                    <%= link_to l(:label_pay_invoice), url_for(:controller => controller.getPaymentController, :action => 'edit', :load_payment => true, :related_to => entry.parent_type, :related_parent => entry.parent_id, :project_id => 0), :class => 'rhr-btn rhr-btn--sm', :data => { wkcrm_modal: '1', wkcrm_title: l(:label_pay_invoice), wkcrm_list_path: list_path } %>
+                  <% end %>
+                </td>
+              <% end %>
+              <td>
+                <div class="wkb-row-actions">
+                  <%= link_to(edit_url, :title => l(:button_edit), :class => 'wkb-act-edit', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: list_path }) do %>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 20h9"></path>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                  <% end %>
+                  <% if is_editable && controller.deletePermission %>
+                    <%= link_to({ :controller => controller.redirect_controller, :action => 'destroy', :invoice_id => entry.id, id: entry.id, :tab => controller.redirect_controller }, :data => { :confirm => l(:text_are_you_sure) }, :method => :delete, :title => l(:button_delete), :class => 'wkb-act-del') do %>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                      </svg>
+                    <% end %>
+                  <% end %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        <% else %>
+          <% list = @invList.first(@limit * @entry_pages.page).last(@limit) %>
+          <% list.each do |key, value| %>
+            <% unless value.empty? %>
+              <%
+                toCurrency = Setting.plugin_erpmine['wktime_currency']
+                amount = getExchangedAmount(@currency, value['amount'])
+                prev_url = { :controller => controller.controller_name, :action => 'edit', :new_invoice => true, :related_to => value['parent_type'], :related_parent => value['parent_id'], :project_id => (value['isAccountBilling'] ? 0 : value['project_id']), :start_date => value['start_date'], :end_date => value['end_date'], :populate_items => 1, :preview_billing => true, :tab => controller.controller_name, id: value['id'] }
+              %>
+              <tr>
+                <td><strong><%= l(:label_unbilled) %></strong></td>
+                <td><%= link_to value['name'], prev_url, :title => l(:button_edit), :class => 'wkb-name-link', :data => { wkcrm_modal: '1', wkcrm_title: value['name'], wkcrm_list_path: list_path } %></td>
+                <td><%= value['project'] %></td>
+                <td><span class="wkb-status-pill is-<%= value['status'] == 'o' ? 'o' : 'c' %>"><%= value['status'] == 'o' ? 'Open' : 'Closed' %></span></td>
+                <td><%= Date.today %></td>
+                <td><%= value['start_date'] %></td>
+                <td><%= value['end_date'] %></td>
+                <td class="wkb-num"><%= value['quantity'] %></td>
+                <td class="wkb-num"><%= @currency %> <%= html_hours("%.2f" % value['amount']) unless value['amount'].blank? %></td>
+                <td class="wkb-num"><%= toCurrency %> <%= amount %></td>
+                <td><%= User.current.name %></td>
+                <td>
+                  <%= link_to(prev_url, :title => l(:button_edit), :class => 'wkb-act-edit', :data => { wkcrm_modal: '1', wkcrm_title: value['name'], wkcrm_list_path: list_path }) do %>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 20h9"></path>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          <% end %>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
 </div>
-<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+<% if @previewBilling %>
+  <div style="margin-top:10px;"><span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span></div>
+<% end %>

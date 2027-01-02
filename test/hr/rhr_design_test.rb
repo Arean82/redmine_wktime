@@ -93,8 +93,8 @@ class RhrDesignTest < WktimePagesTestCase
     %w[A_EMP A_ATTEND V_REPORT A_PAYRL ADM_ERP B_CRM_PRVLG A_CRM_PRVLG A_REFERRAL A_DEVICE].each do |perm|
       grant_erp_permission(@admin, perm)
     end
-    previous_settings = Setting.plugin_redmine_wktime
-    Setting.plugin_redmine_wktime = (previous_settings || {}).merge(
+    previous_settings = Setting.plugin_erpmine
+    Setting.plugin_erpmine = (previous_settings || {}).merge(
       'wktime_enable_skills_module' => '1', 'wktime_enable_referrals_module' => '1',
       'wktime_enable_shift scheduling_module' => '1'
     )
@@ -105,7 +105,7 @@ class RhrDesignTest < WktimePagesTestCase
       assert_includes response.body, 'class="rhr-sidebar"', "#{href} has no sidebar"
     end
   ensure
-    Setting.plugin_redmine_wktime = previous_settings if previous_settings
+    Setting.plugin_erpmine = previous_settings if previous_settings
   end
 
 

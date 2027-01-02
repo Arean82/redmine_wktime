@@ -6,13 +6,13 @@ class WktimeAiLocalClientTest < ActiveSupport::TestCase
   Response = Struct.new(:code, :body)
 
   def setup
-    @original = Setting.plugin_redmine_wktime.is_a?(Hash) ? Setting.plugin_redmine_wktime : {}
+    @original = Setting.plugin_erpmine.is_a?(Hash) ? Setting.plugin_erpmine : {}
     stub_setting({})
   end
 
   def teardown
     original = @original
-    Setting.define_singleton_method(:plugin_redmine_wktime) { original }
+    Setting.define_singleton_method(:plugin_erpmine) { original }
     WktimeAiLocalClient.define_singleton_method(:post_json, @original_post) if @original_post
   end
 
@@ -111,7 +111,7 @@ class WktimeAiLocalClientTest < ActiveSupport::TestCase
     original = @original
     merged = original.merge('wktime_ai_provider' => 'auto', 'wktime_ai_url' => '',
                             'wktime_ai_api_key' => '', 'wktime_ai_model' => '').merge(values)
-    Setting.define_singleton_method(:plugin_redmine_wktime) { merged }
+    Setting.define_singleton_method(:plugin_erpmine) { merged }
   end
 
   def stub_post(&block)

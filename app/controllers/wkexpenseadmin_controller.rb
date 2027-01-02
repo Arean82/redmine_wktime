@@ -42,7 +42,12 @@ class WkexpenseadminController < WkbaseController
   end
 
   def categories
-    @categories = WkExpenseCategory.order(:sort_order, :name).to_a
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
+    scope = WkExpenseCategory.order(:sort_order, :name)
+    scope = scope.where(:status => @status_filter) if @status_filter.present?
+    @categories = scope.to_a
+    @categories = @categories.select { |c| c.name.to_s.downcase.include?(@q.downcase) } if @q.present?
   end
 
   def category_new
@@ -134,7 +139,9 @@ class WkexpenseadminController < WkbaseController
   end
 
   def policies
+    @q = params[:q].to_s.strip
     @policies = WkExpensePolicy.order(:priority => :asc, :id => :asc).to_a
+    @policies = @policies.select { |p| p.name.to_s.downcase.include?(@q.downcase) } if @q.present?
     @scope_options = WkExpensePolicy.scope_options
   end
 
@@ -362,7 +369,12 @@ class WkexpenseadminController < WkbaseController
   end
 
   def advances
-    @advances = WkExpenseAdvance.includes(:user).recent.limit(200).to_a
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
+    scope = WkExpenseAdvance.includes(:user).recent
+    scope = scope.where(:status => @status_filter) if @status_filter.present?
+    @advances = scope.limit(200).to_a
+    @advances = @advances.select { |a| a.user&.name.to_s.downcase.include?(@q.downcase) } if @q.present?
     @users = User.active.order(:firstname, :lastname).to_a
   end
 
@@ -403,20 +415,16 @@ class WkexpenseadminController < WkbaseController
     @policy_findings = WkExpenseReport.duplicate_findings
     @finding_counts = claim_finding_counts(@claims)
     @flagged_claims = @claims.select { |c| @finding_counts[c.id].to_i > 0 }
-    # A claim carries no currency of its own: the currency sits on its lines,
-    # and a claim without lines falls back to the plugin currency unit.
-    line_currencies = WkExpenseClaimLine.where(:report_id => @claims.map(&:id)).pluck(:currency)
-    @currency = line_currencies.map { |c| c.to_s.strip }.reject(&:blank?).first || currency_unit
+    # Default display currency comes from the plugin setting (single source of truth).
+    @currency = currency_unit
     @spend_year = Date.current.year
     @spend_by_department = WkExpenseReport.approved_spend_by_department(@spend_year)
     @expense_reports = WkHrReport.all.select { |r| r.slug.start_with?('expense_') }
   end
 
-  # The currency unit the expense form defaults to, from the locale.
+  # Default currency unit from the plugin setting (single source of truth).
   def currency_unit
-    l('number.currency.format.unit')
-  rescue StandardError
-    '$'
+    WkExCurrencyRate.default_currency_symbol
   end
 
   private

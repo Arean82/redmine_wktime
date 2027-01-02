@@ -1,53 +1,143 @@
-<%= form_tag({:controller => 'wkcontract', :action => 'update'}, :method => :post, :id => 'query_form') do %>
-	<h2><b><%=@contractEntry.blank? ? l(:label_new_contract) : l(:label_edit_contract) %></b></h2>
-	<div id="contract_form">
-           <%=h hidden_field_tag('contract_id', @contractEntry.blank? ? "" :@contractEntry.id) %>
-		   <%	projects = Project.where("#{Project.table_name}.status not in(#{Project::STATUS_CLOSED},#{Project::STATUS_ARCHIVED})").order('name') %>
-		   <%	projArr = options_for_wktime_project(projects,false) %>
-		   <%	accArr = options_for_wktime_account(false, 'A', controller.additionalAccountType) %>
-		   <%   relHash = relatedHash
-				relHash.delete("WkOpportunity")
-				relHash.delete("WkLead")
-			%>
-		<div class="splitcontentleft">
-			<fieldset class="box tabular">
-				<legend><%=l(:label_contract_information)%></legend>
-				<table>
-					<% unless @contractEntry.blank? %>
-						<tr>
-							<th scope="row" align="left"><%= l(:label_contract_number) %></th>
-							<td align="left" style="padding-left:40px;"><%=h @contractEntry.contract_number %> </td>
-						</tr>
-					<% end %>
-					<%= render partial: "wkcrm/view_polymorphic", locals: { parentObject: @contractEntry.blank? ? nil : @contractEntry, :parentType => "", :parentId => "", :index => false, :needParentProject => false, :padding => nil, :needblankType => false } %>
-					<tr>
-						<th scope="row" align="left"><%= l(:label_project) %></th>
-						<td align="left" style="padding-left:40px;"><%=h select_tag('project_id', options_for_select(projArr, :selected => @contractEntry.blank? ? "" : @contractEntry.project_id)) %></td>
-					</tr>
-					<tr>
-						<th scope="row" align="left"><%= l(:label_start_date) %></th>
-						<td align="left" style="padding-left:40px;"><%=h date_field_tag('start_date',@contractEntry.blank? ? "" : @contractEntry.start_date, :size => 10, :required => true) %> <%= calendar_for('start_date') %></td>
-					</tr>
-					<tr>
-						<th scope="row" align="left"><%= l(:label_end_date) %></th>
-						<td align="left" style="padding-left:40px;"><%=h date_field_tag('end_date',@contractEntry.blank? ? "" : @contractEntry.end_date, :size => 10) %> <%= calendar_for('end_date') %></td>
-					</tr>
-					<% if validateERPPermission("M_BILL") %>
-					<tr>
-						<th scope="row" align="left"><%= l(:label_wk_locked) %></th>
-						<td align="left" style="padding-left:40px;">
-							<%= hidden_field_tag('is_locked', '0') %>
-							<%= check_box_tag('is_locked', '1', (!@contractEntry.blank? && @contractEntry.is_locked)) %>
-						</td>
-					</tr>
-					<% end %>
-			    </table>
-			</fieldset>
-			<%= render partial: "wkdocument/attachment_form", locals: { container: @contractEntry, container_type: "WkContract", deletable: validateERPPermission("M_BILL") } %>
-		</div>
-	</div>
-	<div style="clear:left;"></div>
-		<div>
-			<%= submit_tag l(:button_save) ,:id => 'wkcontract_save'%>
-		</div>
-<% end %>
+<% is_new = @contractEntry.blank? %>
+<% page_title = is_new ? l(:label_new_contract) : l(:label_edit_contract) %>
+<% html_title page_title %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%
+  projects = Project.where("#{Project.table_name}.status not in(#{Project::STATUS_CLOSED},#{Project::STATUS_ARCHIVED})").order('name')
+  projArr = options_for_wktime_project(projects, false)
+%>
+<style>
+  .wkce-page-wrap {
+    margin: 4px 0 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkce-heading { display: flex; align-items: flex-start; gap: 12px; margin: 4px 0 14px; }
+  .wkce-heading svg { width: 30px; height: 30px; color: #1d4ed8; flex-shrink: 0; margin-top: 2px; }
+  .wkce-heading h1 { margin: 0; font-size: 22px; font-weight: 700; color: #0f172a; line-height: 1.2; border: 0; padding: 0; }
+  .wkce-subtitle { margin: 3px 0 0; font-size: 13px; color: #475569; }
+  .wkce-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkce-card-head {
+    background: #dceafe;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #1e3a8a;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .wkce-card-body { padding: 16px 18px; }
+  .wkce-card-body table { width: 100%; border-collapse: separate; border-spacing: 0 10px; margin: 0; }
+  .wkce-card-body th {
+    width: 160px; font-size: 13px; font-weight: 700; color: #0f172a;
+    text-align: left; vertical-align: middle; padding: 4px 12px 4px 0;
+  }
+  .wkce-card-body td { padding: 0 !important; vertical-align: middle; }
+  .wkce-card-body input[type="text"],
+  .wkce-card-body input[type="date"],
+  .wkce-card-body select {
+    height: 36px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 7px;
+    font-size: 13px; color: #0f172a; background: #fff; box-sizing: border-box;
+    font-family: inherit; max-width: 100%; width: 100%;
+  }
+  .wkce-card-body input:focus,
+  .wkce-card-body select:focus {
+    outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wkce-num-badge {
+    display: inline-flex; align-items: center; padding: 3px 10px;
+    border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: #fff; color: #1e3a8a; border: 1px solid #bfdbfe;
+  }
+  .wkce-attach { margin-bottom: 14px; }
+  .wkce-actions {
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    padding-top: 12px; border-top: 1px solid #e2e8f0;
+  }
+  a.wkce-btn-cancel {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 38px; padding: 0 18px; border-radius: 8px;
+    border: 1px solid #cbd5e1; background: #fff; color: #0f172a !important;
+    font-size: 13.5px; font-weight: 600; text-decoration: none !important; box-sizing: border-box;
+  }
+  a.wkce-btn-cancel:hover { background: #f8fafc; border-color: #94a3b8; }
+  input[type="submit"].wkce-btn-save {
+    height: 38px; padding: 0 22px; border-radius: 8px;
+    border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff !important;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; box-sizing: border-box; box-shadow: none;
+  }
+  input[type="submit"].wkce-btn-save:hover { background: #1e40af; border-color: #1e40af; }
+</style>
+
+<div class="wkce-page-wrap">
+  <div class="wkce-heading">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+      <polyline points="14 2 14 8 20 8"></polyline>
+      <path d="M9 15l2 2 4-4"></path>
+    </svg>
+    <div>
+      <h1><%= page_title %></h1>
+      <p class="wkce-subtitle"><%= is_new ? 'Create a new customer or vendor contract.' : 'Update contract dates, project, and lock status.' %></p>
+    </div>
+  </div>
+
+  <%= form_tag({:controller => 'wkcontract', :action => 'update'}, :method => :post, :id => 'query_form') do %>
+    <%= hidden_field_tag('contract_id', is_new ? '' : @contractEntry.id) %>
+    <section class="wkce-card">
+      <div class="wkce-card-head">
+        <span><%= l(:label_contract_information) %></span>
+        <% if !is_new && @contractEntry.contract_number.present? %>
+          <span class="wkce-num-badge"><%= @contractEntry.contract_number %></span>
+        <% end %>
+      </div>
+      <div class="wkce-card-body">
+        <table>
+          <%= render partial: "wkcrm/view_polymorphic", locals: { parentObject: is_new ? nil : @contractEntry, :parentType => "", :parentId => "", :index => false, :needParentProject => false, :padding => nil, :needblankType => false } %>
+          <tr>
+            <th scope="row"><label for="project_id"><%= l(:label_project) %></label></th>
+            <td><%= select_tag('project_id', options_for_select(projArr, :selected => is_new ? '' : @contractEntry.project_id), :id => 'project_id') %></td>
+          </tr>
+          <tr>
+            <th scope="row"><label for="start_date"><%= l(:label_start_date) %> <span style="color:#dc2626;">*</span></label></th>
+            <td><%= date_field_tag('start_date', is_new ? '' : @contractEntry.start_date, :id => 'start_date', :required => true) %></td>
+          </tr>
+          <tr>
+            <th scope="row"><label for="end_date"><%= l(:label_end_date) %></label></th>
+            <td><%= date_field_tag('end_date', is_new ? '' : @contractEntry.end_date, :id => 'end_date') %></td>
+          </tr>
+          <% if validateERPPermission("M_BILL") %>
+            <tr>
+              <th scope="row"><label for="is_locked"><%= l(:label_wk_locked) %></label></th>
+              <td>
+                <%= hidden_field_tag('is_locked', '0', :id => nil) %>
+                <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">
+                  <%= check_box_tag('is_locked', '1', (!is_new && @contractEntry.is_locked), :id => 'is_locked') %>
+                  <span>Lock contract against changes</span>
+                </label>
+              </td>
+            </tr>
+          <% end %>
+        </table>
+      </div>
+    </section>
+
+    <div class="wkce-attach">
+      <%= render partial: "wkdocument/attachment_form", locals: { container: @contractEntry, container_type: "WkContract", deletable: validateERPPermission("M_BILL") } %>
+    </div>
+
+    <div class="wkce-actions">
+      <%= link_to l(:button_cancel), { :controller => 'wkcontract', :action => 'index', :tab => 'wkcontract' }, :class => 'wkce-btn-cancel' %>
+      <%= submit_tag l(:button_save), :id => 'wkcontract_save', :class => 'wkce-btn-save' %>
+    </div>
+  <% end %>
+</div>

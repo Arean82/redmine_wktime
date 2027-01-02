@@ -77,8 +77,8 @@ class CrmProjectSettingPagesTest < WktimePagesTestCase
   end
 
   test 'a project feature that is off removes its CRM tab' do
-    previous = Setting.plugin_redmine_wktime
-    Setting.plugin_redmine_wktime = (previous || {}).merge('wktime_navigation_layout' => 'top')
+    previous = Setting.plugin_erpmine
+    Setting.plugin_erpmine = (previous || {}).merge('wktime_navigation_layout' => 'top')
     get '/wklead', :params => { :project_id => @project.id }
     assert_response :success
     assert_includes response.body, 'tab-wkcrmreminders'
@@ -88,6 +88,6 @@ class CrmProjectSettingPagesTest < WktimePagesTestCase
     assert_not_includes response.body, 'tab-wkcrmreminders'
     assert_includes response.body, 'tab-wkcrmimport'
   ensure
-    Setting.plugin_redmine_wktime = previous || {}
+    Setting.plugin_erpmine = previous || {}
   end
 end

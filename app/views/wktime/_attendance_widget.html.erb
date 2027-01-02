@@ -1,11 +1,11 @@
-<%= stylesheet_link_tag 'font-awesome.min', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'font-awesome.min', :plugin => "erpmine" %>
 <% wktime_helper = Object.new.extend(WktimeHelper) %>
 <% notification_helper = Object.new.extend(WknotificationHelper) %>
 <% if wktime_helper.isChecked('te_save_geo_location') ||
 		wktime_helper.isChecked('att_save_geo_location') ||
 		wktime_helper.isChecked('crm_save_geo_location') ||
 		wktime_helper.isChecked('asset_save_geo_location') %>
-			<%= javascript_include_tag 'geo_location', :plugin => "redmine_wktime" %>
+			<%= javascript_include_tag 'geo_location', :plugin => "erpmine" %>
 <% end %>
 <%
    lastAttnEntries = wktime_helper.findLastAttnEntry(true)
@@ -13,7 +13,7 @@
   	  @lastAttnEntry = lastAttnEntries[0]
    end
 %>
-<%= javascript_include_tag 'timer', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'timer', :plugin => "erpmine" %>
 
 <!-- For label -->
 <script>
@@ -23,10 +23,15 @@ var label_no_data = "<%= l(:label_no_data) %>";
 <style>
 	#clockINOUT, #issueLog ,#notification{
 		float: right;
-		display: flex;
+		display: none;
 		flex-direction: row-reverse;
 		cursor: pointer;
 		margin-left: 10px;
+	}
+	#header #clockINOUT, #header #issueLog, #header #notification,
+	#quick-search #clockINOUT, #quick-search #issueLog, #quick-search #notification,
+	#clockINOUT.wk-docked, #issueLog.wk-docked, #notification.wk-docked {
+		display: flex;
 	}
 	#appendlabel, #issue-time, #issue-tracker{
 		padding-top: 5px;
@@ -93,6 +98,71 @@ var label_no_data = "<%= l(:label_no_data) %>";
 	#notification .drdn-trigger .fa:before {
     font-size: 20px;
 	}
+	@media screen and (max-width: 899px) {
+		#header #quick-search {
+			position: relative;
+			display: flex;
+			align-items: center;
+			justify-content: flex-end;
+			gap: 10px;
+			height: 64px;
+			padding-inline-end: 78px;
+			box-sizing: border-box;
+		}
+		#header #quick-search #project-jump.drdn {
+			position: relative !important;
+			flex: 1 1 auto;
+			min-width: 0;
+			inline-size: auto !important;
+			padding: 7px 0 5px 0 !important;
+		}
+		#header #quick-search #project-jump .drdn-trigger {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		#header #quick-search #project-jump .drdn-content {
+			position: fixed;
+			top: 64px;
+			left: 0;
+			right: 0;
+			width: auto;
+		}
+		#header #quick-search #clockINOUT,
+		#header #quick-search #issueLog,
+		#header #quick-search #notification {
+			float: none !important;
+			position: relative;
+			z-index: 2;
+			flex: 0 0 auto;
+			margin-left: 0 !important;
+			align-items: center;
+			color: #fff;
+			white-space: nowrap;
+		}
+		#header #quick-search #clockINOUT {
+			gap: 4px;
+		}
+		#header #quick-search #appendlabel {
+			padding: 0;
+			font-size: 12px;
+			line-height: 1;
+		}
+		#header #quick-search #clockin,
+		#header #quick-search #clockout {
+			width: 24px;
+			height: 24px;
+		}
+		#header #quick-search #notification .drdn-content,
+		#header #quick-search #issueLog .drdn-content {
+			position: fixed;
+			top: 64px;
+			right: 8px;
+			left: 8px;
+			width: auto;
+			max-width: calc(100vw - 16px);
+		}
+	}
 </style>
 <% if wktime_helper.isChecked("wktime_enable_clock_in_out") && wktime_helper.isChecked("wktime_enable_attendance_module") && User.current.logged? && wktime_helper.checkViewPermission %>
 	<% if !@lastAttnEntry.blank?
@@ -142,10 +212,10 @@ var label_no_data = "<%= l(:label_no_data) %>";
 	<div id="clockINOUT">
 		<span id="appendlabel"><%= totalhours1 %></span>
 		<div id="startdiv">
-			<%= image_tag("widgetclockin.png", :id => 'clockin' , :plugin => "redmine_wktime", :style => hideStart ? "display:none;" : "display:block;" ) %>
+			<%= image_tag("widgetclockin.png", :id => 'clockin' , :plugin => "erpmine", :style => hideStart ? "display:none;" : "display:block;" ) %>
 		</div>
 		<div id="enddiv">
-			<%= image_tag("widgetclockout.png", :id => 'clockout', :plugin => "redmine_wktime", :style => hideEnd ? "display:none;" : "display:block;") %>
+			<%= image_tag("widgetclockout.png", :id => 'clockout', :plugin => "erpmine", :style => hideEnd ? "display:none;" : "display:block;") %>
 		</div>
 	</div>
 	<div style="clear: both;"></div>
@@ -204,7 +274,7 @@ var label_no_data = "<%= l(:label_no_data) %>";
 <% if wktime_helper.isChecked("label_enable_issue_logger") && User.current.logged? && wktime_helper.checkViewPermission
 		lastIssueLog = WkSpentFor.getIssueLog.first
 		imgName = lastIssueLog.present? ? "finish" : "start"
-		image = image_tag(imgName + '.png', plugin: "redmine_wktime", style: "height: 25px")
+		image = image_tag(imgName + '.png', plugin: "erpmine", style: "height: 25px")
 		trigger = content_tag("span", image, id: 'issueImg', class: "drdn-trigger")
 		issueURL = "/wktime/get_issue_loggers?autocomplete=true"
 		issue = text_field_tag("issue", "", id: "issues-quick-search", class: "autocomplete", data: {automcomplete_url: issueURL},

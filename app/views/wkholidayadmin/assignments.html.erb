@@ -1,7 +1,12 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_holiday_assignments) %></h2><div class="rhr-muted rhr-small"><%= @assignments.size %> <%= @assignments.size == 1 ? "assignment" : "assignments" %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> / <%= l(:label_wk_holiday_assignments) %>
+    </nav>
+    <h2><%= l(:label_wk_holiday_assignments) %></h2><div class="rhr-muted rhr-small"><%= @assignments.size %> <%= @assignments.size == 1 ? "assignment" : "assignments" %></div>
+  </div>
   <div class="rhr-actions">
     <%= wk_btn(l(:label_wk_holiday_overrides), { controller: 'wkholidayadmin', action: 'overrides' }, icon: :calendar) %>
     <%= wk_btn(l(:label_wk_holiday_selections), { controller: 'wkholidayadmin', action: 'selections' }, icon: :check) %>
@@ -31,6 +36,12 @@
 </div>
 
 <div class="rhr-card">
+  <%= form_tag({ controller: 'wkholidayadmin', action: 'assignments' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin-bottom:12px;') do %>
+    <div class="rhr-field"><label for="has-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'has-q' %></div>
+    <div class="rhr-field"><label for="has-kind"><%= l(:label_wk_scope) %></label><%= select_tag 'target_kind', options_for_select([[l(:label_wk_all), '']] + WkHolidayAssignment::TARGET_KINDS.map { |k| [k.tr('_', ' ').capitalize, k] }, @target_kind.to_s), :id => 'has-kind' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkholidayadmin', action: 'assignments' }, :class => 'rhr-btn' %>
+  <% end %>
   <% if @assignments.any? %>
     <table class="rhr-table">
       <thead><tr><th scope="col"><%= l(:label_wk_holiday_calendars) %></th><th scope="col" style="width:160px;"><%= l(:label_wk_scope) %></th><th scope="col"><%= l(:label_wk_scope_target) %></th><th scope="col" style="width:90px;"><%= l(:field_status) %></th><th scope="col" class="actions"></th></tr></thead>

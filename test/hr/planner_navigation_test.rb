@@ -5,11 +5,11 @@ require_relative '../wktime_test_helper'
 # another landing page (with a plugin-wide default behind it).
 class PlannerNavigationTest < WktimePagesTestCase
   def with_plugin_settings(values)
-    previous = Setting.plugin_redmine_wktime
-    Setting.plugin_redmine_wktime = (previous || {}).merge(values)
+    previous = Setting.plugin_erpmine
+    Setting.plugin_erpmine = (previous || {}).merge(values)
     yield
   ensure
-    Setting.plugin_redmine_wktime = previous || {}
+    Setting.plugin_erpmine = previous || {}
   end
 
   setup do

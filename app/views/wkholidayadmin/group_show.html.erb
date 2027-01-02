@@ -1,5 +1,5 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<%= stylesheet_link_tag 'wk-modern', plugin: 'redmine_wktime' %>
+<%= stylesheet_link_tag 'wk-modern', plugin: 'erpmine' %>
 <div class="rhr-topbar">
   <div>
     <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
@@ -10,7 +10,18 @@
     <h1><%= @group.name %></h1>
   </div>
   <div class="rhr-actions">
-    <%= link_to l(:label_wk_edit), { controller: 'wkholidayadmin', action: 'group_edit', id: @group.id }, class: 'rhr-btn' %>
+    <% members_json = @members.map { |m| { id: m.id, name: m.user&.name.to_s, start_date: m.start_date&.to_s.to_s, end_date: m.end_date&.to_s.to_s } }.to_json %>
+    <%= link_to l(:label_wk_edit), { controller: 'wkholidayadmin', action: 'group_edit', id: @group.id }, class: 'rhr-btn',
+          data: {
+            wkhgd_open: '1',
+            wkhgd_mode: 'edit',
+            id: @group.id,
+            name: @group.name.to_s,
+            code: @group.code.to_s,
+            description: @group.description.to_s,
+            active: (@group.active? ? '1' : '0'),
+            members: members_json
+          } %>
   </div>
 </div>
 
@@ -130,3 +141,4 @@
     <%= button_tag l(:label_wk_add_holiday_for_group), :class => 'rhr-btn', :name => nil %>
   <% end %>
 </section>
+<%= render partial: 'wkholidayadmin/group_dialog', locals: { users: @users, return_to: 'group_show' } %>

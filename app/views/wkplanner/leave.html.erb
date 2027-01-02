@@ -1,4 +1,4 @@
-<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-planner', :plugin => "erpmine" %>
 <style>
   .rp-lv { max-width: 100%; }
   .rp-lv-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -88,6 +88,9 @@
 
 <div class="rp-lv">
   <%= render partial: 'wkplanner/section_nav' %>
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_planner_dashboard), { controller: 'wkplanner', action: 'index' } %> / <%= l(:label_wk_planner_leave) %>
+  </nav>
   <div class="rp-lv-head">
     <h2><%= l(:label_wk_planner_leave) %></h2>
     <div class="rp-lv-actions">
@@ -95,6 +98,11 @@
       <%= link_to l(:label_wk_planner_request_leave), { controller: 'wkplanner', action: 'leave_new' }, :class => 'rp-lv-btn' %>
     </div>
   </div>
+  <%= form_tag({ controller: 'wkplanner', action: 'leave' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin:0 0 12px;') do %>
+    <div class="rhr-field"><label for="plv-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Submitted', 'S'], ['Approved', 'A'], ['Rejected', 'R'], ['Cancelled', 'C']], @status_filter.to_s), :id => 'plv-status' %></div>
+    <button type="submit" class="rp-lv-btn"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkplanner', action: 'leave' }, :class => 'rp-lv-btn ghost' %>
+  <% end %>
 
   <% if @leave_requests.any? %>
     <table class="rp-lv-table">

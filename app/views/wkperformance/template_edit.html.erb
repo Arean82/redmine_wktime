@@ -1,12 +1,18 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkperformance/admin_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= @template.new_record? ? l(:label_wk_new_template) : @template.name %></h2><div class="rhr-muted rhr-small"><%= l(:label_wk_perf_templates) %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      HR (Admin) / <%= link_to l(:label_wk_perf_templates), { controller: 'wkperformance', action: 'templates' } %> / <%= @template.new_record? ? l(:label_wk_new_template) : @template.name %>
+    </nav>
+    <h2><%= @template.new_record? ? l(:label_wk_new_template) : @template.name %></h2>
+  </div>
   <div class="rhr-actions"><%= wk_btn(l(:button_cancel), { controller: 'wkperformance', action: 'templates' }, icon: :close, variant: 'ghost') %></div>
 </div>
 <%= form_tag({ controller: 'wkperformance', action: 'template_save', id: @template.id }, :method => :post) do %>
   <div class="rhr-card">
-    <div class="rhr-field"><label for="template_name"><%= l(:field_wk_policy_name) %></label><%= text_field_tag 'template[name]', @template.name, :required => true %></div>
+    <div class="rhr-field"><label for="template_name"><%= l(:field_wk_policy_name) %></label><%= text_field_tag 'template[name]', @template.name, :required => @template.new_record?, :disabled => @template.persisted? %><% if @template.persisted? %><span class="rhr-small rhr-muted">Name cannot be changed after creation.</span><% end %></div>
     <div class="rhr-field"><label for="template_description"><%= l(:field_wk_description) %></label><%= text_area_tag 'template[description]', @template.description, :rows => 2, :cols => 50 %></div>
     <div class="rhr-field"><label for="template_max_rating"><%= l(:label_wk_perf_max_rating) %></label><%= number_field_tag 'template[max_rating]', @template.max_rating, :min => 1 %></div>
     <div class="rhr-field"><label for="template_rating_labels"><%= l(:label_wk_perf_rating_labels) %></label><%= text_field_tag 'template[rating_labels]', @template.rating_labels, :size => 50 %></div>

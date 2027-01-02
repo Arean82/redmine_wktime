@@ -1,44 +1,170 @@
+<% html_title l(:label_wk_holiday_approvals) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-  <div class="rhr-topbar">
-    <div><h1><%= l(:label_wk_holiday_approvals) %></h1></div>
+<%= render partial: "wkholidayadmin/tabs" %>
+<%
+  counts = @status_counts || {}
+  pending_n = counts['pending'].to_i
+  approved_n = counts['approved'].to_i
+  rejected_n = counts['rejected'].to_i
+  decide_base_url = url_for(controller: 'wkholidayadmin', action: 'approval_decide', id: '__ID__')
+%>
+<style>
+  .wkha-wrap { margin: 6px 0 24px; color: var(--rhr-text, #0f172a); }
+  .wkha-head-band {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin: 6px 0 14px;
+  }
+  .wkha-title-row { display: flex; align-items: center; gap: 12px; }
+  .wkha-title-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 12%, var(--rhr-surface, #fff));
+    color: var(--rhr-primary, #2f4fbf); flex: 0 0 auto;
+  }
+  .wkha-title-row h1 { margin: 0; padding: 0; border: 0; font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--rhr-text, #0f172a); }
+  .wkha-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 720px) { .wkha-kpis { grid-template-columns: 1fr; } }
+  .wkha-kpi {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    border-radius: 12px; border: 1px solid var(--rhr-border, #e2e8f0);
+    background: var(--rhr-surface, #fff); text-decoration: none; color: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .wkha-kpi:hover { border-color: var(--rhr-primary, #2f4fbf); text-decoration: none; }
+  .wkha-kpi--active {
+    border-color: var(--rhr-primary, #2f4fbf);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--rhr-primary, #2f4fbf) 14%, transparent);
+  }
+  .wkha-kpi-val { font-size: 20px; font-weight: 800; line-height: 1.1; color: var(--rhr-text, #0f172a); }
+  .wkha-kpi-lbl { font-size: 12px; color: var(--rhr-text-muted, #64748b); }
+  .wkha-kpi-icon { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .wkha-kpi--amber .wkha-kpi-icon { background: #fffbeb; color: #d97706; }
+  .wkha-kpi--green .wkha-kpi-icon { background: #f0fdf4; color: #16a34a; }
+  .wkha-kpi--red .wkha-kpi-icon { background: #fef2f2; color: #dc2626; }
+
+  .wkha-table-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #dbe4f0);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkha-table-card .rhr-table thead th {
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 9%, var(--rhr-surface, #fff));
+    color: var(--rhr-text, #0f172a);
+    border-bottom: 1px solid color-mix(in srgb, var(--rhr-primary, #2f4fbf) 18%, var(--rhr-border, #cbd5e1));
+  }
+  .wkha-empty { padding: 36px 20px; text-align: center; color: var(--rhr-text-muted, #64748b); }
+
+  dialog.wkha-dlg {
+    padding: 0; border: 0; border-radius: 12px;
+    width: min(500px, calc(100vw - 32px)); max-width: 100%; max-height: calc(100vh - 36px);
+    overflow: hidden; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff); color: var(--rhr-text, #1b2230); z-index: 10000;
+  }
+  dialog.wkha-dlg *, dialog.wkha-dlg *::before, dialog.wkha-dlg *::after { box-sizing: border-box; }
+  dialog.wkha-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkha-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkha-dlg::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px); }
+  .wkha-dlg-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; background: var(--rhr-primary, #2f4fbf); color: var(--rhr-on-primary, #fff);
+  }
+  .wkha-dlg-head h2 { margin: 0 !important; padding: 0 !important; border: 0 !important; font-size: 17px !important; font-weight: 700 !important; color: var(--rhr-on-primary, #fff) !important; }
+  .wkha-close { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--rhr-on-primary, #fff); font-size: 24px; line-height: 1; cursor: pointer; }
+  .wkha-close:hover { background: rgba(255, 255, 255, 0.16); }
+  .wkha-dlg-body { display: block; padding: 18px 20px; overflow-y: auto; flex: 1 1 auto; }
+  .wkha-f { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .wkha-f:last-child { margin-bottom: 0; }
+  .wkha-f label { font-size: 12.5px; font-weight: 700; color: var(--rhr-text, #1b2230); margin: 0 !important; }
+  .wkha-f textarea {
+    width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 7px 10px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important; border-radius: 7px !important;
+    font-family: inherit !important; font-size: 13px !important; resize: vertical;
+  }
+  .wkha-dlg-foot {
+    display: flex; justify-content: flex-end; align-items: center; gap: 10px;
+    padding: 12px 20px; border-top: 1px solid var(--rhr-border, #e5e9f0);
+    background: var(--rhr-surface-alt, #f8fafc);
+  }
+</style>
+
+<div class="wkha-wrap">
+  <div class="wkha-head-band">
+    <div>
+      <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> / <%= l(:label_wk_holiday_approvals) %>
+      </nav>
+      <div class="wkha-title-row">
+        <span class="wkha-title-icon"><%= wk_icon(:check, 22) %></span>
+        <div>
+          <h1><%= l(:label_wk_holiday_approvals) %></h1>
+          <div class="rhr-muted rhr-small">Review and approve or reject pending holiday changes.</div>
+        </div>
+      </div>
+    </div>
     <div class="rhr-actions">
       <% %w[pending approved rejected].each do |st| %>
-        <%= link_to l(:"label_wk_approval_#{st}"), { controller: 'wkholidayadmin', action: 'approvals', status: st },
+        <%= link_to "#{l(:"label_wk_approval_#{st}")} (#{counts[st].to_i})",
+                    { controller: 'wkholidayadmin', action: 'approvals', status: st, q: @q.presence },
                     class: "rhr-btn#{@status == st ? ' rhr-btn--primary' : ''}" %>
       <% end %>
     </div>
   </div>
-  <%= render partial: "wkholidayadmin/tabs" %>
-  <section class="rhr-card">
+
+  <div class="wkha-kpis">
+    <%= link_to({ controller: 'wkholidayadmin', action: 'approvals', status: 'pending' }, class: "wkha-kpi wkha-kpi--amber#{@status == 'pending' ? ' wkha-kpi--active' : ''}") do %>
+      <span class="wkha-kpi-icon"><%= wk_icon(:clock, 18) %></span>
+      <div><div class="wkha-kpi-val"><%= pending_n %></div><div class="wkha-kpi-lbl"><%= l(:label_wk_approval_pending) %></div></div>
+    <% end %>
+    <%= link_to({ controller: 'wkholidayadmin', action: 'approvals', status: 'approved' }, class: "wkha-kpi wkha-kpi--green#{@status == 'approved' ? ' wkha-kpi--active' : ''}") do %>
+      <span class="wkha-kpi-icon"><%= wk_icon(:check, 18) %></span>
+      <div><div class="wkha-kpi-val"><%= approved_n %></div><div class="wkha-kpi-lbl"><%= l(:label_wk_approval_approved) %></div></div>
+    <% end %>
+    <%= link_to({ controller: 'wkholidayadmin', action: 'approvals', status: 'rejected' }, class: "wkha-kpi wkha-kpi--red#{@status == 'rejected' ? ' wkha-kpi--active' : ''}") do %>
+      <span class="wkha-kpi-icon"><%= wk_icon(:close, 18) %></span>
+      <div><div class="wkha-kpi-val"><%= rejected_n %></div><div class="wkha-kpi-lbl"><%= l(:label_wk_approval_rejected) %></div></div>
+    <% end %>
+  </div>
+
+  <%= form_tag({ controller: 'wkholidayadmin', action: 'approvals' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+    <%= hidden_field_tag 'status', @status %>
+    <div class="rhr-field"><label for="ha-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'ha-q', :placeholder => 'Title, calendar, or requester...' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkholidayadmin', action: 'approvals', status: @status }, :class => 'rhr-btn' %>
+  <% end %>
+
+  <section class="wkha-table-card">
     <% if @approvals.any? %>
       <div class="rhr-table-wrap">
         <table class="rhr-table">
           <thead><tr>
             <th scope="col"><%= l(:field_subject) %></th>
-            <th scope="col"><%= l(:label_wk_holiday_calendars) %></th>
+            <th scope="col" style="width:200px;"><%= l(:label_wk_holiday_calendars) %></th>
             <th scope="col" style="width:130px;"><%= l(:field_date) %></th>
-            <th scope="col" style="width:150px;"><%= l(:field_status) %></th>
-            <th scope="col" class="actions"></th>
+            <th scope="col" style="width:130px;"><%= l(:field_status) %></th>
+            <th scope="col" class="actions" style="width:180px;"><%= l(:label_wk_actions) %></th>
           </tr></thead>
           <tbody>
             <% @approvals.each do |a| %>
+              <% approval_payload = { id: a.id, title: a.title, calendar: a.holiday_calendar&.name, date: a.holiday_date&.to_s }.to_json %>
               <tr>
-                <td><h2 class="rhr-card-title"><%= a.title %></h2>
-                  <% if a.requested_by %> <div class="rhr-muted rhr-small"><%= l(:label_wk_submitted_by, user: a.requested_by.name, date: a.created_at.strftime('%d/%m/%Y %H:%M')) %></div><% end %>
+                <td>
+                  <strong><%= a.title %></strong>
+                  <% if a.requested_by %>
+                    <div class="rhr-muted rhr-small"><%= l(:label_wk_submitted_by, user: a.requested_by.name, date: a.created_at.strftime('%d/%m/%Y %H:%M')) %></div>
+                  <% end %>
                 </td>
-                <td><%= a.holiday_calendar&.name %></td>
-                <td><%= a.holiday_date %></td>
+                <td><%= a.holiday_calendar&.name.presence || '—' %></td>
+                <td><%= a.holiday_date.present? ? a.holiday_date.to_s : '—' %></td>
                 <td><span class="rhr-pill rhr-pill--<%= a.status == 'pending' ? 'warning' : (a.status == 'approved' ? 'success' : 'danger') %>"><%= l(:"label_wk_approval_#{a.status}") %></span></td>
                 <td class="actions">
                   <% if a.status == 'pending' %>
-                    <%= form_tag({ controller: 'wkholidayadmin', action: 'approval_decide', id: a.id }, method: :post, style: 'display:inline;') do %>
-                      <label for="approval_comment_<%= a.id %>"><%= l(:label_comment) %></label>
-                      <%= text_field_tag 'comment', '', id: "approval_comment_#{a.id}", class: 'rhr-small' %>
-                      <button type="submit" name="decision" value="approve" class="rhr-btn rhr-btn--primary rhr-btn--sm"><%= l(:button_wk_approve) %></button>
-                      <label for="approval_reason_<%= a.id %>"><%= l(:label_wk_rejection_reason) %></label>
-                      <%= text_field_tag 'reason', '', id: "approval_reason_#{a.id}", class: 'rhr-small' %>
-                      <button type="submit" name="decision" value="reject" class="rhr-btn rhr-btn--ghost rhr-btn--sm"><%= l(:button_wk_reject) %></button>
-                    <% end %>
+                    <button type="button" class="rhr-btn rhr-btn--primary rhr-btn--sm" data-wkha-open data-decision="approve" data-approval="<%= approval_payload %>"><%= l(:button_wk_approve) %></button>
+                    <button type="button" class="rhr-btn rhr-btn--ghost rhr-btn--sm" data-wkha-open data-decision="reject" data-approval="<%= approval_payload %>"><%= l(:button_wk_reject) %></button>
+                  <% else %>
+                    <span class="rhr-muted rhr-small">—</span>
                   <% end %>
                 </td>
               </tr>
@@ -47,6 +173,73 @@
         </table>
       </div>
     <% else %>
-      <p class="nodata"><%= l(:label_no_data) %></p>
+      <div class="wkha-empty"><%= l(:label_no_data) %></div>
     <% end %>
   </section>
+</div>
+
+<dialog id="wkha-decide-dialog" class="wkha-dlg" aria-labelledby="wkha-dlg-title">
+  <div class="wkha-dlg-head">
+    <h2 id="wkha-dlg-title"><%= l(:button_wk_approve) %></h2>
+    <button type="button" class="wkha-close" id="wkha-dlg-close" aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <%= form_tag(decide_base_url, method: :post, id: 'wkha-decide-form', data: { decide_base_url: decide_base_url }) do %>
+    <%= hidden_field_tag 'decision', 'approve', id: 'wkha-decision' %>
+    <div class="wkha-dlg-body">
+      <div class="rhr-small rhr-muted" id="wkha-dlg-meta" style="margin-bottom:12px;"></div>
+      <div class="wkha-f" id="wkha-comment-wrap">
+        <label for="wkha-comment"><%= l(:label_comment) %></label>
+        <%= text_area_tag 'comment', '', id: 'wkha-comment', rows: 3 %>
+      </div>
+      <div class="wkha-f" id="wkha-reason-wrap" style="display:none;">
+        <label for="wkha-reason"><%= l(:label_wk_rejection_reason) %></label>
+        <%= text_area_tag 'reason', '', id: 'wkha-reason', rows: 3 %>
+      </div>
+    </div>
+    <div class="wkha-dlg-foot">
+      <button type="button" class="rhr-btn rhr-btn--ghost" id="wkha-dlg-cancel"><%= l(:button_cancel) %></button>
+      <button type="submit" class="rhr-btn rhr-btn--primary" id="wkha-dlg-submit"><%= l(:button_wk_approve) %></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+(function() {
+  var dlg = document.getElementById('wkha-decide-dialog');
+  var form = document.getElementById('wkha-decide-form');
+  if (!dlg || !form) return;
+  var titleEl = document.getElementById('wkha-dlg-title');
+  var metaEl = document.getElementById('wkha-dlg-meta');
+  var decisionEl = document.getElementById('wkha-decision');
+  var commentWrap = document.getElementById('wkha-comment-wrap');
+  var reasonWrap = document.getElementById('wkha-reason-wrap');
+  var commentEl = document.getElementById('wkha-comment');
+  var reasonEl = document.getElementById('wkha-reason');
+  var submitEl = document.getElementById('wkha-dlg-submit');
+  var approveLbl = <%= raw l(:button_wk_approve).to_json %>;
+  var rejectLbl = <%= raw l(:button_wk_reject).to_json %>;
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-wkha-open]');
+    if (!btn) return;
+    e.preventDefault();
+    var data = {};
+    try { data = JSON.parse(btn.dataset.approval || '{}'); } catch (_) { data = {}; }
+    var isReject = (btn.dataset.decision === 'reject');
+    form.action = form.dataset.decideBaseUrl.replace('__ID__', encodeURIComponent(data.id || ''));
+    decisionEl.value = isReject ? 'reject' : 'approve';
+    titleEl.textContent = (isReject ? rejectLbl : approveLbl) + (data.title ? ': ' + data.title : '');
+    submitEl.textContent = isReject ? rejectLbl : approveLbl;
+    metaEl.textContent = [data.calendar, data.date].filter(Boolean).join(' · ');
+    commentWrap.style.display = isReject ? 'none' : '';
+    reasonWrap.style.display = isReject ? '' : 'none';
+    commentEl.value = '';
+    reasonEl.value = '';
+    dlg.showModal();
+  });
+
+  document.getElementById('wkha-dlg-close').addEventListener('click', function() { dlg.close(); });
+  document.getElementById('wkha-dlg-cancel').addEventListener('click', function() { dlg.close(); });
+  dlg.addEventListener('click', function(e) { if (e.target === dlg) dlg.close(); });
+})();
+</script>

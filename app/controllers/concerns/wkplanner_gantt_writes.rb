@@ -129,7 +129,7 @@ module WkplannerGanttWrites
         capacities[user_id.to_s] = text.to_f.round(2)
       end
     end
-    Setting.plugin_redmine_wktime = (Setting.plugin_redmine_wktime || {}).merge('wktime_gantt_capacity' => capacities)
+    Setting.plugin_erpmine = (Setting.plugin_erpmine || {}).merge('wktime_gantt_capacity' => capacities)
     WkPlannerAudit.record('gantt_capacity_saved', :capacities => capacities.size)
     return render(:json => { :capacities => capacities }) if api_request?
     redirect_to action: 'gantt', project_id: params[:project_id].presence,

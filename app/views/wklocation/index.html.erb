@@ -1,39 +1,100 @@
-<%= title l(:field_location) %>
-<%= render partial: "wkcrmenumeration/render_settings_tabs" %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-
-<%= form_tag({:controller => "wklocation", :action => 'index'}, :method => :get, :id => 'query_form') do %>
-  <%= hidden_field_tag "searchlist", controller_name %>
-  <%= h hidden_field_tag('tab', "wklocation") %>
-  <% locName   = session[controller_name].try(:[], :location_name) %>
-  <% locType   = session[controller_name].try(:[], :location_type) %>
-  <% locId     = session[controller_name].try(:[], :location_id) %>
-  <% showOnMap = session[controller_name].try(:[], :show_on_map) %>
-  <div class="wk-filter-bar">
-    <label><%= l(:field_name) %></label>
-    <%= text_field_tag 'location_name', locName, size: 22 %>
-    <label><%= l(:field_type) %></label>
-    <%= h select_tag('location_type', options_for_select(options_for_enum_select('LT', locType, true))) %>
-    <label><%= l(:field_location) %></label>
-    <%= select_tag('location_id', options_for_select([['', '']] + permitted_location_options(locId, indent: true), locId)) %>
-    <% if isChecked('te_save_geo_location') %>
-      <%= check_box_tag('show_on_map', true, showOnMap, data: { wk_action: 'submit-form-id', wk_form: 'query_form' }) %>
-      <label for="show_on_map"><%= l(:label_show_on_map) %></label>
-    <% end %>
-    <div class="wk-filter-actions">
-      <%= submit_tag l(:button_apply), class: "small", name: nil %>
-      <%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, class: 'icon icon-reload' %>
-      <%= link_to sprite_icon('add', l(:label_new_location)), url_for(:controller => controller_name, :action => 'edit'), class: 'icon icon-add wk-new-link' %>
+<% html_title l(:field_location) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<%
+  locName   = session[controller_name].try(:[], :location_name)
+  locType   = session[controller_name].try(:[], :location_type)
+  locId     = session[controller_name].try(:[], :location_id)
+  showOnMap = session[controller_name].try(:[], :show_on_map)
+  shown_locs = @locationObj || []
+  total_locs = @entry_count.to_i
+  root_locs  = shown_locs.count { |l| l.parent_id.blank? }
+  mapped_locs = shown_locs.count { |l| l.address.present? && l.address.latitude.present? && l.address.longitude.present? }
+%>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle>
+      </svg>
+      <div>
+        <h1><%= l(:field_location) %></h1>
+        <p class="wkinv-subtitle">Manage offices, branches, sites, and parent-child location hierarchy.</p>
+      </div>
+    </div>
+    <div class="wkinv-actions">
+      <%= link_to 'HR Locations', '/wkorg/locations', class: 'wkinv-btn-sec' %>
+      <%= link_to url_for(:controller => controller_name, :action => 'edit'),
+                  class: 'wkinv-btn-new',
+                  data: { wkcrm_modal: '1', wkcrm_title: l(:label_new_location), wkcrm_list_path: "/#{controller_name}" } do %>
+        <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span><span><%= l(:label_new_location) %></span>
+      <% end %>
     </div>
   </div>
-<% end %>
+  <%= render partial: "wkcrmenumeration/render_settings_tabs" %>
 
-<% if @locationObj.present? %>
-  <%= render :partial => 'wklocation/location_list' %>
-  <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
-  <% other_formats_links do |f| %>
-    <%= f.link_to_with_query_parameters 'CSV', {} %>
+  <div class="wkinv-kpis">
+    <div class="wkinv-kpi wkinv-kpi--blue">
+      <span class="wkinv-kpi-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+      </span>
+      <div>
+        <div class="wkinv-kpi-val"><%= total_locs %></div>
+        <div class="wkinv-kpi-lbl"><%= l(:field_location) %> (Total)</div>
+      </div>
+    </div>
+    <div class="wkinv-kpi wkinv-kpi--green">
+      <span class="wkinv-kpi-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+      </span>
+      <div>
+        <div class="wkinv-kpi-val"><%= root_locs %></div>
+        <div class="wkinv-kpi-lbl">Top-Level Sites (Page)</div>
+      </div>
+    </div>
+    <div class="wkinv-kpi wkinv-kpi--violet">
+      <span class="wkinv-kpi-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+      </span>
+      <div>
+        <div class="wkinv-kpi-val"><%= mapped_locs %></div>
+        <div class="wkinv-kpi-lbl">With Coordinates (Page)</div>
+      </div>
+    </div>
+  </div>
+
+  <%= form_tag({:controller => "wklocation", :action => 'index'}, :method => :get, :id => 'query_form', :class => 'wkinv-filter-card') do %>
+    <%= hidden_field_tag "searchlist", controller_name %>
+    <%= hidden_field_tag('tab', "wklocation") %>
+    <div class="wkinv-filter-row">
+      <div class="wkinv-f">
+        <label for="location_name"><%= l(:field_name) %></label>
+        <%= text_field_tag 'location_name', locName, size: 22, id: 'location_name', placeholder: 'Location...' %>
+      </div>
+      <div class="wkinv-f">
+        <label for="location_type"><%= l(:field_type) %></label>
+        <%= select_tag('location_type', options_for_select(options_for_enum_select('LT', locType, true)), id: 'location_type') %>
+      </div>
+      <div class="wkinv-f">
+        <label for="location_id"><%= l(:field_location) %></label>
+        <%= select_tag('location_id', options_for_select([['', '']] + permitted_location_options(locId, indent: true), locId), id: 'location_id') %>
+      </div>
+      <label class="wkinv-chk"><%= check_box_tag('show_on_map', true, showOnMap, data: { wk_action: 'submit-form-id', wk_form: 'query_form' }) %> <%= l(:label_show_on_map) %></label>
+      <button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+      <%= link_to({tab: controller_name, clear: true}, class: 'wkinv-btn-clear') do %><span>&#8635; <%= l(:button_clear) %></span><% end %>
+    </div>
   <% end %>
-<% else %>
-  <p class="nodata"><%= l(:label_no_data) %></p>
-<% end %>
+
+  <% if @locationObj.present? %>
+    <%= render :partial => 'wklocation/location_list' %>
+    <div class="wkinv-footer-row">
+      <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+      <% other_formats_links do |f| %>
+        <%= f.link_to_with_query_parameters 'CSV', {} %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="wkinv-empty-card"><p class="nodata" style="margin:0;"><%= l(:label_no_data) %></p></div>
+  <% end %>
+</div>
+<%= render partial: 'wkbase/crm_modal' %>

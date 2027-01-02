@@ -1,4 +1,4 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'groups' } %>
 <style>
@@ -116,6 +116,9 @@
 </style>
 
 <div class="wkpgs-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_payroll), { controller: 'wkpayroll', action: 'index' } %> / <%= l(:label_wk_payroll_groups) %>
+  </nav>
   <div class="wkpgs-head">
     <div class="wkpgs-title">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -128,6 +131,11 @@
   </div>
 
   <div class="wkpgs-card">
+    <%= form_tag({ controller: 'wkpayrolladmin', action: 'groups' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'padding:12px 16px; border-bottom:1px solid #e2e8f0;') do %>
+      <div class="rhr-field"><label for="pgs-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'pgs-q' %></div>
+      <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+      <%= link_to l(:button_clear), { controller: 'wkpayrolladmin', action: 'groups' }, :class => 'rhr-btn' %>
+    <% end %>
     <div class="wkpgs-table-wrap">
       <table class="wkpgs-table">
         <thead>

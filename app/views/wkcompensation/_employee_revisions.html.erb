@@ -1,0 +1,532 @@
+<%
+  embedded = local_assigns[:embedded] ? true : false
+  return_to = local_assigns[:return_to].presence || (embedded ? url_for(controller: 'wkuser', action: 'show', id: @user.id, p_tab: 'compensation') : nil)
+  applied = @revisions.select { |r| r.status == 'applied' }
+  is_admin = validateERPPermission('A_EMP')
+  status_tone = { 'applied' => 'success', 'approved' => 'info', 'submitted' => 'info', 'draft' => 'warning', 'rejected' => 'danger' }
+  default_cur = WkExCurrencyRate.default_currency_iso
+  currencies = WkExCurrencyRate.configured_iso_codes
+%>
+<% unless embedded %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: "wkattendance/render_hr_tabs" %>
+<% end %>
+
+<style>
+  .wkec-wrap {
+    margin: 4px 0 32px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkec-bc { font-size: 13px; color: #64748b; margin: 2px 0 8px; }
+  .wkec-bc a { color: #1d4ed8; text-decoration: none; font-weight: 500; }
+  .wkec-bc a:hover { text-decoration: underline; }
+  .wkec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 0 0 16px;
+  }
+  .wkec-title { display: flex; align-items: center; gap: 11px; }
+  .wkec-title svg { width: 28px; height: 28px; color: #1d4ed8; flex-shrink: 0; }
+  .wkec-title h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 26px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.15;
+  }
+  .wkec-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  a.wkec-btn,
+  button.wkec-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1 !important;
+    background: #fff !important;
+    color: #0f172a !important;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  a.wkec-btn:hover,
+  button.wkec-btn:hover { background: #f8fafc !important; border-color: #94a3b8 !important; }
+  button.wkec-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  button.wkec-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+  .wkec-card {
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 12px;
+    padding: 16px 20px 18px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    margin-bottom: 14px;
+  }
+  .wkec-card-head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 0 0 12px;
+  }
+  .wkec-card-head svg { width: 22px; height: 22px; color: #1d4ed8; flex-shrink: 0; }
+  .wkec-card-head h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.25;
+  }
+  .wkec-sub { font-size: 12.5px; color: #475569; margin-top: 2px; }
+  .wkec-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+  table.wkec-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 13.5px;
+    background: #fff;
+    min-width: 640px;
+  }
+  table.wkec-table thead th {
+    background: #eaf1fc;
+    color: #0f172a;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-bottom: 1px solid #cbd5e1;
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.wkec-table tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  table.wkec-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkec-table tbody tr.wkec-total-row td {
+    background: #dbeafe;
+    font-size: 15px;
+    font-weight: 800;
+    border-bottom: 1px solid #bfdbfe;
+  }
+  table.wkec-table tbody tr.wkec-total-row:last-child td {
+    background: #e8f1ff;
+    border-bottom: 0;
+  }
+  .wkec-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wkec-pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .wkec-pill--success { background: #dcfce7; color: #15803d; }
+  .wkec-pill--info { background: #dbeafe; color: #1d4ed8; }
+  .wkec-pill--warning { background: #fef3c7; color: #b45309; }
+  .wkec-pill--danger { background: #fee2e2; color: #b91c1c; }
+  .wkec-empty { font-size: 13.5px; color: #475569; margin: 4px 0; }
+  dialog.wkcmp-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    width: min(720px, calc(100vw - 32px));
+    max-height: calc(100vh - 40px);
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.34);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkcmp-dlg::backdrop {
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(4px);
+  }
+  .wkcmp-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 22px;
+    background: #1d4ed8;
+    color: #fff;
+  }
+  .wkcmp-dlg-title {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #fff;
+  }
+  dialog.wkcmp-dlg button.wkcmp-dlg-x {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0 !important;
+    border-radius: 7px;
+    background: transparent !important;
+    color: #fff !important;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  dialog.wkcmp-dlg button.wkcmp-dlg-x:hover { background: rgba(255, 255, 255, 0.18) !important; }
+  .wkcmp-dlg-body {
+    padding: 16px 24px 18px;
+    max-height: calc(100vh - 180px);
+    overflow-y: auto;
+  }
+  .wkcmp-dlg-hint { font-size: 13px; color: #334155; margin: 0 0 16px; }
+  .wkcmp-dlg-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 18px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 640px) {
+    .wkcmp-dlg-grid { grid-template-columns: 1fr; }
+  }
+  .wkcmp-dfield {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .wkcmp-dfield label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    width: auto;
+    float: none;
+  }
+  .wkcmp-req { color: #dc2626; margin-left: 2px; }
+  .wkcmp-dfield input[type="text"],
+  .wkcmp-dfield input[type="date"],
+  .wkcmp-dfield select,
+  .wkcmp-dfield textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 14px;
+    padding: 0 11px;
+  }
+  .wkcmp-dfield input[type="text"],
+  .wkcmp-dfield input[type="date"],
+  .wkcmp-dfield select { height: 38px; }
+  .wkcmp-dfield textarea {
+    min-height: 76px;
+    padding: 9px 11px;
+    resize: vertical;
+  }
+  .wkcmp-dfield input:focus,
+  .wkcmp-dfield select:focus,
+  .wkcmp-dfield textarea:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+  }
+  .wkcmp-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 13px 24px 18px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  dialog.wkcmp-dlg button.wkcmp-dlg-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1 !important;
+    background: #fff !important;
+    color: #0f172a !important;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  dialog.wkcmp-dlg button.wkcmp-dlg-cancel:hover { background: #f8fafc !important; }
+  dialog.wkcmp-dlg button.wkcmp-dlg-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 20px;
+    border-radius: 8px;
+    border: 1px solid #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  dialog.wkcmp-dlg button.wkcmp-dlg-save:hover,
+  dialog.wkcmp-dlg button.wkcmp-dlg-save:focus-visible {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    color: #fff !important;
+  }
+</style>
+
+<div class="wkec-wrap" style="<%= embedded ? 'margin-top:0;' : '' %>">
+  <% unless embedded %>
+    <nav class="wkec-bc" aria-label="Breadcrumbs">
+      <%= link_to l(:label_wk_compensation), { controller: 'wkcompensation', action: 'index' } %> / <%= link_to @user.name, { controller: 'wkuser', action: 'show', id: @user.id } %>
+    </nav>
+  <% end %>
+
+  <div class="wkec-head" style="<%= embedded ? 'justify-content:flex-end;margin-bottom:12px;' : '' %>">
+    <% unless embedded %>
+      <div class="wkec-title">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        <h1><%= @user.name %> &ndash; <%= l(:label_wk_compensation) %></h1>
+      </div>
+    <% end %>
+    <div class="wkec-actions">
+      <% unless embedded %>
+        <%= link_to({ controller: 'wkcompensation', action: 'employees' }, :class => 'wkec-btn') do %>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          <span><%= l(:label_wk_comp_employees) %></span>
+        <% end %>
+      <% end %>
+      <% if is_admin && !embedded %>
+        <button type="button" class="wkec-btn wkec-btn--primary" onclick="var d=document.getElementById('wkcmp-rev-dlg'); if(d && d.showModal){d.showModal();}">
+          <span aria-hidden="true">+</span><span><%= l(:label_wk_comp_new_revision) %></span>
+        </button>
+      <% end %>
+    </div>
+  </div>
+
+  <section class="wkec-card" aria-labelledby="rcomp-history">
+    <div class="wkec-card-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <h2 id="rcomp-history"><%= l(:label_wk_comp_history) %></h2>
+    </div>
+    <% if applied.any? %>
+      <div class="wkec-table-wrap">
+        <table class="wkec-table">
+          <thead><tr>
+            <th scope="col" style="width:150px;"><%= l(:label_wk_comp_effective_from) %></th>
+            <th scope="col" style="width:140px;"><%= l(:field_wk_amount) %></th>
+            <th scope="col" style="width:110px;"><%= l(:label_wk_comp_currency) %></th>
+            <th scope="col"><%= l(:label_wk_comp_structures) %></th>
+            <th scope="col" style="width:150px;"><%= l(:label_wk_reason) %></th>
+          </tr></thead>
+          <tbody>
+            <% applied.each do |r| %>
+              <tr>
+                <td><%= r.effective_from %></td>
+                <td><%= number_with_delimiter(r.base_amount) %></td>
+                <td><%= r.currency %></td>
+                <td><%= r.structure&.name %></td>
+                <td><%= r.reason_code %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="wkec-empty" role="status"><%= l(:label_wk_comp_no_history) %></p>
+    <% end %>
+  </section>
+
+  <% if @preview.present? && @preview[:rows].any? %>
+    <section class="wkec-card" aria-labelledby="rcomp-preview">
+      <div class="wkec-card-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="10" y2="11"/><line x1="14" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="10" y2="15"/><line x1="14" y1="15" x2="16" y2="15"/><line x1="8" y1="19" x2="16" y2="19"/></svg>
+        <div>
+          <h2 id="rcomp-preview"><%= l(:label_wk_comp_pay_preview) %> : <%= @preview[:revision].structure&.name %></h2>
+          <div class="wkec-sub"><%= l(:label_wk_comp_base_amount) %> <%= @preview[:revision].base_amount %> <%= @preview[:revision].currency %> &middot; <%= l(:field_wk_fte) %> <%= @preview[:fte] %></div>
+        </div>
+      </div>
+      <div class="wkec-table-wrap">
+        <table class="wkec-table">
+          <thead><tr>
+            <th scope="col" style="width:140px;"><%= l(:field_wk_leave_type_code) %></th>
+            <th scope="col"><%= l(:field_wk_policy_name) %></th>
+            <th scope="col" style="width:150px;"><%= l(:label_wk_type) %></th>
+            <th scope="col" style="width:150px;"><%= l(:field_wk_amount) %></th>
+          </tr></thead>
+          <tbody>
+            <% @preview[:rows].each do |code, name, kind, amount| %>
+              <tr>
+                <td><%= code %></td>
+                <td><%= name %></td>
+                <td><%= kind %></td>
+                <td><%= number_with_delimiter(amount) %></td>
+              </tr>
+            <% end %>
+            <tr class="wkec-total-row">
+              <td></td>
+              <td><%= l(:label_wk_gross) %></td>
+              <td></td>
+              <td><%= number_with_delimiter(@preview[:gross].round(2)) %></td>
+            </tr>
+            <tr class="wkec-total-row">
+              <td></td>
+              <td><%= l(:label_wk_net) %></td>
+              <td></td>
+              <td><%= number_with_delimiter(@preview[:net].round(2)) %></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  <% end %>
+
+  <section class="wkec-card" aria-labelledby="rcomp-revisions">
+    <div class="wkec-card-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg>
+      <h2 id="rcomp-revisions"><%= l(:label_wk_comp_salary_revisions) %></h2>
+    </div>
+    <% if @revisions.any? %>
+      <div class="wkec-table-wrap">
+        <table class="wkec-table">
+          <thead><tr>
+            <th scope="col" style="width:130px;"><%= l(:label_wk_comp_effective_from) %></th>
+            <th scope="col" style="width:100px;"><%= l(:label_wk_comp_basis) %></th>
+            <th scope="col" style="width:110px;"><%= l(:field_wk_amount) %></th>
+            <th scope="col" style="width:90px;"><%= l(:label_wk_comp_currency) %></th>
+            <th scope="col"><%= l(:label_wk_salary_structure) %></th>
+            <th scope="col" style="width:110px;"><%= l(:label_wk_reason) %></th>
+            <th scope="col"><%= l(:label_wk_comp_justification) %></th>
+            <th scope="col" style="width:110px;"><%= l(:field_status) %></th>
+          </tr></thead>
+          <tbody>
+            <% @revisions.each do |r| %>
+              <tr>
+                <td><%= r.effective_from %></td>
+                <td><%= r.pay_basis %></td>
+                <td><%= number_with_delimiter(r.base_amount) %></td>
+                <td><%= r.currency %></td>
+                <td><%= r.structure&.name %></td>
+                <td><%= r.reason_code %></td>
+                <td><%= r.justification %></td>
+                <td><span class="wkec-pill wkec-pill--<%= status_tone[r.status] || 'info' %>"><%= r.status.to_s.capitalize %></span></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="wkec-empty"><%= l(:label_wk_comp_no_revisions) %></p>
+    <% end %>
+  </section>
+
+  <% if is_admin && !embedded %>
+    <dialog id="wkcmp-rev-dlg" class="wkcmp-dlg" aria-labelledby="wkcmp-rev-dlg-title">
+      <div class="wkcmp-dlg-head">
+        <div class="wkcmp-dlg-title" id="wkcmp-rev-dlg-title">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          <span><%= l(:label_wk_comp_new_revision) %></span>
+        </div>
+        <button type="button" class="wkcmp-dlg-x" aria-label="<%= l(:button_cancel) %>" onclick="document.getElementById('wkcmp-rev-dlg').close();">&times;</button>
+      </div>
+      <%= form_tag({ controller: 'wkcompensation', action: 'revision_save', employee_id: @user.id }, :method => :post) do %>
+        <% if return_to.present? %><%= hidden_field_tag 'return_to', return_to %><% end %>
+        <div class="wkcmp-dlg-body">
+          <p class="wkcmp-dlg-hint"><%= l(:label_wk_comp_new_revision_hint) %></p>
+          <div class="wkcmp-dlg-grid">
+            <div class="wkcmp-dfield">
+              <label for="rev_from"><%= l(:label_wk_comp_effective_from) %><span class="wkcmp-req" aria-hidden="true">*</span></label>
+              <%= date_field_tag 'revision[effective_from]', Date.current, :id => 'rev_from', :required => true %>
+            </div>
+            <div class="wkcmp-dfield">
+              <label for="rev_basis"><%= l(:label_wk_comp_basis) %></label>
+              <%= select_tag 'revision[pay_basis]', options_for_select([[l(:label_wk_comp_basis_period), 'monthly'], [l(:label_wk_comp_basis_daily), 'daily'], [l(:label_wk_comp_basis_hourly), 'hourly']], 'monthly'), :id => 'rev_basis' %>
+            </div>
+            <div class="wkcmp-dfield">
+              <label for="rev_amount"><%= l(:label_wk_comp_base_amount) %><span class="wkcmp-req" aria-hidden="true">*</span></label>
+              <%= text_field_tag 'revision[base_amount]', nil, :id => 'rev_amount', :required => true, :inputmode => 'decimal' %>
+            </div>
+            <div class="wkcmp-dfield">
+              <label for="rev_currency"><%= l(:label_wk_comp_currency) %><span class="wkcmp-req" aria-hidden="true">*</span></label>
+              <%= select_tag 'revision[currency]', options_for_select(currencies, default_cur), :id => 'rev_currency', :required => true %>
+            </div>
+            <div class="wkcmp-dfield">
+              <label for="rev_hours"><%= l(:label_wk_comp_hours) %></label>
+              <%= text_field_tag 'revision[hours_per_period]', nil, :id => 'rev_hours', :inputmode => 'decimal' %>
+            </div>
+            <div class="wkcmp-dfield" aria-hidden="true"></div>
+            <div class="wkcmp-dfield">
+              <label for="rev_structure"><%= l(:label_wk_salary_structure) %></label>
+              <%= select_tag 'revision[structure_id]', options_for_select([['—', '']] + @structures.map { |s| ["#{s.name} (#{s.currency})", s.id] }), :id => 'rev_structure' %>
+            </div>
+            <div class="wkcmp-dfield">
+              <label for="rev_group"><%= l(:label_wk_payroll_group) %></label>
+              <%= select_tag 'revision[group_id]', options_for_select([['—', '']] + @groups.map { |g| [g.name, g.id] }), :id => 'rev_group' %>
+            </div>
+            <div class="wkcmp-dfield">
+              <label for="rev_reason"><%= l(:label_wk_reason) %></label>
+              <%= select_tag 'revision[reason_code]', options_for_select(WkCompensationRevision::REASONS.map { |r| [l("label_wk_comp_reason_#{r}"), r] }, 'initial'), :id => 'rev_reason' %>
+            </div>
+          </div>
+          <div class="wkcmp-dfield">
+            <label for="rev_just"><%= l(:label_wk_comp_justification) %></label>
+            <%= text_area_tag 'revision[justification]', nil, :id => 'rev_just', :rows => 3, :maxlength => 2000 %>
+          </div>
+        </div>
+        <div class="wkcmp-dlg-foot">
+          <button type="button" class="wkcmp-dlg-cancel" onclick="document.getElementById('wkcmp-rev-dlg').close();"><%= l(:button_cancel) %></button>
+          <button type="submit" class="wkcmp-dlg-save"><%= l(:label_wk_comp_create_draft_revision) %></button>
+        </div>
+      <% end %>
+    </dialog>
+    <script>
+      (function() {
+        var dlg = document.getElementById('wkcmp-rev-dlg');
+        if (!dlg) return;
+        dlg.addEventListener('click', function(ev) {
+          if (ev.target === dlg) dlg.close();
+        });
+      })();
+    </script>
+  <% end %>
+</div>

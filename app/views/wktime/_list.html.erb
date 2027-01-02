@@ -1,8 +1,8 @@
-<%= stylesheet_link_tag "wk-time", :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag "wk-time", :plugin => "erpmine" %>
 <%= form_tag({}) do -%>
 	<%= hidden_field_tag "back_url", url_for(:controller => params[:controller], :action => params[:action]) %>
 	<div class="autoscroll">
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 		<table class="wk-list-table">
 			<thead>
 				<tr>
@@ -29,7 +29,7 @@
 					<tr class="time-entry <%= cycle("odd", "even") %>">
 					<td><%= entry.spent_on&.cweek %> </td>
 					<td class="start_date"><%=h format_date(entry.spent_on) %></td>
-					<td class="lbl-txt-align"><%= link_to entry.user&.name, url, :title => l(:button_edit) %></td>
+					<td class="lbl-txt-align"><%= link_to entry.user&.name, url, :title => l(:button_edit), :data => { wkcrm_modal: '1', wkcrm_title: "#{l(:button_edit)}: #{entry.user&.name}", wkcrm_list_path: "/#{controller.controller_name}" } %></td>
 					<%#= call_hook(:view_list_column_data, :entry => entry) %>
 					<% if isSupervisorApproval %>
 						<td class="lbl-txt-align"><%=h entry.user&.supervisor.blank? ? "" : entry.user&.supervisor&.name %></td>
@@ -40,7 +40,8 @@
 					<td align="center">
 					<%  #if entry.editable_by?(User.current) %>
 							<%= link_to sprite_icon('edit'), url,
-																								:title => l(:button_edit) %>
+																								:title => l(:button_edit),
+																								:data => { wkcrm_modal: '1', wkcrm_title: "#{l(:button_edit)}: #{entry.user&.name}", wkcrm_list_path: "/#{controller.controller_name}" } %>
 						<% if entry.status.blank? || entry.status == "n" || (entry.status == "r" && !has_approved(start_date: entry.spent_on, user_id: entry.user_id)) %>
 							&nbsp;|&nbsp;<%= link_to sprite_icon('del'), url.merge({action: "destroy"}),
 																:data => {:confirm => l(:text_are_you_sure)},

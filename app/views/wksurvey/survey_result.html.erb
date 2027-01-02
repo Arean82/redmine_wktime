@@ -1,38 +1,49 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'survey', :plugin => "redmine_wktime" %>
-
+<% html_title @survey.name %>
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= javascript_include_tag 'survey', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
 <% url = url_for(controller: 'wksurvey', action: 'print_survey_result', survey_id: params[:survey_id], groupName: params[:groupName], surveyForID: params[:surveyForID], surveyForType: params[:surveyForType]) %>
-<div class ="contextual">
-	<%= link_to l(:label_export_invoice), "javascript:void(window.open('#{url}', '_blank', 'location=yes,scrollbars=yes,status=yes'));",
-		style: 'color:blue;text-decoration: underline;' %>
-</div>
-<%= title @survey.name %>
-<div style="clear:both;">
-<%= form_tag({:controller => @survey_ctrl, :action => 'survey_result'}, :method => :get, :id => 'result_form') do %>
-	<%=h hidden_field_tag('survey_id', params[:survey_id]) %>
-	<%=h hidden_field_tag('surveyForID', params[:surveyForID]) %>
-  <%=h hidden_field_tag('surveyForType', params[:surveyForType]) %>
-	<% if @survey.recur %>
-		<table>
-			<tr>
-				<th scope="row" style="text-align: left"><%= l(:label_clos_responses) %></th>
-				<td>
-					<%= select_tag('groupName', options_for_select(get_response_group_items, selected: params[:groupName]), data: { wk_action: 'submit-form-id', wk_form: 'result_form' }) %>
-					<%= link_to sprite_icon('checked', l(:button_apply)), '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, class: 'icon icon-checked' %>
-				</td>
-			</tr>
-			<% if  params[:groupName].present? && @groupClosedDate.present? %>
-				<tr>
-					<th scope="row" style="text-align: left"><%= l(:label_closed_date) %></th>
-					<td><%= @groupClosedDate&.to_date %></td>
-				</tr>
-			<% end %>
-		</table>
-	<% end %>
-<% end %>
-</div>
-<div>
-	<fieldset class="box tabular">
-		<%= render :partial => "survey_result" %>
-	</fieldset>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="18" y1="20" x2="18" y2="10"></line>
+        <line x1="12" y1="20" x2="12" y2="4"></line>
+        <line x1="6" y1="20" x2="6" y2="14"></line>
+      </svg>
+      <div>
+        <h1><%= @survey.name %></h1>
+        <p class="wkinv-subtitle"><%= l(:label_survey_result) %></p>
+      </div>
+    </div>
+    <div class="wkinv-actions">
+      <%= link_to l(:button_back), { controller: controller_name, action: 'index' }, class: 'wkinv-btn-sec' %>
+      <%= link_to l(:label_export_invoice), "javascript:void(window.open('#{url}', '_blank', 'location=yes,scrollbars=yes,status=yes'));", class: 'wkinv-btn-sec' %>
+    </div>
+  </div>
+
+  <% if @survey.recur %>
+    <%= form_tag({:controller => @survey_ctrl, :action => 'survey_result'}, :method => :get, :id => 'result_form', :class => 'wkinv-filter-card') do %>
+      <%= hidden_field_tag('survey_id', params[:survey_id]) %>
+      <%= hidden_field_tag('surveyForID', params[:surveyForID]) %>
+      <%= hidden_field_tag('surveyForType', params[:surveyForType]) %>
+      <div class="wkinv-filter-row">
+        <div class="wkinv-f">
+          <label for="groupName"><%= l(:label_clos_responses) %></label>
+          <%= select_tag('groupName', options_for_select(get_response_group_items, selected: params[:groupName]), :id => 'groupName', data: { wk_action: 'submit-form-id', wk_form: 'result_form' }) %>
+        </div>
+        <button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+        <% if params[:groupName].present? && @groupClosedDate.present? %>
+          <div style="padding:7px 0;font-size:13px;color:#475569;">
+            <strong><%= l(:label_closed_date) %>:</strong> <%= @groupClosedDate&.to_date %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <div class="wkinv-form-card">
+    <%= render :partial => "survey_result" %>
+  </div>
 </div>

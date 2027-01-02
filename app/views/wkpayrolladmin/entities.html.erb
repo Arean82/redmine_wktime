@@ -1,4 +1,4 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payslip_tabs', locals: { current: 'entities' } %>
 <style>
@@ -276,6 +276,9 @@
 </style>
 
 <div class="wkle-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_payroll), { controller: 'wkpayroll', action: 'index' } %> / <%= l(:label_wk_legal_entities) %>
+  </nav>
   <div class="wkle-head">
     <div class="wkle-title-group">
       <span class="wkle-icon-box" aria-hidden="true">
@@ -289,6 +292,12 @@
   </div>
 
   <div class="wkle-card">
+    <%= form_tag({ controller: 'wkpayrolladmin', action: 'entities' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'padding:12px 16px; border-bottom:1px solid #e2e8f0;') do %>
+      <div class="rhr-field"><label for="ple-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'ple-q' %></div>
+      <div class="rhr-field"><label for="ple-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Active', 'active'], ['Inactive', 'inactive']], @status_filter.to_s), :id => 'ple-status' %></div>
+      <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+      <%= link_to l(:button_clear), { controller: 'wkpayrolladmin', action: 'entities' }, :class => 'rhr-btn' %>
+    <% end %>
     <div class="wkle-table-wrap">
       <table class="wkle-table">
         <caption class="rhr-visually-hidden"><%= l(:label_wk_legal_entities) %></caption>

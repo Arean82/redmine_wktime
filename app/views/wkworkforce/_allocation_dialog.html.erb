@@ -1,0 +1,300 @@
+<%
+  return_to = local_assigns[:return_to] || 'allocations'
+  default_start = local_assigns[:default_start] || Date.current
+  default_end = local_assigns[:default_end] || (default_start + 6)
+  dialog_projects = local_assigns[:projects] || @projects || []
+  dialog_users = local_assigns[:users] || @users || @employees || []
+  create_url = url_for(:controller => 'wkworkforce', :action => 'allocation_save')
+  new_title = l(:label_wk_new_allocation)
+  edit_title = "#{l(:button_edit)} #{l(:label_wk_allocation).downcase}"
+%>
+<style>
+  dialog.wkalloc-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(680px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  }
+  dialog.wkalloc-dlg *, dialog.wkalloc-dlg *::before, dialog.wkalloc-dlg *::after { box-sizing: border-box; }
+  dialog.wkalloc-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkalloc-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkalloc-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkalloc-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+    flex: 0 0 auto;
+  }
+  .wkalloc-dlg-head h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 17.5px;
+    font-weight: 700;
+    color: var(--rhr-on-primary, #fff);
+    line-height: 1.2;
+  }
+  .wkalloc-dlg-close {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--rhr-on-primary, #fff);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .wkalloc-dlg-close:hover { background: rgba(255, 255, 255, 0.16); }
+  .wkalloc-dlg-body {
+    padding: 18px 20px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .wkalloc-dlg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+  }
+  @media (max-width: 560px) { .wkalloc-dlg-grid { grid-template-columns: 1fr; } }
+  .wkalloc-dlg-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .wkalloc-dlg-span-2 { grid-column: span 2; }
+  @media (max-width: 560px) { .wkalloc-dlg-span-2 { grid-column: auto; } }
+  .wkalloc-dlg-field label { font-size: 13px; font-weight: 700; color: var(--rhr-text, #1b2230); margin: 0 !important; }
+  .wkalloc-dlg-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkalloc-dlg-field input[type="text"],
+  .wkalloc-dlg-field input[type="date"],
+  .wkalloc-dlg-field input[type="number"],
+  .wkalloc-dlg-field select,
+  .wkalloc-dlg-field textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13.5px !important;
+    margin: 0 !important;
+  }
+  .wkalloc-dlg-field input[type="text"],
+  .wkalloc-dlg-field input[type="date"],
+  .wkalloc-dlg-field input[type="number"],
+  .wkalloc-dlg-field select { height: 36px !important; padding: 0 10px !important; }
+  .wkalloc-dlg-field select { appearance: auto !important; -webkit-appearance: menulist !important; padding-right: 24px !important; }
+  .wkalloc-dlg-field textarea { min-height: 68px; padding: 8px 10px !important; resize: vertical; }
+  .wkalloc-dlg-radios {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    min-height: 36px;
+  }
+  .wkalloc-dlg-radios label,
+  .wkalloc-dlg-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 500 !important;
+    color: var(--rhr-text, #1b2230);
+    cursor: pointer;
+    margin: 0 !important;
+  }
+  .wkalloc-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 13px 20px;
+    border-top: 1px solid var(--rhr-border, #e5e9f0);
+    background: var(--rhr-surface-2, #f8fafc);
+    flex: 0 0 auto;
+  }
+</style>
+
+<dialog id="wkalloc-dialog" class="wkalloc-dlg" aria-labelledby="wkalloc-dialog-title"
+        data-create-url="<%= create_url %>"
+        data-new-title="<%= new_title %>"
+        data-edit-title="<%= edit_title %>"
+        data-default-start="<%= default_start.strftime('%Y-%m-%d') %>"
+        data-default-end="<%= default_end.strftime('%Y-%m-%d') %>">
+  <%= form_tag(create_url, :method => :post, :id => 'wkalloc-form') do %>
+    <%= hidden_field_tag 'return_to', return_to %>
+    <div class="wkalloc-dlg-head">
+      <h2 id="wkalloc-dialog-title"><%= new_title %></h2>
+      <button type="button" class="wkalloc-dlg-close" data-wkalloc-close aria-label="<%= l(:button_close) %>">&times;</button>
+    </div>
+    <div class="wkalloc-dlg-body">
+      <div class="wkalloc-dlg-grid">
+        <div class="wkalloc-dlg-field">
+          <label for="wkalloc_project_id"><%= l(:label_wk_wf_project) %><span class="wkalloc-dlg-req">*</span></label>
+          <%= select_tag 'allocation[project_id]', options_for_select(dialog_projects.map { |p| [p.name, p.id] }, @project_id), :id => 'wkalloc_project_id', :required => true %>
+        </div>
+        <div class="wkalloc-dlg-field">
+          <label for="wkalloc_employee_id"><%= l(:label_employee) %><span class="wkalloc-dlg-req">*</span></label>
+          <%= select_tag 'allocation[employee_id]', options_for_select(dialog_users.map { |u| [u.name, u.id] }, @employee_id), :id => 'wkalloc_employee_id', :required => true %>
+        </div>
+        <div class="wkalloc-dlg-field">
+          <label for="wkalloc_role_name"><%= l(:label_wk_role_in_project) %></label>
+          <%= text_field_tag 'allocation[role_name]', nil, :id => 'wkalloc_role_name' %>
+        </div>
+        <div class="wkalloc-dlg-field">
+          <label for="wkalloc_status"><%= l(:label_wk_allocation_status) %></label>
+          <%= select_tag 'allocation[status]', options_for_select(WkWorkforceAllocation::STATUSES.map { |s| [l("label_wk_allocation_status_#{s}"), s] }, 'planned'), :id => 'wkalloc_status' %>
+        </div>
+        <div class="wkalloc-dlg-field">
+          <label for="wkalloc_start_on"><%= l(:label_wk_planned_start) %><span class="wkalloc-dlg-req">*</span></label>
+          <%= date_field_tag 'allocation[start_on]', default_start, :id => 'wkalloc_start_on', :required => true %>
+        </div>
+        <div class="wkalloc-dlg-field">
+          <label for="wkalloc_end_on"><%= l(:label_wk_planned_end) %><span class="wkalloc-dlg-req">*</span></label>
+          <%= date_field_tag 'allocation[end_on]', default_end, :id => 'wkalloc_end_on', :required => true %>
+        </div>
+        <div class="wkalloc-dlg-field wkalloc-dlg-span-2">
+          <label><%= l(:label_wk_allocation) %></label>
+          <div class="wkalloc-dlg-radios">
+            <label><%= radio_button_tag 'allocation[allocation_mode]', 'percent', true, :id => 'wkalloc_mode_pct' %><span><%= l(:label_wk_wf_allocation_percent) %></span></label>
+            <label><%= radio_button_tag 'allocation[allocation_mode]', 'hours', false, :id => 'wkalloc_mode_hrs' %><span><%= l(:label_wk_wf_total_hours) %></span></label>
+          </div>
+        </div>
+        <div class="wkalloc-dlg-field" id="wkalloc_pct_wrap">
+          <label for="wkalloc_allocation_percent"><%= l(:label_wk_allocation_percent) %></label>
+          <%= number_field_tag 'allocation[allocation_percent]', 100, :id => 'wkalloc_allocation_percent', :step => 'any', :min => 1, :max => 200 %>
+        </div>
+        <div class="wkalloc-dlg-field" id="wkalloc_hrs_wrap">
+          <label for="wkalloc_allocated_hours"><%= l(:label_wk_planned_hours) %></label>
+          <%= number_field_tag 'allocation[allocated_hours]', nil, :id => 'wkalloc_allocated_hours', :step => 'any', :min => 0.5 %>
+        </div>
+        <div class="wkalloc-dlg-field wkalloc-dlg-span-2">
+          <label class="wkalloc-dlg-check">
+            <%= check_box_tag 'allocation[critical]', '1', false, :id => 'wkalloc_critical' %>
+            <span><%= l(:label_wk_wf_critical) %></span>
+          </label>
+        </div>
+        <div class="wkalloc-dlg-field wkalloc-dlg-span-2">
+          <label for="wkalloc_notes"><%= l(:label_wk_notes) %></label>
+          <%= text_area_tag 'allocation[notes]', nil, :id => 'wkalloc_notes', :rows => 2 %>
+        </div>
+      </div>
+    </div>
+    <div class="wkalloc-dlg-foot">
+      <button type="button" class="rhr-btn rhr-btn--ghost" data-wkalloc-close><%= l(:button_cancel) %></button>
+      <%= button_tag(:type => 'submit', :class => 'rhr-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:check) %><span><%= l(:button_save) %></span><% end %>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+(function() {
+  var dlg = document.getElementById('wkalloc-dialog');
+  if (!dlg) return;
+  var form = document.getElementById('wkalloc-form');
+  var titleEl = document.getElementById('wkalloc-dialog-title');
+  var projSel = document.getElementById('wkalloc_project_id');
+  var empSel = document.getElementById('wkalloc_employee_id');
+  var roleEl = document.getElementById('wkalloc_role_name');
+  var statusSel = document.getElementById('wkalloc_status');
+  var startEl = document.getElementById('wkalloc_start_on');
+  var endEl = document.getElementById('wkalloc_end_on');
+  var modePct = document.getElementById('wkalloc_mode_pct');
+  var modeHrs = document.getElementById('wkalloc_mode_hrs');
+  var pctEl = document.getElementById('wkalloc_allocation_percent');
+  var hrsEl = document.getElementById('wkalloc_allocated_hours');
+  var critEl = document.getElementById('wkalloc_critical');
+  var notesEl = document.getElementById('wkalloc_notes');
+  var pctWrap = document.getElementById('wkalloc_pct_wrap');
+  var hrsWrap = document.getElementById('wkalloc_hrs_wrap');
+
+  var createUrl = dlg.getAttribute('data-create-url');
+  var newTitle = dlg.getAttribute('data-new-title');
+  var editTitle = dlg.getAttribute('data-edit-title');
+  var defaultStart = dlg.getAttribute('data-default-start');
+  var defaultEnd = dlg.getAttribute('data-default-end');
+
+  function syncMode() {
+    var isHrs = modeHrs && modeHrs.checked;
+    if (pctWrap) pctWrap.style.opacity = isHrs ? '0.55' : '1';
+    if (hrsWrap) hrsWrap.style.opacity = isHrs ? '1' : '0.55';
+  }
+  if (modePct) modePct.addEventListener('change', syncMode);
+  if (modeHrs) modeHrs.addEventListener('change', syncMode);
+
+  function openDlg(trigger) {
+    var mode = trigger.getAttribute('data-wkalloc-mode') || 'new';
+    if (mode === 'edit') {
+      if (form && trigger.getAttribute('data-action')) form.setAttribute('action', trigger.getAttribute('data-action'));
+      if (titleEl) titleEl.textContent = editTitle;
+      if (projSel && trigger.getAttribute('data-project-id')) projSel.value = trigger.getAttribute('data-project-id');
+      if (empSel && trigger.getAttribute('data-emp-id')) empSel.value = trigger.getAttribute('data-emp-id');
+      if (roleEl) roleEl.value = trigger.getAttribute('data-role-name') || '';
+      if (statusSel && trigger.getAttribute('data-status')) statusSel.value = trigger.getAttribute('data-status');
+      if (startEl) startEl.value = trigger.getAttribute('data-start') || '';
+      if (endEl) endEl.value = trigger.getAttribute('data-end') || '';
+      var allocMode = trigger.getAttribute('data-alloc-mode') || 'percent';
+      if (modePct) modePct.checked = allocMode !== 'hours';
+      if (modeHrs) modeHrs.checked = allocMode === 'hours';
+      if (pctEl) pctEl.value = trigger.getAttribute('data-pct') || '';
+      if (hrsEl) hrsEl.value = trigger.getAttribute('data-hrs') || '';
+      if (critEl) critEl.checked = trigger.getAttribute('data-critical') === '1';
+      if (notesEl) notesEl.value = trigger.getAttribute('data-notes') || '';
+    } else {
+      if (form) form.setAttribute('action', createUrl);
+      if (titleEl) titleEl.textContent = newTitle;
+      if (trigger.getAttribute('data-project-id') && projSel) projSel.value = trigger.getAttribute('data-project-id');
+      if (trigger.getAttribute('data-emp-id') && empSel) empSel.value = trigger.getAttribute('data-emp-id');
+      if (roleEl) roleEl.value = '';
+      if (statusSel) statusSel.value = 'planned';
+      if (startEl) startEl.value = trigger.getAttribute('data-start') || defaultStart;
+      if (endEl) endEl.value = trigger.getAttribute('data-end') || defaultEnd;
+      if (modePct) modePct.checked = true;
+      if (modeHrs) modeHrs.checked = false;
+      if (pctEl) pctEl.value = '100';
+      if (hrsEl) hrsEl.value = '';
+      if (critEl) critEl.checked = false;
+      if (notesEl) notesEl.value = '';
+    }
+    syncMode();
+    if (typeof dlg.showModal === 'function') {
+      dlg.showModal();
+    } else {
+      dlg.setAttribute('open', 'open');
+    }
+  }
+
+  function closeDlg() {
+    if (typeof dlg.close === 'function') {
+      dlg.close();
+    } else {
+      dlg.removeAttribute('open');
+    }
+  }
+
+  document.querySelectorAll('[data-wkalloc-open]').forEach(function(el) {
+    el.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      openDlg(el);
+    });
+  });
+  document.querySelectorAll('[data-wkalloc-close]').forEach(function(btn) {
+    btn.addEventListener('click', closeDlg);
+  });
+  dlg.addEventListener('click', function(ev) {
+    if (ev.target === dlg) closeDlg();
+  });
+})();
+</script>

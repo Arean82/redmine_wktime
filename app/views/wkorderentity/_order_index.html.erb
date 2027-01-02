@@ -1,67 +1,178 @@
-<%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'invoice', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'index', :plugin => "erpmine" %>
+<%= javascript_include_tag 'invoice', :plugin => "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= hidden_field_tag 'back_url', url_for(:controller => params[:controller], :action => params[:action]) %>
+<%
+  entries = @invoiceEntries || []
+  currency_sym = WkExCurrencyRate.default_currency_symbol
+  open_n = entries.count { |e| e.status == 'o' }
+  closed_n = entries.count { |e| e.status != 'o' }
+  contactId = session[controller_name].try(:[], :contact_id)
+  accountId = session[controller_name].try(:[], :account_id)
+  rfqId = session[controller_name].try(:[], :rfq_id)
+  filterSession = session[controller_name].try(:[], :polymorphic_filter)
+  projid = session[controller_name].try(:[], :project_id)
+  leadID = session[controller_name].try(:[], :lead_id)
+%>
+<style>
+  .wkb-page-wrap { margin: 6px 0 24px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #0f172a; }
+  .wkb-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 4px 0 12px; flex-wrap: wrap; }
+  .wkb-heading { display: flex; align-items: flex-start; gap: 12px; }
+  .wkb-heading svg { width: 32px; height: 32px; color: #1d4ed8; flex-shrink: 0; margin-top: 2px; }
+  .wkb-heading h1 { margin: 0; font-size: 22px; font-weight: 700; color: #0f172a; line-height: 1.2; border: 0; padding: 0; }
+  .wkb-subtitle { margin: 3px 0 0; font-size: 13px; color: #334155; }
+  a.wkb-btn-new {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    height: 36px; padding: 0 16px; background: #1d4ed8; border: 1px solid #1d4ed8;
+    border-radius: 7px; color: #fff !important; font-size: 13.5px; font-weight: 600;
+    text-decoration: none !important; box-sizing: border-box; white-space: nowrap;
+  }
+  a.wkb-btn-new:hover { background: #1e40af; border-color: #1e40af; }
+  .wkb-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
+  @media (max-width: 900px) { .wkb-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .wkb-kpis { grid-template-columns: 1fr; } }
+  .wkb-kpi {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-width: 0;
+    border-radius: 10px; border: 1px solid #cbd5e1; background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wkb-kpi > div { min-width: 0; }
+  .wkb-kpi-icon { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .wkb-kpi--blue .wkb-kpi-icon { background: #eff6ff; color: #2563eb; }
+  .wkb-kpi--violet .wkb-kpi-icon { background: #f5f3ff; color: #7c3aed; }
+  .wkb-kpi--amber .wkb-kpi-icon { background: #fffbeb; color: #d97706; }
+  .wkb-kpi--green .wkb-kpi-icon { background: #f0fdf4; color: #16a34a; }
+  .wkb-kpi-val { font-size: 20px; font-weight: 800; line-height: 1.1; color: #0f172a; }
+  .wkb-kpi-lbl { font-size: 12px; color: #64748b; }
+  .wkb-filter-card {
+    display: block; box-sizing: border-box; width: 100%;
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+    padding: 14px 16px; margin: 0 0 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wkb-filter-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+  .wkb-filter-card select, .wkb-filter-card input[type="text"], .wkb-filter-card input[type="date"] {
+    height: 34px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13px; color: #0f172a; background: #fff; box-sizing: border-box; margin: 0;
+  }
+  .wkb-filter-card select { min-width: 120px; }
+  .wkb-filter-card .rhr-filters {
+    display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;
+    background: transparent; border: 0; box-shadow: none; padding: 0; margin: 0;
+  }
+  .wkb-filter-card .rhr-field { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+  .wkb-filter-card .rhr-field label { font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.25; }
+  .wkb-filter-card table { border-collapse: collapse; margin: 0; width: auto; }
+  .wkb-filter-card table th {
+    font-size: 12.5px; font-weight: 700; color: #0f172a;
+    padding: 4px 6px 4px 10px; white-space: nowrap; text-align: left; vertical-align: middle; border: 0; background: transparent;
+  }
+  .wkb-filter-card table th:first-child { padding-left: 0; }
+  .wkb-filter-card table td { padding: 4px 8px 4px 0; vertical-align: middle; border: 0; }
+  .wkb-filter-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  button.wkb-btn-apply {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+    background: #1d4ed8; border: 1px solid #1d4ed8; border-radius: 7px;
+    color: #fff !important; font-size: 13px; font-weight: 600; cursor: pointer; box-sizing: border-box;
+  }
+  button.wkb-btn-apply:hover { background: #1e40af; border-color: #1e40af; }
+  a.wkb-btn-clear {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 7px;
+    color: #0f172a; font-size: 13px; font-weight: 600; text-decoration: none; box-sizing: border-box;
+  }
+  a.wkb-btn-clear:hover { background: #f8fafc; border-color: #94a3b8; text-decoration: none; }
+  .wkb-sidebar-wrap { margin-bottom: 10px; }
+  .wkb-empty-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 36px 20px; text-align: center; }
+</style>
 
+<% unless @previewBilling %>
+  <div class="wkb-kpis">
+    <div class="wkb-kpi wkb-kpi--blue">
+      <span class="wkb-kpi-icon"><%= wk_icon(:file, 18) %></span>
+      <div><div class="wkb-kpi-val"><%= @entry_count.to_i %></div><div class="wkb-kpi-lbl"><%= controller.getHeaderLabel %></div></div>
+    </div>
+    <div class="wkb-kpi wkb-kpi--violet">
+      <span class="wkb-kpi-icon"><%= wk_icon(:chart, 18) %></span>
+      <div><div class="wkb-kpi-val"><%= currency_sym %> <%= html_hours("%.2f" % @totalInvAmt.to_f) %></div><div class="wkb-kpi-lbl"><%= l(:label_total) %></div></div>
+    </div>
+    <div class="wkb-kpi wkb-kpi--amber">
+      <span class="wkb-kpi-icon"><%= wk_icon(:clock, 18) %></span>
+      <div><div class="wkb-kpi-val"><%= open_n %></div><div class="wkb-kpi-lbl"><%= l(:label_open_issues) %> (this page)</div></div>
+    </div>
+    <div class="wkb-kpi wkb-kpi--green">
+      <span class="wkb-kpi-icon"><%= wk_icon(:check, 18) %></span>
+      <div><div class="wkb-kpi-val"><%= closed_n %></div><div class="wkb-kpi-lbl"><%= l(:label_closed_issues) %> (this page)</div></div>
+    </div>
+  </div>
+<% end %>
 
-	<%= form_tag({:controller => controller_name, :action => 'index', :tab => controller_name}, :method => :get, :id => 'query_form') do %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-	<div class="wk-filter-bar" style="display:block;">
-		<div style="float:right">
-			<%= link_to sprite_icon('add', controller.getNewHeaderLbl), url_for(:controller => controller_name, :action => 'new'), :class => 'icon icon-add' %>&nbsp;
-			<%= render :partial => 'sidebar' if  controller_name == 'wkinvoice'%>
-		</div>
-		<%= hidden_field_tag "searchlist", controller_name %>
-		<%=h hidden_field_tag('tab', controller_name) %>
-		<%= hidden_field_tag "preview_billing", false %>
-		<%= hidden_field_tag "timeEntryIDs" %>
-		<%= hidden_field_tag "materialEntryIDs" %>
-		<%= hidden_field_tag "expenseEntryIDs" %>
-		<script type="text/javascript">
-			accountUrl="<%= "#{url_for(:controller => "wkinvoice", :action => 'get_account_proj_ids')}" %>";
-		</script>
+<%= form_tag({:controller => controller_name, :action => 'index', :tab => controller_name}, :method => :get, :id => 'query_form') do %>
+  <%= hidden_field_tag "searchlist", controller_name %>
+  <%= hidden_field_tag 'tab', controller_name %>
+  <%= hidden_field_tag "preview_billing", false %>
+  <%= hidden_field_tag "timeEntryIDs" %>
+  <%= hidden_field_tag "materialEntryIDs" %>
+  <%= hidden_field_tag "expenseEntryIDs" %>
+  <%= hidden_field_tag 'generate', false %>
+  <script type="text/javascript">
+    accountUrl = "<%= url_for(:controller => "wkinvoice", :action => 'get_account_proj_ids') %>";
+  </script>
+  <div class="wkb-filter-card">
+    <div class="wkb-filter-row">
+      <div>
+        <%= render partial: "wkbilling/index_filters", locals: { :contact_id => contactId, :account_id => accountId, :rfq_id => rfqId, :filter_session => filterSession, :project_id => projid, :pjtChanged => controller.needChangedProject, :isapply => false, :isproject => true, :isAll => true, :blankOptionForPjt => true, :blankForActDD => true, :blankForContactDD => true, :needQuotePoDD => false, :isFilter => true, :loadSIDD => false, lead_id: leadID } %>
+      </div>
+      <div>
+        <%= render :partial => 'wktime/date_range' %>
+      </div>
+    </div>
+    <div class="wkb-filter-actions">
+      <button type="submit" class="wkb-btn-apply">&#10003; <%= l(:button_apply) %></button>
+      <%= link_to({ tab: controller_name, clear: true }, :class => 'wkb-btn-clear') do %>
+        <span>&#8635; <%= l(:button_clear) %></span>
+      <% end %>
+      <% if controller.isInvGenUnbilledLink %>
+        <%= link_to sprite_icon('document', l(:label_generate) + ' ' + l(:label_invoice)), 'javascript:selectEntryPopup(false);', :name => 'generate', :class => 'wkb-btn-clear' %>
+        <%= link_to sprite_icon('document', l(:label_preview_invoice)), '#', data: { wk_action: 'call-args', wk_fn: 'invoiceFormSubmission', wk_args: [true] }, :class => 'wkb-btn-clear' %>
+      <% end %>
+      <% if controller_name == 'wkinvoice' %>
+        <%= link_to l(:label_invoice_calendar), { :controller => 'wkinvoice', :action => 'calendar' }, :class => 'wkb-btn-clear' %>
+      <% end %>
+    </div>
+  </div>
+<% end %>
 
-		<%	contactId =session[controller_name].try(:[], :contact_id)
-			accountId =session[controller_name].try(:[], :account_id)
-			rfqId = session[controller_name].try(:[], :rfq_id)
-			filterSession =session[controller_name].try(:[], :polymorphic_filter)
-			projid =session[controller_name].try(:[], :project_id)
-			leadID =session[controller_name].try(:[], :lead_id) %>
+<% if controller_name == 'wkinvoice' %>
+  <div class="wkb-sidebar-wrap"><%= render :partial => 'sidebar' %></div>
+<% end %>
 
-			<%= render partial: "wkbilling/index_filters", locals: { :contact_id => contactId, :account_id => accountId, :rfq_id => rfqId, :filter_session => filterSession, :project_id => projid, :pjtChanged => controller.needChangedProject, :isapply => false, :isproject => true, :isAll => true, :blankOptionForPjt => true, :blankForActDD => true, :blankForContactDD => true, :needQuotePoDD => false, :isFilter => true, :loadSIDD => false, lead_id: leadID } %>
+<% if @invoiceEntries.present? || @invList.present? %>
+  <% if @previewBilling %>
+    <div class="rhr-card" style="margin-bottom:10px;padding:10px 14px;font-weight:700;">
+      <%= l(:label_total) %>: <%= currency_sym %> <%= html_hours("%.2f" % @totalInvAmt.to_f) %>
+    </div>
+  <% end %>
+  <%= render :partial => 'wkorderentity/order_list' %>
+  <% unless @previewBilling %>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;">
+      <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+      <% other_formats_links do |f| %>
+        <%= f.link_to_with_query_parameters 'CSV', {} %>
+      <% end %>
+    </div>
+  <% end %>
+<% else %>
+  <div class="wkb-empty-card">
+    <p class="nodata" style="margin:0 0 12px;"><%= l(:label_no_data) %></p>
+    <%= link_to url_for(:controller => controller_name, :action => 'new'),
+                :class => 'wkb-btn-new',
+                :data => { wkcrm_modal: '1', wkcrm_title: controller.getNewHeaderLbl, wkcrm_list_path: "/#{controller_name}" } do %>
+      <span aria-hidden="true">+</span><span><%= controller.getNewHeaderLbl %></span>
+    <% end %>
+  </div>
+<% end %>
 
-			<p style="float:left;"><%= render :partial => 'wktime/date_range' %></p>
-
-			<%= hidden_field_tag('generate', false) %>
-		<p class="buttons">
-			<%= link_to sprite_icon('checked', l(:button_apply)), '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, :class => 'icon icon-checked' %>
-			<%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, class: 'icon icon-reload' %>
-			<% if controller.isInvGenUnbilledLink %>
-				<%= link_to sprite_icon('document', l(:label_generate) + ' ' + l(:label_invoice)), 'javascript:selectEntryPopup(false);', :name => 'generate', :class => 'icon' %>
-				<%= link_to sprite_icon('document', l(:label_preview_invoice)), '#', data: { wk_action: 'call-args', wk_fn: 'invoiceFormSubmission', wk_args: [true] }, :class => 'icon' %>
-			<% end %>
-
-		</p>
-	</div>
-	<% end %>
-	<% if @invoiceEntries.present? || @invList.present?%>
-	<div class="total-hours">
-		<p><%= l(:label_total) %>: &nbsp;
-		<%= Setting.plugin_redmine_wktime['wktime_currency']%>
-		<%= html_hours("%.2f" % @totalInvAmt) %></p>
-	</div>
-		<%= render :partial => 'wkorderentity/order_list'%>
-		<% if !@previewBilling %>
-			<% other_formats_links do |f| %>
-				<%= f.link_to_with_query_parameters 'CSV', {} %>
-			<% end %>
-			<% if controller_name == 'wkinvoice' %>
-				<%= link_to l(:label_invoice_calendar), { :controller => 'wkinvoice', :action => 'calendar' }, :class => 'icon icon-calendar' %>
-			<% end %>
-		<% end %>
-	<% else %>
-		<p class="nodata"><%= l(:label_no_data) %></p>
-	<% end %>
-	<script>
-		var title = "<%= l(:label_select_entries) %>";
-	</script>
-	<div id="billGenerate-dlg"></div>
+<script>
+  var title = "<%= l(:label_select_entries) %>";
+</script>
+<div id="billGenerate-dlg"></div>
+<%= render partial: 'wkbase/crm_modal' %>

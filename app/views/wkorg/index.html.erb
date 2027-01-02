@@ -1,70 +1,202 @@
+<%
+  org_slug = WkorgController::TYPES[@enum_type] || 'departments'
+  org_base = "/wkorg/#{org_slug}"
+  new_btn_label = case @enum_type
+                  when 'DP' then l(:label_wk_new_department)
+                  when 'PS' then "New #{l(:label_wk_position).downcase}"
+                  when 'JG' then "New #{l(:label_wk_job_grade).downcase}"
+                  when 'CC' then "New #{l(:label_wk_cost_center).downcase}"
+                  when 'LE' then "New #{l(:label_wk_legal_entity).downcase}"
+                  else l(:label_wk_new)
+                  end
+  search_ph = "Search #{org_slug.tr('_', ' ')}..."
+  col_label = case @enum_type
+              when 'DP' then l(:label_wk_department)
+              when 'PS' then l(:label_wk_position)
+              when 'JG' then l(:label_wk_job_grade)
+              when 'CC' then l(:label_wk_cost_center)
+              when 'LE' then l(:label_wk_legal_entity)
+              else l(:label_wk_name)
+              end
+  has_delete = %w[DP PS JG CC LE].include?(@enum_type)
+%>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<%= stylesheet_link_tag 'wk-modern', plugin: 'redmine_wktime' %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_organization) %></h1></div>
-  <div class="rhr-actions">
-    <%= link_to({ controller: 'wkorg', action: 'new', type: @enum_type }, class: 'rhr-btn rhr-btn--primary') do %><%= rhr_icon(:plus) %><span><%= @enum_type == 'DP' ? l(:label_wk_new_department) : l(:label_wk_new) %></span><% end %>
-  </div>
-</div>
-<%= render partial: 'wkorg/tabs' %>
-<% if @enum_type == 'DP' %>
-<div class="rhr-card" style="padding:0">
-  <ul class="rhr-tree" aria-label="<%= l(:label_wk_departments) %>">
-    <% @department_tree.each do |entry, depth| %>
-      <li>
-        <div class="rhr-tree-row" style="padding-inline-start: <%= 16 + depth * 24 %>px">
-          <%= rhr_icon(:org) %>
-          <span class="rhr-tree-name">
-            <%= link_to entry.name, { controller: 'wkuser', action: 'directory', department_id: entry.id } %>
-            <span class="rhr-muted rhr-small">· <%= entry.code.presence || '—' %> · <%= entry.kind.present? ? l(:"label_wk_org_kind_#{entry.kind}") : l(:label_wk_department) %></span>
-            <% head = @head_names[entry.head_employee_id] %>
-            <% if head.present? %>
-              <span class="rhr-small"> · <%= l(:label_wk_head) %>: <%= link_to head, { controller: 'wkuser', action: 'show', id: entry.head_employee_id } %></span>
-            <% end %>
-          </span>
-          <span class="rhr-small rhr-muted" title="<%= l(:label_wk_current_employees) %>"><%= l(:label_wk_people_count, :count => @department_counts[entry.id].to_i) %></span>
-          <%= link_to({ controller: 'wkorg', action: 'edit', id: entry.id, type: 'DP' }, class: 'rhr-btn rhr-btn--sm rhr-btn--ghost', 'aria-label' => l(:button_edit)) do %><%= rhr_icon(:edit) %><% end %>
-          <%= link_to({ controller: 'wkorg', action: 'new', type: 'DP', department_id: entry.id }, class: 'rhr-btn rhr-btn--sm rhr-btn--ghost', :title => l(:label_wk_add_subdepartment), 'aria-label' => l(:label_wk_add_subdepartment)) do %><%= rhr_icon(:plus) %><% end %>
-        </div>
-      </li>
+<%= stylesheet_link_tag 'wk-modern', plugin: 'erpmine' %>
+
+<div class="wko-wrap">
+  <nav class="wko-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_organization) %>
+  </nav>
+
+  <div class="wko-head">
+    <div class="wko-head-left">
+      <div class="wko-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="3" width="6" height="5" rx="1"/>
+          <rect x="3" y="16" width="6" height="5" rx="1"/>
+          <rect x="15" y="16" width="6" height="5" rx="1"/>
+          <path d="M12 8v4"/><path d="M6 16v-4h12v4"/>
+        </svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_organization) %></h1>
+        <div class="wko-sub">Manage departments, positions, locations, job grades, cost centers and skills.</div>
+      </div>
+    </div>
+    <%= link_to("#{org_base}/new", class: 'wko-btn wko-btn-primary', data: { wkorg_new: true }) do %>
+      <span aria-hidden="true">+</span>
+      <span><%= new_btn_label %></span>
     <% end %>
-  </ul>
-</div>
-<% else %>
-<div class="rhr-card">
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <thead><tr>
-        <th scope="col"><%= @enum_type == 'PS' ? l(:label_wk_title) : l(:label_wk_name) %></th>
-        <th scope="col"><%= l(:label_wk_code) %></th>
-        <% if @enum_type == 'PS' %>
-          <th scope="col"><%= l(:label_wk_department) %></th>
-          <th scope="col"><%= l(:label_wk_job_grade) %></th>
-        <% elsif @enum_type == 'JG' %>
-          <th scope="col"><%= l(:label_wk_rank) %></th>
-        <% end %>
-        <th scope="col"><%= l(:field_status) %></th>
-        <th scope="col"><span class="rhr-visually-hidden"><%= l(:label_wk_actions) %></span></th>
-      </tr></thead>
-      <tbody>
-        <% @entries.each do |entry| %>
-          <tr>
-            <td><%= entry.name %></td>
-            <td><%= entry.code %></td>
-            <% if @enum_type == 'PS' %>
-              <td><%= entry.department_id.present? ? @lookup_names[entry.department_id] : '—' %></td>
-              <td><%= entry.job_grade_id.present? ? @lookup_names[entry.job_grade_id] : '—' %></td>
-            <% elsif @enum_type == 'JG' %>
-              <td><%= entry.rank %></td>
+  </div>
+
+  <%= render partial: 'wkorg/tabs' %>
+
+  <div class="wko-filter-card">
+    <%= form_tag(org_base, :method => :get, :role => 'search') do %>
+      <div class="wko-search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <%= search_field_tag 'q', @q, :id => 'org-q', :placeholder => search_ph, 'aria-label' => l(:label_wk_search) %>
+      </div>
+      <div class="wko-status-group">
+        <label for="org-active"><%= l(:field_status) %></label>
+        <%= select_tag 'active',
+              options_for_select([['All Status', ''], [l(:label_wk_leave_type_status_active), '1'], [l(:label_wk_leave_type_status_inactive), '0']], @active_filter.to_s),
+              :id => 'org-active' %>
+      </div>
+      <div class="wko-filter-actions">
+        <button type="submit" class="wko-btn wko-btn-primary"><%= l(:button_apply) %></button>
+        <%= link_to l(:button_clear), org_base, :class => 'wko-btn wko-btn-secondary' %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="wko-card">
+    <% rows = @enum_type == 'DP' ? @department_tree : @entries %>
+    <% if rows.present? %>
+      <div class="wko-table-wrap">
+        <table class="wko-table" id="wko-data-table">
+          <thead>
+            <tr>
+              <th scope="col" class="wko-th-idx">#</th>
+              <th scope="col"><%= col_label %></th>
+              <th scope="col"><%= l(:label_wk_code) %></th>
+              <% if @enum_type == 'DP' %>
+                <th scope="col"><%= l(:label_wk_type) %></th>
+                <th scope="col">
+                  <span class="wko-th-ico">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>People</span>
+                  </span>
+                </th>
+              <% elsif @enum_type == 'PS' %>
+                <th scope="col"><%= l(:label_wk_department) %></th>
+                <th scope="col"><%= l(:label_wk_job_grade) %></th>
+              <% elsif @enum_type == 'JG' %>
+                <th scope="col"><%= l(:label_wk_rank) %></th>
+              <% end %>
+              <th scope="col"><%= l(:field_status) %></th>
+              <th scope="col" class="wko-center" style="width:<%= @enum_type == 'DP' ? '138px' : (has_delete ? '96px' : '64px') %>;"><%= l(:label_wk_actions) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows.each_with_index do |item, idx| %>
+              <% entry, depth = @enum_type == 'DP' ? item : [item, 0] %>
+              <% ico_cls = idx % 4 %>
+              <tr data-wko-row="1">
+                <td class="wko-idx"><%= idx + 1 %></td>
+                <td>
+                  <div class="wko-item" style="<%= depth.to_i > 0 ? "padding-inline-start: #{depth * 24}px;" : '' %>">
+                    <span class="wko-item-ico wko-item-ico--<%= ico_cls %>" aria-hidden="true">
+                      <% case @enum_type %>
+                      <% when 'DP' %>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg>
+                      <% when 'PS' %>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                      <% when 'JG' %>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+                      <% when 'CC' %>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                      <% else %>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                      <% end %>
+                    </span>
+                    <div>
+                      <% if @enum_type == 'DP' %>
+                        <%= link_to entry.name, { controller: 'wkuser', action: 'directory', department_id: entry.id }, class: 'wko-item-name' %>
+                        <% head = @head_names[entry.head_employee_id] %>
+                        <% if head.present? %>
+                          <span class="wko-item-meta"><%= l(:label_wk_head) %>: <%= link_to head, { controller: 'wkuser', action: 'show', id: entry.head_employee_id } %></span>
+                        <% end %>
+                      <% else %>
+                        <span class="wko-item-name"><%= entry.name %></span>
+                      <% end %>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <% if entry.code.present? %>
+                    <span class="wko-code"><%= entry.code %></span>
+                  <% else %>
+                    <span class="wko-code wko-code--empty">&mdash;</span>
+                  <% end %>
+                </td>
+                <% if @enum_type == 'DP' %>
+                  <td><%= entry.kind.present? ? l(:"label_wk_org_kind_#{entry.kind}") : l(:label_wk_department) %></td>
+                  <td>
+                    <%= link_to({ controller: 'wkuser', action: 'directory', department_id: entry.id }, class: 'wko-people', title: l(:label_wk_current_employees)) do %>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                      <span><%= l(:label_wk_people_count, :count => @department_counts[entry.id].to_i) %></span>
+                    <% end %>
+                  </td>
+                <% elsif @enum_type == 'PS' %>
+                  <td><%= entry.department_id.present? ? @lookup_names[entry.department_id] : '—' %></td>
+                  <td><%= entry.job_grade_id.present? ? @lookup_names[entry.job_grade_id] : '—' %></td>
+                <% elsif @enum_type == 'JG' %>
+                  <td><%= entry.rank.presence || '—' %></td>
+                <% end %>
+                <td>
+                  <span class="wko-pill wko-pill--<%= entry.active? ? 'active' : 'inactive' %>">
+                    <span class="dot"></span>
+                    <span><%= entry.active? ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></span>
+                  </span>
+                </td>
+                <td class="wko-center">
+                  <div class="wko-row-actions">
+                    <%= link_to("#{org_base}/#{entry.id}/edit", class: 'wko-act-btn', title: l(:button_edit), 'aria-label' => l(:button_edit),
+                          data: { wkorg_edit: true, id: entry.id, name: entry.name, code: entry.code,
+                                  kind: entry.try(:kind), department_id: entry.try(:department_id),
+                                  head_employee_id: entry.try(:head_employee_id), cost_center_id: entry.try(:cost_center_id),
+                                  job_grade_id: entry.try(:job_grade_id), position: entry.try(:position),
+                                  rank: entry.try(:rank), active: (entry.active? ? '1' : '0') }) do %>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    <% end %>
+                    <% if @enum_type == 'DP' %>
+                      <%= link_to("#{org_base}/new?department_id=#{entry.id}", class: 'wko-act-btn', title: l(:label_wk_add_subdepartment), 'aria-label' => l(:label_wk_add_subdepartment),
+                            data: { wkorg_new: true, parent_id: entry.id }) do %>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                      <% end %>
+                    <% end %>
+                    <% if has_delete %>
+                      <%= form_tag("#{org_base}/#{entry.id}/delete", method: :post, style: 'display:inline;margin:0;', onsubmit: "return confirm('#{j(l(:text_are_you_sure))}');") do %>
+                        <button type="submit" class="wko-act-btn wko-act-btn--danger" title="<%= l(:button_delete) %>" aria-label="<%= l(:button_delete) %>">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        </button>
+                      <% end %>
+                    <% end %>
+                  </div>
+                </td>
+              </tr>
             <% end %>
-            <td><span class="rhr-pill rhr-pill--<%= entry.active? ? 'success' : 'warning' %>"><%= entry.active? ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></span></td>
-            <td class="rhr-num">
-              <%= link_to l(:label_wk_edit), { controller: 'wkorg', action: 'edit', id: entry.id, type: @enum_type }, class: 'rhr-btn rhr-btn--sm rhr-btn--ghost' %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+          </tbody>
+        </table>
+      </div>
+      <%= render partial: 'wkorg/table_pager' %>
+    <% else %>
+      <div class="wko-empty"><%= l(:label_no_data) %></div>
+    <% end %>
   </div>
 </div>
-<% end %>
+
+<%= render partial: 'wkorg/entry_dialog' %>

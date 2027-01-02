@@ -19,19 +19,15 @@
 # Provides utility methods for payment gateway operations
 
 module WkpgHelper
-  # Currency code mapping
-  CURRENCY_MAP = {
-    '₹' => 'INR',
+  # Currency code mapping (derived from WkExCurrencyRate::SYMBOL_TO_ISO)
+  CURRENCY_MAP = WkExCurrencyRate::SYMBOL_TO_ISO.merge(
     'Rs' => 'INR',
     'Rs.' => 'INR',
     'INR' => 'INR',
-    '$' => 'USD',
     'USD' => 'USD',
-    '€' => 'EUR',
     'EUR' => 'EUR',
-    '£' => 'GBP',
     'GBP' => 'GBP'
-  }.freeze
+  ).freeze
 
   # Gateway types
   GATEWAY_CCAVENUE = 'CCAVENUE'.freeze
@@ -83,7 +79,7 @@ module WkpgHelper
 
   # Get payment gateway timeout from settings (in minutes)
   def get_pg_timeout
-    settings = Setting.plugin_redmine_wktime
+    settings = Setting.plugin_erpmine
     timeout = settings['wktime_pg_timeout'].to_i
     timeout > 0 ? timeout : 15  # Default 15 minutes
   end

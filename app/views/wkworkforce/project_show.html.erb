@@ -1,32 +1,62 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkworkforce/tabs', locals: { :active => 'allocations' } %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_team_of, :project => @project.name) %></h1></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_wf_project), { controller: 'wkworkforce', action: 'projects' }, icon: :chevron) %></div>
-</div>
-<%= render partial: 'wkworkforce/filters', locals: { action: 'project_show', id: @project.id, fields: %i[from to] } %>
-<section class="rhr-card" aria-labelledby="wf-proj-team">
-  <h2 id="wf-proj-team" class="rhr-card-title"><%= l(:label_wk_project_team) %></h2>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:label_employee) %></th><th scope="col"><%= l(:label_wk_project_roles) %></th><th scope="col"><%= l(:label_wk_allocations) %></th>
-          <th scope="col"><%= l(:label_wk_planned_in_period_h) %></th><th scope="col"><%= l(:label_wk_utilization_all_projects) %></th><th scope="col"><%= l(:label_wk_leave_days) %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @team.each do |t| %>
-          <tr>
-            <th scope="row"><%= t[:employee]&.name %></th><td><%= t[:roles] %></td><td><%= t[:allocations] %></td>
-            <td><%= t[:planned] %></td><td><%= t[:utilization] %>%</td><td><%= t[:leave_days] %></td>
-          </tr>
-        <% end %>
-        <% if @team.empty? %>
-          <tr><td colspan="6" class="nodata"><%= l(:label_no_data) %></td></tr>
-        <% end %>
-      </tbody>
-    </table>
+
+<div class="wkwf-wrap">
+  <nav class="wkwf-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' } %> /
+    <%= link_to l(:label_wk_wf_projects), { controller: 'wkworkforce', action: 'projects' } %> /
+    <%= @project.name %>
+  </nav>
+
+  <div class="wkwf-head">
+    <div class="wkwf-head-left">
+      <div class="wkwf-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_team_of, :project => @project.name) %></h1>
+        <p class="wkwf-sub"><%= @from %> &ndash; <%= @to %> &nbsp;&middot;&nbsp; <%= @team.size %> <%= @team.size == 1 ? 'member' : 'members' %></p>
+      </div>
+    </div>
   </div>
-</section>
+
+  <%= render partial: 'wkworkforce/filters', locals: { action: 'project_show', id: @project.id, fields: %i[from to] } %>
+
+  <section class="wkwf-card" aria-labelledby="wf-proj-team">
+    <div class="wkwf-card-head">
+      <h2 id="wf-proj-team" class="wkwf-card-title"><%= l(:label_wk_project_team) %> <span class="wkwf-count-pill"><%= @team.size %></span></h2>
+    </div>
+    <div class="wkwf-table-wrap">
+      <table class="wkwf-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_employee) %></th>
+            <th scope="col"><%= l(:label_wk_project_roles) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_allocations) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_planned_in_period_h) %></th>
+            <th scope="col" class="ctr"><%= l(:label_wk_utilization_all_projects) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_leave_days) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @team.each do |t| %>
+            <tr>
+              <th scope="row"><%= t[:employee]&.name %></th>
+              <td><%= t[:roles].presence || '—' %></td>
+              <td class="num"><%= t[:allocations] %></td>
+              <td class="num"><%= t[:planned] %></td>
+              <td class="ctr"><span class="wkwf-pct <%= t[:utilization] > 100 ? 'wkwf-pct--over' : (t[:utilization] > 80 ? 'wkwf-pct--full' : 'wkwf-pct--ok') %>"><%= t[:utilization] %>%</span></td>
+              <td class="num"><%= t[:leave_days] %></td>
+            </tr>
+          <% end %>
+          <% if @team.empty? %>
+            <tr><td colspan="6"><div class="wkwf-empty"><%= l(:label_no_data) %></div></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

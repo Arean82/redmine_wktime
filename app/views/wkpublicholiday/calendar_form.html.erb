@@ -1,7 +1,7 @@
 <% is_new = @calendar.new_record? %>
 <% page_title = is_new ? l(:label_wk_new_holiday_calendar) : "#{l(:label_wk_edit)}: #{@calendar.name}" %>
 <% html_title page_title %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkholidayadmin/tabs' %>
 

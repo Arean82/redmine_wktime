@@ -9,9 +9,9 @@ module LoadPatch::SettingsControllerPatch
   # at the moment the settings are saved. The administrator never has to invent
   # one.
   def plugin
-    prepare_ai_api_key if request.post? && params[:id].to_s == 'redmine_wktime'
+    prepare_ai_api_key if request.post? && params[:id].to_s == 'erpmine'
     super
-    return unless request.post? && params[:id].to_s == 'redmine_wktime'
+    return unless request.post? && params[:id].to_s == 'erpmine'
     return unless WktimeMcp.enabled?
 
     WktimeMcp.ensure_token!
@@ -27,7 +27,7 @@ module LoadPatch::SettingsControllerPatch
     return unless settings.respond_to?(:[]=)
 
     submitted = settings[:wktime_ai_api_key].to_s.strip
-    stored = (Setting.plugin_redmine_wktime.is_a?(Hash) ? Setting.plugin_redmine_wktime : {})['wktime_ai_api_key']
+    stored = (Setting.plugin_erpmine.is_a?(Hash) ? Setting.plugin_erpmine : {})['wktime_ai_api_key']
     clear = settings.delete(:wk_ai_api_key_clear).to_s == '1'
 
     if clear

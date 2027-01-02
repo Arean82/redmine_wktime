@@ -1,0 +1,135 @@
+<%
+  emp = local_assigns[:employee] || @employee || User.current
+  work_on = local_assigns[:work_on] || @work_on || Date.current
+  id_prefix = local_assigns[:id_prefix].to_s
+  fid = ->(name) { "#{id_prefix}rec_#{name}" }
+%>
+<style>
+  .wkatt-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 10px;
+    overflow: hidden;
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkatt-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkatt-card-head svg {
+    width: 20px;
+    height: 20px;
+    color: var(--rhr-primary, #2f4fbf);
+    flex-shrink: 0;
+  }
+  .wkatt-body {
+    padding: 16px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .wkatt-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 20px;
+    align-items: start;
+  }
+  @media (max-width: 780px) { .wkatt-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .wkatt-grid-4 { grid-template-columns: 1fr; } }
+  .wkatt-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .wkatt-field label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0;
+    width: auto;
+    float: none;
+    line-height: 1.25;
+  }
+  .wkatt-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkatt-hint {
+    font-size: 11.5px;
+    color: var(--rhr-text-muted, #556070);
+    line-height: 1.3;
+  }
+  .wkatt-field input[type="date"],
+  .wkatt-field input[type="time"],
+  .wkatt-field input[type="text"],
+  .wkatt-field textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd);
+    border-radius: 7px;
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-size: 14px;
+    padding: 0 11px;
+    margin: 0;
+    font-family: inherit;
+  }
+  .wkatt-field input[type="date"],
+  .wkatt-field input[type="time"],
+  .wkatt-field input[type="text"] {
+    height: 38px;
+  }
+  .wkatt-field textarea {
+    min-height: 58px;
+    padding: 9px 11px;
+    resize: vertical;
+  }
+  .wkatt-field input:focus,
+  .wkatt-field textarea:focus {
+    outline: none;
+    border-color: var(--rhr-focus, #2f4fbf);
+    box-shadow: 0 0 0 3px var(--rhr-primary-soft, #e8edfb);
+  }
+</style>
+
+<div class="wkatt-card">
+  <div class="wkatt-card-head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <span><%= emp.name %></span>
+  </div>
+  <div class="wkatt-body">
+    <div class="wkatt-grid-4">
+      <div class="wkatt-field">
+        <label for="<%= fid.call('day') %>"><%= l(:label_wk_date) %><span class="wkatt-req" aria-hidden="true">*</span></label>
+        <%= date_field_tag 'record[work_on]', work_on, :id => fid.call('day'), :required => true %>
+      </div>
+      <div class="wkatt-field">
+        <label for="<%= fid.call('start') %>"><%= l(:label_wk_start) %></label>
+        <%= time_field_tag 'record[start]', nil, :id => fid.call('start'), :step => 60 %>
+      </div>
+      <div class="wkatt-field">
+        <label for="<%= fid.call('end') %>"><%= l(:label_wk_end) %></label>
+        <%= time_field_tag 'record[end]', nil, :id => fid.call('end'), :step => 60 %>
+        <div class="wkatt-hint"><%= l(:label_wk_night_shift_hint_full) %></div>
+      </div>
+      <div class="wkatt-field">
+        <label for="<%= fid.call('hours') %>"><%= l(:label_wk_or_hours) %></label>
+        <%= text_field_tag 'record[hours]', nil, :id => fid.call('hours'), :inputmode => 'decimal' %>
+        <div class="wkatt-hint"><%= l(:label_wk_or_hours_hint_full) %></div>
+      </div>
+    </div>
+
+    <div class="wkatt-field">
+      <label for="<%= fid.call('note') %>"><%= l(:label_wk_note) %></label>
+      <%= text_area_tag 'record[note]', nil, :id => fid.call('note'), :rows => 2, :maxlength => 255 %>
+      <div class="wkatt-hint"><%= l(:label_wk_time_zone_hint, :zone => User.current.time_zone.try(:name) || 'UTC') %></div>
+    </div>
+  </div>
+</div>

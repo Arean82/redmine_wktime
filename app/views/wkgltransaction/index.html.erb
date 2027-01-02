@@ -1,5 +1,9 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= title l(:label_transaction) %>
 <%= render partial: "wkgltransaction/render_accounting_tabs" %>
+<nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+  <%= link_to l(:label_accounting), { controller: 'wkledger', action: 'index' } %> / <%= l(:label_transaction) %>
+</nav>
 
 <%	ledgerid =session[controller_name].try(:[], :txn_ledger)
 	showChart =session[controller_name].try(:[], :show_chart)

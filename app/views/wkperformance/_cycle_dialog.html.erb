@@ -1,0 +1,423 @@
+<%
+  dlg_templates = local_assigns[:templates] || @dialog_templates || @templates || []
+  dlg_departments = local_assigns[:departments] || @departments || []
+  dlg_locations = local_assigns[:locations] || @locations || []
+  dlg_employment_types = local_assigns[:employment_types] || @employment_types || WkUser::EMPLOYMENT_TYPES
+  create_url = url_for(controller: 'wkperformance', action: 'cycle_save')
+  update_base_url = url_for(controller: 'wkperformance', action: 'cycle_save', id: '__ID__')
+%>
+<style>
+  dialog.wkpc-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(760px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    z-index: 10000;
+  }
+  dialog.wkpc-dlg *, dialog.wkpc-dlg *::before, dialog.wkpc-dlg *::after { box-sizing: border-box; }
+  dialog.wkpc-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkpc-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkpc-dlg::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px); }
+
+  .wkpc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+    flex: 0 0 auto;
+  }
+  .wkpc-head h2 {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 17.5px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-on-primary, #fff) !important;
+    line-height: 1.2 !important;
+  }
+  .wkpc-close {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--rhr-on-primary, #fff);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .wkpc-close:hover { background: rgba(255, 255, 255, 0.16); }
+
+  .wkpc-body {
+    display: block;
+    padding: 18px 20px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    scrollbar-gutter: stable;
+  }
+  .wkpc-section {
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 0 0 14px;
+    flex: 0 0 auto;
+  }
+  .wkpc-section:last-child { margin-bottom: 0; }
+  .wkpc-sec-title {
+    margin: 0 !important;
+    padding: 9px 14px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--rhr-border, #e5e9f0) !important;
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 8%, var(--rhr-surface, #fff));
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  .wkpc-sec-body { padding: 14px; }
+  .wkpc-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+  }
+  @media (max-width: 640px) { .wkpc-grid { grid-template-columns: 1fr; } }
+  .wkpc-span-2 { grid-column: span 2; }
+  @media (max-width: 640px) { .wkpc-span-2 { grid-column: auto; } }
+  .wkpc-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .wkpc-f label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+  }
+  .wkpc-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkpc-f input[type="text"],
+  .wkpc-f input[type="date"],
+  .wkpc-f input[type="number"],
+  .wkpc-f select,
+  .wkpc-f textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 7px 10px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+  }
+  .wkpc-f textarea { resize: vertical; min-height: 60px; }
+  .wkpc-hint { font-size: 11.5px; color: var(--rhr-text-muted, #556070); }
+  .wkpc-f input:disabled {
+    background: var(--rhr-surface-alt, #f1f5f9) !important;
+    color: var(--rhr-text-muted, #64748b) !important;
+    cursor: not-allowed;
+  }
+  .wkpc-checks { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+  .wkpc-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--rhr-text, #1b2230);
+    cursor: pointer;
+    margin: 0 !important;
+  }
+  .wkpc-foot {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--rhr-border, #e5e9f0);
+    background: var(--rhr-surface-alt, #f8fafc);
+    flex: 0 0 auto;
+  }
+</style>
+
+<dialog id="wkpc-cycle-dialog" class="wkpc-dlg" aria-labelledby="wkpc-dlg-title">
+  <div class="wkpc-head">
+    <h2 id="wkpc-dlg-title"><%= l(:label_wk_new_cycle) %></h2>
+    <button type="button" class="wkpc-close" id="wkpc-dlg-close" aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <%= form_tag(create_url, :method => :post, :id => 'wkpc-cycle-form',
+               :data => { :create_url => create_url, :update_base_url => update_base_url }) do %>
+    <%= hidden_field_tag '_method', 'post', :id => 'wkpc-http-method' %>
+    <div class="wkpc-body">
+      <div class="wkpc-section">
+        <h3 class="wkpc-sec-title"><%= l(:label_wk_perf_review_cycle) %></h3>
+        <div class="wkpc-sec-body wkpc-grid">
+          <div class="wkpc-f wkpc-span-2">
+            <label for="wkpc-name"><%= l(:label_wk_name) %><span class="wkpc-req" id="wkpc-name-req">*</span></label>
+            <%= text_field_tag 'cycle[name]', nil, :id => 'wkpc-name', :required => true, :maxlength => 100 %>
+            <span class="wkpc-hint" id="wkpc-name-hint" style="display:none;">Name cannot be changed after creation.</span>
+          </div>
+          <div class="wkpc-f wkpc-span-2">
+            <label for="wkpc-desc"><%= l(:label_wk_perf_description) %></label>
+            <%= text_area_tag 'cycle[description]', nil, :id => 'wkpc-desc', :rows => 2 %>
+          </div>
+          <div class="wkpc-f">
+            <label for="wkpc-template"><%= l(:label_wk_perf_template) %></label>
+            <%= select_tag 'cycle[template_id]', options_for_select(dlg_templates.map { |t| [t.name, t.id] }), :include_blank => true, :id => 'wkpc-template' %>
+          </div>
+          <div class="wkpc-f">
+            <label for="wkpc-kind"><%= l(:label_wk_perf_cycle_type) %></label>
+            <%= select_tag 'cycle[kind]', options_for_select(WkPerformanceCycle::KINDS.map { |k| [l(:"label_wk_cycle_kind_#{k}", :default => k.humanize), k] }, 'annual'), :id => 'wkpc-kind' %>
+          </div>
+          <div class="wkpc-f">
+            <label for="wkpc-start"><%= l(:label_wk_perf_start) %><span class="wkpc-req">*</span></label>
+            <%= date_field_tag 'cycle[period_start]', nil, :id => 'wkpc-start', :required => true %>
+          </div>
+          <div class="wkpc-f">
+            <label for="wkpc-end"><%= l(:label_wk_perf_end) %><span class="wkpc-req">*</span></label>
+            <%= date_field_tag 'cycle[period_end]', nil, :id => 'wkpc-end', :required => true %>
+          </div>
+          <div class="wkpc-f wkpc-span-2" id="wkpc-status-wrap" style="display:none;">
+            <label for="wkpc-status"><%= l(:field_status) %></label>
+            <%= select_tag 'cycle[status]', options_for_select(WkPerformanceCycle::STATUSES.map { |s| [l(:"label_wk_cycle_status_#{s}", :default => s.capitalize), s] }, 'draft'), :id => 'wkpc-status' %>
+          </div>
+        </div>
+      </div>
+
+      <div class="wkpc-section">
+        <h3 class="wkpc-sec-title"><%= l(:label_wk_perf_deadlines) %></h3>
+        <div class="wkpc-sec-body wkpc-grid">
+          <div class="wkpc-f">
+            <label for="wkpc-self-due"><%= l(:label_wk_perf_self_due) %></label>
+            <%= date_field_tag 'cycle[self_due_on]', nil, :id => 'wkpc-self-due' %>
+          </div>
+          <div class="wkpc-f">
+            <label for="wkpc-mgr-due"><%= l(:label_wk_perf_manager_due) %></label>
+            <%= date_field_tag 'cycle[manager_due_on]', nil, :id => 'wkpc-mgr-due' %>
+          </div>
+          <div class="wkpc-f">
+            <label for="wkpc-dh-due"><%= l(:label_wk_perf_dept_head_due) %></label>
+            <%= date_field_tag 'cycle[dept_head_due_on]', nil, :id => 'wkpc-dh-due' %>
+          </div>
+          <div class="wkpc-f">
+            <label for="wkpc-cal-due"><%= l(:label_wk_perf_calibration_due) %></label>
+            <%= date_field_tag 'cycle[calibration_due_on]', nil, :id => 'wkpc-cal-due' %>
+          </div>
+          <div class="wkpc-f">
+            <label for="wkpc-final-due"><%= l(:label_wk_perf_final_due) %></label>
+            <%= date_field_tag 'cycle[final_due_on]', nil, :id => 'wkpc-final-due' %>
+          </div>
+        </div>
+      </div>
+
+      <div class="wkpc-section">
+        <h3 class="wkpc-sec-title"><%= l(:label_wk_perf_workflow) %></h3>
+        <div class="wkpc-sec-body wkpc-checks">
+          <label class="wkpc-check" for="wkpc-dhr">
+            <%= hidden_field_tag 'cycle[dept_head_review]', '0', :id => nil %>
+            <%= check_box_tag 'cycle[dept_head_review]', '1', false, :id => 'wkpc-dhr' %>
+            <span><%= l(:label_wk_perf_dept_head_review) %></span>
+          </label>
+          <label class="wkpc-check" for="wkpc-fa">
+            <%= hidden_field_tag 'cycle[require_final_approval]', '0', :id => nil %>
+            <%= check_box_tag 'cycle[require_final_approval]', '1', false, :id => 'wkpc-fa' %>
+            <span><%= l(:label_wk_perf_require_final_approval) %></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="wkpc-section">
+        <h3 class="wkpc-sec-title"><%= l(:label_wk_perf_scoring) %></h3>
+        <div class="wkpc-sec-body wkpc-grid">
+          <div class="wkpc-f">
+            <label for="wkpc-kpiw"><%= l(:label_wk_perf_kpi_weight) %></label>
+            <%= number_field_tag 'cycle[kpi_weight]', 0, :id => 'wkpc-kpiw', :min => 0, :max => 100, :step => 'any' %>
+          </div>
+          <div class="wkpc-f">
+            <label for="wkpc-compw"><%= l(:label_wk_perf_competency_weight) %></label>
+            <%= number_field_tag 'cycle[competency_weight]', 100, :id => 'wkpc-compw', :min => 0, :max => 100, :step => 'any' %>
+          </div>
+          <div class="wkpc-f">
+            <label for="wkpc-cap"><%= l(:label_wk_perf_score_cap) %></label>
+            <%= number_field_tag 'cycle[score_cap]', 1.2, :id => 'wkpc-cap', :min => 1, :max => 5, :step => 'any' %>
+          </div>
+          <div class="wkpc-f">
+            <label for="wkpc-round"><%= l(:label_wk_perf_score_rounding) %></label>
+            <%= select_tag 'cycle[score_rounding]', options_for_select(WkPerformanceCycle::ROUNDINGS.map { |r| [l(:"label_wk_rounding_#{r}", :default => r.capitalize), r] }, 'nearest'), :id => 'wkpc-round' %>
+          </div>
+        </div>
+      </div>
+
+      <div class="wkpc-section">
+        <h3 class="wkpc-sec-title"><%= l(:label_wk_perf_feedback_section) %></h3>
+        <div class="wkpc-sec-body">
+          <%= hidden_field_tag 'cycle[feedback_relations][]', '', :id => nil %>
+          <div class="wkpc-checks" style="margin-bottom:12px;">
+            <% WkPerformanceCycle::FEEDBACK_RELATIONS.each do |relation| %>
+              <label class="wkpc-check" for="wkpc-rel-<%= relation %>">
+                <%= check_box_tag 'cycle[feedback_relations][]', relation, relation == 'peer', :id => "wkpc-rel-#{relation}", :class => 'wkpc-rel-cb' %>
+                <span><%= l(:"label_wk_perf_relation_#{relation}", :default => relation.humanize) %></span>
+              </label>
+            <% end %>
+          </div>
+          <div class="wkpc-grid">
+            <div class="wkpc-f">
+              <label for="wkpc-anon"><%= l(:label_wk_perf_anonymity) %></label>
+              <%= select_tag 'cycle[feedback_anonymity]', options_for_select(WkPerformanceCycle::ANONYMITY.map { |a| [l(:"label_wk_anonymity_#{a}", :default => a.capitalize), a] }, 'employee'), :id => 'wkpc-anon' %>
+            </div>
+            <div class="wkpc-f">
+              <label for="wkpc-min"><%= l(:label_wk_perf_feedback_min) %></label>
+              <%= number_field_tag 'cycle[feedback_min_responses]', 1, :id => 'wkpc-min', :min => 1, :max => 20 %>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wkpc-section">
+        <h3 class="wkpc-sec-title"><%= l(:label_wk_perf_participants) %></h3>
+        <div class="wkpc-sec-body wkpc-grid">
+          <div class="wkpc-f">
+            <label for="wkpc-dept"><%= l(:label_wk_perf_departments) %></label>
+            <%= select_tag 'cycle[department_ids][]', options_for_select(dlg_departments.map { |d| [d.name, d.id] }), :multiple => true, :size => 5, :id => 'wkpc-dept' %>
+            <label class="wkpc-check" for="wkpc-sub" style="margin-top:6px;">
+              <%= hidden_field_tag 'cycle[include_subdepartments]', '0', :id => nil %>
+              <%= check_box_tag 'cycle[include_subdepartments]', '1', true, :id => 'wkpc-sub' %>
+              <span><%= l(:label_wk_perf_include_subdepartments) %></span>
+            </label>
+          </div>
+          <div class="wkpc-f">
+            <label for="wkpc-loc"><%= l(:label_wk_perf_location) %></label>
+            <%= select_tag 'cycle[location_id]', options_for_select(dlg_locations.map { |loc| [loc.name, loc.id] }), :include_blank => true, :id => 'wkpc-loc' %>
+            <label for="wkpc-type" style="margin-top:8px;"><%= l(:label_wk_perf_employment_type) %></label>
+            <%= select_tag 'cycle[employment_type]', options_for_select(dlg_employment_types.map { |t| [l(:"label_wk_employment_type_#{t}", :default => t.humanize), t] }), :include_blank => true, :id => 'wkpc-type' %>
+            <label for="wkpc-hired" style="margin-top:8px;"><%= l(:label_wk_perf_hired_before) %></label>
+            <%= date_field_tag 'cycle[hired_before]', nil, :id => 'wkpc-hired' %>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="wkpc-foot">
+      <button type="button" class="rhr-btn rhr-btn--ghost" id="wkpc-dlg-cancel"><%= l(:button_cancel) %></button>
+      <button type="submit" class="rhr-btn rhr-btn--primary" id="wkpc-dlg-submit"><%= l(:label_wk_create) %></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+(function() {
+  var dlg = document.getElementById('wkpc-cycle-dialog');
+  var form = document.getElementById('wkpc-cycle-form');
+  if (!dlg || !form) return;
+
+  var titleEl = document.getElementById('wkpc-dlg-title');
+  var submitEl = document.getElementById('wkpc-dlg-submit');
+  var methodEl = document.getElementById('wkpc-http-method');
+  var statusWrap = document.getElementById('wkpc-status-wrap');
+  var nameEl = document.getElementById('wkpc-name');
+  var nameReq = document.getElementById('wkpc-name-req');
+  var nameHint = document.getElementById('wkpc-name-hint');
+  var newTitle = <%= raw l(:label_wk_new_cycle).to_json %>;
+  var editPrefix = <%= raw (l(:label_wk_edit) + ': ').to_json %>;
+  var createLabel = <%= raw l(:label_wk_create).to_json %>;
+  var saveLabel = <%= raw l(:button_save).to_json %>;
+
+  function setVal(id, val) {
+    var el = document.getElementById(id);
+    if (el) el.value = (val === null || val === undefined) ? '' : String(val);
+  }
+  function setChecked(id, val) {
+    var el = document.getElementById(id);
+    if (el) el.checked = !!val;
+  }
+
+  function openCycleDialog(data) {
+    var isEdit = !!(data && data.id);
+    if (isEdit) {
+      form.action = form.dataset.updateBaseUrl.replace('__ID__', encodeURIComponent(data.id));
+      methodEl.value = 'patch';
+      titleEl.textContent = editPrefix + (data.name || '');
+      submitEl.textContent = saveLabel;
+      statusWrap.style.display = '';
+      nameEl.disabled = true;
+      nameEl.required = false;
+      nameReq.style.display = 'none';
+      nameHint.style.display = '';
+    } else {
+      form.action = form.dataset.createUrl;
+      methodEl.value = 'post';
+      titleEl.textContent = newTitle;
+      submitEl.textContent = createLabel;
+      statusWrap.style.display = 'none';
+      nameEl.disabled = false;
+      nameEl.required = true;
+      nameReq.style.display = '';
+      nameHint.style.display = 'none';
+    }
+    var d = data || {};
+    setVal('wkpc-name', d.name || '');
+    setVal('wkpc-desc', d.description || '');
+    setVal('wkpc-template', d.template_id || '');
+    setVal('wkpc-kind', d.kind || 'annual');
+    setVal('wkpc-start', d.starts_on || '');
+    setVal('wkpc-end', d.ends_on || '');
+    setVal('wkpc-status', d.status || 'draft');
+    setVal('wkpc-self-due', d.self_due_on || '');
+    setVal('wkpc-mgr-due', d.manager_due_on || '');
+    setVal('wkpc-dh-due', d.dept_head_due_on || '');
+    setVal('wkpc-cal-due', d.calibration_due_on || '');
+    setVal('wkpc-final-due', d.final_due_on || '');
+    setChecked('wkpc-dhr', d.dept_head_review);
+    setChecked('wkpc-fa', d.require_final_approval);
+    setVal('wkpc-kpiw', d.kpi_weight !== undefined && d.kpi_weight !== null ? d.kpi_weight : 0);
+    setVal('wkpc-compw', d.competency_weight !== undefined && d.competency_weight !== null ? d.competency_weight : 100);
+    setVal('wkpc-cap', d.score_cap !== undefined && d.score_cap !== null ? d.score_cap : 1.2);
+    setVal('wkpc-round', d.score_rounding || 'nearest');
+    var rels = Array.isArray(d.feedback_relations) ? d.feedback_relations : (isEdit ? [] : ['peer']);
+    var relBoxes = form.querySelectorAll('.wkpc-rel-cb');
+    for (var i = 0; i < relBoxes.length; i++) {
+      relBoxes[i].checked = rels.indexOf(relBoxes[i].value) !== -1;
+    }
+    setVal('wkpc-anon', d.feedback_anonymity || 'employee');
+    setVal('wkpc-min', d.feedback_min_responses !== undefined && d.feedback_min_responses !== null ? d.feedback_min_responses : 1);
+    var deptIds = Array.isArray(d.department_ids) ? d.department_ids.map(String) : [];
+    var deptSel = document.getElementById('wkpc-dept');
+    if (deptSel) {
+      for (var j = 0; j < deptSel.options.length; j++) {
+        deptSel.options[j].selected = deptIds.indexOf(deptSel.options[j].value) !== -1;
+      }
+    }
+    setChecked('wkpc-sub', d.include_subdepartments !== undefined ? d.include_subdepartments : true);
+    setVal('wkpc-loc', d.location_id || '');
+    setVal('wkpc-type', d.employment_type || '');
+    setVal('wkpc-hired', d.hired_before || '');
+    var body = dlg.querySelector('.wkpc-body');
+    if (body) body.scrollTop = 0;
+    dlg.showModal();
+  }
+
+  document.addEventListener('click', function(e) {
+    var openBtn = e.target.closest('[data-wkpc-open]');
+    if (openBtn) {
+      e.preventDefault();
+      var payload = null;
+      if (openBtn.dataset.cycle) {
+        try { payload = JSON.parse(openBtn.dataset.cycle); } catch (_) { payload = null; }
+      }
+      openCycleDialog(payload);
+    }
+  });
+
+  document.getElementById('wkpc-dlg-close').addEventListener('click', function() { dlg.close(); });
+  document.getElementById('wkpc-dlg-cancel').addEventListener('click', function() { dlg.close(); });
+  dlg.addEventListener('click', function(e) { if (e.target === dlg) dlg.close(); });
+})();
+</script>

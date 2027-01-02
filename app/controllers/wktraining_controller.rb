@@ -8,6 +8,7 @@
 
 class WktrainingController < WkbaseController
   menu_item :wkhradmin
+  menu_item :wkattendance, :only => [:catalog, :team]
   include WktimeHelper
 
   before_action :require_login
@@ -24,41 +25,137 @@ class WktrainingController < WkbaseController
       return
     end
     @training_tab = 'my' if !@is_hr_admin && @training_tab == 'team'
+    @current_menu_item = (@training_tab == 'admin' ? :wkhradmin : :wkattendance)
 
-    @my_assignments    = WkTrainingAssignment.for_user(User.current.id).includes(:training).order(:due_date)
-    @courses           = WkTraining.active_courses
+    @q = params[:q].to_s.strip
+    @status = params[:status].presence
+    @department_id = params[:department_id].presence
+    @course_id = params[:course_id].presence
+    @mandatory_filter = params[:mandatory].presence
+    @due_from = params[:due_from].presence
+    @due_to = params[:due_to].presence
+    @selected_user_id = @is_hr_admin ? params[:user_id].presence : User.current.id.to_s
+    @show_employee_col = @is_hr_admin && (@selected_user_id.blank? || @selected_user_id.to_i != User.current.id)
+    needle = @q.downcase
+
+    @all_courses = WkTraining.order(:name).to_a
+    @courses = WkTraining.active_courses
     @mandatory_courses = WkTraining.mandatory
-    @my_course_ids     = @my_assignments.map(&:training_id)
-    @my_sessions       = WkTrainingSession.where(:training_id => @my_course_ids, :status => 'scheduled')
-                                          .where('starts_at >= ?', Time.current).includes(:training)
-                                          .order(:starts_at).to_a
-    @my_mandatory      = @my_assignments.select { |a| a.training.present? && a.training.is_mandatory }.to_a
-    @my_completed      = @my_assignments.select { |a| a.status == 'completed' }.to_a
+    @departments = @is_hr_admin ? WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a : []
+    @all_users = @is_hr_admin ? User.active.order(:firstname, :lastname).to_a : []
+    dept_user_ids = (@is_hr_admin && @department_id.present?) ? WkUser.where(:department_id => @department_id).pluck(:user_id) : nil
+
+    my_scope = WkTrainingAssignment.includes(:training, :user).order(:due_date, :id)
+    if @is_hr_admin
+      my_scope = my_scope.where(:user_id => @selected_user_id) if @selected_user_id.present?
+      my_scope = my_scope.where(:user_id => dept_user_ids) unless dept_user_ids.nil?
+    else
+      my_scope = my_scope.where(:user_id => User.current.id)
+    end
+    my_scope = my_scope.where(:training_id => @course_id) if @course_id.present?
+    if @due_from.present?
+      from_date = (Date.parse(@due_from) rescue nil)
+      my_scope = my_scope.where('due_date >= ?', from_date) if from_date.present?
+    end
+    if @due_to.present?
+      to_date = (Date.parse(@due_to) rescue nil)
+      my_scope = my_scope.where('due_date <= ?', to_date) if to_date.present?
+    end
+
+    @my_assignments = my_scope.to_a
+    if @mandatory_filter == '1'
+      @my_assignments = @my_assignments.select { |a| a.training.present? && a.training.is_mandatory }
+    elsif @mandatory_filter == '0'
+      @my_assignments = @my_assignments.select { |a| a.training.nil? || !a.training.is_mandatory }
+    end
+    if @status == 'overdue'
+      @my_assignments = @my_assignments.select(&:overdue?)
+    elsif @status.present?
+      @my_assignments = @my_assignments.select { |a| a.status == @status }
+    end
+    if @q.present?
+      @my_assignments = @my_assignments.select do |a|
+        a.training&.name.to_s.downcase.include?(needle) ||
+          a.training&.code.to_s.downcase.include?(needle) ||
+          a.training&.category.to_s.downcase.include?(needle) ||
+          a.user&.name.to_s.downcase.include?(needle)
+      end
+    end
+
+    @my_assignment_count = @my_assignments.size
+    @my_pages = Paginator.new(@my_assignment_count, per_page_option, params['page'])
+    @my_assignments_page = @my_assignments.slice(@my_pages.offset, @my_pages.per_page) || []
+
+    @my_course_ids = @my_assignments.map(&:training_id).uniq
+    @my_sessions = WkTrainingSession.where(:training_id => @my_course_ids, :status => 'scheduled')
+                                    .where('starts_at >= ?', Time.current).includes(:training)
+                                    .order(:starts_at).to_a
+    if @q.present?
+      @my_sessions = @my_sessions.select do |s|
+        s.training&.name.to_s.downcase.include?(needle) || s.location.to_s.downcase.include?(needle)
+      end
+    end
+    session_ids = @my_sessions.map(&:id)
+    @session_attendee_counts = session_ids.any? ? WkTrainingSessionAttendee.where(:session_id => session_ids).group(:session_id).count : {}
+    trainer_ids = @my_sessions.map(&:trainer_user_id).compact.uniq
+    @session_trainer_names = trainer_ids.any? ? User.where(:id => trainer_ids).pluck(:id, :firstname, :lastname).each_with_object({}) { |(id, f, ln), h| h[id] = "#{f} #{ln}".strip } : {}
+    @my_mandatory = @my_assignments.select { |a| a.training.present? && a.training.is_mandatory }.to_a
+    @my_completed = @my_assignments.select { |a| a.status == 'completed' }.to_a
+    @my_overdue_count = @my_assignments.count { |a| a.overdue? || a.status == 'expired' }
 
     if @is_hr_admin
+      dept_name_filter  = @department_id.present? ? WkCrmEnumeration.where(:id => @department_id).pick(:name).to_s : nil
       @team_user_ids    = User.where(:parent_id => User.current.id).pluck(:id)
       @team_assignments = WkTrainingAssignment.where(:user_id => @team_user_ids).includes(:training, :user).order(:due_date)
-      @all_courses      = WkTraining.order(:name)
-      @all_users        = User.active.order(:firstname, :lastname).to_a
       @completion_by_course = WkTrainingAssignment.completed.group(:training_id).count
       @assigned_by_course   = WkTrainingAssignment.group(:training_id).count
-      @overdue_assignments  = WkTrainingAssignment.pending.where('due_date IS NOT NULL AND due_date < ?', Date.current)
-                                            .includes(:training, :user).order(:due_date).to_a
-      @due_soon_assignments = WkTrainingAssignment.pending.where(:due_date => Date.current..(Date.current + 7))
-                                            .includes(:training, :user).order(:due_date).to_a
+      overdue_scope = WkTrainingAssignment.pending.where('due_date IS NOT NULL AND due_date < ?', Date.current)
+                                          .includes(:training, :user).order(:due_date)
+      overdue_scope = overdue_scope.where(:user_id => dept_user_ids) unless dept_user_ids.nil?
+      overdue_scope = overdue_scope.where(:status => @status) if @status.present?
+      @overdue_assignments = overdue_scope.to_a
+      due_soon_scope = WkTrainingAssignment.pending.where(:due_date => Date.current..(Date.current + 7))
+                                           .includes(:training, :user).order(:due_date)
+      due_soon_scope = due_soon_scope.where(:user_id => dept_user_ids) unless dept_user_ids.nil?
+      due_soon_scope = due_soon_scope.where(:status => @status) if @status.present?
+      @due_soon_assignments = due_soon_scope.to_a
       @compliance_by_department = compliance_by_department
+      if dept_name_filter.present?
+        @compliance_by_department = @compliance_by_department.select { |row| row[:department].to_s == dept_name_filter }
+      end
+      if @q.present?
+        @compliance_by_department = @compliance_by_department.select { |row| row[:department].to_s.downcase.include?(needle) }
+        @overdue_assignments = @overdue_assignments.select do |a|
+          a.user&.name.to_s.downcase.include?(needle) || a.training&.name.to_s.downcase.include?(needle)
+        end
+        @due_soon_assignments = @due_soon_assignments.select do |a|
+          a.user&.name.to_s.downcase.include?(needle) || a.training&.name.to_s.downcase.include?(needle)
+        end
+      end
       mandatory_assignments       = WkTrainingAssignment.where(:training_id => WkTraining.mandatory.pluck(:id))
       @people_with_mandatory      = mandatory_assignments.distinct.count(:user_id)
       @mandatory_assigned_count   = mandatory_assignments.count
       @mandatory_completed_count  = mandatory_assignments.where(:status => 'completed').count
       @compliant_percent          = @mandatory_assigned_count.zero? ? nil : (100 * @mandatory_completed_count) / @mandatory_assigned_count
       @pending_approval_count     = WkTrainingAssignment.where(:approval_state => 'pending').count
-      @pending_completions        = WkTrainingAssignment.where(:approval_state => 'pending')
-                                                       .includes(:user, :training).order(:completed_on).to_a
+      pending_comp_scope = WkTrainingAssignment.where(:approval_state => 'pending').includes(:user, :training).order(:completed_on)
+      pending_comp_scope = pending_comp_scope.where(:user_id => dept_user_ids) unless dept_user_ids.nil?
+      @pending_completions = pending_comp_scope.to_a
+      if @q.present?
+        @pending_completions = @pending_completions.select do |a|
+          a.user&.name.to_s.downcase.include?(needle) || a.training&.name.to_s.downcase.include?(needle)
+        end
+      end
       @upcoming_sessions     = WkTrainingSession.where(:status => 'scheduled').where('starts_at >= ?', Time.current)
                                                 .includes(:training).order(:starts_at).to_a
+      if @q.present?
+        @upcoming_sessions = @upcoming_sessions.select do |s|
+          s.training&.name.to_s.downcase.include?(needle) || s.location.to_s.downcase.include?(needle)
+        end
+      end
       @prerequisites         = WkTraining.where(:active => true, :archived => false).order(:name).to_a
     else
+      @departments = []
       @team_user_ids = []
       @team_assignments = []
       @all_courses = []
@@ -66,7 +163,33 @@ class WktrainingController < WkbaseController
       @completion_by_course = {}
       @assigned_by_course = {}
     end
-    render :index
+    respond_to do |format|
+      format.html { render :index }
+      format.csv do
+        require 'csv'
+        csv_data = CSV.generate(:headers => true) do |csv|
+          csv << ['Employee', 'Course', 'Code', 'Category', 'Delivery', 'Mandatory', 'Status', 'Approval', 'Score', 'Due Date', 'Completed On', 'Expiry Date']
+          @my_assignments.each do |a|
+            delivery = a.training&.delivery.to_s
+            csv << [
+              a.user&.name.to_s,
+              a.training&.name.to_s,
+              a.training&.code.to_s,
+              a.training&.category.to_s,
+              delivery.present? ? l("label_wk_delivery_#{delivery}") : '',
+              a.training&.is_mandatory ? 'Yes' : 'No',
+              a.overdue? ? 'Overdue' : a.status.to_s,
+              a.approval_state.to_s,
+              a.score.to_s,
+              a.due_date&.to_s,
+              a.completed_on&.to_s,
+              a.expiry_date&.to_s
+            ]
+          end
+        end
+        send_data csv_data, :filename => 'training_assignments.csv', :type => 'text/csv; charset=utf-8'
+      end
+    end
   end
 
   # Training catalogue: every active course with its assignment counts.
@@ -269,7 +392,7 @@ class WktrainingController < WkbaseController
     assignment.notes = attrs[:notes]
     if assignment.save
       flash[:notice] = l(:notice_successful_update)
-      redirect_to action: 'completions'
+      redirect_to '/wkuser/training?status=completed'
     else
       flash[:error] = assignment.errors.full_messages.join('<br>')
       @completion = assignment
@@ -333,16 +456,54 @@ class WktrainingController < WkbaseController
       render :employee_show
       return
     end
-    @users = User.active.order(:firstname, :lastname).limit(500).to_a
+    @q = params[:q].to_s.strip
+    @department_id = params[:department_id].presence
+    @status = params[:status].presence
+    @departments = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a
+    scope = User.active.order(:firstname, :lastname)
+    if @department_id.present?
+      dept_user_ids = WkUser.where(:department_id => @department_id).pluck(:user_id)
+      scope = scope.where(:id => dept_user_ids)
+    end
+    @users = scope.limit(500).to_a
+    if @q.present?
+      needle = @q.downcase
+      @users = @users.select do |u|
+        u.name.to_s.downcase.include?(needle) || u.login.to_s.downcase.include?(needle) || u.mail.to_s.downcase.include?(needle)
+      end
+    end
     @assignments = WkTrainingAssignment.includes(:training).order(:user_id, :due_date).to_a
     @by_user = @assignments.group_by(&:user_id)
+    case @status
+    when 'with_assigned'
+      @users = @users.select { |u| (@by_user[u.id] || []).any? }
+    when 'pending'
+      @users = @users.select { |u| (@by_user[u.id] || []).any? { |a| a.status != 'completed' } }
+    when 'completed'
+      @users = @users.select do |u|
+        list = @by_user[u.id] || []
+        list.any? && list.all? { |a| a.status == 'completed' }
+      end
+    end
   end
 
   def sessions
     @training_tab = 'sessions'
     @is_hr_admin = validateERPPermission('A_EMP')
     render_403 unless @is_hr_admin
-    @sessions = WkTrainingSession.includes(:training).order(:starts_at => :desc).to_a
+    @q = params[:q].to_s.strip
+    @course_id = params[:course_id].presence
+    @session_status = params[:status].presence
+    scope = WkTrainingSession.includes(:training).order(:starts_at => :desc)
+    scope = scope.where(:training_id => @course_id) if @course_id.present?
+    scope = scope.where(:status => @session_status) if @session_status.present?
+    @sessions = scope.to_a
+    if @q.present?
+      needle = @q.downcase
+      @sessions = @sessions.select do |s|
+        s.training&.name.to_s.downcase.include?(needle) || s.location.to_s.downcase.include?(needle)
+      end
+    end
     @courses = WkTraining.order(:name).to_a
     render :sessions
   end
@@ -421,7 +582,7 @@ class WktrainingController < WkbaseController
     user_ids = Array(params[:user_ids]).reject(&:blank?).map(&:to_i).uniq
     if course.nil? || user_ids.empty?
       flash[:error] = l(:error_wk_training_assign_invalid)
-      redirect_to action: 'index', t_tab: 'admin'
+      redirect_to(params[:return_to] == 'my' ? '/wkuser/training' : { action: 'index', t_tab: 'admin' })
       return
     end
 
@@ -441,7 +602,7 @@ class WktrainingController < WkbaseController
       end
     end
     flash[:notice] = l(:notice_wk_training_assigned, :created => created, :skipped => skipped)
-    redirect_to action: 'index', t_tab: 'admin'
+    redirect_to(params[:return_to] == 'my' ? '/wkuser/training' : { action: 'index', t_tab: 'admin' })
   end
 
   def update_assignment
@@ -477,7 +638,7 @@ class WktrainingController < WkbaseController
     else
       flash[:error] = assignment.errors.full_messages.join("<br>")
     end
-    redirect_to action: 'index', t_tab: params[:t_tab].presence || 'my'
+    redirect_to(params[:return_to] == 'my' ? '/wkuser/training' : { action: 'index', t_tab: params[:t_tab].presence || 'my' })
   end
 
   def destroy_assignment
@@ -488,7 +649,7 @@ class WktrainingController < WkbaseController
     else
       flash[:error] = l(:notice_not_authorized)
     end
-    redirect_to action: 'index', t_tab: 'admin'
+    redirect_to(params[:return_to] == 'my' ? '/wkuser/training' : { action: 'index', t_tab: 'admin' })
   end
 
   def session_attendees
@@ -497,7 +658,17 @@ class WktrainingController < WkbaseController
       render_403
       return
     end
-    @attendees = WkTrainingSessionAttendee.includes(:user).where(:session_id => @session_row.id).order(:id).to_a
+    @q = params[:q].to_s.strip
+    @attendee_status = params[:status].presence
+    scope = WkTrainingSessionAttendee.includes(:user).where(:session_id => @session_row.id).order(:id)
+    scope = scope.where(:status => @attendee_status) if @attendee_status.present?
+    @attendees = scope.to_a
+    if @q.present?
+      needle = @q.downcase
+      @attendees = @attendees.select do |a|
+        a.user&.name.to_s.downcase.include?(needle) || a.note.to_s.downcase.include?(needle)
+      end
+    end
     @users = User.active.order(:firstname, :lastname).to_a
   end
 
@@ -537,17 +708,6 @@ class WktrainingController < WkbaseController
     redirect_to action: 'session_attendees', id: session_id
   end
 
-  def completions
-    @course_id = params[:course_id].presence
-    @user_id = params[:user_id].presence
-    scope = WkTrainingAssignment.completed.includes(:user, :training).order(:completed_on => :desc, :id => :desc)
-    scope = scope.where(:training_id => @course_id) if @course_id.present?
-    scope = scope.where(:user_id => @user_id) if @user_id.present?
-    @completions = scope.limit(500).to_a
-    @courses = WkTraining.order(:name).to_a
-    @users = User.active.order(:firstname, :lastname).to_a
-  end
-
   def requirement_new
     @courses = WkTraining.where(:active => true, :archived => false).order(:name).to_a
     @departments = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a
@@ -558,7 +718,22 @@ class WktrainingController < WkbaseController
   # Mandatory training rules: a course becomes required for every employee the
   # rule matches; the compliance report reads them.
   def requirements
-    @rules = WkTrainingRequirementRule.includes(:training).order(:id).to_a
+    @q = params[:q].to_s.strip
+    @course_id = params[:course_id].presence
+    @target_kind = params[:target_kind].presence
+    @due_kind = params[:due_kind].presence
+    scope = WkTrainingRequirementRule.includes(:training).order(:id)
+    scope = scope.where(:training_id => @course_id) if @course_id.present?
+    scope = scope.where(:target_kind => @target_kind) if @target_kind.present?
+    scope = scope.where(:due_kind => @due_kind) if @due_kind.present?
+    @rules = scope.to_a
+    if @q.present?
+      needle = @q.downcase
+      @rules = @rules.select do |r|
+        r.name.to_s.downcase.include?(needle) || r.training&.name.to_s.downcase.include?(needle) ||
+          r.target_value.to_s.downcase.include?(needle)
+      end
+    end
     @courses = WkTraining.order(:name).to_a
     @users = User.active.order(:firstname, :lastname).to_a
     @departments = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a

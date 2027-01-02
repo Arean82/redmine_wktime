@@ -9,7 +9,7 @@ class ResourcePlannerParityTest < WktimePagesTestCase
     ensure_issue_fixtures
     @admin = sign_in(create_test_user('rp_parity_admin', true))
     %w[A_EMP A_ATTEND V_REPORT A_PAYRL ADM_ERP A_PLANNER].each { |p| grant_erp_permission(@admin, p) }
-    Setting.plugin_redmine_wktime = (Setting.plugin_redmine_wktime || {}).merge(
+    Setting.plugin_erpmine = (Setting.plugin_erpmine || {}).merge(
       'wktime_enable_time_module' => '1', 'wktime_enable_expense_module' => '1')
   end
 

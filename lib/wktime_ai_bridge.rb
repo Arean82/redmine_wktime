@@ -18,7 +18,7 @@ module WktimeAiBridge
   module_function
 
   def setting(key)
-    (Setting.plugin_redmine_wktime || {})[key]
+    (Setting.plugin_erpmine || {})[key]
   rescue StandardError
     nil
   end
@@ -186,7 +186,7 @@ module WktimeDailyLogGatePatch
 
   def enforce_wktime_daily_log_gate
     return unless User.current.logged?
-    return unless (Setting.plugin_redmine_wktime || {})['wktime_daily_login_gate'].to_s == '1'
+    return unless (Setting.plugin_erpmine || {})['wktime_daily_login_gate'].to_s == '1'
 
     # Only intercept full-page HTML GET navigation. POSTs must never be
     # redirected (that would silently discard submitted form data), and

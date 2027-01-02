@@ -307,6 +307,19 @@ class WkleaveadminController < WkbaseController
 
     @summary = WkLeaveLedgerEntry.summary(@user.id, @leave_type.id, Date.new(year, 12, 31))
     @summary[:used] = taken.sum { |r| WkLeaveRule.request_days(r) }
+    has_opening = entries.any? { |e| e.entry_type == 'opening' }
+    unless has_opening
+      ul = WkUserLeave.where(:user_id => @user.id, :issue_id => @leave_type.id).order(:accrual_on => :desc).first
+      if ul.present?
+        opening = ul.balance.to_f + ul.accrual.to_f
+        @summary[:entitled] += opening
+        @summary[:used] = ul.used.to_f if taken.empty? && entries.empty?
+        if opening > 0
+          @ledger << { :date => ul.accrual_on.to_date, :type => l(:label_wk_opening_balance), :note => 'Balance snapshot', :days => opening, :by => nil }
+        end
+      end
+    end
+    @ledger.sort_by! { |row| row[:date] }
     @summary[:balance] = @summary[:entitled] + @summary[:adjusted] + @summary[:carried] - @summary[:used]
     @summary[:available] = @summary[:balance] - @pending_days
     @policy = WkLeaveRule.policy_for(@user.id, @leave_type.id, Date.current)

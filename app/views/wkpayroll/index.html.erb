@@ -1,7 +1,7 @@
 <% html_title l(:label_payroll) %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayroll/tabs' %>
-<%= javascript_include_tag 'wkpayroll', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'wkpayroll', :plugin => "erpmine" %>
 <style>
   .wkpay-wrap {
     margin: 8px 0 28px;
@@ -284,6 +284,9 @@
 %>
 
 <div class="wkpay-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to 'HR (Admin)', { controller: 'wkleaveadmin', action: 'index' } %> / <%= l(:label_payroll) %>
+  </nav>
   <div class="wkpay-head">
     <div>
       <div class="wkpay-title-row">

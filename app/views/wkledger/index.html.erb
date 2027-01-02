@@ -1,10 +1,14 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= title l(:label_ledger) %>
 <%= render partial: "wkgltransaction/render_accounting_tabs" %>
+<nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+  <%= link_to l(:label_accounting), { controller: 'wkledger', action: 'index' } %> / <%= l(:label_ledger) %>
+</nav>
 
 <% wkaccounting_helper = Object.new.extend(WkaccountingHelper) %>
 <% ledgerType = wkaccounting_helper.getLedgerTypeHash
  ledgerTypeFilter = {'' =>  ""}.merge(ledgerType)
- default_currency = Setting.plugin_redmine_wktime['wktime_currency'].to_s %>
+ default_currency = Setting.plugin_erpmine['wktime_currency'].to_s %>
 <style>
   dialog.wkldg-dlg {
     padding: 0;
@@ -316,7 +320,7 @@
 <% end %>
 
 <div class="wkacc-total">
-	<%= l(:label_total) %>: <%= @ledgers[0].currency unless @ledgers[0].blank? %> <%= html_hours("%.2f" % @totalAmt) %>
+	<%= l(:label_total) %>: <%= default_currency.presence || (@ledgers[0].currency unless @ledgers[0].blank?) %> <%= html_hours("%.2f" % @totalAmt) %>
 </div>
 
 <% if @ledgers.present? %>

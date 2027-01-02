@@ -1,20 +1,43 @@
-<%= stylesheet_link_tag 'wk-time', plugin: "redmine_wktime" %>
-<%= title controller.ItemLabel %>
-
-<div class="autoscroll">
+<% html_title controller.ItemLabel %>
+<%= stylesheet_link_tag 'wk-time', plugin: "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 11l3 3L22 4"></path>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+      </svg>
+      <div>
+        <h1><%= controller.ItemLabel %></h1>
+        <p class="wkinv-subtitle">Surveys assigned to you.</p>
+      </div>
+    </div>
     <% if @survey_perm %>
-        <div class="contextual">
-            <%= link_to sprite_icon('add', controller.newItemLabel), url_for(:controller => @survey_ctrl, :action => "edit", :surveyForType => 'User', :surveyForID => User.current.id), :class => 'icon icon-add' %>
-        </div>
-    <% end %>
-
-    <% if @all_surveys.present? %>
-        <%= render :partial => 'survey_list' %>
-        <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
-        <% other_formats_links do |f| %>
-            <%= f.link_to_with_query_parameters 'CSV', {} %>
+      <div class="wkinv-actions">
+        <%= link_to url_for(:controller => @survey_ctrl, :action => "edit", :surveyForType => 'User', :surveyForID => User.current.id),
+                    :class => 'wkinv-btn-new',
+                    :data => { wkcrm_modal: '1', wkcrm_title: controller.newItemLabel, wkcrm_list_path: '/wksurvey/user_survey' } do %>
+          <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+          <span><%= controller.newItemLabel %></span>
         <% end %>
-    <% else %>
-        <p class="nodata"><%= l(:label_no_data) %></p>
+      </div>
     <% end %>
+  </div>
+
+  <% if @all_surveys.present? %>
+    <%= render :partial => 'survey_list' %>
+    <div class="wkinv-footer-row">
+      <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+      <% other_formats_links do |f| %>
+        <%= f.link_to_with_query_parameters 'CSV', {} %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="wkinv-empty-card">
+      <p class="nodata" style="margin:0;"><%= l(:label_no_data) %></p>
+    </div>
+  <% end %>
 </div>
+<%= render partial: 'wkbase/crm_modal' %>

@@ -1,115 +1,422 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkworkforce/tabs', locals: { :active => 'workload' } %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_workforce_workload) %></h1><div class="rhr-muted rhr-small"><%= @from %> &ndash; <%= @to %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' }, icon: :chevron) %></div>
-</div>
-<%= render partial: 'wkworkforce/filters', locals: { action: 'workload', fields: %i[from to period project] } %>
 
-<section class="rhr-card" aria-labelledby="wf-wl-proj">
-  <h2 id="wf-wl-proj" class="rhr-card-title"><%= l(:label_wk_project_workload) %></h2>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:label_wk_issue_estimates) %></th><th scope="col"><%= l(:label_wk_resource_allocation) %></th><th scope="col"><%= l(:label_wk_time_entries) %></th>
-          <th scope="col"><%= l(:label_project) %></th><th scope="col"><%= l(:label_wk_estimated_h) %></th><th scope="col"><%= l(:label_wk_spent_h) %></th>
-          <th scope="col"><%= l(:label_wk_remaining_estimate_h) %></th><th scope="col"><%= l(:label_wk_overdue_remaining_h) %></th>
-          <th scope="col"><%= l(:label_wk_completion) %></th><th scope="col"><%= l(:label_wk_spent_vs_estimated) %></th>
-          <th scope="col"><%= l(:label_wk_planned_h) %></th><th scope="col"><%= l(:label_wk_assigned_employees) %></th>
-          <th scope="col"><%= l(:label_wk_actual_h) %></th><th scope="col"><%= l(:label_wk_actual_vs_planned) %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @projects_workload.each do |w| %>
+<style>
+  .wkwl-filter-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wkwl-filter-row .wkwf-f { flex: 1 1 150px; }
+  .wkwl-filter-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .wkwl-kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 16px;
+  }
+  @media (max-width: 1100px) { .wkwl-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 680px) { .wkwl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .wkwl-kpi {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--rhr-border, #d9dee6);
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.04));
+  }
+  .wkwl-kpi--blue { background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 8%, var(--rhr-surface, #fff)); }
+  .wkwl-kpi--green { background: color-mix(in srgb, #16a34a 9%, var(--rhr-surface, #fff)); }
+  .wkwl-kpi--purple { background: color-mix(in srgb, #7c3aed 9%, var(--rhr-surface, #fff)); }
+  .wkwl-kpi--sky { background: color-mix(in srgb, #0284c7 9%, var(--rhr-surface, #fff)); }
+  .wkwl-kpi--amber { background: color-mix(in srgb, #d97706 10%, var(--rhr-surface, #fff)); }
+
+  .wkwl-kpi-ico {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkwl-kpi-ico svg { width: 19px; height: 19px; }
+  .wkwl-kpi--blue .wkwl-kpi-ico { background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 15%, transparent); color: var(--rhr-primary, #2f4fbf); }
+  .wkwl-kpi--green .wkwl-kpi-ico { background: color-mix(in srgb, #16a34a 16%, transparent); color: #15803d; }
+  .wkwl-kpi--purple .wkwl-kpi-ico { background: color-mix(in srgb, #7c3aed 16%, transparent); color: #6d28d9; }
+  .wkwl-kpi--sky .wkwl-kpi-ico { background: color-mix(in srgb, #0284c7 16%, transparent); color: #0369a1; }
+  .wkwl-kpi--amber .wkwl-kpi-ico { background: color-mix(in srgb, #d97706 16%, transparent); color: #b45309; }
+
+  .wkwl-kpi-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .wkwl-kpi-lbl {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--rhr-text-muted, #556070);
+    margin-top: 2px;
+  }
+
+  .wkwl-sec-ico {
+    display: inline-flex;
+    align-items: center;
+    color: var(--rhr-primary, #2f4fbf);
+  }
+  .wkwl-sec-ico svg { width: 18px; height: 18px; }
+
+  .wkwl-table thead th.wrap-h {
+    white-space: normal;
+    line-height: 1.25;
+    text-align: center;
+    vertical-align: bottom;
+    padding: 10px 10px;
+  }
+  .wkwl-proj-cell {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+  }
+  .wkwl-proj-ico {
+    color: var(--rhr-primary, #2f4fbf);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .wkwl-proj-ico svg { width: 16px; height: 16px; }
+  .wkwl-ext-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11.5px;
+    font-weight: 500 !important;
+    color: var(--rhr-text-muted, #556070) !important;
+    margin-top: 2px;
+  }
+  .wkwl-ext-link:hover { color: var(--rhr-primary, #2f4fbf) !important; }
+  .wkwl-ext-link svg { width: 11px; height: 11px; }
+
+  .wkwl-trend-lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .wkwl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .wkwl-dot--planned { background: var(--rhr-primary, #2f4fbf); }
+  .wkwl-dot--actual { background: #16a34a; }
+
+  .wkwl-empty-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wkwl-empty-box svg {
+    width: 34px;
+    height: 34px;
+    color: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 45%, var(--rhr-text-muted, #94a3b8));
+    margin-bottom: 10px;
+  }
+  .wkwl-empty-box strong { font-size: 14.5px; color: var(--rhr-text, #1b2230); margin-bottom: 3px; }
+  .wkwl-empty-box span { font-size: 12.5px; }
+
+  .wkwl-dept-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px;
+  }
+  .wkwl-dept-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 160px) minmax(0, 1fr) 60px;
+    align-items: center;
+    gap: 12px;
+  }
+  .wkwl-dept-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wkwl-dept-track {
+    height: 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 12%, var(--rhr-surface-2, #eef1f5));
+    overflow: hidden;
+  }
+  .wkwl-dept-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--rhr-primary, #2f4fbf);
+  }
+  .wkwl-dept-val {
+    text-align: right;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--rhr-text-muted, #556070);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+</style>
+
+<div class="wkwf-wrap">
+  <nav class="wkwf-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' } %> / <%= l(:label_wk_workforce_workload) %>
+  </nav>
+
+  <div class="wkwf-head">
+    <div class="wkwf-head-left">
+      <div class="wkwf-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="6"></line>
+          <line x1="12" y1="20" x2="12" y2="10"></line>
+          <line x1="6" y1="20" x2="6" y2="15"></line>
+        </svg>
+      </div>
+      <div>
+        <h1>Workload Analysis</h1>
+        <p class="wkwf-sub"><%= @from %> &ndash; <%= @to %> &nbsp;&middot;&nbsp; <%= @projects_workload.size %> <%= @projects_workload.size == 1 ? 'project' : 'projects' %></p>
+      </div>
+    </div>
+  </div>
+
+  <%= form_tag({ controller: 'wkworkforce', action: 'workload' }, :method => :get, :class => 'wkwf-filter-card') do %>
+    <div class="wkwl-filter-row">
+      <div class="wkwf-f">
+        <label for="wf_from"><%= l(:label_wk_from) %></label>
+        <%= date_field_tag 'from', @from, :id => 'wf_from' %>
+      </div>
+      <div class="wkwf-f">
+        <label for="wf_to"><%= l(:label_wk_to) %></label>
+        <%= date_field_tag 'to', @to, :id => 'wf_to' %>
+      </div>
+      <div class="wkwf-f">
+        <label for="wf_period"><%= l(:label_wk_view) %></label>
+        <%= select_tag 'period', options_for_select(WkworkforceController::PERIODS.map { |v| [l("label_wk_period_#{v}"), v] }, @period), :id => 'wf_period' %>
+      </div>
+      <div class="wkwf-f">
+        <label for="wf_project"><%= l(:label_wk_wf_project) %></label>
+        <%= select_tag 'project_id', options_for_select([[l(:label_wk_all), '']] + @projects.map { |x| [x.name, x.id] }, @project_id), :id => 'wf_project' %>
+      </div>
+      <div class="wkwl-filter-btns">
+        <%= button_tag(:type => 'submit', :class => 'rhr-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:filter) %><span><%= l(:button_apply) %></span><% end %>
+        <%= link_to l(:button_clear), { controller: 'wkworkforce', action: 'workload' }, :class => 'rhr-btn rhr-btn--ghost' %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="wkwl-kpis">
+    <div class="wkwl-kpi wkwl-kpi--blue">
+      <div class="wkwl-kpi-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+      </div>
+      <div><div class="wkwl-kpi-val"><%= @workload_kpis[:projects] %></div><div class="wkwl-kpi-lbl">Projects</div></div>
+    </div>
+    <div class="wkwl-kpi wkwl-kpi--green">
+      <div class="wkwl-kpi-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+      </div>
+      <div><div class="wkwl-kpi-val"><%= @workload_kpis[:assigned_employees] %></div><div class="wkwl-kpi-lbl">Assigned Employees</div></div>
+    </div>
+    <div class="wkwl-kpi wkwl-kpi--purple">
+      <div class="wkwl-kpi-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+      </div>
+      <div><div class="wkwl-kpi-val"><%= number_with_delimiter(@workload_kpis[:estimated]) %> h</div><div class="wkwl-kpi-lbl">Estimated</div></div>
+    </div>
+    <div class="wkwl-kpi wkwl-kpi--sky">
+      <div class="wkwl-kpi-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+      </div>
+      <div><div class="wkwl-kpi-val"><%= number_with_delimiter(@workload_kpis[:spent]) %> h</div><div class="wkwl-kpi-lbl">Spent</div></div>
+    </div>
+    <div class="wkwl-kpi wkwl-kpi--amber">
+      <div class="wkwl-kpi-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+      </div>
+      <div><div class="wkwl-kpi-val"><%= @workload_kpis[:completion] %>%</div><div class="wkwl-kpi-lbl">Completion</div></div>
+    </div>
+  </div>
+
+  <section class="wkwf-card" aria-labelledby="wf-wl-proj">
+    <div class="wkwf-card-head">
+      <h2 id="wf-wl-proj" class="wkwf-card-title">
+        <span class="wkwl-sec-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+        </span>
+        <span>Project Workload</span>
+        <span class="wkwf-count-pill"><%= @projects_workload.size %></span>
+      </h2>
+    </div>
+    <div class="wkwf-table-wrap">
+      <table class="wkwf-table wkwl-table">
+        <thead>
           <tr>
-            <td><%= w[:issues].size %></td>
-            <td><%= @allocation_counts[w[:project].id].to_i %></td>
-            <td><%= @time_entry_counts[w[:project].id].to_i %></td>
-            <th scope="row"><%= link_to w[:project].name, { controller: 'wkworkforce', action: 'workload_show', id: w[:project].id } %> <%= link_to l(:label_wk_open_in_redmine), project_path(w[:project]) %></th>
-            <td><%= w[:estimated] %></td><td><%= w[:spent] %></td><td><%= w[:remaining] %></td><td><%= w[:overdue] %></td>
-            <td><%= w[:completion] %>%</td><td><%= w[:ratio] %>%</td><td><%= w[:planned] %></td><td><%= w[:assigned] %></td>
-            <td><%= w[:spent] %></td><td><%= w[:actual_vs_planned] %>%</td>
+            <th scope="col"><%= l(:label_project) %></th>
+            <th scope="col" class="wrap-h"><%= l(:label_wk_issue_estimates) %></th>
+            <th scope="col" class="wrap-h"><%= l(:label_wk_resource_allocation) %></th>
+            <th scope="col" class="wrap-h"><%= l(:label_wk_time_entries) %></th>
+            <th scope="col" class="wrap-h"><%= l(:label_wk_estimated_h) %></th>
+            <th scope="col" class="wrap-h"><%= l(:label_wk_spent_h) %></th>
+            <th scope="col" class="wrap-h"><%= l(:label_wk_remaining_estimate_h) %></th>
+            <th scope="col" class="wrap-h"><%= l(:label_wk_overdue_remaining_h) %></th>
+            <th scope="col" class="wrap-h"><%= l(:label_wk_completion) %></th>
+            <th scope="col" class="wrap-h"><%= l(:label_wk_planned_h) %></th>
+            <th scope="col" class="wrap-h"><%= l(:label_wk_assigned_employees) %></th>
+            <th scope="col" class="wrap-h"><%= l(:label_wk_actual_vs_planned) %></th>
           </tr>
-        <% end %>
-        <% if @projects_workload.empty? %>
-          <tr><td colspan="14" class="nodata"><%= l(:label_no_data) %></td></tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
-</section>
+        </thead>
+        <tbody>
+          <% @projects_workload.each do |w| %>
+            <tr>
+              <th scope="row">
+                <div class="wkwl-proj-cell">
+                  <span class="wkwl-proj-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                  </span>
+                  <div>
+                    <%= link_to w[:project].name, { controller: 'wkworkforce', action: 'workload_show', id: w[:project].id } %>
+                    <div>
+                      <%= link_to project_path(w[:project]), :class => 'wkwl-ext-link' do %>
+                        <span><%= l(:label_wk_open_in_redmine) %></span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                      <% end %>
+                    </div>
+                  </div>
+                </div>
+              </th>
+              <td class="ctr"><%= w[:issues].size %></td>
+              <td class="ctr"><%= @allocation_counts[w[:project].id].to_i %></td>
+              <td class="ctr"><%= @time_entry_counts[w[:project].id].to_i %></td>
+              <td class="ctr"><%= w[:estimated] %></td>
+              <td class="ctr"><%= w[:spent] %></td>
+              <td class="ctr"><%= w[:remaining] %></td>
+              <td class="ctr"><%= w[:overdue] %></td>
+              <td class="ctr"><span class="wkwf-pct <%= w[:completion] > 100 ? 'wkwf-pct--over' : (w[:completion] >= 80 ? 'wkwf-pct--full' : 'wkwf-pct--ok') %>"><%= w[:completion] %>%</span></td>
+              <td class="ctr"><%= w[:planned] %></td>
+              <td class="ctr"><%= w[:assigned] %></td>
+              <td class="ctr"><%= w[:actual_vs_planned] %>%</td>
+            </tr>
+          <% end %>
+          <% if @projects_workload.empty? %>
+            <tr><td colspan="12"><div class="wkwf-empty"><strong><%= l(:label_no_data) %></strong></div></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-<section class="rhr-card" aria-labelledby="wf-wl-pva">
-  <h2 id="wf-wl-pva" class="rhr-card-title"><%= l(:label_wk_wf_planned_vs_actual) %></h2>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:label_wk_category) %></th><th scope="col"><%= l(:label_wk_planned_h) %></th><th scope="col"><%= l(:label_wk_actual_h) %></th>
-          <% @projects_workload.each do |w| %><th scope="col"><%= w[:project].name %></th><% end %>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><%= l(:label_wk_planned_h) %></td><td></td><td></td>
-          <% @projects_workload.each do |w| %><td><%= w[:planned] %></td><% end %>
-        </tr>
-        <tr>
-          <td><%= l(:label_wk_actual_h) %></td><td></td><td></td>
-          <% @projects_workload.each do |w| %><td><%= w[:spent] %></td><% end %>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section class="rhr-card" aria-labelledby="wf-wl-est">
-  <h2 id="wf-wl-est" class="rhr-card-title"><%= l(:label_wk_estimated_vs_spent) %></h2>
-  <ul>
-    <% @projects_workload.each do |w| %><li><%= w[:project].name %>: <%= w[:spent] %> / <%= w[:estimated] %></li><% end %>
-  </ul>
-</section>
-
-<section class="rhr-card" aria-labelledby="wf-wl-emp">
-  <h2 id="wf-wl-emp" class="rhr-card-title"><%= l(:label_wk_employee_contribution_actual) %></h2>
-  <ul>
-    <% @employee_contributions.each do |entry| %>
-      <li><%= entry[:name] %>: <%= entry[:hours] %></li>
+  <section class="wkwf-card" aria-labelledby="wf-wl-trend">
+    <div class="wkwf-card-head">
+      <h2 id="wf-wl-trend" class="wkwf-card-title">
+        <span class="wkwl-sec-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+        </span>
+        <span>Project Workload Trend</span>
+      </h2>
+    </div>
+    <% if @trend.any? %>
+      <div class="wkwf-table-wrap">
+        <table class="wkwf-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:label_wk_category) %></th>
+              <% @trend.each do |t| %><th scope="col" class="ctr"><%= t[:week].strftime('%m/%d/%Y') %></th><% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><span class="wkwl-trend-lbl"><span class="wkwl-dot wkwl-dot--planned"></span><%= l(:label_wk_planned_h) %></span></th>
+              <% @trend.each do |t| %><td class="ctr"><%= t[:planned] %></td><% end %>
+            </tr>
+            <tr>
+              <th scope="row"><span class="wkwl-trend-lbl"><span class="wkwl-dot wkwl-dot--actual"></span><%= l(:label_wk_actual_h) %></span></th>
+              <% @trend.each do |t| %><td class="ctr"><%= t[:actual] %></td><% end %>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="wkwf-empty"><%= l(:label_no_data) %></div>
     <% end %>
-  </ul>
-</section>
+  </section>
 
-<section class="rhr-card" aria-labelledby="wf-wl-dept">
-  <h2 id="wf-wl-dept" class="rhr-card-title"><%= l(:label_wk_department_contribution_actual) %></h2>
-  <ul>
-    <% @department_contributions.each do |entry| %>
-      <li><%= entry[:name] %>: <%= entry[:hours] %></li>
-    <% end %>
-  </ul>
-</section>
+  <div class="wkwf-grid-2">
+    <section class="wkwf-card" aria-labelledby="wf-wl-emp">
+      <div class="wkwf-card-head">
+        <h2 id="wf-wl-emp" class="wkwf-card-title">
+          <span class="wkwl-sec-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          </span>
+          <span>Employee Contribution (Actual Hours)</span>
+        </h2>
+      </div>
+      <% max_emp_h = @employee_contributions.map { |e| e[:hours].to_f }.max.to_f %>
+      <% if @employee_contributions.any? %>
+        <div class="wkwl-dept-bars">
+          <% @employee_contributions.each do |entry| %>
+            <% pct = max_emp_h.positive? ? (entry[:hours].to_f / max_emp_h * 100).round(1) : 0 %>
+            <div class="wkwl-dept-row">
+              <div class="wkwl-dept-name"><%= entry[:name] %></div>
+              <div class="wkwl-dept-track"><div class="wkwl-dept-fill" style="width:<%= pct %>%;"></div></div>
+              <div class="wkwl-dept-val"><%= entry[:hours] %> h</div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="wkwl-empty-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          <strong>No data available</strong>
+          <span>There are no actual hours for the selected period.</span>
+        </div>
+      <% end %>
+    </section>
 
-<section class="rhr-card" aria-labelledby="wf-wl-trend">
-  <h2 id="wf-wl-trend" class="rhr-card-title"><%= l(:label_wk_project_workload_trend) %></h2>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:label_wk_category) %></th><th scope="col"><%= l(:label_wk_planned_h) %></th><th scope="col"><%= l(:label_wk_actual_h) %></th>
-          <% @trend.each do |t| %><th scope="col"><%= t[:week].strftime('%m/%d/%Y') %></th><% end %>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><%= l(:label_wk_planned_h) %></td><td></td><td></td>
-          <% @trend.each do |t| %><td><%= t[:planned] %></td><% end %>
-        </tr>
-        <tr>
-          <td><%= l(:label_wk_actual_h) %></td><td></td><td></td>
-          <% @trend.each do |t| %><td><%= t[:actual] %></td><% end %>
-        </tr>
-      </tbody>
-    </table>
+    <section class="wkwf-card" aria-labelledby="wf-wl-dept">
+      <div class="wkwf-card-head">
+        <h2 id="wf-wl-dept" class="wkwf-card-title">
+          <span class="wkwl-sec-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+          </span>
+          <span>Department Contribution (Actual Hours)</span>
+        </h2>
+      </div>
+      <% max_dep_h = @department_contributions.map { |e| e[:hours].to_f }.max.to_f %>
+      <% if @department_contributions.any? %>
+        <div class="wkwl-dept-bars">
+          <% @department_contributions.each do |entry| %>
+            <% pct = max_dep_h.positive? ? (entry[:hours].to_f / max_dep_h * 100).round(1) : 0 %>
+            <div class="wkwl-dept-row">
+              <div class="wkwl-dept-name"><%= entry[:name] %></div>
+              <div class="wkwl-dept-track"><div class="wkwl-dept-fill" style="width:<%= pct %>%;"></div></div>
+              <div class="wkwl-dept-val"><%= entry[:hours] %> h</div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="wkwl-empty-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+          <strong>No data available</strong>
+          <span>There are no actual hours for the selected period.</span>
+        </div>
+      <% end %>
+    </section>
   </div>
-</section>
+</div>

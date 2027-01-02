@@ -24,6 +24,12 @@
   <%= render partial: 'wkexpenseadmin/category_dialog' %>
 
   <div class="wkte-panel">
+    <%= form_tag({ controller: 'wkexpenseadmin', action: 'categories' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'padding:10px 14px; border-bottom:1px solid #e2e8f0;') do %>
+      <div class="rhr-field"><label for="ecat-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'ecat-q' %></div>
+      <div class="rhr-field"><label for="ecat-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Active', 'active'], ['Inactive', 'inactive']], @status_filter.to_s), :id => 'ecat-status' %></div>
+      <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+      <%= link_to l(:button_clear), { controller: 'wkexpenseadmin', action: 'categories' }, :class => 'rhr-btn' %>
+    <% end %>
     <% if @categories.any? %>
       <div class="wkte-table-wrap">
         <table class="wkte-table">

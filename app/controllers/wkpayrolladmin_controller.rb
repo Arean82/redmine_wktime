@@ -6,7 +6,7 @@ class WkpayrolladminController < WkbaseController
   before_action :check_payroll_admin_perm
   # An employee may fetch their own payslip; the record ownership check inside
   # the actions decides who is allowed.
-  skip_before_action :check_payroll_admin_perm, :only => [:payslip_download, :payslip_pdf]
+  skip_before_action :check_payroll_admin_perm, :only => [:payslip_show, :payslip_download, :payslip_pdf]
   # Payslips are mostly driven by machines: the list, one payslip, create /
   # update, delete, reissue, withdraw and the manual lines are also JSON / XML.
   accept_api_auth :payslips, :payslip_show, :payslip_save, :payslip_destroy,
@@ -14,7 +14,9 @@ class WkpayrolladminController < WkbaseController
 
   # ---- Groups ----
   def groups
+    @q = params[:q].to_s.strip
     @groups = WkPayrollGroup.order(:name).to_a
+    @groups = @groups.select { |g| g.name.to_s.downcase.include?(@q.downcase) } if @q.present?
   end
 
   # One payroll group: its periods and exports.
@@ -121,7 +123,12 @@ class WkpayrolladminController < WkbaseController
 
   # ---- Identifiers ----
   def identifiers
-    @identifiers = WkPayrollIdentifier.includes(:user).order(:user_id, :kind).to_a
+    @q = params[:q].to_s.strip
+    @kind = params[:kind].presence
+    scope = WkPayrollIdentifier.includes(:user).order(:user_id, :kind)
+    scope = scope.where(:kind => @kind) if @kind.present?
+    @identifiers = scope.to_a
+    @identifiers = @identifiers.select { |i| i.user&.name.to_s.downcase.include?(@q.downcase) || i.kind.to_s.downcase.include?(@q.downcase) } if @q.present?
     @users = User.active.order(:firstname, :lastname).to_a
   end
 
@@ -145,7 +152,12 @@ class WkpayrolladminController < WkbaseController
 
   # ---- Periods ----
   def periods
-    @periods = WkPayrollPeriod.order(:starts_on => :desc).to_a
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
+    scope = WkPayrollPeriod.order(:starts_on => :desc)
+    scope = scope.where(:status => @status_filter) if @status_filter.present?
+    @periods = scope.to_a
+    @periods = @periods.select { |p| p.name.to_s.downcase.include?(@q.downcase) } if @q.present?
   end
 
   def period_save
@@ -344,7 +356,12 @@ class WkpayrolladminController < WkbaseController
 
   # ---- Runs ----
   def runs
-    @runs = WkPayrollRun.includes(:period).order(:id => :desc).to_a
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
+    scope = WkPayrollRun.includes(:period).order(:id => :desc)
+    scope = scope.where(:status => @status_filter) if @status_filter.present?
+    @runs = scope.to_a
+    @runs = @runs.select { |r| r.period&.name.to_s.downcase.include?(@q.downcase) } if @q.present?
     @periods = WkPayrollPeriod.order(:starts_on => :desc).to_a
   end
 
@@ -648,15 +665,18 @@ class WkpayrolladminController < WkbaseController
 
   # ---- Payroll rule packs ----
   def rule_packs
-    @packs = WkPayrollRulePack.includes(:payroll_group).ordered.to_a
+    @q = params[:q].to_s.strip
+    @packs = WkPayrollRulePack.includes(:payroll_group, :lines).ordered.to_a
+    @packs = @packs.select { |p| p.name.to_s.downcase.include?(@q.downcase) } if @q.present?
     @groups = WkPayrollGroup.order(:name).to_a
     @countries = WkPayslipCountry.order(:country).to_a
+    @components = WkCompensationComponent.ordered.to_a
   end
 
   def rule_pack_edit
     @pack = params[:id].present? ? WkPayrollRulePack.find_by(:id => params[:id]) : WkPayrollRulePack.new
     if @pack.nil?
-      render_403
+      render_404
       return
     end
     load_rule_pack_options
@@ -665,12 +685,15 @@ class WkpayrolladminController < WkbaseController
   def rule_pack_save
     pack = params[:id].present? ? WkPayrollRulePack.find_by(:id => params[:id]) : WkPayrollRulePack.new
     if pack.nil?
-      render_403
+      render_404
       return
     end
     attrs = params[:pack] || {}
-    pack.name = attrs[:name]
-    pack.code = attrs[:code].to_s.strip.presence
+    if pack.new_record?
+      pack.name = attrs[:name]
+      pack.code = attrs[:code].to_s.strip.presence
+      pack.created_by_user_id = User.current.id
+    end
     pack.payroll_group_id = attrs[:payroll_group_id].presence
     pack.country_code = attrs[:country_code].presence
     pack.currency = attrs[:currency].presence
@@ -679,7 +702,6 @@ class WkpayrolladminController < WkbaseController
     pack.priority = attrs[:priority].presence || 0
     pack.active = attrs[:active].to_s != '0'
     pack.description = attrs[:description]
-    pack.created_by_user_id ||= User.current.id
     if pack.save
       save_rule_pack_lines(pack)
       flash[:notice] = l(:notice_successful_update)
@@ -923,7 +945,9 @@ class WkpayrolladminController < WkbaseController
   end
 
   def payslip_templates
+    @q = params[:q].to_s.strip
     @templates = WkPayslipTemplate.order(:name).to_a
+    @templates = @templates.select { |t| t.name.to_s.downcase.include?(@q.downcase) } if @q.present?
     @countries = WkPayslipCountry.order(:country).to_a
     @entities = WkPayslipEntity.order(:name).to_a
   end
@@ -999,7 +1023,9 @@ class WkpayrolladminController < WkbaseController
 
   # ---- Country rules ----
   def payslip_countries
+    @q = params[:q].to_s.strip
     @countries = WkPayslipCountry.order(:country).to_a
+    @countries = @countries.select { |c| c.country.to_s.downcase.include?(@q.downcase) } if @q.present?
   end
 
   # One country's payslip layout settings.
@@ -1147,7 +1173,12 @@ class WkpayrolladminController < WkbaseController
   end
 
   def entities
-    @entities = WkPayslipEntity.order(:name).to_a
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
+    scope = WkPayslipEntity.order(:name)
+    scope = scope.where(:status => @status_filter) if @status_filter.present?
+    @entities = scope.to_a
+    @entities = @entities.select { |e| e.name.to_s.downcase.include?(@q.downcase) } if @q.present?
   end
 
   def entity_new
@@ -1324,6 +1355,10 @@ class WkpayrolladminController < WkbaseController
       line.save
       keep << line.id
     end
-    pack.lines.where.not(:id => keep).destroy_all if keep.any?
+    if keep.any?
+      pack.lines.where.not(:id => keep).destroy_all
+    elsif pack.persisted?
+      pack.lines.destroy_all
+    end
   end
 end

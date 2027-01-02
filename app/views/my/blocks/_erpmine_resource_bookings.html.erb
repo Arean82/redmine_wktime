@@ -1,7 +1,7 @@
 <h3>My Resource Bookings (ERPmine)</h3>
 <%
   issues = Issue.open.where(assigned_to_id: User.current.id).order(:due_date).limit(10)
-  holidays = Setting.plugin_redmine_wktime['wktime_public_holiday'] rescue []
+  holidays = Setting.plugin_erpmine['wktime_public_holiday'] rescue []
 %>
 <% if issues.any? %>
   <table class="list issues">

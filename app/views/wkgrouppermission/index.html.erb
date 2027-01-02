@@ -1,4 +1,25 @@
-<%= title l(:label_group_permission) %>
-<%= render partial: "wkcrmenumeration/render_settings_tabs" %>
-
-<%= render :partial => 'wkgrouppermission/group_edit'%>
+<% html_title l(:label_group_permission) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+      </svg>
+      <div>
+        <h1><%= l(:label_group_permission) %></h1>
+        <p class="wkinv-subtitle">Configure module permissions by user group.</p>
+      </div>
+    </div>
+  </div>
+  <%= render partial: "wkcrmenumeration/render_settings_tabs" %>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;margin:0 0 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;font-size:12.5px;color:#1e3a8a;">
+    <span>
+      <strong>Note:</strong> This tab manages Redmine <strong>Group</strong> module permissions.
+      <% if @groups.blank? %>No Redmine groups exist yet—<%= link_to 'create a group', '/groups/new', style: 'color:#1d4ed8;font-weight:600;' %> to assign permissions here.<% end %>
+    </span>
+    <%= link_to 'HR Role Access →', '/wkaccess', style: 'color:#1d4ed8;font-weight:600;text-decoration:none;white-space:nowrap;' %>
+  </div>
+  <%= render :partial => 'wkgrouppermission/group_edit' %>
+</div>

@@ -1,0 +1,360 @@
+<%
+  settings = Setting.plugin_erpmine || {}
+  fx_base = WkExCurrencyRate.to_iso(local_assigns[:fx_base].presence || WkExCurrencyRate.default_fx_base_iso)
+  show_sync_btn = local_assigns.fetch(:show_sync_btn, false)
+  last_sync_str = settings['wktime_fx_last_sync'].presence || 'Not synced yet'
+  default_currencies = WkExCurrencyRate.default_currencies_list
+  supported_str = settings['wktime_custom_currencies'].presence || default_currencies
+  supported_syms = supported_str.to_s.split(',').map(&:strip).reject(&:blank?)
+  sys_cur = settings['wktime_currency'].to_s.strip
+  supported_syms.unshift(sys_cur) if sys_cur.present? && !supported_syms.include?(sys_cur)
+  supported_syms = supported_syms.uniq
+
+  db_rates = {}
+  db_manual = {}
+  if defined?(WkExCurrencyRate) && WkExCurrencyRate.table_exists?
+    WkExCurrencyRate.where(from_c: WkExCurrencyRate.equivalents(fx_base)).each do |r|
+      iso = WkExCurrencyRate.to_iso(r.to_c)
+      db_rates[iso] = r.ex_rate.to_f
+      db_manual[iso] = (r.respond_to?(:is_manual) && r.is_manual) ? true : false
+    end
+  end
+%>
+<style>
+  .wk-fx-rates-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin: 0 0 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wk-fx-rates-card .wk-cur-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .wk-fx-rates-card .wk-cur-title { font-size: 15px; font-weight: 700; color: #0f172a; }
+  .wk-fx-rates-card .wk-cur-sub { font-size: 12.5px; color: #64748b; margin-top: 2px; }
+  .wk-fx-asof-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .wk-fx-head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  button.wk-fx-sync-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 14px; border-radius: 7px;
+    border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff !important;
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  button.wk-fx-sync-btn:hover { background: #1e40af; border-color: #1e40af; }
+  button.wk-fx-sync-btn:disabled { opacity: 0.6; cursor: wait; }
+  .wk-fx-rate-inp {
+    width: 112px; height: 30px; padding: 0 8px;
+    border: 1px solid #cbd5e1; border-radius: 6px;
+    text-align: right; font-variant-numeric: tabular-nums;
+    font-size: 13px; color: #0f172a; background: #fff; box-sizing: border-box;
+  }
+  .wk-fx-rate-inp:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14); }
+  .wk-fx-rates-card table td label.wk-fx-mode-lbl {
+    float: none !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: center !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    cursor: pointer !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: #334155 !important;
+    white-space: nowrap !important;
+  }
+  .wk-fx-rates-card table td label.wk-fx-mode-lbl input[type="checkbox"] {
+    float: none !important;
+    margin: 0 !important;
+    width: auto !important;
+    height: auto !important;
+  }
+  .wk-fx-rates-card > legend { display: none !important; }
+  .wk-fx-mode-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700;
+  }
+  .wk-fx-mode-badge--auto { background: #eff6ff; color: #1d4ed8; }
+  .wk-fx-mode-badge--manual { background: #fef3c7; color: #b45309; }
+  button.wk-fx-row-save {
+    height: 28px; padding: 0 10px; border-radius: 6px;
+    border: 1px solid #cbd5e1; background: #fff; color: #0f172a;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  button.wk-fx-row-save:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+  button.wk-fx-row-save.is-saved { background: #f0fdf4; border-color: #86efac; color: #15803d; }
+</style>
+
+<fieldset class="box wk-settings-card wk-fx-rates-card">
+  <legend class="rhr-visually-hidden">Exchange Rates</legend>
+  <div class="wk-cur-header">
+    <div>
+      <div class="wk-cur-title">Exchange Rates</div>
+      <div class="wk-cur-sub">
+        Latest exchange rates for supported currencies against <strong id="wk_fx_rates_base_lbl"><%= fx_base %></strong>.
+        <% if show_sync_btn %>
+          <span style="margin-left:8px;color:#475569;">Provider: <strong><%= settings['wktime_fx_provider'].presence || 'frankfurter' %></strong></span>
+        <% end %>
+      </div>
+    </div>
+    <div class="wk-fx-head-actions">
+      <span class="wk-fx-asof-pill" id="wk_fx_asof_pill">
+        As of: <%= last_sync_str %> (<%= fx_base %> = 1.0000)
+      </span>
+      <% if show_sync_btn %>
+        <button type="button" class="wk-fx-sync-btn" id="wk_fx_shared_sync_btn">Sync Rates Now</button>
+      <% end %>
+    </div>
+  </div>
+  <div class="autoscroll">
+    <table class="wk-list-table" id="wk_fx_rates_table">
+      <thead>
+        <tr>
+          <th scope="col" style="width:44px;">#</th>
+          <th scope="col">Currency</th>
+          <th scope="col">Country / Region</th>
+          <th scope="col" style="width:80px;">Code</th>
+          <th scope="col" style="width:140px; text-align:right;">Exchange Rate</th>
+          <th scope="col" style="width:130px; text-align:center;">Mode</th>
+          <th scope="col" style="width:160px;">Last Updated</th>
+          <th scope="col" style="width:84px; text-align:center;">Action</th>
+        </tr>
+      </thead>
+      <tbody id="wk_fx_rates_tbody"></tbody>
+    </table>
+  </div>
+</fieldset>
+
+<script>
+  (function() {
+    var META = <%= WkExCurrencyRate::CURRENCY_META.to_json.html_safe %>;
+
+    var tbody = document.getElementById('wk_fx_rates_tbody');
+    var baseLbl = document.getElementById('wk_fx_rates_base_lbl');
+    var asofPill = document.getElementById('wk_fx_asof_pill');
+    if (!tbody) return;
+
+    var state = {
+      base: <%= fx_base.to_json.html_safe %>,
+      lastSync: <%= last_sync_str.to_json.html_safe %>,
+      rates: <%= db_rates.to_json.html_safe %>,
+      manual: <%= db_manual.to_json.html_safe %>,
+      items: <%= supported_syms.map { |s| { symbol: s } }.to_json.html_safe %>
+    };
+
+    function csrfToken() {
+      var m = document.querySelector('meta[name="csrf-token"]');
+      return m ? m.content : '';
+    }
+
+    function metaFor(it) {
+      if (it.name && it.code) return it;
+      var m = META[it.symbol] || { name: it.symbol, country: '—', code: String(it.symbol || '').toUpperCase() };
+      return { symbol: it.symbol, name: it.name || m.name, country: it.country || m.country, code: it.code || m.code };
+    }
+
+    function render() {
+      if (baseLbl) baseLbl.textContent = state.base;
+      if (asofPill) asofPill.textContent = 'As of: ' + state.lastSync + ' (' + state.base + ' = 1.0000)';
+      tbody.innerHTML = '';
+
+      state.items.forEach(function(raw, idx) {
+        var it = metaFor(raw);
+        var isBase = (it.code === state.base);
+        var isMan = Boolean(state.manual && state.manual[it.code]);
+        var rateVal = isBase ? '1.0000' : (state.rates && state.rates[it.code] != null ? Number(state.rates[it.code]).toFixed(4) : '');
+
+        var tr = document.createElement('tr');
+
+        var tdNum = document.createElement('td');
+        tdNum.textContent = String(idx + 1);
+        tr.appendChild(tdNum);
+
+        var tdName = document.createElement('td');
+        tdName.textContent = it.name;
+        tr.appendChild(tdName);
+
+        var tdCountry = document.createElement('td');
+        tdCountry.textContent = it.country || '—';
+        tr.appendChild(tdCountry);
+
+        var tdCode = document.createElement('td');
+        tdCode.textContent = it.code;
+        tr.appendChild(tdCode);
+
+        var tdRate = document.createElement('td');
+        tdRate.style.textAlign = 'right';
+        var inp = null;
+        if (isBase) {
+          tdRate.style.fontVariantNumeric = 'tabular-nums';
+          tdRate.style.fontWeight = '700';
+          tdRate.textContent = '1.0000';
+        } else {
+          inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'wk-fx-rate-inp';
+          inp.value = rateVal;
+          inp.placeholder = '—';
+          tdRate.appendChild(inp);
+        }
+        tr.appendChild(tdRate);
+
+        var tdMode = document.createElement('td');
+        tdMode.style.textAlign = 'center';
+        var cb = null;
+        if (isBase) {
+          var baseBadge = document.createElement('span');
+          baseBadge.className = 'wk-fx-mode-badge wk-fx-mode-badge--auto';
+          baseBadge.textContent = 'Base';
+          tdMode.appendChild(baseBadge);
+        } else {
+          var lbl = document.createElement('label');
+          lbl.className = 'wk-fx-mode-lbl';
+          cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = isMan;
+          var badge = document.createElement('span');
+          badge.className = 'wk-fx-mode-badge ' + (isMan ? 'wk-fx-mode-badge--manual' : 'wk-fx-mode-badge--auto');
+          badge.textContent = isMan ? 'Manual' : 'Auto';
+          cb.addEventListener('change', function() {
+            badge.className = 'wk-fx-mode-badge ' + (cb.checked ? 'wk-fx-mode-badge--manual' : 'wk-fx-mode-badge--auto');
+            badge.textContent = cb.checked ? 'Manual' : 'Auto';
+          });
+          lbl.appendChild(cb);
+          lbl.appendChild(badge);
+          tdMode.appendChild(lbl);
+        }
+        tr.appendChild(tdMode);
+
+        var tdUpd = document.createElement('td');
+        tdUpd.textContent = state.lastSync;
+        tr.appendChild(tdUpd);
+
+        var tdAct = document.createElement('td');
+        tdAct.style.textAlign = 'center';
+        if (!isBase && inp && cb) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'wk-fx-row-save';
+          btn.textContent = 'Save';
+          btn.addEventListener('click', function() {
+            var num = parseFloat(inp.value);
+            if (isNaN(num) || num <= 0) {
+              alert('Please enter a valid positive exchange rate.');
+              inp.focus();
+              return;
+            }
+            btn.disabled = true;
+            btn.textContent = '...';
+            var body = new URLSearchParams();
+            body.append('from_c', state.base);
+            body.append('to_c', it.code);
+            body.append('ex_rate', String(num));
+            body.append('is_manual', cb.checked ? '1' : '0');
+            fetch('<%= url_for(:controller => "wkexchangerate", :action => "save_rate") %>', {
+              method: 'POST',
+              headers: {
+                'X-CSRF-Token': csrfToken(),
+                'Accept': 'application/json',
+                'Content-Type': 'application/x-www-form-urlencoded'
+              },
+              body: body.toString()
+            }).then(function(r) { return r.json(); }).then(function(data) {
+              btn.disabled = false;
+              if (!data.ok) {
+                btn.textContent = 'Save';
+                alert('Save failed: ' + (data.error || 'Unknown error'));
+                return;
+              }
+              state.rates[it.code] = data.ex_rate;
+              state.manual[it.code] = Boolean(data.is_manual);
+              inp.value = Number(data.ex_rate).toFixed(4);
+              tdUpd.textContent = data.updated_at || state.lastSync;
+              btn.classList.add('is-saved');
+              btn.textContent = 'Saved';
+              setTimeout(function() {
+                btn.classList.remove('is-saved');
+                btn.textContent = 'Save';
+              }, 1600);
+            }).catch(function() {
+              btn.disabled = false;
+              btn.textContent = 'Save';
+              alert('Save failed: network or server error.');
+            });
+          });
+          tdAct.appendChild(btn);
+        } else {
+          tdAct.textContent = '—';
+        }
+        tr.appendChild(tdAct);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    var syncBtn = document.getElementById('wk_fx_shared_sync_btn');
+    if (syncBtn) {
+      syncBtn.addEventListener('click', function() {
+        var orig = syncBtn.textContent;
+        syncBtn.disabled = true;
+        syncBtn.textContent = 'Syncing...';
+        fetch('<%= url_for(:controller => "wkexchangerate", :action => "sync_rates") %>', {
+          method: 'POST',
+          headers: {
+            'X-CSRF-Token': csrfToken(),
+            'Accept': 'application/json'
+          }
+        }).then(function(r) { return r.json(); }).then(function(data) {
+          syncBtn.disabled = false;
+          syncBtn.textContent = orig;
+          if (!data.ok) {
+            alert(data.error || 'Sync failed.');
+            return;
+          }
+          state.base = data.base || state.base;
+          state.rates = data.rates || state.rates;
+          state.lastSync = data.last_sync || state.lastSync;
+          render();
+        }).catch(function() {
+          syncBtn.disabled = false;
+          syncBtn.textContent = orig;
+          alert('Sync failed: network or server error.');
+        });
+      });
+    }
+
+    window.wkFxRatesWidget = {
+      refresh: function(opts) {
+        if (!opts) return;
+        if (opts.base) state.base = opts.base;
+        if (opts.rates) state.rates = opts.rates;
+        if (opts.lastSync) state.lastSync = opts.lastSync;
+        if (opts.items) state.items = opts.items;
+        render();
+      }
+    };
+
+    render();
+  })();
+</script>

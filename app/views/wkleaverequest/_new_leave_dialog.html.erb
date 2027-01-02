@@ -8,9 +8,9 @@
     max-height: calc(100vh - 32px);
     overflow: hidden;
     box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
-    background: #fff;
-    color: #0f172a;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
   }
   dialog.wklr-dlg[open] { display: flex; flex-direction: column; }
   dialog.wklr-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
@@ -20,35 +20,35 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    background: #0b2559;
-    color: #fff;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
     padding: 14px 22px;
     flex-shrink: 0;
   }
   .wklr-title { display: flex; align-items: center; gap: 12px; }
-  .wklr-title h2 { margin: 0; padding: 0; border: 0; font-size: 20px; font-weight: 700; color: #fff; line-height: 1.2; }
+  .wklr-title h2 { margin: 0; padding: 0; border: 0; font-size: 20px; font-weight: 700; color: var(--rhr-on-primary, #fff); line-height: 1.2; }
   .wklr-close {
     width: 30px;
     height: 30px;
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: #fff;
+    color: var(--rhr-on-primary, #fff);
     font-size: 24px;
     line-height: 1;
     cursor: pointer;
     padding: 0;
   }
-  .wklr-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .wklr-close:hover { background: rgba(255, 255, 255, 0.16); }
   .wklr-body { padding: 14px 22px 12px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
   .wklr-fs {
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--rhr-border, #d9dee6);
     border-radius: 10px;
     padding: 16px 20px 20px;
     margin: 0;
-    background: #fff;
+    background: var(--rhr-surface, #fff);
   }
-  .wklr-fs legend { font-size: 15px; font-weight: 700; color: #0f172a; padding: 0 6px; margin: 0; }
+  .wklr-fs legend { font-size: 15px; font-weight: 700; color: var(--rhr-text, #1b2230); padding: 0 6px; margin: 0; }
   .wklr-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -59,41 +59,43 @@
   .wklr-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .wklr-span-2 { grid-column: span 2; }
   @media (max-width: 720px) { .wklr-span-2 { grid-column: auto; } }
-  .wklr-field label { font-size: 13.5px; font-weight: 700; color: #0f172a; margin: 0; }
-  .wklr-req { color: #dc2626; margin-left: 2px; }
+  .wklr-field label { font-size: 13.5px; font-weight: 700; color: var(--rhr-text, #1b2230); margin: 0; }
+  .wklr-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
   .wklr-field input[type="text"],
   .wklr-field input[type="date"],
   .wklr-field select,
   .wklr-field textarea {
     width: 100%;
+    max-width: 100% !important;
     padding: 0 10px;
-    border: 1px solid #94a3b8;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd);
     border-radius: 6px;
-    background: #fff;
+    background: var(--rhr-surface, #fff);
     font-size: 13.5px;
-    color: #0f172a;
+    color: var(--rhr-text, #1b2230);
     box-sizing: border-box;
   }
   .wklr-field input[type="text"],
   .wklr-field input[type="date"],
   .wklr-field select { height: 36px; }
-  .wklr-field input[readonly] { background: #e2e8f0; border-color: #cbd5e1; color: #1e293b; }
+  .wklr-field select { appearance: auto !important; -webkit-appearance: menulist !important; }
+  .wklr-field input[readonly] { background: var(--rhr-surface-2, #f0f2f5); border-color: var(--rhr-border, #d9dee6); color: var(--rhr-text-muted, #556070); }
   .wklr-field textarea { padding: 8px 10px; min-height: 82px; resize: vertical; }
   .wklr-field input:focus,
   .wklr-field select:focus,
   .wklr-field textarea:focus {
     outline: none;
-    border-color: #1d4ed8;
-    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+    border-color: var(--rhr-focus, #2f4fbf);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent);
   }
-  .wklr-hint { font-size: 12px; color: #334155; line-height: 1.35; margin-top: 2px; }
+  .wklr-hint { font-size: 12px; color: var(--rhr-text-muted, #556070); line-height: 1.35; margin-top: 2px; }
   .wklr-available {
     display: flex;
     align-items: center;
     min-height: 36px;
     margin-top: 22px;
     font-size: 14px;
-    color: #0f172a;
+    color: var(--rhr-text, #1b2230);
     gap: 6px;
     flex-wrap: wrap;
   }
@@ -106,47 +108,54 @@
     gap: 12px;
     flex-wrap: wrap;
     padding: 14px 22px;
-    border-top: 1px solid #e2e8f0;
-    background: #fff;
+    border-top: 1px solid var(--rhr-border, #d9dee6);
+    background: var(--rhr-surface, #fff);
     flex-shrink: 0;
   }
   .wklr-foot-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .wklr-calc-out { font-size: 13px; font-weight: 600; color: #334155; }
+  .wklr-foot-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .wklr-calc-out { font-size: 13px; font-weight: 600; color: var(--rhr-text-muted, #556070); }
   dialog.wklr-dlg button.wklr-btn,
   dialog.wklr-dlg button[type="submit"].wklr-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    height: 38px;
-    block-size: 38px;
-    padding: 0 20px;
+    height: 36px;
+    block-size: 36px;
+    padding: 0 18px;
     border-radius: 7px;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
-    border: 1px solid #cbd5e1;
-    background: #fff;
-    background-color: #fff;
-    color: #0f172a;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd);
+    background: var(--rhr-surface, #fff);
+    background-color: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
     cursor: pointer;
     box-shadow: none;
     white-space: nowrap;
   }
-  dialog.wklr-dlg button.wklr-btn:hover { background: #f8fafc; border-color: #94a3b8; }
+  dialog.wklr-dlg button.wklr-btn:hover { background: var(--rhr-surface-hover, #eef1f6); border-color: var(--rhr-border-strong, #b9c1cd); }
   dialog.wklr-dlg button[type="submit"].wklr-btn--primary {
-    border-color: #0b46e5 !important;
-    background: #0b46e5 !important;
-    background-color: #0b46e5 !important;
-    color: #fff !important;
+    border-color: var(--rhr-primary, #2f4fbf) !important;
+    background: var(--rhr-primary, #2f4fbf) !important;
+    background-color: var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-on-primary, #fff) !important;
   }
   dialog.wklr-dlg button[type="submit"].wklr-btn--primary:hover {
-    border-color: #0939ba !important;
-    background: #0939ba !important;
-    background-color: #0939ba !important;
+    border-color: var(--rhr-primary-hover, #243f9e) !important;
+    background: var(--rhr-primary-hover, #243f9e) !important;
+    background-color: var(--rhr-primary-hover, #243f9e) !important;
   }
 </style>
 
-<dialog class="wklr-dlg" id="wklr-new-dlg" aria-labelledby="wklr-new-title">
+<dialog class="wklr-dlg" id="wklr-new-dlg" aria-labelledby="wklr-new-title"
+        data-new-title="<%= h(l(:label_new_leave_request)) %>"
+        data-edit-title="<%= h(l(:label_edit_leave_request)) %>"
+        data-new-submit="<%= h(l(:label_wk_submit_request)) %>"
+        data-edit-submit="<%= h(l(:button_save)) %>"
+        data-default-user-id="<%= User.current.id %>"
+        data-default-user-name="<%= h(User.current.name) %>">
   <div class="wklr-head">
     <div class="wklr-title">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
@@ -178,8 +187,8 @@
             <%= date_field_tag('start_date', nil, :id => 'wklr_start_date', :required => true) %>
           </div>
           <div class="wklr-field">
-            <label for="wklr_start_portion"><%= l(:label_wk_first_day) %></label>
-            <%= select_tag('start_portion', options_for_select([['', l(:label_wk_full_day)], ['am', l(:label_wk_morning)], ['pm', l(:label_wk_afternoon)]]), :id => 'wklr_start_portion') %>
+            <label for="wklr_start_portion"><%= l(:label_wk_first_day) %> (portion)</label>
+            <%= select_tag('start_portion', options_for_select([[l(:label_wk_full_day), ''], [l(:label_wk_morning), 'am'], [l(:label_wk_afternoon), 'pm']]), :id => 'wklr_start_portion') %>
             <div class="wklr-hint"><%= l(:label_wk_first_day_hint) %></div>
           </div>
           <div class="wklr-field">
@@ -188,8 +197,8 @@
           </div>
 
           <div class="wklr-field">
-            <label for="wklr_end_portion"><%= l(:label_wk_last_day) %></label>
-            <%= select_tag('end_portion', options_for_select([['', l(:label_wk_full_day)], ['am', l(:label_wk_morning)], ['pm', l(:label_wk_afternoon)]]), :id => 'wklr_end_portion') %>
+            <label for="wklr_end_portion"><%= l(:label_wk_last_day) %> (portion)</label>
+            <%= select_tag('end_portion', options_for_select([[l(:label_wk_full_day), ''], [l(:label_wk_morning), 'am'], [l(:label_wk_afternoon), 'pm']]), :id => 'wklr_end_portion') %>
             <div class="wklr-hint"><%= l(:label_wk_last_day_hint) %></div>
           </div>
           <div class="wklr-field wklr-span-2">
@@ -204,7 +213,10 @@
         <button type="button" class="wklr-btn" id="wklr_calc_days"><%= l(:label_wk_calculate_days) %></button>
         <span class="wklr-calc-out" id="wklr_calc_out" aria-live="polite"></span>
       </div>
-      <button type="submit" class="wklr-btn wklr-btn--primary" name="submit_S" value="1"><%= l(:label_wk_submit_request) %></button>
+      <div class="wklr-foot-right">
+        <button type="button" class="wklr-btn" data-wklr-close><%= l(:button_cancel) %></button>
+        <button type="submit" class="wklr-btn wklr-btn--primary" id="wklr_submit_btn" name="submit_S" value="1"><%= l(:label_wk_submit_request) %></button>
+      </div>
     </div>
   <% end %>
 </dialog>
@@ -212,15 +224,24 @@
 <script>
   (function() {
     var dlg = document.getElementById('wklr-new-dlg');
-    var typeSel = document.getElementById('wklr_leave_type_id');
+    if (!dlg || dlg.dataset.wklrBound === '1') return;
+    dlg.dataset.wklrBound = '1';
+
+    var titleEl = document.getElementById('wklr-new-title');
+    var submitBtn = document.getElementById('wklr_submit_btn');
+    var reqIdEl = document.getElementById('wklr_lve_req_id');
     var userIdEl = document.getElementById('wklr_user_id');
+    var userNameEl = document.getElementById('wklr_user_name');
+    var typeSel = document.getElementById('wklr_leave_type_id');
     var availEl = document.getElementById('wklr_available_hours');
     var unitEl = document.getElementById('wklr_available_unit');
     var startEl = document.getElementById('wklr_start_date');
+    var startPortionEl = document.getElementById('wklr_start_portion');
     var endEl = document.getElementById('wklr_end_date');
+    var endPortionEl = document.getElementById('wklr_end_portion');
+    var reasonEl = document.getElementById('wklr_leave_reasons');
     var calcBtn = document.getElementById('wklr_calc_days');
     var calcOut = document.getElementById('wklr_calc_out');
-    if (!dlg) return;
 
     function loadAvailable() {
       if (!typeSel || !userIdEl || !availEl || !typeSel.value) return;
@@ -269,15 +290,56 @@
       });
     }
 
+    function openNew() {
+      if (titleEl) titleEl.textContent = dlg.dataset.newTitle || 'New Leave Request';
+      if (submitBtn) submitBtn.textContent = dlg.dataset.newSubmit || 'Submit Request';
+      if (reqIdEl) reqIdEl.value = '';
+      if (userIdEl) userIdEl.value = dlg.dataset.defaultUserId || '';
+      if (userNameEl) userNameEl.value = dlg.dataset.defaultUserName || '';
+      if (typeSel && typeSel.options.length > 0) typeSel.selectedIndex = 0;
+      if (startEl) startEl.value = '';
+      if (endEl) endEl.value = '';
+      if (startPortionEl) startPortionEl.value = '';
+      if (endPortionEl) endPortionEl.value = '';
+      if (reasonEl) reasonEl.value = '';
+      if (calcOut) calcOut.textContent = '';
+      if (availEl) availEl.innerHTML = '';
+      dlg.showModal();
+      loadAvailable();
+    }
+
+    function openEdit(btn) {
+      var d = btn.dataset;
+      if (titleEl) titleEl.textContent = dlg.dataset.editTitle || 'Edit Leave Request';
+      if (submitBtn) submitBtn.textContent = dlg.dataset.editSubmit || 'Save';
+      if (reqIdEl) reqIdEl.value = d.wklrId || '';
+      if (userIdEl) userIdEl.value = d.wklrUserId || dlg.dataset.defaultUserId || '';
+      if (userNameEl) userNameEl.value = d.wklrUserName || dlg.dataset.defaultUserName || '';
+      if (typeSel && d.wklrLeaveTypeId) typeSel.value = d.wklrLeaveTypeId;
+      if (startEl) startEl.value = d.wklrStartDate || '';
+      if (endEl) endEl.value = d.wklrEndDate || '';
+      if (startPortionEl) startPortionEl.value = d.wklrStartPortion || '';
+      if (endPortionEl) endPortionEl.value = d.wklrEndPortion || '';
+      if (reasonEl) reasonEl.value = d.wklrReason || '';
+      if (calcOut) calcOut.textContent = '';
+      if (availEl) availEl.innerHTML = '';
+      dlg.showModal();
+      loadAvailable();
+    }
+
     document.addEventListener('click', function(e) {
       var target = e.target;
       if (!target || !target.closest) return;
-      var openBtn = target.closest('[data-wklr-new-open]');
-      if (openBtn) {
+      var newBtn = target.closest('[data-wklr-new-open]');
+      if (newBtn) {
         e.preventDefault();
-        if (calcOut) calcOut.textContent = '';
-        dlg.showModal();
-        loadAvailable();
+        openNew();
+        return;
+      }
+      var editBtn = target.closest('[data-wklr-edit-open]');
+      if (editBtn) {
+        e.preventDefault();
+        openEdit(editBtn);
         return;
       }
       var closeBtn = target.closest('[data-wklr-close]');

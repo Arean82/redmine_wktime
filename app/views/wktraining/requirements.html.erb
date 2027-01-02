@@ -1,12 +1,38 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_mandatory_training) %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_training_administration), { controller: 'wktraining', action: 'index', t_tab: 'admin' } %> / <%= l(:label_wk_mandatory_training) %>
+    </nav>
+    <h1><%= l(:label_wk_mandatory_training) %></h1>
+  </div>
   <div class="rhr-actions">
     <%= link_to l(:label_wk_new_mandatory_training), { controller: 'wktraining', action: 'requirement_new' }, :class => 'rhr-btn rhr-btn--primary' %>
   </div>
 </div>
 <%= render partial: "wktraining/tabs", locals: { :current => 'mandatory' } %>
+
+<%= form_tag({ controller: 'wktraining', action: 'requirements' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+  <div class="rhr-field">
+    <label for="rtr-req-q"><%= l(:label_wk_search) %></label>
+    <%= search_field_tag 'q', @q, :id => 'rtr-req-q' %>
+  </div>
+  <div class="rhr-field">
+    <label for="rtr-req-course"><%= l(:label_wk_course) %></label>
+    <%= select_tag 'course_id', options_for_select([[l(:label_wk_all), '']] + @courses.map { |c| [c.name, c.id] }, @course_id.to_s), :id => 'rtr-req-course' %>
+  </div>
+  <div class="rhr-field">
+    <label for="rtr-req-scope"><%= l(:label_wk_scope) %></label>
+    <%= select_tag 'target_kind', options_for_select([[l(:label_wk_all), '']] + WkTrainingRequirementRule::TARGET_KINDS.map { |k| [k.tr('_', ' ').capitalize, k] }, @target_kind.to_s), :id => 'rtr-req-scope' %>
+  </div>
+  <div class="rhr-field">
+    <label for="rtr-req-due"><%= l(:label_wk_due_kind) %></label>
+    <%= select_tag 'due_kind', options_for_select([[l(:label_wk_all), '']] + WkTrainingRequirementRule::DUE_KINDS.map { |k| [l("label_wk_due_kind_#{k}"), k] }, @due_kind.to_s), :id => 'rtr-req-due' %>
+  </div>
+  <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+  <%= link_to l(:button_clear), { controller: 'wktraining', action: 'requirements' }, :class => 'rhr-btn' %>
+<% end %>
 
 <p class="rhr-small rhr-muted"><%= l(:label_wk_mandatory_training_intro) %></p>
 

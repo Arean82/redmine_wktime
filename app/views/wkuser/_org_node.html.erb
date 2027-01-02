@@ -1,30 +1,45 @@
-<% children = @by_manager[user.id] || [] %>
-<% wk = user.wk_user %>
-<% depth = @org_depth.to_i %>
-<li>
-  <div class="rhr-tree-row" style="padding-inline-start: <%= 16 + depth * 24 %>px">
-    <%= rhr_icon(:user) %>
-    <span class="rhr-tree-name">
-      <%= link_to user.name, { controller: 'wkuser', action: 'profile', user_id: user.id } %>
-      <% if wk&.position&.name.present? %>
-        <span class="rhr-muted rhr-small">· <%= wk.position.name %></span>
-      <% end %>
-      <% if wk&.department&.name.present? %>
-        <span class="rhr-small"> · <%= wk.department.name %></span>
-      <% end %>
-    </span>
+<%
+  children = @by_manager[user.id] || []
+  wk = user.wk_user
+  name = user.name.to_s
+  initials = name.split.map { |p| p[0].to_s }.first(2).join.upcase
+  initials = '?' if initials.blank?
+  av_cls = user.id.to_i % 4
+  pos = wk&.position&.name.to_s
+  dept = wk&.department&.name.to_s
+  search_text = "#{name} #{pos} #{dept}".downcase
+%>
+<li class="wkoc-node" data-search="<%= h(search_text) %>">
+  <div class="wkoc-card" data-wkoc-card>
+    <div class="wkoc-card-main">
+      <span class="wkoc-avatar wkoc-avatar--<%= av_cls %>" aria-hidden="true"><%= initials %></span>
+      <div class="wkoc-info">
+        <%= link_to name, { controller: 'wkuser', action: 'show', id: user.id }, class: 'wkoc-name' %>
+        <% if pos.present? %>
+          <div class="wkoc-role"><%= pos %></div>
+        <% end %>
+        <% if dept.present? %>
+          <span class="wkoc-dept"><%= dept %></span>
+        <% end %>
+      </div>
+    </div>
     <% if children.any? %>
-      <span class="rhr-small rhr-muted"><%= l(:label_wk_people_count, :count => children.size) %></span>
+      <div class="wkoc-card-foot">
+        <span class="wkoc-reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span><%= l(:label_wk_people_count, :count => children.size) %></span>
+        </span>
+        <button type="button" class="wkoc-toggle" data-wkoc-toggle aria-expanded="true" title="Toggle direct reports" aria-label="Toggle direct reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+      </div>
     <% end %>
   </div>
   <% if children.any? %>
-    <ul class="rhr-tree">
-      <% previous = @org_depth %>
-      <% @org_depth = depth + 1 %>
+    <ul class="wkoc-children">
       <% children.each do |child| %>
         <%= render partial: 'wkuser/org_node', locals: { user: child } %>
       <% end %>
-      <% @org_depth = previous %>
     </ul>
   <% end %>
 </li>

@@ -1,24 +1,30 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<div class="wkinv-table-card">
 <div class="autoscroll">
   <table class="wk-list-table">
     <thead>
       <tr>
         <%= sort_header_tag('name', :caption => l(:label_taxname)) %>
         <%= sort_header_tag('rate', :caption => l(:label_rate)) %>
-        <th scope="col"></th>
+        <th scope="col" style="text-align:center;">Actions</th>
       </tr>
     </thead>
     <tbody>
       <% @tax_entries.each do |entry| %>
+        <% edit_url = {:controller => controller.controller_name, :action => 'edit', :tax_id => entry.id, id: entry.id} %>
+        <% modal_data = { wkcrm_modal: '1', wkcrm_title: "#{l(:button_edit)}: #{entry.name}", wkcrm_list_path: '/wktax' } %>
         <tr>
-          <td><%= link_to entry.name, {:controller => controller.controller_name, :action => 'edit', :tax_id => entry.id, id: entry.id}, :title => l(:button_edit) %></td>
-          <td><%= h entry.rate_pct %> %</td>
-          <td class="actions">
-            <%= link_to sprite_icon('edit'), {:controller => controller.controller_name, :action => 'edit', :tax_id => entry.id, id: entry.id}, :title => l(:button_edit) %>
-            <%= link_to sprite_icon('del'),  {:controller => controller.controller_name, :action => 'destroy', :tax_id => entry.id, id: entry.id, :tab => controller.controller_name}, :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete) %>
+          <td><%= link_to entry.name, edit_url, :class => 'wkinv-name-link', :data => modal_data %></td>
+          <td><%= entry.rate_pct %> %</td>
+          <td style="text-align:center;">
+            <span class="wkinv-act-btns">
+              <%= link_to sprite_icon('edit'), edit_url, 'aria-label' => l(:button_edit), :class => 'wkinv-act-edit', :data => modal_data %>
+              <%= link_to sprite_icon('del'), {:controller => controller.controller_name, :action => 'destroy', :tax_id => entry.id, id: entry.id, :tab => controller.controller_name}, :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, 'aria-label' => l(:button_delete), :class => 'wkinv-act-del' %>
+            </span>
           </td>
         </tr>
       <% end %>
     </tbody>
   </table>
+</div>
 </div>

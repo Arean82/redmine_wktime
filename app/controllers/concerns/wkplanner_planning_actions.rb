@@ -403,8 +403,10 @@ module WkplannerPlanningActions
   # a planner manager, the pending ones to approve or reject.
   def planner_requests
     if request.get?
+      @status_filter = params[:status].presence
       mine = WkPlannerRequest.ordered.where(:requester_id => User.current.id)
                              .or(WkPlannerRequest.ordered.where(:user_id => User.current.id)).to_a
+      mine = mine.select { |r| r.status.to_s == @status_filter } if @status_filter.present?
       approvals = canManagePlannerBookings ? WkPlannerRequest.ordered.pending.to_a : []
       @requests = mine
       @approvals = approvals

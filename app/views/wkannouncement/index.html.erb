@@ -1,6 +1,10 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
   <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_announcements) %>
+    </nav>
     <h1><%= l(:label_wk_announcements) %></h1>
   </div>
   <div class="rhr-actions">
@@ -9,6 +13,14 @@
     <% end %>
   </div>
 </div>
+
+<%= form_tag({ controller: 'wkannouncement', action: 'index' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+  <%= hidden_field_tag 't_tab', @tab %>
+  <div class="rhr-field"><label for="ann-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'ann-q' %></div>
+  <div class="rhr-field"><label for="ann-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Published', 'published'], ['Scheduled', 'scheduled'], ['Draft', 'draft']], @status_filter.to_s), :id => 'ann-status' %></div>
+  <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+  <%= link_to l(:button_clear), { controller: 'wkannouncement', action: 'index', t_tab: @tab }, :class => 'rhr-btn' %>
+<% end %>
 
 <% if @pending_ack.any? %>
   <div class="flash error" style="margin-bottom:12px;"><%= l(:text_wk_announcements_pending_ack, :count => @pending_ack.size) %></div>

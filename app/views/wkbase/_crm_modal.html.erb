@@ -1,0 +1,335 @@
+<style>
+  dialog.wkcrm-modal-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(1080px, calc(100vw - 32px));
+    height: 380px;
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.36);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #0f172a);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    z-index: 10000;
+  }
+  dialog.wkcrm-modal-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkcrm-modal-dlg::backdrop { background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(2px); }
+  .wkcrm-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 18px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+    flex: 0 0 auto;
+  }
+  .wkcrm-modal-head h2 {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 16.5px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-on-primary, #fff) !important;
+    line-height: 1.2 !important;
+  }
+  .wkcrm-modal-close {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--rhr-on-primary, #fff);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .wkcrm-modal-close:hover { background: rgba(255, 255, 255, 0.16); }
+  .wkcrm-modal-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: #f8fafc;
+  }
+  .wkcrm-modal-frame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #f8fafc;
+  }
+  .wkcrm-modal-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #475569;
+    background: rgba(248, 250, 252, 0.92);
+    pointer-events: none;
+  }
+</style>
+
+<dialog id="wkcrm-modal" class="wkcrm-modal-dlg" aria-labelledby="wkcrm-modal-title">
+  <div class="wkcrm-modal-head">
+    <h2 id="wkcrm-modal-title">Edit</h2>
+    <button type="button" class="wkcrm-modal-close" id="wkcrm-modal-close" aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <div class="wkcrm-modal-body">
+    <div class="wkcrm-modal-loading" id="wkcrm-modal-loading">Loading...</div>
+    <iframe id="wkcrm-modal-frame" class="wkcrm-modal-frame" aria-label="Form dialog" src="about:blank"></iframe>
+  </div>
+</dialog>
+
+<script>
+(function() {
+  if (window.__wkcrmModalBound) return;
+  window.__wkcrmModalBound = true;
+
+  var dlg = document.getElementById('wkcrm-modal');
+  var titleEl = document.getElementById('wkcrm-modal-title');
+  var frame = document.getElementById('wkcrm-modal-frame');
+  var loading = document.getElementById('wkcrm-modal-loading');
+  if (!dlg || !frame) return;
+
+  var activeListPath = '';
+  var firstLoadDone = false;
+  var loadingTimer = null;
+  var revealPoll = null;
+  var revealed = false;
+
+  function clearLoadingTimers() {
+    if (loadingTimer) { clearTimeout(loadingTimer); loadingTimer = null; }
+    if (revealPoll) { clearInterval(revealPoll); revealPoll = null; }
+  }
+
+  function showLoadingDelayed() {
+    clearLoadingTimers();
+    loading.style.display = 'none';
+    loadingTimer = setTimeout(function() {
+      if (!revealed && dlg.open) loading.style.display = '';
+    }, 180);
+  }
+
+  function hideLoadingNow() {
+    revealed = true;
+    clearLoadingTimers();
+    loading.style.display = 'none';
+  }
+
+  function normPath(p) {
+    if (!p) return '';
+    while (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
+    return p;
+  }
+
+  function closeModal(reload) {
+    if (dlg.open) dlg.close();
+    clearLoadingTimers();
+    if (activeObserver) { try { activeObserver.disconnect(); } catch (_) {} activeObserver = null; }
+    lastFittedH = 0;
+    dlg.style.height = '';
+    frame.src = 'about:blank';
+    loading.style.display = 'none';
+    revealed = false;
+    activeListPath = '';
+    firstLoadDone = false;
+    if (reload) window.location.reload();
+  }
+
+  var activeObserver = null;
+  var lastFittedH = 0;
+
+  function fitModalHeight(doc) {
+    if (!doc) return;
+    var contentEl = doc.getElementById('content');
+    if (!contentEl) return;
+    var target = contentEl.querySelector('.wknsq-wrap, .wkno-wrap, .wkle-page-wrap, .wkoe-page-wrap, .wkce-page-wrap, .wkrfqe-page-wrap, .wkpe-page-wrap, .wkoe-order-wrap, .wkinv-form-wrap, .ed-root, .wkedit-wrap');
+    var bodyH = 0;
+    if (target) {
+      var targetRect = target.getBoundingClientRect();
+      bodyH = Math.ceil(targetRect.height) + 40;
+    } else {
+      var children = contentEl.children;
+      var maxBottom = 0;
+      var cTop = contentEl.getBoundingClientRect().top;
+      for (var i = 0; i < children.length; i++) {
+        var ch = children[i];
+        var st = doc.defaultView ? doc.defaultView.getComputedStyle(ch) : null;
+        if (st && (st.display === 'none' || st.position === 'fixed' || st.position === 'absolute')) continue;
+        var b = ch.getBoundingClientRect().bottom - cTop;
+        if (b > maxBottom) maxBottom = b;
+      }
+      bodyH = Math.ceil(maxBottom) + 28;
+    }
+    if (bodyH < 120) return;
+    var head = dlg.querySelector('.wkcrm-modal-head');
+    var headH = head ? Math.ceil(head.getBoundingClientRect().height) : 52;
+    var maxH = Math.min(860, window.innerHeight - 44);
+    var nextH = Math.max(220, Math.min(maxH, headH + bodyH));
+    if (Math.abs(nextH - lastFittedH) > 2) {
+      lastFittedH = nextH;
+      dlg.style.height = nextH + 'px';
+    }
+  }
+
+  function withModalParam(rawUrl) {
+    if (!rawUrl) return rawUrl;
+    try {
+      var u = new URL(rawUrl, window.location.origin);
+      if (u.origin !== window.location.origin) return rawUrl;
+      if (!u.searchParams.has('wk_modal')) u.searchParams.set('wk_modal', '1');
+      return u.pathname + u.search + u.hash;
+    } catch (_) {
+      return rawUrl;
+    }
+  }
+
+  var prefetched = {};
+  document.addEventListener('pointerenter', function(e) {
+    var link = e.target && e.target.closest ? e.target.closest('[data-wkcrm-modal]') : null;
+    if (!link) return;
+    var url = withModalParam(link.getAttribute('href') || link.dataset.wkcrmUrl);
+    if (!url || prefetched[url]) return;
+    prefetched[url] = true;
+    var pf = document.createElement('link');
+    pf.rel = 'prefetch';
+    pf.as = 'document';
+    pf.href = url;
+    document.head.appendChild(pf);
+  }, true);
+
+  function injectModalCss(doc) {
+    if (!doc || !doc.head || doc.getElementById('wkcrm-in-modal-style')) return;
+    var st = doc.createElement('style');
+    st.id = 'wkcrm-in-modal-style';
+    st.textContent = [
+      '#top-menu, #header, #main-menu, #footer, #sidebar, .tabs, .rhr-tabs-row, #rhr-hr-tabs,',
+      '#content > h2:first-child, #content > .flash + h2,',
+      '.rhr-breadcrumbs, .wkle-heading, .wkoe-heading, .wkce-heading, .wkrfqe-heading, .wkpe-heading, .wkoe-order-heading, .wkinv-form-heading, .wkedit-head, .wk-tabs, #rhr-sidebar, .rhr-shell-nav,',
+      '#admin-menu, #quick-search, .contextual, #rhr-dock, .wk-floating-timer, .erpmine-toolbar-btn { display: none !important; }',
+      'html, body { background: #f8fafc !important; margin: 0 !important; padding: 0 !important; min-width: 0 !important; height: auto !important; min-height: 0 !important; }',
+      '#wrapper, #main, #content { margin: 0 !important; padding: 0 !important; border: 0 !important; background: #f8fafc !important; height: auto !important; min-height: 0 !important; width: 100% !important; max-width: 100% !important; flex: 0 0 auto !important; }',
+      '#content { padding: 14px 18px 18px !important; box-sizing: border-box !important; }'
+    ].join('\n');
+    doc.head.appendChild(st);
+  }
+
+  function wireCancelLinks(doc) {
+    if (!doc || !activeListPath) return;
+    var links = doc.querySelectorAll('a[href]');
+    for (var i = 0; i < links.length; i++) {
+      var raw = links[i].getAttribute('href') || '';
+      if (raw.indexOf('javascript:') === 0 || raw === '#') continue;
+      try {
+        var u = new URL(links[i].href, window.location.origin);
+        if (u.origin === window.location.origin && normPath(u.pathname) === activeListPath) {
+          links[i].addEventListener('click', function(ev) {
+            ev.preventDefault();
+            closeModal(false);
+          });
+        }
+      } catch (_) {}
+    }
+  }
+
+  function prepareModalDoc(doc) {
+    try {
+      injectModalCss(doc);
+      wireCancelLinks(doc);
+      fitModalHeight(doc);
+      if (window.ResizeObserver) {
+        if (activeObserver) { try { activeObserver.disconnect(); } catch (_) {} }
+        var obsTarget = doc.querySelector('.wknsq-wrap, .wkno-wrap, .wkle-page-wrap, .wkoe-page-wrap, .wkce-page-wrap, .wkrfqe-page-wrap, .wkpe-page-wrap, .wkoe-order-wrap, .wkinv-form-wrap, .ed-root, .wkedit-wrap') || doc.getElementById('content');
+        if (obsTarget) {
+          activeObserver = new ResizeObserver(function() {
+            try { fitModalHeight(doc); } catch (_) {}
+          });
+          activeObserver.observe(obsTarget);
+        }
+      }
+    } catch (_) {}
+  }
+
+  function startEarlyReveal(expectedUrl) {
+    if (revealPoll) { clearInterval(revealPoll); revealPoll = null; }
+    var ticks = 0;
+    revealPoll = setInterval(function() {
+      ticks += 1;
+      if (revealed || ticks > 120 || !dlg.open) {
+        clearInterval(revealPoll);
+        revealPoll = null;
+        return;
+      }
+      try {
+        var doc = frame.contentDocument;
+        var href = frame.contentWindow.location.href || '';
+        if (!doc || !href || href === 'about:blank') return;
+        var content = doc.getElementById('content');
+        if (content && content.children && content.children.length > 0) {
+          prepareModalDoc(doc);
+          hideLoadingNow();
+        }
+      } catch (_) {}
+    }, 25);
+  }
+
+  frame.addEventListener('load', function() {
+    var href = '';
+    var path = '';
+    try {
+      href = frame.contentWindow.location.href || '';
+      path = normPath(frame.contentWindow.location.pathname || '');
+    } catch (_) {
+      hideLoadingNow();
+      return;
+    }
+    if (!href || href === 'about:blank') return;
+
+    if (firstLoadDone && activeListPath && path === activeListPath) {
+      closeModal(true);
+      return;
+    }
+    if (firstLoadDone && path === '/wklead/convert') {
+      var target = href;
+      closeModal(false);
+      window.location.href = target;
+      return;
+    }
+
+    firstLoadDone = true;
+    try {
+      prepareModalDoc(frame.contentDocument);
+      setTimeout(function() { try { fitModalHeight(frame.contentDocument); } catch (_) {} }, 50);
+    } catch (_) {}
+    hideLoadingNow();
+  });
+
+  document.addEventListener('click', function(e) {
+    var link = e.target.closest('[data-wkcrm-modal]');
+    if (!link) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+    e.preventDefault();
+    var targetUrl = link.getAttribute('href') || link.dataset.wkcrmUrl;
+    if (!targetUrl) return;
+    activeListPath = normPath(link.dataset.wkcrmListPath || window.location.pathname);
+    firstLoadDone = false;
+    revealed = false;
+    titleEl.textContent = link.dataset.wkcrmTitle || 'Form';
+    showLoadingDelayed();
+    var modalUrl = withModalParam(targetUrl);
+    frame.src = modalUrl;
+    dlg.showModal();
+    startEarlyReveal(modalUrl);
+  });
+
+  document.getElementById('wkcrm-modal-close').addEventListener('click', function() { closeModal(false); });
+  dlg.addEventListener('click', function(e) { if (e.target === dlg) closeModal(false); });
+  dlg.addEventListener('cancel', function(e) { e.preventDefault(); closeModal(false); });
+})();
+</script>

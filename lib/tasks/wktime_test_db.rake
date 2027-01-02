@@ -18,7 +18,7 @@ namespace :wktime do
       [Date.current.year, Date.current.year + 1].each do |year|
         FullTextSearch::Partition.ensure_created(year)
       end
-      puts 'redmine_wktime: fts_targets partitions present'
+      puts 'erpmine: fts_targets partitions present'
     end
 
     desc 'Creates the two Redmine builtin groups that the schema file does not carry'
@@ -33,12 +33,12 @@ namespace :wktime do
         group.status = 1
         group.save(:validate => false)
       end
-      puts 'redmine_wktime: builtin groups present'
+      puts 'erpmine: builtin groups present'
     end
 
-    desc 'Records the redmine_wktime migrations as applied in the current database'
+    desc 'Records the erpmine migrations as applied in the current database'
     task :mark_migrated => :environment do
-      plugin = Redmine::Plugin.find(:redmine_wktime)
+      plugin = Redmine::Plugin.find(:erpmine)
       schema_migration = ActiveRecord::Base.connection_pool.schema_migration
       existing = schema_migration.versions.map(&:to_s)
       recorded = 0
@@ -48,7 +48,7 @@ namespace :wktime do
         schema_migration.create_version(key)
         recorded += 1
       end
-      puts "redmine_wktime: #{recorded} plugin migration version(s) recorded"
+      puts "erpmine: #{recorded} plugin migration version(s) recorded"
     end
   end
 end

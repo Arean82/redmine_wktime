@@ -1,33 +1,120 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<div class="autoscroll">
-<table class="rhr-table">
-	<thead>
-		<tr>
-			<%= sort_header_tag('user_name', :caption => l(:field_user), class: "lbl-txt-align") %>
-			<%= sort_header_tag('leave_type', :caption => l(:label_leave_type), class: "lbl-txt-align") %>
-			<%= sort_header_tag('start_date', :caption => l(:label_start_date), class: "lbl-txt-align") %>
-			<%= sort_header_tag('end_date', :caption => l(:label_end_date), class: "lbl-txt-align") %>
-			<%= sort_header_tag('submitted_date', :caption => l(:label_submitted_date), class: "lbl-txt-align") %>
-			<%= sort_header_tag('status', :caption => l(:field_status), class: "lbl-txt-align") %>
-			<th scope="col"></th>
-		</tr>
-	</thead>
-	<tbody>
-		<% @leaveReqEntires.each do |entry| %>
-		<% status = getLeaveStatus[entry.try(:status)] %>
-			<tr>
-				<td class="lbl-txt-align"><%= link_to entry.user_name, {:controller => controller_name, :action => 'show', :id => entry.id}, :title => l(:label_wk_work_details) %></td>
-				<td class="lbl-txt-align"><%= wk_leave_type_label(entry) %></td>
-				<td class="lbl-txt-align"><%= entry.startDate %></td>
-				<td class="lbl-txt-align"><%= entry.endDate %></td>
-				<td class="lbl-txt-align"><%= (entry.created_at)&.to_date %></td>
-				<td class="lbl-txt-align colorcode-bg-setup col-status-<%= entry.try(:status) %>"><%= status %></td>
-				<td class="actions">
-					<%= wk_icon_btn(:edit, {:controller => controller_name, :action => 'edit', :id => entry.id,
-						:tab => controller_name}, :title => l(:button_edit)) %>
-				</td>
-			</tr>
-		<% end %>
-	</tbody>
-</table>
+<div class="wklri-table-wrap">
+  <table class="wklri-table">
+    <thead>
+      <tr>
+        <%= sort_header_tag('user_name', :caption => l(:field_user)) %>
+        <%= sort_header_tag('leave_type', :caption => l(:label_leave_type)) %>
+        <%= sort_header_tag('start_date', :caption => l(:label_start_date)) %>
+        <%= sort_header_tag('end_date', :caption => l(:label_end_date)) %>
+        <%= sort_header_tag('submitted_date', :caption => l(:label_submitted_date)) %>
+        <%= sort_header_tag('status', :caption => l(:field_status)) %>
+        <th scope="col" style="text-align:center; width:96px;"><%= l(:label_wk_actions) %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @leaveReqEntires.each do |entry| %>
+        <%
+          st = entry.try(:status).to_s
+          status_label = getLeaveStatus[st].presence || st
+          name = entry.user_name.to_s
+          initials = name.split.map { |p| p[0].to_s }.first(2).join.upcase
+          initials = '?' if initials.blank?
+          av_cls = (entry.user_id.to_i % 4)
+          type_label = wk_leave_type_label(entry).to_s
+          type_down = type_label.downcase
+          type_ico_cls = if type_down.include?('vacation')
+                           'vacation'
+                         elsif type_down.include?('annual')
+                           'annual'
+                         elsif type_down.include?('sick')
+                           'sick'
+                         elsif type_down.include?('personal')
+                           'personal'
+                         else
+                           'default'
+                         end
+          search_hay = "#{name} #{type_label} #{entry.try(:leave_reasons)} #{status_label}"
+        %>
+        <tr data-search="<%= h(search_hay) %>">
+          <td>
+            <div class="wklri-user">
+              <span class="wklri-avatar wklri-avatar--<%= av_cls %>" aria-hidden="true"><%= initials %></span>
+              <%= link_to name, { :controller => controller_name, :action => 'show', :id => entry.id }, :title => l(:label_wk_work_details) %>
+            </div>
+          </td>
+          <td>
+            <span class="wklri-type">
+              <% case type_ico_cls %>
+              <% when 'vacation' %>
+                <svg class="wklri-type-ico--vacation" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+              <% when 'annual' %>
+                <svg class="wklri-type-ico--annual" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <% when 'sick' %>
+                <svg class="wklri-type-ico--sick" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 10h-5V5a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v5H5a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h5v5a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-5h5a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1z"/></svg>
+              <% when 'personal' %>
+                <svg class="wklri-type-ico--personal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <% else %>
+                <svg class="wklri-type-ico--default" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1 14l-3.5-3.5 1.41-1.41L11 13.17l4.59-4.58L17 10l-6 6z"/></svg>
+              <% end %>
+              <span><%= type_label %></span>
+            </span>
+          </td>
+          <td>
+            <span class="wklri-date-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span><%= entry.startDate %></span>
+            </span>
+          </td>
+          <td>
+            <span class="wklri-date-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span><%= entry.endDate %></span>
+            </span>
+          </td>
+          <td>
+            <span class="wklri-date-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span><%= entry.created_at&.to_date %></span>
+            </span>
+          </td>
+          <td>
+            <span class="wklri-pill wklri-pill--<%= st %>">
+              <% if %w[S A].include?(st) %>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <% end %>
+              <span><%= status_label %></span>
+            </span>
+          </td>
+          <td style="text-align:center;">
+            <div class="wklri-row-actions">
+              <%= link_to({ :controller => controller_name, :action => 'edit', :id => entry.id, :tab => controller_name },
+                    :class => 'wklri-icon-btn',
+                    :title => l(:button_edit),
+                    :'aria-label' => l(:button_edit),
+                    :data => {
+                      wklr_edit_open: true,
+                      wklr_id: entry.id,
+                      wklr_user_id: entry.user_id,
+                      wklr_user_name: name,
+                      wklr_leave_type_id: entry.leave_type_id,
+                      wklr_start_date: entry.startDate.to_s,
+                      wklr_end_date: entry.endDate.to_s,
+                      wklr_start_portion: (entry.try(:start_portion).presence || entry.try(:half_day).to_s),
+                      wklr_end_portion: entry.try(:end_portion).to_s,
+                      wklr_reason: entry.try(:leave_reasons).to_s
+                    }) do %>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              <% end %>
+              <%= link_to({ :controller => controller_name, :action => 'show', :id => entry.id },
+                    :class => 'wklri-icon-btn',
+                    :title => l(:label_wk_work_details),
+                    :'aria-label' => l(:label_wk_work_details)) do %>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <% end %>
+            </div>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
 </div>

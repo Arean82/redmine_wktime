@@ -1,11 +1,23 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkattendance/sub_tabs", locals: { active: :my_attendance } %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_attendance_corrections) %></h2><div class="rhr-muted rhr-small"><%= @corrections.size %> <%= @corrections.size == 1 ? "correction" : "corrections" %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_my_attendance), { controller: 'wkmyattendance', action: 'index' } %> / <%= l(:label_wk_attendance_corrections) %>
+    </nav>
+    <h2><%= l(:label_wk_attendance_corrections) %></h2><div class="rhr-muted rhr-small"><%= @corrections.size %> <%= @corrections.size == 1 ? "correction" : "corrections" %></div>
+  </div>
   <div class="rhr-actions">
     <%= wk_btn(l(:label_wk_my_attendance), { controller: 'wkmyattendance', action: 'index' }, icon: :chevron) %>
   </div>
 </div>
+
+<%= form_tag({ controller: 'wkmyattendance', action: 'corrections' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+  <div class="rhr-field"><label for="mac-state"><%= l(:field_status) %></label><%= select_tag 'state', options_for_select([[l(:label_wk_all), ''], ['Pending', 'pending'], ['Approved', 'approved'], ['Rejected', 'rejected']], @state_filter.to_s), :id => 'mac-state' %></div>
+  <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+  <%= link_to l(:button_clear), { controller: 'wkmyattendance', action: 'corrections' }, :class => 'rhr-btn' %>
+<% end %>
 
 <div class="rhr-card">
   <h3 class="rhr-card-title"><%= l(:label_wk_new_correction_request) %></h3>

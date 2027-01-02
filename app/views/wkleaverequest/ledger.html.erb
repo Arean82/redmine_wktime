@@ -1,0 +1,4 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkleaverequest/sub_tabs", locals: { active: :my_leave } %>
+<%= render partial: 'wkleaveadmin/ledger', locals: { admin_mode: false } %>

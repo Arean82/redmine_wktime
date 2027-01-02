@@ -19,11 +19,11 @@
       }
       endLocations = entries.map{ |entry|
         (!entry.id) ? ["",""] : [ entry.e_longitude || "", entry.e_latitude || "", entry.user.name+"\n"+ l(:label_clock_in)+": "+entry.start_time.localtime.strftime('%R')+"\n"+
-        l(:label_clock_out)+": "+(entry.end_time ? entry.end_time.localtime.strftime('%R') : "")+"\n"++"\n"+l(:field_hours)+": "+entry.hours.to_s, "E" ]
+        l(:label_clock_out)+": "+(entry.end_time ? entry.end_time.localtime.strftime('%R') : "")+"\n"+l(:field_hours)+": "+entry.hours.to_s, "E" ]
       }
       locations = startLocations + endLocations
     when "address"
-      locations = entries.map{|entry| [ entry.address.try(:longitude) || "", entry.address.try(:latitude) || "" ]}
+      locations = entries.map{|entry| [ entry.address.try(:longitude) || "", entry.address.try(:latitude) || "", entry.respond_to?(:name) ? entry.name.to_s : "" ]}
     when "assets"
       locations = entries.map{|entry|
       (!entry.inventory_item_id) ? ["",""] :
@@ -33,13 +33,16 @@
       locations = entries.map{|entry|
       (!entry.id) ? ["",""] : [ entry.try(:longitude) || "", entry.try(:latitude) || "", (entry.assigned_user ? entry.assigned_user.name : "")+"\n"+l(:label_start_date_time)+": "+(entry.start_date ? entry.start_date.localtime.strftime("%Y-%m-%d %H:%M:%S") : "")+"\n"+l(:label_end_date_time)+": "+(entry.end_date ? entry.end_date.localtime.strftime("%Y-%m-%d %H:%M:%S") : "")]}
     end
-    locations = [["", ""]] if locations.length == 0
+    locations = [["", ""]] if locations.blank?
+    map_width = width.to_s.strip.presence || '100%'
+    map_height = height.to_s.strip.presence || '520px'
+    map_height = '520px' if map_height.end_with?('%')
 %>
-<div id="mapheader" style="width: <%=width%>; height: <%=height%>;float: left;padding-left: 5px;min-height: 600px;">
-  <div style="text-align: right;padding-top:5px;">
-    <%= link_to l(:button_close), '#', data: { wk_action: 'reset-show-on-map-submit' }, :class => 'fa fa-close' %>
+<div id="mapheader" style="width: <%= map_width %>; box-sizing: border-box;">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+    <span style="font-size:12.5px;font-weight:700;color:#334155;">Map View</span>
+    <%= link_to l(:button_close), '#', data: { wk_action: 'reset-show-on-map-submit' }, :style => 'display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#0f172a;font-size:12px;font-weight:600;text-decoration:none;' %>
   </div>
-  <div id='mapContainer'style="width: inherit; height: inherit;"></div>
+  <div id="mapContainer" style="width:100%;height:<%= map_height %>;min-height:420px;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;position:relative;background:#e2e8f0;"></div>
 </div>
 <%= render partial: "wkgeolocation/location_map", locals: { locations: locations, show_on_map: true } %>
-<div style="clear: both;"></div>

@@ -1,18 +1,14 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkattendance/sub_tabs", locals: { active: (@view == 'team' ? :team_requests : :my_requests) } %>
   <div class="rhr-topbar">
-    <div><h1><%= l(:label_wk_attendance_requests) %></h1></div>
-    <div class="rhr-actions">
-      <%= link_to url_for(controller: 'wkmyattendance', action: 'index'), class: 'rhr-btn' do %>
-        <svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-clock" /></svg><%= l(:label_wk_my_attendance_tab) %>
-      <% end %>
+    <div>
+      <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_attendance_requests) %>
+      </nav>
+      <h1><%= l(:label_wk_attendance_requests) %></h1>
     </div>
   </div>
-  <nav class="rhr-tabs" aria-label="<%= l(:label_wk_attendance_requests) %>">
-    <%= link_to l(:label_wk_my_requests), { controller: 'wkattendancerequests', action: 'requests', :view => 'mine' },
-                'aria-current': (@view == 'mine' ? 'page' : nil) %>
-    <%= link_to l(:label_wk_team_requests), { controller: 'wkattendancerequests', action: 'requests', :view => 'team' },
-                'aria-current': (@view == 'team' ? 'page' : nil) %>
-  </nav>
   <section class="rhr-card" aria-labelledby="rhr-att-req-h">
     <div class="rhr-card-head">
       <h2 id="rhr-att-req-h"><%= @view == 'team' ? l(:label_wk_team_requests) : l(:label_wk_my_requests) %> (<%= @rows.size %>)</h2>

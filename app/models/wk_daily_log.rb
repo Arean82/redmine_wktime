@@ -18,7 +18,7 @@ class WkDailyLog < ActiveRecord::Base
   # Settings -> Logout Configuration, one per line. Each line may end with
   # "|optional" to make it non-mandatory. Falls back to DEFAULT_QUESTIONS.
   def self.configured_questions
-    raw = (Setting.plugin_redmine_wktime['wktime_logout_questions'] rescue nil).to_s
+    raw = (Setting.plugin_erpmine['wktime_logout_questions'] rescue nil).to_s
     lines = raw.split("\n").map(&:strip).reject(&:empty?)
     lines = DEFAULT_QUESTIONS if lines.empty?
 
@@ -76,7 +76,7 @@ class WkDailyLog < ActiveRecord::Base
   end
 
   def self.public_holiday_dates
-    list = (Setting.plugin_redmine_wktime['wktime_public_holiday'] rescue nil)
+    list = (Setting.plugin_erpmine['wktime_public_holiday'] rescue nil)
     return [] unless list.is_a?(Array)
 
     list.map { |holiday| holiday.to_s.split('|').first.to_s.strip }.reject(&:empty?)

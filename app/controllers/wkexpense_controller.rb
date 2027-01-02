@@ -57,7 +57,15 @@ class WkexpenseController < WktimeController
   # Claims shown on the Expenses page: the user's own claims and the claims of
   # direct reports waiting for approval.
   def load_expense_claims
-    @my_claims = WkExpenseReport.where(:user_id => User.current.id).recent.limit(50).to_a
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
+    my_scope = WkExpenseReport.where(:user_id => User.current.id).recent
+    my_scope = my_scope.where(:status => @status_filter) if @status_filter.present?
+    @my_claims = my_scope.limit(50).to_a
+    if @q.present?
+      needle = @q.downcase
+      @my_claims = @my_claims.select { |c| c.title.to_s.downcase.include?(needle) }
+    end
     team_ids = User.where(:parent_id => User.current.id).pluck(:id)
     @team_claims = WkExpenseReport.where(:user_id => team_ids, :status => 'submitted').includes(:user).recent.limit(50).to_a
     mine = WkExpenseReport.where(:user_id => User.current.id)
@@ -328,7 +336,7 @@ private
   end
 
   def setTEProjects(projects)
-    expense_project_ids =  Setting.plugin_redmine_wktime['wkexpense_projects']
+    expense_project_ids =  Setting.plugin_erpmine['wkexpense_projects']
     if(!expense_project_ids.blank? && expense_project_ids != [""])
       #expense_projects = Project.find_all_by_id(expense_project_ids)
       expense_projects = Project.find(expense_project_ids)

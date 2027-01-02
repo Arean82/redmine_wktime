@@ -1,81 +1,92 @@
-<br/>
-<div style="clear:both"></div>
-<div class="autoscroll">
 <% row_index = 1 %>
-
-<table id="paymentTable" class="list time-entries">
-  <thead>
-         <tr>
-			<th scope="col" class="lbl-txt-align"><%= l(:label_invoice_number) %>#</th>
-			<th scope="col" align="center"><%= l(:field_amount) %></th>
-			<th scope="col" align="center"><%= l(:wk_field_balance) %></th>
-			<th scope="col" class="lbl-txt-align"><%= l(:label_txn_payment) + " " + l(:field_amount) %></th>			
-         </tr>
-  </thead>
-   <tbody>
-	<% payableAmount = 0 %>
-	<% 
-		invoiceOrgCurrency = nil
-		currency = nil 
-		creditIssued = false
-	%>
-	<% itemsList.each do |entry| %>
-		<% 
-			#creditIssued = false
-			if entry.class.name == 'WkInvoice'
-				invoiceObj = entry
-				invoiceOrgAmount = getInvoiceOrgAmount(invoiceObj)
-				invoiceAmount = entry.invoice_items.sum(:amount)
-				paidAmount = getPaymentOrgAmount(invoiceObj)
-				next unless invoiceOrgAmount - paidAmount > 0 && invoiceOrgAmount > 0
-				currentPaidAmt = invoiceOrgAmount - paidAmount
-				balanceAmount = invoiceOrgAmount - paidAmount
-				paymentItemId = nil
-				currency = invoiceObj.invoice_items[0].currency
-				invoiceOrgCurrency = invoiceObj.invoice_items[0].original_currency
-			else
-				invoiceObj = entry.invoice
-				invoiceOrgAmount = getInvoiceOrgAmount(invoiceObj)
-				invoiceAmount = invoiceObj.invoice_items.sum(:amount)
-				paidAmount = getPaymentOrgAmount(invoiceObj)
-				balanceAmount = nil
-				balanceAmount = invoiceOrgAmount - paidAmount if invoiceOrgAmount - paidAmount > 0 && invoiceOrgAmount > 0
-				currentPaidAmt = entry.original_amount
-				paymentItemId = entry.id
-				creditIssued = isCreditIssued(entry.id) if !creditIssued
-				currency = invoiceObj.payment_items[0].currency
-				invoiceOrgCurrency = invoiceObj.invoice_items[0].original_currency
-			end
-			payableAmount = payableAmount + currentPaidAmt unless currentPaidAmt.blank?
-		%>
-		<%# currency = invoiceObj.invoice_items[0].currency %>
-		<%= hidden_field_tag "invoice_id#{row_index}", invoiceObj.id %>
-		<%= hidden_field_tag "currency#{row_index}", currency %>
-		<%= hidden_field_tag("payment_item_id#{row_index}",   paymentItemId ) %>
-		<%= hidden_field_tag("credit_issued#{row_index}",   creditIssued ) %>
-		<%= hidden_field_tag("paid_amount#{row_index}",   currentPaidAmt ) %>
-		<%= hidden_field_tag("invoice_no#{row_index}",   invoiceObj.invoice_number ) %>
-		<%= hidden_field_tag("invoice_org_amount#{row_index}",   invoiceOrgAmount ) %>
-		<%= hidden_field_tag("invoice_org_currency#{row_index}",   invoiceOrgCurrency ) %>
-		<tr>
-			<td class="lbl-txt-align"><%=h invoiceObj.invoice_number  %></td>
-			<td align="right"><label align="right"><%= invoiceOrgCurrency %>&nbsp;<%=  html_hours("%.2f" % invoiceOrgAmount) unless invoiceOrgAmount.blank?  %></td></label>
-			<td align="right"><%=  html_hours("%.2f" % balanceAmount) unless balanceAmount.blank? %></td>
-			<td class="lbl-txt-align" headers="amount"><label id="payment_currency"><%= invoiceOrgCurrency %></label><%= text_field_tag "amount#{row_index}",   ("%.2f" % currentPaidAmt) ,:maxlength => 14,  :style => "width:150px;", :disabled => creditIssued, :data => { :wk_action => 'payment-item-total', :wk_table => 'paymentTable', :wk_amount => 'amount', :wk_total => 'payItemtotal' }  %></td>
-		 </tr>	
-		 <% row_index = row_index + 1 %>
-	<% end %>
-	<tr>
-			<td class="lbl-txt-align"></td>
-			<td align="right"></td>
-			<td align="right"><b><%= "Total " %></b></td>
-			<td class="lbl-txt-align" headers="amount"><b><%= invoiceOrgCurrency %>&nbsp;<label id="payItemtotal"><%=h  payableAmount %></label></b></td>
-			<%= hidden_field_tag("tot_pay_amount",   payableAmount ) %>
-		 </tr>	
-   </tbody>
-</table>
+<style>
+  .wkpe-items-wrap { border: 1px solid #cbd5e1; border-radius: 9px; overflow: hidden; }
+  table#paymentTable.wkpe-items-table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13px; }
+  table#paymentTable.wkpe-items-table thead th {
+    background: #eff6ff; color: #1e3a8a; font-size: 12px; font-weight: 700;
+    text-transform: uppercase; padding: 10px 12px; border-bottom: 1px solid #cbd5e1; text-align: left;
+  }
+  table#paymentTable.wkpe-items-table tbody td {
+    padding: 9px 12px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; color: #0f172a;
+  }
+  table#paymentTable.wkpe-items-table tbody tr:last-child td { border-bottom: 0; background: #f8fafc; font-weight: 700; }
+  table#paymentTable.wkpe-items-table input[type="text"] {
+    width: 140px; height: 32px; padding: 0 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; margin-left: 6px;
+  }
+</style>
+<div class="wkpe-items-wrap">
+  <table id="paymentTable" class="wkpe-items-table">
+    <thead>
+      <tr>
+        <th scope="col"><%= l(:label_invoice_number) %>#</th>
+        <th scope="col" style="text-align:right;"><%= l(:field_amount) %></th>
+        <th scope="col" style="text-align:right;"><%= l(:wk_field_balance) %></th>
+        <th scope="col"><%= l(:label_txn_payment) + " " + l(:field_amount) %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% payableAmount = 0 %>
+      <% invoiceOrgCurrency = nil %>
+      <% currency = nil %>
+      <% creditIssued = false %>
+      <% itemsList.each do |entry| %>
+        <%
+          if entry.class.name == 'WkInvoice'
+            invoiceObj = entry
+            invoiceOrgAmount = getInvoiceOrgAmount(invoiceObj)
+            paidAmount = getPaymentOrgAmount(invoiceObj)
+            next unless invoiceOrgAmount - paidAmount > 0 && invoiceOrgAmount > 0
+            currentPaidAmt = invoiceOrgAmount - paidAmount
+            balanceAmount = invoiceOrgAmount - paidAmount
+            paymentItemId = nil
+            currency = invoiceObj.invoice_items[0].currency
+            invoiceOrgCurrency = invoiceObj.invoice_items[0].original_currency
+          else
+            invoiceObj = entry.invoice
+            invoiceOrgAmount = getInvoiceOrgAmount(invoiceObj)
+            paidAmount = getPaymentOrgAmount(invoiceObj)
+            balanceAmount = (invoiceOrgAmount - paidAmount > 0 && invoiceOrgAmount > 0) ? (invoiceOrgAmount - paidAmount) : nil
+            currentPaidAmt = entry.original_amount
+            paymentItemId = entry.id
+            creditIssued = isCreditIssued(entry.id) unless creditIssued
+            currency = invoiceObj.payment_items[0].currency
+            invoiceOrgCurrency = invoiceObj.invoice_items[0].original_currency
+          end
+          payableAmount += currentPaidAmt unless currentPaidAmt.blank?
+        %>
+        <%= hidden_field_tag "invoice_id#{row_index}", invoiceObj.id %>
+        <%= hidden_field_tag "currency#{row_index}", currency %>
+        <%= hidden_field_tag "payment_item_id#{row_index}", paymentItemId %>
+        <%= hidden_field_tag "credit_issued#{row_index}", creditIssued %>
+        <%= hidden_field_tag "paid_amount#{row_index}", currentPaidAmt %>
+        <%= hidden_field_tag "invoice_no#{row_index}", invoiceObj.invoice_number %>
+        <%= hidden_field_tag "invoice_org_amount#{row_index}", invoiceOrgAmount %>
+        <%= hidden_field_tag "invoice_org_currency#{row_index}", invoiceOrgCurrency %>
+        <tr>
+          <td><strong><%= invoiceObj.invoice_number %></strong></td>
+          <td style="text-align:right;"><%= invoiceOrgCurrency %>&nbsp;<%= html_hours("%.2f" % invoiceOrgAmount) unless invoiceOrgAmount.blank? %></td>
+          <td style="text-align:right;"><%= html_hours("%.2f" % balanceAmount) unless balanceAmount.blank? %></td>
+          <td>
+            <label id="payment_currency"><%= invoiceOrgCurrency %></label>
+            <%= text_field_tag "amount#{row_index}", ("%.2f" % currentPaidAmt), :maxlength => 14, :disabled => creditIssued, :data => { :wk_action => 'payment-item-total', :wk_table => 'paymentTable', :wk_amount => 'amount', :wk_total => 'payItemtotal' } %>
+          </td>
+        </tr>
+        <% row_index += 1 %>
+      <% end %>
+      <tr>
+        <td></td>
+        <td></td>
+        <td style="text-align:right;"><%= l(:label_total) %></td>
+        <td>
+          <%= invoiceOrgCurrency %>&nbsp;<span id="payItemtotal"><%= payableAmount %></span>
+          <%= hidden_field_tag "tot_pay_amount", payableAmount %>
+        </td>
+      </tr>
+    </tbody>
+  </table>
 </div>
-<%=h hidden_field_tag("totalrow",  row_index-1 )  %>
-<%= submit_tag l(:button_save), :data => { :wk_action => 'submit-payment-item-form' },  :disabled => creditIssued, :id => 'items_save' %>
-<div style="float:right;">
+<%= hidden_field_tag "totalrow", row_index - 1 %>
+<div class="wkpe-foot">
+  <%= link_to l(:button_cancel), { :controller => controller_name, :action => 'index', :tab => controller_name }, :class => 'wkpe-btn-cancel' %>
+  <%= submit_tag l(:button_save), :data => { :wk_action => 'submit-payment-item-form' }, :disabled => creditIssued, :id => 'items_save', :class => 'wkpe-btn-save' %>
 </div>

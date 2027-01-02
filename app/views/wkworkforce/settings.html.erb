@@ -1,45 +1,437 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%
+  capacity_fields = [
+    ['wf_fully_allocated_percent', l(:field_wk_wf_fully_allocated), 100, 'Employees at or above this % are treated as fully allocated.'],
+    ['wf_underutilized_percent', l(:field_wk_wf_underutilized), 50, 'Employees at or below this % are flagged as underutilized.'],
+    ['wf_overallocation_tolerance', l(:field_wk_wf_tolerance), 0, 'Extra % allowed above 100% before raising an overallocation conflict.'],
+    ['wf_low_logged_percent', l(:field_wk_wf_low_logged), 0, 'Warn when logged hours fall below this % of planned hours (0 disables).']
+  ]
+  extra_capacity_fields = [
+    ['wf_high_logged_percent', l(:field_wk_wf_high_logged), 0, 'Highlight employees logging at or above this % of planned hours (0 disables).']
+  ]
+  planning_fields = [
+    ['wf_conflict_lookahead_days', l(:field_wk_wf_lookahead), 30, 'Default look-ahead window in days for conflict checks.'],
+    ['wf_max_allocation_days', l(:field_wk_wf_max_days), 0, 'Maximum allowed duration of a single allocation in days (0 = unlimited).'],
+    ['wf_team_leave_count', l(:field_wk_wf_team_leave_count), 0, 'Minimum number of people on leave to trigger team alerts (0 disables).'],
+    ['wf_team_leave_percent', l(:field_wk_wf_team_leave_percent), 0, 'Minimum % of team on leave to trigger team alerts (0 disables).'],
+    ['wf_expiring_allocation_days', l(:field_wk_wf_expiring_allocation_days), 30, 'Days before end date to surface expiring allocations.']
+  ]
+  milestone_fields = [
+    ['wf_milestone_window_days', l(:field_wk_wf_milestone_window), 0, 'Days ahead to scan for milestone-window allocations (0 disables).'],
+    ['wf_milestone_min_percent', l(:field_wk_wf_milestone_min), 0, 'Minimum allocation % expected inside the milestone window (0 disables).']
+  ]
+  weight_fields = [
+    ['wf_match_weight_availability', l(:field_wk_wf_weight_availability), 40, 'Score weight for employee availability in Recommend people.'],
+    ['wf_match_weight_position', l(:field_wk_wf_weight_position), 40, 'Score weight for matching job position in Recommend people.'],
+    ['wf_match_weight_skills', l(:field_wk_wf_weight_skills), 20, 'Score weight for matching recorded skills in Recommend people.']
+  ]
+  info_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>'.html_safe
+%>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkworkforce/tabs', locals: { :active => 'settings' } %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_wf_settings) %></h1></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' }, icon: :chevron) %></div>
-</div>
-<%= form_tag({ controller: 'wkworkforce', action: 'settings_save' }, :method => :post) do %>
-  <section class="rhr-card" aria-labelledby="wf-set-capacity">
-    <h2 id="wf-set-capacity" class="rhr-card-title"><%= l(:label_wk_how_capacity_calculated) %></h2>
-    <p class="rhr-muted rhr-small"><%= l(:label_wk_how_capacity_calculated_hint) %></p>
-    <% { 'wf_fully_allocated_percent' => [l(:field_wk_wf_fully_allocated), 100],
-         'wf_underutilized_percent' => [l(:field_wk_wf_underutilized), 50],
-         'wf_overallocation_tolerance' => [l(:field_wk_wf_tolerance), 0],
-         'wf_max_allocation_days' => [l(:field_wk_wf_max_days), 0],
-         'wf_conflict_lookahead_days' => [l(:field_wk_wf_lookahead), 30],
-         'wf_team_leave_count' => [l(:field_wk_wf_team_leave_count), 0],
-         'wf_team_leave_percent' => [l(:field_wk_wf_team_leave_percent), 0],
-         'wf_milestone_window_days' => [l(:field_wk_wf_milestone_window), 0],
-         'wf_milestone_min_percent' => [l(:field_wk_wf_milestone_min), 0],
-         'wf_low_logged_percent' => [l(:field_wk_wf_low_logged), 0],
-         'wf_high_logged_percent' => [l(:field_wk_wf_high_logged), 0],
-         'wf_match_weight_availability' => [l(:field_wk_wf_weight_availability), 40],
-         'wf_match_weight_position' => [l(:field_wk_wf_weight_position), 40],
-         'wf_match_weight_skills' => [l(:field_wk_wf_weight_skills), 20],
-         'wf_expiring_allocation_days' => [l(:field_wk_wf_expiring_allocation_days), 30] }.each do |key, (label, default)| %>
-      <div class="rhr-field">
-        <label for="settings_<%= key %>"><%= label %></label>
-        <%= number_field_tag "settings[#{key}]", @settings[key].presence || default, :min => 0 %>
+
+<style>
+  .wkwfs-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.05));
+    overflow: hidden;
+    margin: 0 0 14px;
+  }
+  .wkwfs-card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--rhr-border, #e5e9f0);
+  }
+  .wkwfs-card-head--blue { background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 8%, var(--rhr-surface, #fff)); }
+  .wkwfs-card-head--green { background: color-mix(in srgb, #16a34a 9%, var(--rhr-surface, #fff)); }
+  .wkwfs-card-head--amber { background: color-mix(in srgb, #d97706 10%, var(--rhr-surface, #fff)); }
+  .wkwfs-card-head--purple { background: color-mix(in srgb, #7c3aed 9%, var(--rhr-surface, #fff)); }
+
+  .wkwfs-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkwfs-ico svg { width: 19px; height: 19px; }
+  .wkwfs-ico--blue { background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 14%, transparent); color: var(--rhr-primary, #2f4fbf); }
+  .wkwfs-ico--green { background: color-mix(in srgb, #16a34a 15%, transparent); color: #15803d; }
+  .wkwfs-ico--amber { background: color-mix(in srgb, #d97706 16%, transparent); color: #b45309; }
+  .wkwfs-ico--purple { background: color-mix(in srgb, #7c3aed 15%, transparent); color: #6d28d9; }
+
+  .wkwfs-card-head h2 {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    color: var(--rhr-text, #1b2230) !important;
+    line-height: 1.2 !important;
+  }
+  .wkwfs-card-head p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    font-style: italic;
+    color: var(--rhr-text-muted, #556070);
+  }
+
+  .wkwfs-row {
+    display: grid;
+    padding: 14px 18px;
+    gap: 0;
+    align-items: end;
+  }
+  .wkwfs-row--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wkwfs-row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wkwfs-row--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wkwfs-row--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .wkwfs-row--sep { border-top: 1px solid var(--rhr-border, #eaedf2); }
+
+  .wkwfs-cell {
+    min-width: 0;
+    padding: 0 16px;
+    border-left: 1px solid var(--rhr-border, #e5e9f0);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .wkwfs-cell:first-child { padding-left: 0; border-left: 0; }
+  .wkwfs-cell:last-child { padding-right: 0; }
+
+  @media (max-width: 1100px) {
+    .wkwfs-row--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 0; }
+    .wkwfs-row--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 0; }
+  }
+  @media (max-width: 720px) {
+    .wkwfs-row--2, .wkwfs-row--3, .wkwfs-row--4, .wkwfs-row--5 {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .wkwfs-cell { padding: 0; border-left: 0; }
+  }
+
+  .wkwfs-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+    line-height: 1.25;
+  }
+  .wkwfs-tip {
+    display: inline-flex;
+    align-items: center;
+    color: var(--rhr-text-muted, #64748b);
+    cursor: help;
+    flex-shrink: 0;
+  }
+  .wkwfs-tip svg { width: 14px; height: 14px; }
+  .wkwfs-tip:hover { color: var(--rhr-primary, #2f4fbf); }
+
+  .wkwfs-cell input[type="number"],
+  .wkwfs-cell select {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 36px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13.5px !important;
+  }
+  .wkwfs-cell select {
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+    padding-right: 24px !important;
+  }
+  .wkwfs-cell input[type="number"]:focus,
+  .wkwfs-cell select:focus {
+    outline: none !important;
+    border-color: var(--rhr-focus, #2f4fbf) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent) !important;
+  }
+
+  .wkwfs-check-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 16px;
+    border-left: 1px solid var(--rhr-border, #e5e9f0);
+  }
+  .wkwfs-check-cell:first-child { padding-left: 0; border-left: 0; }
+  @media (max-width: 720px) { .wkwfs-check-cell { padding: 4px 0; border-left: 0; } }
+  .wkwfs-check-cell input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--rhr-primary, #2f4fbf);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .wkwfs-check-cell label {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--rhr-text, #1b2230);
+    cursor: pointer;
+    margin: 0 !important;
+  }
+
+  .wkwfs-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 10px 2px 4px;
+  }
+  .wkwfs-footer-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wkwfs-footer-note svg {
+    width: 16px;
+    height: 16px;
+    color: var(--rhr-primary, #2f4fbf);
+    flex-shrink: 0;
+  }
+  .wkwfs-footer-btns {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+</style>
+
+<div class="wkwf-wrap">
+  <nav class="wkwf-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_hr), '/wkuser/directory' %> /
+    <%= link_to l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' } %> /
+    <%= l(:label_wk_wf_settings) %>
+  </nav>
+
+  <div class="wkwf-head">
+    <div class="wkwf-head-left">
+      <div class="wkwf-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
       </div>
-    <% end %>
-    <div class="rhr-field"><label for="settings_wf_billable_field_id"><%= l(:field_wk_wf_billable_field) %></label>
-      <%= select_tag 'settings[wf_billable_field_id]', options_for_select(@custom_fields.map { |f| [f.name, f.id] }, @settings['wf_billable_field_id']), :include_blank => true %></div>
-  </section>
-  <section class="rhr-card" aria-labelledby="wf-set-permissions">
-    <h2 id="wf-set-permissions" class="rhr-card-title"><%= l(:label_wk_permissions) %></h2>
-    <div class="rhr-field"><label><%= l(:field_wk_wf_require_membership) %></label>
-      <%= check_box_tag 'settings[wf_require_membership]', '1', @settings['wf_require_membership'].to_s == '1' %></div>
-    <div class="rhr-field"><label><%= l(:field_wk_wf_notify_conflicts) %></label>
-      <%= check_box_tag 'settings[wf_notify_conflicts]', '1', @settings['wf_notify_conflicts'].to_s == '1' %></div>
-  </section>
-  <div class="rhr-actions">
-    <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:check) %><span><%= l(:button_save) %></span><% end %>
+      <div>
+        <h1>Workforce Settings</h1>
+        <p class="wkwf-sub">Configure capacity rules, planning parameters, milestone settings, matching weights and permissions.</p>
+      </div>
+    </div>
   </div>
-<% end %>
+
+  <%= form_tag({ controller: 'wkworkforce', action: 'settings_save' }, :method => :post, :id => 'wkwfs-form') do %>
+    <!-- Capacity Rules -->
+    <section class="wkwfs-card" aria-labelledby="wf-set-capacity">
+      <div class="wkwfs-card-head wkwfs-card-head--blue">
+        <div class="wkwfs-ico wkwfs-ico--blue" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h2 id="wf-set-capacity">Capacity Rules</h2>
+          <p>Thresholds that determine allocation, utilization and workload.</p>
+        </div>
+      </div>
+      <div class="wkwfs-row wkwfs-row--4">
+        <% capacity_fields.each do |key, label, default, hint| %>
+          <div class="wkwfs-cell">
+            <label class="wkwfs-label" for="settings_<%= key %>">
+              <span><%= label %></span>
+              <span class="wkwfs-tip" title="<%= hint %>"><%= info_svg %></span>
+            </label>
+            <%= number_field_tag "settings[#{key}]", @settings[key].presence || default, :id => "settings_#{key}", :min => 0, :data => { :default => default } %>
+          </div>
+        <% end %>
+      </div>
+      <div class="wkwfs-row wkwfs-row--2 wkwfs-row--sep">
+        <% extra_capacity_fields.each do |key, label, default, hint| %>
+          <div class="wkwfs-cell">
+            <label class="wkwfs-label" for="settings_<%= key %>">
+              <span><%= label %></span>
+              <span class="wkwfs-tip" title="<%= hint %>"><%= info_svg %></span>
+            </label>
+            <%= number_field_tag "settings[#{key}]", @settings[key].presence || default, :id => "settings_#{key}", :min => 0, :data => { :default => default } %>
+          </div>
+        <% end %>
+        <div class="wkwfs-cell">
+          <label class="wkwfs-label" for="settings_wf_billable_field_id">
+            <span><%= l(:field_wk_wf_billable_field) %></span>
+            <span class="wkwfs-tip" title="Issue custom field used to identify billable work."><%= info_svg %></span>
+          </label>
+          <%= select_tag 'settings[wf_billable_field_id]', options_for_select(@custom_fields.map { |f| [f.name, f.id] }, @settings['wf_billable_field_id']), :id => 'settings_wf_billable_field_id', :include_blank => true, :data => { :default => '' } %>
+        </div>
+      </div>
+    </section>
+
+    <!-- Planning Parameters -->
+    <section class="wkwfs-card" aria-labelledby="wf-set-planning">
+      <div class="wkwfs-card-head wkwfs-card-head--green">
+        <div class="wkwfs-ico wkwfs-ico--green" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </div>
+        <div>
+          <h2 id="wf-set-planning">Planning Parameters</h2>
+          <p>Time horizons and minimum team requirements.</p>
+        </div>
+      </div>
+      <div class="wkwfs-row wkwfs-row--5">
+        <% planning_fields.each do |key, label, default, hint| %>
+          <div class="wkwfs-cell">
+            <label class="wkwfs-label" for="settings_<%= key %>">
+              <span><%= label %></span>
+              <span class="wkwfs-tip" title="<%= hint %>"><%= info_svg %></span>
+            </label>
+            <%= number_field_tag "settings[#{key}]", @settings[key].presence || default, :id => "settings_#{key}", :min => 0, :data => { :default => default } %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <!-- Milestone Settings -->
+    <section class="wkwfs-card" aria-labelledby="wf-set-milestone">
+      <div class="wkwfs-card-head wkwfs-card-head--amber">
+        <div class="wkwfs-ico wkwfs-ico--amber" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+            <line x1="4" y1="22" x2="4" y2="15"></line>
+          </svg>
+        </div>
+        <div>
+          <h2 id="wf-set-milestone">Milestone Settings</h2>
+          <p>Milestone-related capacity and window.</p>
+        </div>
+      </div>
+      <div class="wkwfs-row wkwfs-row--2">
+        <% milestone_fields.each do |key, label, default, hint| %>
+          <div class="wkwfs-cell">
+            <label class="wkwfs-label" for="settings_<%= key %>">
+              <span><%= label %></span>
+              <span class="wkwfs-tip" title="<%= hint %>"><%= info_svg %></span>
+            </label>
+            <%= number_field_tag "settings[#{key}]", @settings[key].presence || default, :id => "settings_#{key}", :min => 0, :data => { :default => default } %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <!-- Resource Matching Weights -->
+    <section class="wkwfs-card" aria-labelledby="wf-set-weights">
+      <div class="wkwfs-card-head wkwfs-card-head--purple">
+        <div class="wkwfs-ico wkwfs-ico--purple" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14"></line>
+            <line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line>
+            <line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line>
+            <line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </svg>
+        </div>
+        <div>
+          <h2 id="wf-set-weights">Resource Matching Weights</h2>
+          <p>Weights used when matching resources to work.</p>
+        </div>
+      </div>
+      <div class="wkwfs-row wkwfs-row--3">
+        <% weight_fields.each do |key, label, default, hint| %>
+          <div class="wkwfs-cell">
+            <label class="wkwfs-label" for="settings_<%= key %>">
+              <span><%= label %></span>
+              <span class="wkwfs-tip" title="<%= hint %>"><%= info_svg %></span>
+            </label>
+            <%= number_field_tag "settings[#{key}]", @settings[key].presence || default, :id => "settings_#{key}", :min => 0, :data => { :default => default } %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <!-- Permissions -->
+    <section class="wkwfs-card" aria-labelledby="wf-set-permissions">
+      <div class="wkwfs-card-head wkwfs-card-head--blue">
+        <div class="wkwfs-ico wkwfs-ico--blue" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </div>
+        <div>
+          <h2 id="wf-set-permissions"><%= l(:label_wk_permissions) %></h2>
+          <p>Access and notification preferences.</p>
+        </div>
+      </div>
+      <div class="wkwfs-row wkwfs-row--2">
+        <div class="wkwfs-check-cell">
+          <%= check_box_tag 'settings[wf_require_membership]', '1', @settings['wf_require_membership'].to_s == '1', :id => 'settings_wf_require_membership', :data => { :default => '0' } %>
+          <label for="settings_wf_require_membership"><%= l(:field_wk_wf_require_membership) %></label>
+        </div>
+        <div class="wkwfs-check-cell">
+          <%= check_box_tag 'settings[wf_notify_conflicts]', '1', @settings['wf_notify_conflicts'].to_s == '1', :id => 'settings_wf_notify_conflicts', :data => { :default => '0' } %>
+          <label for="settings_wf_notify_conflicts"><%= l(:field_wk_wf_notify_conflicts) %></label>
+        </div>
+      </div>
+    </section>
+
+    <div class="wkwfs-footer">
+      <div class="wkwfs-footer-note">
+        <%= info_svg %>
+        <span>Changes will apply to workforce planning, resource allocation and related analysis.</span>
+      </div>
+      <div class="wkwfs-footer-btns">
+        <button type="button" class="rhr-btn rhr-btn--ghost" id="wkwfs-reset-btn">
+          <%= wk_icon(:refresh) %><span>Reset to Defaults</span>
+        </button>
+        <%= button_tag(:type => 'submit', :class => 'rhr-btn rhr-btn--primary', :name => nil) do %>
+          <%= wk_icon(:check) %><span>Save Settings</span>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<script>
+(function() {
+  var btn = document.getElementById('wkwfs-reset-btn');
+  var form = document.getElementById('wkwfs-form');
+  if (!btn || !form) return;
+  btn.addEventListener('click', function() {
+    form.querySelectorAll('[data-default]').forEach(function(el) {
+      var def = el.getAttribute('data-default');
+      if (el.type === 'checkbox') {
+        el.checked = def === '1';
+      } else {
+        el.value = def;
+      }
+    });
+  });
+})();
+</script>

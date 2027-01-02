@@ -1,0 +1,77 @@
+<div class="wko-footer">
+  <div id="wko-showing">Showing 0 of 0</div>
+  <div class="wko-footer-right">
+    <div class="wko-pager" id="wko-pager"></div>
+    <div class="wko-per-page">
+      <label for="wko-per-page">Rows per page:</label>
+      <select id="wko-per-page">
+        <option value="10" selected>10</option>
+        <option value="20">20</option>
+        <option value="50">50</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    var table = document.getElementById('wko-data-table');
+    if (!table) return;
+    var tbody = table.querySelector('tbody');
+    var allRows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-wko-row="1"]'));
+    var perSel = document.getElementById('wko-per-page');
+    var pager = document.getElementById('wko-pager');
+    var showing = document.getElementById('wko-showing');
+    var page = 1;
+
+    function render() {
+      var per = perSel ? parseInt(perSel.value, 10) || 10 : 10;
+      var total = allRows.length;
+      var pages = Math.max(1, Math.ceil(total / per));
+      if (page > pages) page = pages;
+      var start = (page - 1) * per;
+      var end = Math.min(start + per, total);
+
+      allRows.forEach(function(tr) { tr.style.display = 'none'; });
+      for (var i = start; i < end; i++) {
+        allRows[i].style.display = '';
+        var idxCell = allRows[i].querySelector('.wko-idx');
+        if (idxCell) idxCell.textContent = String(i + 1);
+      }
+
+      if (showing) {
+        showing.textContent = total === 0 ? 'Showing 0 of 0' : ('Showing ' + (start + 1) + ' – ' + end + ' of ' + total);
+      }
+      if (pager) {
+        pager.innerHTML = '';
+        var prev = document.createElement('button');
+        prev.type = 'button';
+        prev.textContent = '<';
+        prev.disabled = page <= 1;
+        prev.addEventListener('click', function() { if (page > 1) { page--; render(); } });
+        pager.appendChild(prev);
+
+        for (var p = 1; p <= pages; p++) {
+          (function(num) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = String(num);
+            if (num === page) b.className = 'is-active';
+            b.addEventListener('click', function() { page = num; render(); });
+            pager.appendChild(b);
+          })(p);
+        }
+
+        var next = document.createElement('button');
+        next.type = 'button';
+        next.textContent = '>';
+        next.disabled = page >= pages;
+        next.addEventListener('click', function() { if (page < pages) { page++; render(); } });
+        pager.appendChild(next);
+      }
+    }
+
+    if (perSel) perSel.addEventListener('change', function() { page = 1; render(); });
+    render();
+  })();
+</script>

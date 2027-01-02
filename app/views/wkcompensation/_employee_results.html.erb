@@ -1,0 +1,97 @@
+<%
+  matched_users = local_assigns[:users] || []
+  current_map = local_assigns[:current] || {}
+%>
+<style>
+  .wkcr-wrap {
+    overflow-x: auto;
+    border: 1px solid #dbe4f0;
+    border-radius: 9px;
+    background: #fff;
+  }
+  table.wkcr-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 14px;
+    background: #fff;
+    min-width: 620px;
+  }
+  table.wkcr-table thead th {
+    background: #eaf1fc;
+    color: #0f172a;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 10px 16px;
+    border-bottom: 1px solid #cbd5e1;
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.wkcr-table tbody td {
+    padding: 11px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  table.wkcr-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkcr-table tbody tr:hover td { background: #f8fbff; }
+  .wkcr-emp { display: flex; align-items: center; gap: 12px; }
+  .wkcr-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #edf4ff;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkcr-avatar svg { width: 17px; height: 17px; }
+  .wkcr-emp a { color: #1d4ed8; font-weight: 600; text-decoration: none; }
+  .wkcr-emp a:hover { text-decoration: underline; }
+  .wkcr-structure { font-size: 12.5px; color: #64748b; display: block; margin-top: 1px; }
+  .wkcr-empty { text-align: center; padding: 22px 16px; color: #475569; font-size: 13.5px; }
+</style>
+
+<% if matched_users.any? %>
+  <div class="wkcr-wrap">
+    <table class="wkcr-table">
+      <thead>
+        <tr>
+          <th scope="col" style="padding-left:58px;"><%= l(:label_employee) %></th>
+          <th scope="col" style="width:140px;"><%= l(:label_wk_comp_basis) %></th>
+          <th scope="col" style="width:140px;"><%= l(:field_wk_amount) %></th>
+          <th scope="col" style="width:110px;"><%= l(:label_wk_comp_currency) %></th>
+          <th scope="col" style="width:160px;"><%= l(:label_wk_comp_effective_from) %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% matched_users.each do |u| %>
+          <% rev = current_map[u.id] %>
+          <tr>
+            <td>
+              <div class="wkcr-emp">
+                <span class="wkcr-avatar" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                </span>
+                <div>
+                  <%= link_to u.name, { controller: 'wkcompensation', action: 'employee_revisions', employee_id: u.id } %>
+                  <% if rev&.structure&.name.present? %>
+                    <span class="wkcr-structure"><%= rev.structure.name %></span>
+                  <% end %>
+                </div>
+              </div>
+            </td>
+            <td><%= rev&.pay_basis.presence || '—' %></td>
+            <td><%= rev&.base_amount.present? ? number_with_delimiter(rev.base_amount) : '—' %></td>
+            <td><%= rev&.currency.presence || '—' %></td>
+            <td><%= rev&.effective_from.presence || '—' %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="wkcr-empty" role="status"><%= l(:label_no_data) %></div>
+<% end %>

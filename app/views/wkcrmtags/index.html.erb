@@ -1,32 +1,59 @@
-<%= title l(:label_wk_crm_tags) %>
-<%= render partial: "wkcrm/render_crm_tabs" %>
-
-<div class="wk-crm-tags-page" id="wk-crm-tags-page">
-  <% if @tags.any? %>
-    <table class="list">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:field_name) %></th>
-          <th scope="col"><%= l(:label_wk_crm_tag_record_plural) %></th>
-          <th scope="col"></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @tags.each do |row| %>
-          <tr class="<%= cycle('odd', 'even') %>">
-            <td><%= row[:tag].name %></td>
-            <td><%= row[:count] %></td>
-            <td>
-              <% if validateERPPermission('A_CRM_PRVLG') %>
-                <%= link_to l(:button_delete), { :controller => 'wkcrmtags', :action => 'destroy', :id => row[:tag].id, :tag_id => row[:tag].id },
-                            :method => :delete, :data => { :confirm => l(:text_are_you_sure) } %>
-              <% end %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
+<% html_title l(:label_wk_crm_tags) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line>
+      </svg>
+      <div>
+        <h1><%= l(:label_wk_crm_tags) %></h1>
+        <p class="wkinv-subtitle">Manage CRM tags and view record usage counts.</p>
+      </div>
+    </div>
+  </div>
+  <%= render partial: "wkcrm/render_crm_tabs" %>
+  <%= form_tag({ controller: 'wkcrmtags', action: 'index' }, :method => :get, :class => 'wkinv-filter-card', :role => 'search') do %>
+    <div class="wkinv-filter-row">
+      <div class="wkinv-f">
+        <label for="ctag-q"><%= l(:label_wk_search) %></label>
+        <%= search_field_tag 'q', @q, :id => 'ctag-q', :placeholder => 'Search tags...' %>
+      </div>
+      <button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+      <%= link_to({ controller: 'wkcrmtags', action: 'index' }, :class => 'wkinv-btn-clear') do %><span>&#8635; <%= l(:button_clear) %></span><% end %>
+    </div>
   <% end %>
+
+  <div class="wk-crm-tags-page" id="wk-crm-tags-page">
+    <% if @tags.any? %>
+      <div class="wkinv-table-card">
+        <table class="wk-list-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:field_name) %></th>
+              <th scope="col"><%= l(:label_wk_crm_tag_record_plural) %></th>
+              <th scope="col" style="text-align:center;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @tags.each do |row| %>
+              <tr>
+                <td><strong><%= row[:tag].name %></strong></td>
+                <td><%= row[:count] %></td>
+                <td style="text-align:center;">
+                  <% if validateERPPermission('A_CRM_PRVLG') %>
+                    <%= link_to sprite_icon('del'), { :controller => 'wkcrmtags', :action => 'destroy', :id => row[:tag].id, :tag_id => row[:tag].id },
+                                :method => :delete, :data => { :confirm => l(:text_are_you_sure) }, :title => l(:button_delete), :class => 'wkinv-act-del' %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="wkinv-empty-card"><p class="nodata" style="margin:0;"><%= l(:label_no_data) %></p></div>
+    <% end %>
+  </div>
 </div>

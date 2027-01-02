@@ -1,49 +1,531 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%
+  range_end_date = (@weeks.last || @date) + 6
+  has_filters = @organization_id.present? || @location_id.present? || @department_id.present? ||
+                @project_id.present? || @manager_id.present? || @employee_id.present? || @employment_type.present?
+  avatar_colors = %w[#dbeafe #ede9fe #dcfce7 #fef3c7 #fce7f3 #e0f2fe]
+  avatar_text_colors = %w[#1d4ed8 #6d28d9 #15803d #b45309 #be185d #0369a1]
+%>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkworkforce/tabs', locals: { :active => 'planning' } %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_wf_tab_planning) %></h1><div class="rhr-muted rhr-small"><%= @date %> &nbsp;+<%= @span %>d</div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' }, icon: :chevron) %></div>
-</div>
-<%= render partial: 'wkworkforce/filters', locals: { action: 'planning',
-      fields: %i[organization branch department project manager employee employment_type] } %>
 
-<section class="rhr-card" aria-labelledby="wf-plan-grid">
-  <h2 id="wf-plan-grid" class="rhr-card-title"><%= l(:label_wk_wf_tab_planning) %></h2>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <thead><tr><th scope="col"><%= l(:label_employee) %></th><% @weeks.each do |w| %><th scope="col"><%= w.strftime('%m/%d/%Y') %></th><% end %></tr></thead>
-      <tbody>
-        <% @employees.each do |emp| %>
-          <tr>
-            <th scope="row"><%= emp.name %></th>
-            <% (@commitments[emp.id] || []).each do |pct| %>
-              <td><%= pct > 0 ? "#{pct.round}%" : '' %></td>
-            <% end %>
-          </tr>
-        <% end %>
-        <% if @employees.empty? %>
-          <tr><td colspan="<%= @weeks.size + 1 %>" class="nodata"><%= l(:label_no_data) %></td></tr>
-        <% end %>
-      </tbody>
-    </table>
+<style>
+  .wkpl-wrap {
+    margin: 4px 0 32px;
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkpl-wrap *, .wkpl-wrap *::before, .wkpl-wrap *::after { box-sizing: border-box; }
+  .wkpl-crumb {
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+    margin: 0 0 10px;
+  }
+  .wkpl-crumb a {
+    color: var(--rhr-primary, #2f4fbf) !important;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .wkpl-crumb a:hover { text-decoration: underline; }
+
+  .wkpl-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 0 0 16px;
+  }
+  .wkpl-head-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 240px;
+  }
+  .wkpl-head-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkpl-head-icon svg { width: 23px; height: 23px; }
+  .wkpl-head h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+    line-height: 1.15;
+  }
+  .wkpl-sub {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wkpl-btn-new {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    transition: filter 0.15s ease;
+  }
+  .wkpl-btn-new:hover { filter: brightness(0.93); }
+  .wkpl-btn-new svg { width: 15px; height: 15px; }
+
+  /* Filter card */
+  .wkpl-filter-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.05));
+    padding: 14px 16px;
+    margin: 0 0 16px;
+  }
+  .wkpl-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 10px 12px;
+    align-items: end;
+  }
+  .wkpl-f {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .wkpl-f label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--rhr-text-muted, #556070);
+    margin: 0 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wkpl-f select,
+  .wkpl-f input[type="date"],
+  .wkpl-f input[type="number"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 36px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+  }
+  .wkpl-f select {
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+    padding-right: 22px !important;
+  }
+  .wkpl-f select:focus,
+  .wkpl-f input:focus {
+    outline: none !important;
+    border-color: var(--rhr-focus, #2f4fbf) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent) !important;
+  }
+  .wkpl-filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rhr-border, #e5e9f0);
+  }
+  .wkpl-date-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .wkpl-inline-f {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wkpl-inline-f label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--rhr-text-muted, #556070);
+    margin: 0 !important;
+    white-space: nowrap;
+  }
+  .wkpl-inline-f input[type="date"] {
+    height: 36px !important;
+    padding: 0 9px !important;
+    margin: 0 !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 13px !important;
+  }
+  .wkpl-inline-f select {
+    height: 36px !important;
+    padding: 0 24px 0 9px !important;
+    margin: 0 !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 13px !important;
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+  }
+  .wkpl-filter-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Grid card */
+  .wkpl-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.05));
+    overflow: hidden;
+  }
+  .wkpl-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--rhr-border, #e5e9f0);
+  }
+  .wkpl-card-title {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .wkpl-count-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+  }
+  .wkpl-legend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wkpl-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .wkpl-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .wkpl-dot--ok { background: #16a34a; }
+  .wkpl-dot--full { background: var(--rhr-primary, #2f4fbf); }
+  .wkpl-dot--over { background: #dc2626; }
+
+  .wkpl-table-wrap {
+    overflow-x: auto;
+  }
+  .wkpl-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .wkpl-table thead th {
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 8%, var(--rhr-surface, #fff));
+    color: var(--rhr-text, #1b2230);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: center;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    white-space: nowrap;
+  }
+  .wkpl-table thead th:first-child {
+    text-align: left;
+    min-width: 220px;
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+  .wkpl-wk-sub {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--rhr-text-muted, #556070);
+    margin-top: 2px;
+  }
+  .wkpl-table tbody tr {
+    border-bottom: 1px solid var(--rhr-border, #eaedf2);
+    transition: background 0.12s ease;
+  }
+  .wkpl-table tbody tr:last-child { border-bottom: 0; }
+  .wkpl-table tbody tr:hover { background: var(--rhr-surface-2, #f8fafc); }
+  .wkpl-table tbody th[scope="row"] {
+    text-align: left;
+    padding: 11px 14px;
+    font-weight: 600;
+    background: var(--rhr-surface, #fff);
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    border-right: 1px solid var(--rhr-border, #eaedf2);
+  }
+  .wkpl-table tbody tr:hover th[scope="row"] {
+    background: var(--rhr-surface-2, #f8fafc);
+  }
+  .wkpl-emp {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .wkpl-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11.5px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .wkpl-emp a {
+    color: var(--rhr-text, #1b2230) !important;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .wkpl-emp a:hover {
+    color: var(--rhr-primary, #2f4fbf) !important;
+    text-decoration: underline;
+  }
+  .wkpl-cell {
+    text-align: center;
+    padding: 8px 10px;
+    border-left: 1px solid var(--rhr-border, #f0f2f6);
+    cursor: pointer;
+    vertical-align: middle;
+    min-width: 108px;
+  }
+  .wkpl-cell:hover {
+    background: var(--rhr-primary-soft, #eef2ff);
+  }
+  .wkpl-pct {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .wkpl-pct--ok {
+    background: var(--rhr-success-bg, #e3f4ea);
+    color: var(--rhr-success-fg, #17663a);
+  }
+  .wkpl-pct--full {
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+  }
+  .wkpl-pct--over {
+    background: var(--rhr-danger-bg, #fbe5e5);
+    color: var(--rhr-danger-fg, #a12222);
+  }
+  .wkpl-pct--zero {
+    color: var(--rhr-text-muted, #9aa4b2);
+    font-weight: 500;
+  }
+  .wkpl-empty {
+    text-align: center;
+    padding: 44px 20px;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wkpl-empty strong {
+    display: block;
+    font-size: 15px;
+    color: var(--rhr-text, #1b2230);
+    margin-bottom: 4px;
+  }
+
+</style>
+
+<div class="wkpl-wrap">
+  <nav class="wkpl-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' } %> / <%= l(:label_wk_wf_tab_planning) %>
+  </nav>
+
+  <div class="wkpl-head">
+    <div class="wkpl-head-left">
+      <div class="wkpl-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_wf_tab_planning) %></h1>
+        <p class="wkpl-sub"><%= @date %> &ndash; <%= range_end_date %> &nbsp;&middot;&nbsp; +<%= @span %>d &nbsp;&middot;&nbsp; <%= @weeks.size %> weeks</p>
+      </div>
+    </div>
+    <div>
+      <button type="button" class="wkpl-btn-new" data-wkalloc-open="1" data-wkalloc-mode="new">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <span><%= l(:label_wk_new_allocation) %></span>
+      </button>
+    </div>
   </div>
-</section>
 
-<section class="rhr-card" aria-labelledby="wf-plan-warn">
-  <h2 id="wf-plan-warn" class="rhr-card-title"><%= l(:label_wk_confirm_warnings) %></h2>
-  <%= form_tag({ controller: 'wkworkforce', action: 'allocation_save' }, :method => :post) do %>
-    <div class="rhr-field"><label for="plan_show_estimates"><%= check_box_tag 'show_estimates', '1', false, :id => 'plan_show_estimates' %><%= l(:label_wk_show_remaining_issue_estimates) %></label></div>
-    <div class="rhr-field"><label for="plan_override_reason"><%= l(:label_wk_reason_for_override) %></label>
-      <%= text_area_tag 'override_reason', params[:override_reason], :id => 'plan_override_reason', :rows => 2, :cols => 60 %></div>
-    <div class="rhr-actions">
-      <%= button_tag(:class => 'rhr-btn rhr-btn--primary', :name => nil) { wk_icon(:check) + l(:label_wk_confirm_and_save) } %>
-      <%= link_to l(:button_cancel), { controller: 'wkworkforce', action: 'planning' }, :class => 'rhr-btn rhr-btn--ghost' %>
-      <%= form_tag({ controller: 'wkworkforce', action: 'planning' }, :method => :get, :style => 'display:inline;') do %>
-        <%= hidden_field_tag 'date', @date %>
-        <%= hidden_field_tag 'span', @span %>
-        <%= button_tag(l(:button_cancel), :type => 'submit', :class => 'rhr-btn rhr-btn--ghost') %>
-      <% end %>
+  <%= form_tag({ controller: 'wkworkforce', action: 'planning' }, :method => :get, :class => 'wkpl-filter-card') do %>
+    <div class="wkpl-filter-grid">
+      <div class="wkpl-f">
+        <label for="wf_organization"><%= l(:label_wk_organization) %></label>
+        <%= select_tag 'organization_id', options_for_select([[l(:label_wk_all), '']] + @organizations.map { |o| [o.name, o.id] }, @organization_id), :id => 'wf_organization' %>
+      </div>
+      <div class="wkpl-f">
+        <label for="wf_branch"><%= l(:label_wk_branch) %></label>
+        <%= select_tag 'location_id', options_for_select([[l(:label_wk_all), '']] + @locations.map { |loc| [loc.name, loc.id] }, @location_id), :id => 'wf_branch' %>
+      </div>
+      <div class="wkpl-f">
+        <label for="wf_department"><%= l(:label_wk_department) %></label>
+        <%= select_tag 'department_id', options_for_select([[l(:label_wk_all), '']] + @departments.map { |d| [d.name, d.id] }, @department_id), :id => 'wf_department' %>
+      </div>
+      <div class="wkpl-f">
+        <label for="wf_project"><%= l(:label_wk_wf_project) %></label>
+        <%= select_tag 'project_id', options_for_select([[l(:label_wk_all), '']] + @projects.map { |x| [x.name, x.id] }, @project_id), :id => 'wf_project' %>
+      </div>
+      <div class="wkpl-f">
+        <label for="wf_manager"><%= l(:label_wk_manager) %></label>
+        <%= select_tag 'manager_id', options_for_select([[l(:label_wk_all), '']] + @managers.map { |u| [u.name, u.id] }, @manager_id), :id => 'wf_manager' %>
+      </div>
+      <div class="wkpl-f">
+        <label for="wf_employee"><%= l(:label_employee) %></label>
+        <%= select_tag 'employee_id', options_for_select([[l(:label_wk_all), '']] + @employees.map { |u| [u.name, u.id] }, @employee_id), :id => 'wf_employee' %>
+      </div>
+      <div class="wkpl-f">
+        <label for="wf_employment_type"><%= l(:label_wk_employment_status) %></label>
+        <%= select_tag 'employment_type', options_for_select([[l(:label_wk_all), '']] + WkUser::EMPLOYMENT_TYPES.map { |t| [l("label_wk_employment_type_#{t}"), t] }, @employment_type), :id => 'wf_employment_type' %>
+      </div>
+    </div>
+    <div class="wkpl-filter-bar">
+      <div class="wkpl-date-controls">
+        <div class="wkpl-inline-f">
+          <label for="wf_plan_date"><%= l(:label_wk_from) %></label>
+          <%= date_field_tag 'date', @date, :id => 'wf_plan_date' %>
+        </div>
+        <div class="wkpl-inline-f">
+          <label for="wf_plan_span"><%= l(:label_wk_wf_span) %></label>
+          <%= select_tag 'span', options_for_select([['30 days', 30], ['60 days', 60], ['90 days', 90]], @span), :id => 'wf_plan_span' %>
+        </div>
+      </div>
+      <div class="wkpl-filter-btns">
+        <%= button_tag(:type => 'submit', :class => 'rhr-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:filter) %><span><%= l(:button_apply) %></span><% end %>
+        <%= link_to l(:button_clear), { controller: 'wkworkforce', action: 'planning' }, :class => 'rhr-btn rhr-btn--ghost' %>
+      </div>
     </div>
   <% end %>
-</section>
+
+  <section class="wkpl-card" aria-labelledby="wf-plan-grid">
+    <div class="wkpl-card-head">
+      <h2 id="wf-plan-grid" class="wkpl-card-title">
+        <span><%= l(:label_wk_wf_tab_planning) %></span>
+        <span class="wkpl-count-pill"><%= @plan_employees.size %></span>
+      </h2>
+      <div class="wkpl-legend" aria-label="Commitment legend">
+        <span class="wkpl-legend-item"><span class="wkpl-dot wkpl-dot--ok"></span>1&ndash;80%</span>
+        <span class="wkpl-legend-item"><span class="wkpl-dot wkpl-dot--full"></span>81&ndash;100%</span>
+        <span class="wkpl-legend-item"><span class="wkpl-dot wkpl-dot--over"></span>&gt;100%</span>
+      </div>
+    </div>
+    <div class="wkpl-table-wrap">
+      <table class="wkpl-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_employee) %></th>
+            <% @weeks.each do |w| %>
+              <th scope="col">
+                <%= w.strftime('%m/%d/%Y') %>
+                <span class="wkpl-wk-sub">to <%= (w + 6).strftime('%m/%d') %></span>
+              </th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% @plan_employees.each_with_index do |emp, idx| %>
+            <% initials = emp.name.to_s.split(' ').first(2).map { |s| s[0] }.join.upcase %>
+            <% cidx = idx % avatar_colors.length %>
+            <tr>
+              <th scope="row">
+                <div class="wkpl-emp">
+                  <span class="wkpl-avatar" style="background:<%= avatar_colors[cidx] %>;color:<%= avatar_text_colors[cidx] %>;"><%= initials %></span>
+                  <%= link_to emp.name, { controller: 'wkuser', action: 'show', id: emp.id } %>
+                </div>
+              </th>
+              <% (@commitments[emp.id] || []).each_with_index do |pct, widx| %>
+                <% w = @weeks[widx] %>
+                <% badge_cls = pct > 100 ? 'wkpl-pct--over' : (pct > 80 ? 'wkpl-pct--full' : (pct > 0 ? 'wkpl-pct--ok' : 'wkpl-pct--zero')) %>
+                <td class="wkpl-cell" title="<%= emp.name %> — <%= w.strftime('%Y-%m-%d') %> to <%= (w + 6).strftime('%Y-%m-%d') %> (click to allocate)"
+                    data-wkalloc-open="1" data-wkalloc-mode="new" data-emp-id="<%= emp.id %>" data-start="<%= w.strftime('%Y-%m-%d') %>" data-end="<%= (w + 6).strftime('%Y-%m-%d') %>">
+                  <span class="wkpl-pct <%= badge_cls %>"><%= pct > 0 ? "#{pct.round}%" : '—' %></span>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+          <% if @plan_employees.empty? %>
+            <tr>
+              <td colspan="<%= @weeks.size + 1 %>">
+                <div class="wkpl-empty">
+                  <strong><%= l(:label_no_data) %></strong>
+                  <%= has_filters ? 'No employees match the selected filters.' : 'No active employees found.' %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<%= render partial: 'wkworkforce/allocation_dialog', locals: { return_to: 'planning', default_start: @date, default_end: @date + 6, projects: @projects, users: @users } %>

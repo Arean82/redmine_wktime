@@ -29,8 +29,8 @@ module WktimeAiConfig
       values['wktime_ai_mcp_token_url'] = ''
     end
 
-    current = ::Setting.plugin_redmine_wktime.is_a?(Hash) ? ::Setting.plugin_redmine_wktime : {}
-    ::Setting.plugin_redmine_wktime = current.merge(values)
+    current = ::Setting.plugin_erpmine.is_a?(Hash) ? ::Setting.plugin_erpmine : {}
+    ::Setting.plugin_erpmine = current.merge(values)
     values
   end
 

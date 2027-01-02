@@ -18,7 +18,7 @@
 require 'csv'
 class WkdashboardController < WkbaseController
 	menu_item :wkdashboard
-	menu_item :wkhradmin, :only => [:admin]
+	menu_item :wkhradmin, :only => [:dashboard_admin, :dashboard_admin_save, :custom_dashboard_save, :custom_dashboard_delete]
 	helper WkRhrChartHelper
 
 	before_action :require_login
@@ -249,7 +249,7 @@ class WkdashboardController < WkbaseController
 				.select('wk_payments.parent_id, wk_payments.parent_type, SUM(wk_payment_items.amount) AS total_amount')
 
 
-			currency =  Setting.plugin_redmine_wktime['wktime_currency']
+			currency =  Setting.plugin_erpmine['wktime_currency']
 
 			inv_tot = invoices.each_with_object({}) do |r, h|
 				next unless r.parent_id && r.parent_type
@@ -368,9 +368,12 @@ class WkdashboardController < WkbaseController
 			render_403
 			return
 		end
+		@q = params[:q].to_s.strip
 		@roles = WkHrRole.order(:name).to_a
+		@roles = @roles.select { |r| r.name.to_s.downcase.include?(@q.downcase) } if @q.present?
 		@dashboards = WkDashboardLayout.kinds.map { |kind| [WkDashboardLayout.label_for(kind), kind] }
 		@custom_dashboards = WkDashboardLayout.custom_definitions
+		@custom_dashboards = @custom_dashboards.select { |d| d['label'].to_s.downcase.include?(@q.downcase) } if @q.present?
 		@widget_library = WkDashboardLayout::WIDGET_LIBRARY.map { |key| [WkDashboardWidgets.title(key).presence || key, key] }
 	end
 

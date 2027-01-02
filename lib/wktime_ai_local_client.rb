@@ -21,7 +21,7 @@ module WktimeAiLocalClient
   module_function
 
   def setting(key)
-    (::Setting.plugin_redmine_wktime || {})[key]
+    (::Setting.plugin_erpmine || {})[key]
   rescue StandardError
     nil
   end

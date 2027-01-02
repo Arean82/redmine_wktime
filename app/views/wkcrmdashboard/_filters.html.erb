@@ -1,11 +1,13 @@
-<%= form_tag({}, method: :get, id: 'query_form') do %>
-	<%= hidden_field_tag "searchlist", controller_name %>
-	<fieldset>
-		<div style="display: flex; align-items: center; gap: 10px;padding-top: 5px;">
-			<%= render :partial => 'wktime/date_range' %>
-			<%= submit_tag l(:button_apply), :class => 'button-small', :name => 'submit' %>
-			<%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, :class => 'icon icon-reload' %>
-		</div>
-	</fieldset>
+<%= form_tag({ controller: 'wkcrmdashboard', action: 'index' }, method: :get, id: 'query_form', class: 'rhr-card wkcrm-filter-card') do %>
+  <%= hidden_field_tag "searchlist", controller_name %>
+  <%= hidden_field_tag "tab", controller_name %>
+  <div class="wkcrm-filter-row">
+    <div class="wkcrm-date-range">
+      <%= render :partial => 'wktime/date_range' %>
+    </div>
+    <div class="wkcrm-filter-actions">
+      <button type="submit" name="submit" class="rhr-btn rhr-btn--primary"><%= wk_icon(:filter) %><span><%= l(:button_apply) %></span></button>
+      <%= link_to({ controller: 'wkcrmdashboard', action: 'index', tab: controller_name, clear: true }, class: 'rhr-btn') do %><%= wk_icon(:refresh) %><span><%= l(:button_clear) %></span><% end %>
+    </div>
+  </div>
 <% end %>
-<%=  %>

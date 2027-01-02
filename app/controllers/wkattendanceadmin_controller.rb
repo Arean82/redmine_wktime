@@ -7,20 +7,35 @@ class WkattendanceadminController < WkbaseController
   before_action :check_attendance_admin_perm
 
   def index
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
     @policy_count = WkAttendancePolicy.count
     @correction_count = WkAttendanceCorrection.pending.count
     @today_count = WkAttendance.where('start_time >= ?', Date.current.beginning_of_day).count
-    @policies = WkAttendancePolicy.order(:name).to_a
+    p_scope = WkAttendancePolicy.order(:name)
+    @all_policies = p_scope.to_a
+    p_scope = p_scope.where(:status => @status_filter) if @status_filter.present?
+    @policies = p_scope.to_a
+    if @q.present?
+      needle = @q.downcase
+      @policies = @policies.select { |p| p.name.to_s.downcase.include?(needle) || p.code.to_s.downcase.include?(needle) }
+    end
     @locations = WkLocation.order(:name).to_a
+    @location_names = @locations.to_h { |l| [l.id, l.name] }
     @departments = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a
     @assignments = WkAttendancePolicyAssignment.active.includes(:policy).order(:id).to_a
+  end
+
+  def import_attendance
+    @import = WkHrImport.find('attendance')
   end
 
   # Assigns a policy to the organization, a department or a location.
   def policy_assign
     policy = WkAttendancePolicy.find_by(:id => params[:policy_id])
     if policy.nil?
-      render_403
+      flash[:error] = l(:label_no_data)
+      redirect_to action: 'index'
       return
     end
     kind = params[:assignment].to_h['target_kind'].to_s
@@ -49,7 +64,15 @@ class WkattendanceadminController < WkbaseController
   end
 
   def policies
-    @policies = WkAttendancePolicy.order(:name).to_a
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
+    p_scope = WkAttendancePolicy.order(:name)
+    p_scope = p_scope.where(:status => @status_filter) if @status_filter.present?
+    @policies = p_scope.to_a
+    if @q.present?
+      needle = @q.downcase
+      @policies = @policies.select { |p| p.name.to_s.downcase.include?(needle) || p.code.to_s.downcase.include?(needle) }
+    end
     @policy = WkAttendancePolicy.new
     if params[:id].present?
       @policy = WkAttendancePolicy.find_by(:id => params[:id])
@@ -59,6 +82,7 @@ class WkattendanceadminController < WkbaseController
       end
     end
     @locations = WkLocation.order(:name).to_a
+    @location_names = @locations.to_h { |l| [l.id, l.name] }
   end
 
   def policy_save
@@ -67,9 +91,12 @@ class WkattendanceadminController < WkbaseController
       render_403
       return
     end
+    is_new = policy.new_record?
     attr = params[:policy] || {}
-    policy.name = attr[:name]
-    policy.code = attr[:code].presence
+    if is_new
+      policy.name = attr[:name].to_s.strip
+      policy.code = attr[:code].to_s.strip.presence
+    end
     policy.grace_minutes = attr[:grace_minutes].presence || 0
     policy.auto_close_hours = attr[:auto_close_hours].presence
     policy.location_ids = Array(attr[:location_ids]).reject(&:blank?).join(',') if attr.key?(:location_ids)
@@ -83,26 +110,35 @@ class WkattendanceadminController < WkbaseController
     policy.web_clock = attr[:web_clock].to_s == '1' if attr.key?(:web_clock)
     policy.period_approval = attr[:period_approval].to_s == '1' if attr.key?(:period_approval)
     policy.description = attr[:description]
-    policy.status = attr[:status].presence || 'active'
+    if attr[:status].present? && WkAttendancePolicy::STATUSES.include?(attr[:status].to_s)
+      policy.status = attr[:status].to_s
+    elsif is_new
+      policy.status = 'active'
+    end
     if policy.save
       flash[:notice] = l(:notice_successful_update)
     else
       flash[:error] = policy.errors.full_messages.join('<br>')
     end
-    redirect_to action: 'policies'
+    redirect_to action: (params[:return_to].to_s == 'policies' ? 'policies' : 'index')
   end
 
   def policy_destroy
     WkAttendancePolicy.find_by(:id => params[:id])&.destroy
     flash[:notice] = l(:notice_successful_delete)
-    redirect_to action: 'policies'
+    redirect_to action: (params[:return_to].to_s == 'policies' ? 'policies' : 'index')
   end
 
   def corrections
     @state = params[:state].presence || 'pending'
+    @q = params[:q].to_s.strip
     scope = WkAttendanceCorrection.includes(:user).recent
     scope = scope.where(:state => @state) unless @state == 'all'
     @corrections = scope.limit(200).to_a
+    if @q.present?
+      needle = @q.downcase
+      @corrections = @corrections.select { |c| c.user&.name.to_s.downcase.include?(needle) }
+    end
     @pending_count = WkAttendanceCorrection.pending.count
   end
 

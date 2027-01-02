@@ -1,110 +1,645 @@
-<% dims = @report.dims || [] %>
-<% as_of_report = @report.filters == :as_of %>
-<% period_report = @report.filters == :period %>
+<%
+  dims = @report.dims || []
+  as_of_report = @report.filters == :as_of
+  period_report = @report.filters == :period
+  rep_index_url = local_assigns[:index_url] || { controller: 'wkhrreport', action: 'index' }
+  rep_index_label = local_assigns[:index_label] || l(:label_wk_reports_heading)
+  rep_show_url = local_assigns[:show_url] || { controller: 'wkhrreport', action: 'show', slug: @report.slug }
+  col_headers = @report.columns || []
+  emp_col_idx = col_headers.index { |c| c.to_s.strip.downcase == 'employee' }
+  avatar_bg = %w[#dbeafe #ede9fe #ffedd5 #dcfce7 #e0f2fe #fce7f3]
+  avatar_fg = %w[#1d4ed8 #6d28d9 #c2410c #15803d #0369a1 #be185d]
+  subtitle_text = @report.note.present? ? (@report.note.length > 140 ? "#{@report.note[0, 137]}..." : @report.note) : @report.category.to_s
+  generated_now = Time.zone.now
+  pct_badge_class = lambda do |val_str|
+    s = val_str.to_s.strip
+    next nil unless s.end_with?('%')
+    num = Float(s.chop.strip.delete(',')) rescue nil
+    next nil if num.nil?
+    if num > 100
+      'wkhrr-pct wkhrr-pct--over'
+    elsif num >= 50
+      'wkhrr-pct wkhrr-pct--ok'
+    elsif num > 0
+      'wkhrr-pct wkhrr-pct--warn'
+    else
+      'wkhrr-pct wkhrr-pct--muted'
+    end
+  end
+%>
+<style>
+  .wkhrr-wrap {
+    margin: 4px 0 32px;
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkhrr-wrap *, .wkhrr-wrap *::before, .wkhrr-wrap *::after { box-sizing: border-box; }
+  .wkhrr-crumb {
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+    margin: 0 0 10px;
+  }
+  .wkhrr-crumb a {
+    color: var(--rhr-primary, #2f4fbf) !important;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .wkhrr-crumb a:hover { text-decoration: underline; }
 
-<div class="rhr-topbar">
-  <div>
-    <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
-      <%= link_to l(:label_wk_reports_heading), { controller: 'wkhrreport', action: 'index' } %> / <%= @report.title %>
-    </nav>
-    <h1><%= @report.title %></h1>
-  </div>
-  <div class="rhr-actions">
-    <%= form_tag({ controller: 'wkhrreport', action: 'export', slug: @report.slug }, :method => :post, :class => 'button_to') do %>
-      <% if period_report %>
-        <%= hidden_field_tag 'from', @from %>
-        <%= hidden_field_tag 'to', @to %>
-      <% elsif as_of_report %>
-        <%= hidden_field_tag 'as_of', @as_of %>
+  .wkhrr-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 0 0 16px;
+  }
+  .wkhrr-head-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 240px;
+    flex: 1 1 auto;
+  }
+  .wkhrr-head-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkhrr-head-icon svg { width: 24px; height: 24px; }
+  .wkhrr-head h1 {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 24px !important;
+    font-weight: 800 !important;
+    color: var(--rhr-text, #1b2230) !important;
+    line-height: 1.15 !important;
+  }
+  .wkhrr-sub {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+    max-width: 680px;
+  }
+  .wkhrr-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .wkhrr-head-actions form { margin: 0; display: inline-flex; }
+  .wkhrr-wrap .rhr-btn {
+    box-sizing: border-box;
+    height: 36px;
+    min-height: 36px;
+    line-height: 1;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .wkhrr-btn-outline {
+    background: var(--rhr-surface, #fff) !important;
+    border: 1px solid var(--rhr-border-strong, #cbd5e1) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    cursor: pointer;
+  }
+  .wkhrr-btn-outline:hover { background: var(--rhr-surface-2, #f8fafc) !important; }
+  .wkhrr-btn-outline svg { width: 15px; height: 15px; }
+
+  /* Filter card */
+  .wkhrr-filter-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.05));
+    padding: 14px 16px;
+    margin: 0 0 14px;
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wkhrr-f {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 160px;
+    min-width: 140px;
+  }
+  .wkhrr-f label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--rhr-text-muted, #556070);
+    margin: 0 !important;
+  }
+  .wkhrr-f input[type="date"],
+  .wkhrr-f select {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 36px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+  }
+  .wkhrr-f select {
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+    padding-right: 22px !important;
+  }
+  .wkhrr-f input:focus,
+  .wkhrr-f select:focus {
+    outline: none !important;
+    border-color: var(--rhr-focus, #2f4fbf) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent) !important;
+  }
+  .wkhrr-filter-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Report Details bar */
+  .wkhrr-meta-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.05));
+    padding: 13px 18px;
+    margin: 0 0 14px;
+  }
+  .wkhrr-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .wkhrr-meta-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+    padding-right: 16px;
+    border-right: 1px solid var(--rhr-border, #e5e9f0);
+    white-space: nowrap;
+  }
+  .wkhrr-meta-heading-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkhrr-meta-heading-ico svg { width: 15px; height: 15px; }
+  .wkhrr-meta-items {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+  }
+  .wkhrr-meta-item {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding-right: 18px;
+    border-right: 1px solid var(--rhr-border, #eef1f5);
+  }
+  .wkhrr-meta-item:last-child { border-right: 0; padding-right: 0; }
+  .wkhrr-meta-item svg {
+    width: 15px;
+    height: 15px;
+    color: var(--rhr-primary, #2f4fbf);
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+  .wkhrr-meta-k {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--rhr-text-muted, #556070);
+    line-height: 1.2;
+  }
+  .wkhrr-meta-v {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--rhr-text, #1b2230);
+    margin-top: 2px;
+  }
+  .wkhrr-meta-foot {
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid var(--rhr-border, #eef1f5);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wkhrr-scope-note {
+    font-size: 12.5px;
+    color: var(--rhr-text-muted, #556070);
+    margin: 0;
+  }
+  .wkhrr-calc summary {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--rhr-primary, #2f4fbf);
+    cursor: pointer;
+    user-select: none;
+  }
+  .wkhrr-calc p {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    color: var(--rhr-text-muted, #556070);
+    line-height: 1.45;
+  }
+
+  /* Count + search strip */
+  .wkhrr-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 0 0 8px;
+  }
+  .wkhrr-records {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0;
+  }
+  .wkhrr-search-wrap {
+    position: relative;
+    width: min(260px, 100%);
+  }
+  .wkhrr-search-wrap svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    color: var(--rhr-text-muted, #64748b);
+    pointer-events: none;
+  }
+  .wkhrr-search {
+    width: 100% !important;
+    height: 32px !important;
+    padding: 0 10px 0 32px !important;
+    border: 1px solid var(--rhr-border-strong, #cbd5e1) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    font-size: 12.5px !important;
+    color: var(--rhr-text, #1b2230) !important;
+    margin: 0 !important;
+  }
+
+  /* Table card */
+  .wkhrr-table-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.05));
+    overflow: hidden;
+  }
+  .wkhrr-table-wrap { overflow-x: auto; }
+  .wkhrr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .wkhrr-table thead th {
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 8%, var(--rhr-surface, #fff));
+    color: var(--rhr-text, #1b2230);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    white-space: nowrap;
+  }
+  .wkhrr-table thead th.rhr-num,
+  .wkhrr-table tbody td.rhr-num,
+  .wkhrr-table tfoot th.rhr-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .wkhrr-table tbody tr {
+    border-bottom: 1px solid var(--rhr-border, #eaedf2);
+    transition: background 0.12s ease;
+  }
+  .wkhrr-table tbody tr:hover { background: var(--rhr-surface-2, #f8fafc); }
+  .wkhrr-table tbody td {
+    padding: 10px 14px;
+    vertical-align: middle;
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkhrr-table tfoot th {
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 5%, var(--rhr-surface-2, #f8fafc));
+    border-top: 2px solid var(--rhr-border, #d9dee6);
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+    text-align: left;
+  }
+  .wkhrr-emp {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 600;
+  }
+  .wkhrr-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .wkhrr-pct {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 50px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .wkhrr-pct--ok { background: var(--rhr-success-bg, #dcfce7); color: var(--rhr-success-fg, #15803d); }
+  .wkhrr-pct--warn { background: var(--rhr-warning-bg, #fef3c7); color: var(--rhr-warning-fg, #b45309); }
+  .wkhrr-pct--over { background: var(--rhr-danger-bg, #fee2e2); color: var(--rhr-danger-fg, #b91c1c); }
+  .wkhrr-pct--muted { background: var(--rhr-surface-2, #f1f5f9); color: var(--rhr-text-muted, #64748b); }
+
+  .wkhrr-empty {
+    text-align: center;
+    padding: 44px 20px;
+    color: var(--rhr-text-muted, #556070);
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+  }
+  .wkhrr-empty svg { width: 32px; height: 32px; opacity: 0.55; margin-bottom: 8px; }
+  .wkhrr-empty p { margin: 0; font-size: 13.5px; }
+
+  .wkhrr-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-top: 1px solid var(--rhr-border, #eaedf2);
+    font-size: 12.5px;
+    color: var(--rhr-text-muted, #556070);
+  }
+
+  @media print {
+    .wkhrr-filter-card, .wkhrr-head-actions, .wkhrr-search-wrap, .wkhrr-crumb, .rhr-tabs, .rwf-tabs, #top-menu, #header, #footer, .wk-floating-widget { display: none !important; }
+    .wkhrr-table-card, .wkhrr-meta-card { box-shadow: none !important; border-color: #cbd5e1 !important; }
+    .wkhrr-wrap { margin: 0 !important; }
+  }
+</style>
+
+<div class="wkhrr-wrap">
+  <nav class="wkhrr-crumb" aria-label="Breadcrumbs">
+    <%= link_to rep_index_label, rep_index_url %> / <%= @report.title %>
+  </nav>
+
+  <div class="wkhrr-head">
+    <div class="wkhrr-head-left">
+      <div class="wkhrr-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+      </div>
+      <div>
+        <h1><%= @report.title %></h1>
+        <% if subtitle_text.present? %>
+          <p class="wkhrr-sub"><%= subtitle_text %></p>
+        <% end %>
+      </div>
+    </div>
+    <div class="wkhrr-head-actions">
+      <% export_params = { controller: 'wkhrreport', slug: @report.slug }
+         if period_report
+           export_params[:from] = @from
+           export_params[:to] = @to
+         elsif as_of_report
+           export_params[:as_of] = @as_of
+         end
+         export_params[:department_id] = @department_id if dims.include?(:department) && @department_id.present?
+         export_params[:location_id] = @location_id if dims.include?(:location) && @location_id.present? %>
+      <%= link_to export_params.merge(:action => 'export_pdf'), :class => 'rhr-btn wkhrr-btn-outline' do %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+        <span><%= l(:label_wk_export_pdf) %></span>
       <% end %>
-      <% if dims.include?(:department) %><%= hidden_field_tag 'department_id', @department_id %><% end %>
-      <% if dims.include?(:location) %><%= hidden_field_tag 'location_id', @location_id %><% end %>
-      <%= button_tag(:type => 'submit', :class => 'rhr-btn') { rhr_icon(:download) + l(:button_wk_export_csv) } %>
-    <% end %>
+      <%= link_to export_params.merge(:action => 'export'), :class => 'rhr-btn wkhrr-btn-outline' do %>
+        <%= rhr_icon(:download) %><span><%= l(:button_wk_export_csv) %></span>
+      <% end %>
+    </div>
   </div>
-</div>
 
-<%= form_tag({ controller: 'wkhrreport', action: 'show', slug: @report.slug }, :method => :get, :class => 'rhr-filters', :role => 'search', :'aria-label' => l(:label_wk_filters)) do %>
-  <% if period_report %>
-    <div class="rhr-field"><label for="rep-from"><%= l(:label_wk_from) %></label><%= date_field_tag 'from', @from, :id => 'rep-from' %></div>
-    <div class="rhr-field"><label for="rep-to"><%= l(:label_wk_to) %></label><%= date_field_tag 'to', @to, :id => 'rep-to' %></div>
-  <% elsif as_of_report %>
-    <div class="rhr-field"><label for="rep-as-of"><%= l(:label_wk_as_of) %></label><%= date_field_tag 'as_of', @as_of, :id => 'rep-as-of' %></div>
-  <% end %>
-  <% if dims.include?(:department) %>
-    <div class="rhr-field"><label for="rep-dept"><%= l(:label_wk_department) %></label>
-      <%= select_tag 'department_id', options_for_select(@departments.map { |d| [d.name, d.id] }, @department_id), :include_blank => l(:label_wk_all_in_my_scope), :id => 'rep-dept' %></div>
-  <% end %>
-  <% if dims.include?(:location) %>
-    <div class="rhr-field"><label for="rep-loc"><%= l(:label_wk_location) %></label>
-      <%= select_tag 'location_id', options_for_select(@locations.map { |l| [l.name, l.id] }, @location_id), :include_blank => l(:label_wk_all_in_my_scope), :id => 'rep-loc' %></div>
-  <% end %>
-  <div class="rhr-actions">
-    <%= button_tag(:class => 'rhr-btn rhr-btn--primary', :name => nil) { rhr_icon(:filter) + l(:button_apply) } %>
-    <%= link_to l(:button_wk_clear), { controller: 'wkhrreport', action: 'show', slug: @report.slug }, :class => 'rhr-btn rhr-btn--ghost' %>
-  </div>
-<% end %>
-
-<section class="rhr-card" aria-labelledby="rhr-rep-meta">
-  <h2 id="rhr-rep-meta" class="rhr-visually-hidden"><%= l(:label_wk_about_this_report) %></h2>
-  <dl class="rhr-dl">
+  <%= form_tag(rep_show_url, :method => :get, :class => 'wkhrr-filter-card', :role => 'search', :'aria-label' => l(:label_wk_filters)) do %>
     <% if period_report %>
-      <dt><%= l(:label_wk_period) %></dt><dd><%= @from %> &ndash; <%= @to %></dd>
+      <div class="wkhrr-f"><label for="rep-from"><%= l(:label_wk_from) %></label><%= date_field_tag 'from', @from, :id => 'rep-from' %></div>
+      <div class="wkhrr-f"><label for="rep-to"><%= l(:label_wk_to) %></label><%= date_field_tag 'to', @to, :id => 'rep-to' %></div>
     <% elsif as_of_report %>
-      <dt><%= l(:label_wk_as_of) %></dt><dd><%= @as_of %></dd>
+      <div class="wkhrr-f"><label for="rep-as-of"><%= l(:label_wk_as_of) %></label><%= date_field_tag 'as_of', @as_of, :id => 'rep-as-of' %></div>
     <% end %>
     <% if dims.include?(:department) %>
-      <dt><%= l(:label_wk_department) %></dt><dd><%= @department_name.presence || l(:label_wk_all_in_my_scope) %></dd>
+      <div class="wkhrr-f"><label for="rep-dept"><%= l(:label_wk_department) %></label>
+        <%= select_tag 'department_id', options_for_select(@departments.map { |d| [d.name, d.id] }, @department_id), :include_blank => l(:label_wk_all_in_my_scope), :id => 'rep-dept' %></div>
     <% end %>
     <% if dims.include?(:location) %>
-      <dt><%= l(:label_wk_location) %></dt><dd><%= @location_name.presence || l(:label_wk_all_in_my_scope) %></dd>
+      <div class="wkhrr-f"><label for="rep-loc"><%= l(:label_wk_location) %></label>
+        <%= select_tag 'location_id', options_for_select(@locations.map { |l| [l.name, l.id] }, @location_id), :include_blank => l(:label_wk_all_in_my_scope), :id => 'rep-loc' %></div>
     <% end %>
-    <dt><%= l(:label_wk_time_zone) %></dt><dd><%= Time.zone.now.strftime('(GMT%:z) %Z') %></dd>
-    <dt><%= l(:label_wk_generated_at) %></dt><dd><time datetime="<%= Time.zone.now.utc.strftime('%Y-%m-%dT%H:%M:%SZ') %>"><%= Time.zone.now.strftime('%m/%d/%Y %I:%M %p') %></time></dd>
-    <dt><%= l(:label_wk_scope) %></dt><dd><%= l(:label_wk_scope_note) %></dd>
-  </dl>
-  <% if @report.note.present? %>
-    <details style="margin-top:12px"><summary><%= l(:label_wk_how_calculated) %></summary><p><%= @report.note %></p></details>
+    <div class="wkhrr-filter-btns">
+      <%= button_tag(:type => 'submit', :class => 'rhr-btn rhr-btn--primary', :name => nil) do %><%= rhr_icon(:filter) %><span><%= l(:button_apply) %></span><% end %>
+      <%= link_to l(:button_wk_clear), rep_show_url, :class => 'rhr-btn rhr-btn--ghost' %>
+    </div>
   <% end %>
-</section>
 
-<% if @rows.empty? %>
-  <div class="rhr-empty" role="status">
-    <svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-list" /></svg>
-    <p><%= l(:label_wk_no_data_for_filters) %></p>
-  </div>
-<% else %>
-  <% numeric = WkHrReport.numeric_columns(@rows, @report.columns.size) %>
-  <p class="rhr-muted rhr-small" role="status"><%= l(:label_wk_records_count, :count => @rows.size) %></p>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <caption class="rhr-visually-hidden"><%= @report.title %></caption>
-      <thead>
-        <tr><% @report.columns.each_with_index do |col, index| %><th scope="col" class="<%= numeric[index] ? 'rhr-num' : '' %>"><%= col %></th><% end %></tr>
-      </thead>
-      <tbody>
-        <% @rows.each do |row| %>
-          <tr><% row.each_with_index do |cell, index| %><td class="<%= numeric[index] ? 'rhr-num' : '' %>"><%= cell %></td><% end %></tr>
+  <section class="wkhrr-meta-card" aria-labelledby="rhr-rep-meta">
+    <div class="wkhrr-meta-row">
+      <div class="wkhrr-meta-heading" id="rhr-rep-meta">
+        <span class="wkhrr-meta-heading-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+        </span>
+        <span>Report Details</span>
+      </div>
+      <div class="wkhrr-meta-items">
+        <% if period_report %>
+          <div class="wkhrr-meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <div><div class="wkhrr-meta-k"><%= l(:label_wk_period) %></div><div class="wkhrr-meta-v"><%= @from %> &ndash; <%= @to %></div></div>
+          </div>
+        <% elsif as_of_report %>
+          <div class="wkhrr-meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <div><div class="wkhrr-meta-k"><%= l(:label_wk_as_of) %></div><div class="wkhrr-meta-v"><%= @as_of %></div></div>
+          </div>
         <% end %>
-      </tbody>
-      <% footer_cells = @report.footer.present? ? @report.footer.call(@ctx) : WkHrReport.totals(@rows, @report.columns.size, @report.footer_label) %>
-      <tfoot>
-        <tr>
-          <% footer_cells.each_with_index do |value, index| %>
-            <% if index.zero? %>
-              <th scope="row" class="<%= numeric[index] ? 'rhr-num' : '' %>"><%= value %></th>
-            <% elsif value.to_s == WkHrReport::DASH %>
-              <th scope="col" class="rhr-num"><span class="rhr-muted"><%= value %></span></th>
-            <% else %>
-              <th scope="col" class="<%= numeric[index] ? 'rhr-num' : '' %>"><%= value %></th>
+        <% if dims.include?(:department) %>
+          <div class="wkhrr-meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+            <div><div class="wkhrr-meta-k"><%= l(:label_wk_department) %></div><div class="wkhrr-meta-v"><%= @department_name.presence || l(:label_wk_all_in_my_scope) %></div></div>
+          </div>
+        <% end %>
+        <% if dims.include?(:location) %>
+          <div class="wkhrr-meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <div><div class="wkhrr-meta-k"><%= l(:label_wk_location) %></div><div class="wkhrr-meta-v"><%= @location_name.presence || l(:label_wk_all_in_my_scope) %></div></div>
+          </div>
+        <% end %>
+        <div class="wkhrr-meta-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          <div><div class="wkhrr-meta-k"><%= l(:label_wk_time_zone) %></div><div class="wkhrr-meta-v"><%= generated_now.strftime('(GMT%:z) %Z') %></div></div>
+        </div>
+        <div class="wkhrr-meta-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          <div><div class="wkhrr-meta-k"><%= l(:label_wk_generated_at) %></div><div class="wkhrr-meta-v"><time datetime="<%= generated_now.utc.strftime('%Y-%m-%dT%H:%M:%SZ') %>"><%= generated_now.strftime('%m/%d/%Y %I:%M %p') %></time></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="wkhrr-meta-foot">
+      <p class="wkhrr-scope-note"><strong><%= l(:label_wk_scope) %>:</strong> <%= l(:label_wk_scope_note) %></p>
+      <% if @report.note.present? %>
+        <details class="wkhrr-calc">
+          <summary><%= l(:label_wk_how_calculated) %></summary>
+          <p><%= @report.note %></p>
+        </details>
+      <% end %>
+    </div>
+  </section>
+
+  <% if @rows.empty? %>
+    <div class="wkhrr-empty" role="status">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+      <p><%= l(:label_wk_no_data_for_filters) %></p>
+    </div>
+  <% else %>
+    <% numeric = WkHrReport.numeric_columns(@rows, col_headers.size) %>
+    <div class="wkhrr-bar">
+      <p class="wkhrr-records" role="status" id="wkhrr-rec-count"><%= l(:label_wk_records_count, :count => @rows.size) %></p>
+      <div class="wkhrr-search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" class="wkhrr-search" id="wkhrr-search-input" placeholder="Filter rows..." aria-label="Filter report rows" />
+      </div>
+    </div>
+
+    <div class="wkhrr-table-card">
+      <div class="wkhrr-table-wrap">
+        <table class="wkhrr-table" id="wkhrr-data-table">
+          <caption class="rhr-visually-hidden"><%= @report.title %></caption>
+          <thead>
+            <tr>
+              <% col_headers.each_with_index do |col, index| %>
+                <th scope="col" class="<%= numeric[index] ? 'rhr-num' : '' %>"><%= col %></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <% @rows.each_with_index do |row, ridx| %>
+              <% cidx = ridx % avatar_bg.length %>
+              <tr>
+                <% row.each_with_index do |cell, index| %>
+                  <% pct_cls = pct_badge_class.call(cell) %>
+                  <% if emp_col_idx == index && cell.to_s.strip.present? %>
+                    <% initials = cell.to_s.split(' ').first(2).map { |p| p[0] }.join.upcase %>
+                    <td>
+                      <span class="wkhrr-emp">
+                        <span class="wkhrr-avatar" style="background:<%= avatar_bg[cidx] %>;color:<%= avatar_fg[cidx] %>;"><%= initials %></span>
+                        <span><%= cell %></span>
+                      </span>
+                    </td>
+                  <% elsif pct_cls %>
+                    <td class="<%= numeric[index] ? 'rhr-num' : '' %>"><span class="<%= pct_cls %>"><%= cell %></span></td>
+                  <% else %>
+                    <td class="<%= numeric[index] ? 'rhr-num' : '' %>"><%= cell %></td>
+                  <% end %>
+                <% end %>
+              </tr>
             <% end %>
-          <% end %>
-        </tr>
-      </tfoot>
-    </table>
-  </div>
-  <nav class="rhr-pagination pagination" aria-label="Pages">
-    <ul class="pages"></ul>
-    <span><span class="items">(1-<%= @rows.size %>/<%= @rows.size %>)</span></span>
-  </nav>
-<% end %>
+          </tbody>
+          <% footer_cells = @report.footer.present? ? @report.footer.call(@ctx) : WkHrReport.totals(@rows, col_headers.size, @report.footer_label) %>
+          <tfoot>
+            <tr>
+              <% footer_cells.each_with_index do |value, index| %>
+                <% pct_cls = pct_badge_class.call(value) %>
+                <% if index.zero? %>
+                  <th scope="row" class="<%= numeric[index] ? 'rhr-num' : '' %>"><%= value %></th>
+                <% elsif value.to_s == WkHrReport::DASH %>
+                  <th scope="col" class="rhr-num"><span class="rhr-muted"><%= value %></span></th>
+                <% elsif pct_cls %>
+                  <th scope="col" class="<%= numeric[index] ? 'rhr-num' : '' %>"><span class="<%= pct_cls %>"><%= value %></span></th>
+                <% else %>
+                  <th scope="col" class="<%= numeric[index] ? 'rhr-num' : '' %>"><%= value %></th>
+                <% end %>
+              <% end %>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="wkhrr-pager" aria-label="Pages">
+        <span id="wkhrr-range-text">(1 &ndash; <%= @rows.size %> / <%= @rows.size %>)</span>
+      </div>
+    </div>
+
+    <script>
+    (function() {
+      var input = document.getElementById('wkhrr-search-input');
+      var table = document.getElementById('wkhrr-data-table');
+      var countEl = document.getElementById('wkhrr-rec-count');
+      var rangeEl = document.getElementById('wkhrr-range-text');
+      if (!input || !table || !table.tBodies[0]) return;
+      var rows = Array.prototype.slice.call(table.tBodies[0].rows);
+      var total = rows.length;
+      input.addEventListener('input', function() {
+        var q = input.value.trim().toLowerCase();
+        var shown = 0;
+        rows.forEach(function(tr) {
+          var match = !q || tr.textContent.toLowerCase().indexOf(q) !== -1;
+          tr.style.display = match ? '' : 'none';
+          if (match) shown++;
+        });
+        if (countEl) countEl.textContent = 'Records: ' + shown + (q ? ' (of ' + total + ')' : '');
+        if (rangeEl) rangeEl.textContent = shown > 0 ? '(1 - ' + shown + ' / ' + shown + ')' : '(0 / ' + total + ')';
+      });
+    })();
+    </script>
+  <% end %>
+</div>

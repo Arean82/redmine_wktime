@@ -1,4 +1,27 @@
-<%= title l(:label_supplier_contact) %>
-<%= render partial: "wkrfq/render_purchasing_tabs" %>
-
-<%= render :partial => 'wkcrmcontact/contact_index' %>
+<% html_title l(:label_supplier_contact) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: "wkbase/modern_page_styles" %>
+<div class="wkcn-wrap">
+  <div class="wkcn-topbar">
+    <div class="wkcn-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+      </svg>
+      <div>
+        <h1><%= l(:label_supplier_contact) %></h1>
+        <p class="wkcn-subtitle">Manage supplier contact people and details.</p>
+      </div>
+    </div>
+    <%= link_to url_for(:controller => controller_name, :action => 'edit'),
+                :class => 'wkcn-btn-new',
+                :data => { wkcrm_modal: '1', wkcrm_title: controller.lblNewContact, wkcrm_list_path: "/#{controller_name}" } do %>
+      <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+      <span><%= controller.lblNewContact %></span>
+    <% end %>
+  </div>
+  <%= render partial: "wkrfq/render_purchasing_tabs" %>
+  <%= render :partial => 'wkcrmcontact/contact_index' %>
+</div>

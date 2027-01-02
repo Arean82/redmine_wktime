@@ -1,4 +1,5 @@
-<nav class="rhr-tabs rwf-tabs" aria-label="<%= l(:label_wk_wf_tab_overview) %>">
+<%= render partial: 'wkworkforce/styles' %>
+<nav id="rwf-tabs-nav" class="rhr-tabs rwf-tabs" aria-label="<%= l(:label_wk_wf_tab_overview) %>" style="position:relative;">
   <% { 'index' => :label_wk_wf_tab_overview, 'planning' => :label_wk_wf_tab_planning,
        'availability' => :label_wk_wf_tab_availability, 'allocations' => :label_wk_wf_tab_allocations,
        'workload' => :label_wk_wf_tab_workload, 'conflicts' => :label_wk_wf_tab_conflicts,
@@ -8,3 +9,18 @@
                 :'aria-current' => (local_assigns[:active] == action ? 'page' : nil) %>
   <% end %>
 </nav>
+<script>
+(function() {
+  var nav = document.getElementById('rwf-tabs-nav');
+  if (!nav) return;
+  var active = nav.querySelector('a[aria-current="page"]');
+  if (!active) return;
+  function centerActive() {
+    var target = active.offsetLeft - (nav.clientWidth / 2) + (active.offsetWidth / 2);
+    if (target < 0) target = 0;
+    nav.scrollLeft = target;
+  }
+  centerActive();
+  window.addEventListener('resize', centerActive);
+})();
+</script>

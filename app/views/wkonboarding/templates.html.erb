@@ -1,5 +1,5 @@
 <% html_title l(:label_wk_onboarding_templates) %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 
 <style>
@@ -24,7 +24,7 @@
   .wkct-heading svg {
     width: 32px;
     height: 32px;
-    color: #1d4ed8;
+    color: var(--rhr-primary, #2f4fbf);
     flex-shrink: 0;
     margin-top: 2px;
   }
@@ -49,8 +49,8 @@
     gap: 7px;
     height: 36px;
     padding: 0 16px;
-    background: #1d4ed8;
-    border: 1px solid #1d4ed8;
+    background: var(--rhr-primary, #2f4fbf);
+    border: 1px solid var(--rhr-primary, #2f4fbf);
     border-radius: 7px;
     color: #fff !important;
     font-size: 13.5px;
@@ -60,8 +60,8 @@
     white-space: nowrap;
   }
   a.wkct-btn-primary:hover {
-    background: #1e40af;
-    border-color: #1e40af;
+    background: var(--rhr-primary-hover, #243f9e);
+    border-color: var(--rhr-primary-hover, #243f9e);
     color: #fff !important;
     text-decoration: none;
   }
@@ -101,13 +101,13 @@
   table.wkct-table tbody tr:last-child td { border-bottom: 0; }
   table.wkct-table tbody tr:hover td { background: #f8fafc; }
   .wkct-name-link {
-    color: #1d4ed8;
+    color: var(--rhr-primary, #2f4fbf);
     font-weight: 700;
     text-decoration: none;
   }
   .wkct-name-link:hover {
     text-decoration: underline;
-    color: #1e40af;
+    color: var(--rhr-primary-hover, #243f9e);
   }
   .wkct-status-pill {
     display: inline-flex;
@@ -150,14 +150,14 @@
     height: 30px;
     border-radius: 6px;
     background: #eff6ff;
-    border: 1px solid #dbeafe;
-    color: #1d4ed8;
+    border: 1px solid var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
     text-decoration: none;
     box-sizing: border-box;
   }
   a.wkct-act-edit:hover {
-    background: #dbeafe;
-    color: #1e40af;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary-hover, #243f9e);
   }
   button.wkct-act-del,
   button[type="submit"].wkct-act-del {
@@ -228,8 +228,8 @@
     justify-content: center;
   }
   .wkct-page-btn.is-active {
-    background: #1d4ed8;
-    border-color: #1d4ed8;
+    background: var(--rhr-primary, #2f4fbf);
+    border-color: var(--rhr-primary, #2f4fbf);
     color: #fff;
   }
   .wkct-page-btn:disabled { opacity: 0.45; cursor: default; }
@@ -247,11 +247,360 @@
     color: #0f172a;
     background: #fff;
   }
+  dialog.wkct-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    width: min(1080px, calc(100vw - 32px));
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.36);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkct-dlg[open] {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  dialog.wkct-dlg form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    margin: 0;
+  }
+  dialog.wkct-dlg::backdrop {
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(4px);
+  }
+  .wkct-dlg-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 24px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: #fff;
+  }
+  .wkct-dlg-title-group {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+  }
+  .wkct-dlg-title-group svg {
+    width: 28px;
+    height: 28px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .wkct-dlg-title-group h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 21px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.15;
+  }
+  .wkct-dlg-sub {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.9);
+  }
+  dialog.wkct-dlg button.wkct-dlg-x {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0 !important;
+    border-radius: 7px;
+    background: transparent !important;
+    color: #fff !important;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  dialog.wkct-dlg button.wkct-dlg-x:hover { background: rgba(255, 255, 255, 0.18) !important; }
+  .wkct-dlg-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 18px 24px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .wkct-dsec {
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .wkct-dsec-head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 16px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    border-bottom: 1px solid #cfe0fa;
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .wkct-dsec-head svg { width: 18px; height: 18px; color: var(--rhr-primary, #2f4fbf); flex-shrink: 0; }
+  .wkct-dsec-body { padding: 14px 16px 16px; }
+  .wkct-dtpl-grid {
+    display: grid;
+    grid-template-columns: minmax(190px, 1.05fr) minmax(150px, 0.85fr) minmax(260px, 1.85fr);
+    gap: 10px 18px;
+    align-items: start;
+  }
+  .wkct-drow-desc {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+  .wkct-drow-active {
+    grid-column: 1 / span 2;
+    grid-row: 2;
+    padding-top: 2px;
+  }
+  .wkct-dapply-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1.05fr 0.95fr;
+    gap: 14px 20px;
+    align-items: start;
+  }
+  @media (max-width: 780px) {
+    .wkct-dtpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wkct-drow-desc { grid-column: 1 / -1; grid-row: auto; }
+    .wkct-drow-active { grid-column: 1 / -1; grid-row: auto; }
+    .wkct-dapply-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wkct-dtpl-grid { grid-template-columns: 1fr; }
+  }
+  .wkct-dfield {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .wkct-dfield label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    width: auto;
+    float: none;
+    line-height: 1.25;
+  }
+  .wkct-dreq { color: #dc2626; margin-left: 2px; }
+  .wkct-dfield input[type="text"],
+  .wkct-dfield select,
+  .wkct-dfield textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 13.5px;
+    padding: 0 11px;
+    margin: 0;
+  }
+  .wkct-dfield input[type="text"],
+  .wkct-dfield select:not([multiple]) {
+    height: 36px;
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+  }
+  .wkct-dfield select[multiple] {
+    padding: 6px 8px;
+    min-height: 92px;
+  }
+  .wkct-dfield textarea {
+    min-height: 60px;
+    padding: 8px 11px;
+    resize: vertical;
+  }
+  .wkct-dfield input:focus,
+  .wkct-dfield select:focus,
+  .wkct-dfield textarea:focus {
+    outline: none;
+    border-color: var(--rhr-primary, #2f4fbf);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+  }
+  label.wkct-dcheck {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    cursor: pointer;
+    width: auto !important;
+    float: none !important;
+    white-space: nowrap;
+  }
+  label.wkct-dcheck input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    margin: 0 !important;
+    accent-color: var(--rhr-primary, #2f4fbf);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .wkct-dlg-foot {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 13px 24px 18px;
+    background: #fff;
+    border-top: 1px solid #e2e8f0;
+  }
+  dialog.wkct-dlg button.wkct-dlg-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 20px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1 !important;
+    background: #fff !important;
+    color: #0f172a !important;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  dialog.wkct-dlg button.wkct-dlg-cancel:hover { background: #f8fafc !important; }
+  dialog.wkct-dlg button.wkct-dlg-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 22px;
+    border-radius: 8px;
+    border: 1px solid var(--rhr-primary, #2f4fbf) !important;
+    background: var(--rhr-primary, #2f4fbf) !important;
+    background-color: var(--rhr-primary, #2f4fbf) !important;
+    color: #fff !important;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  dialog.wkct-dlg button.wkct-dlg-save:hover,
+  dialog.wkct-dlg button.wkct-dlg-save:focus-visible {
+    border-color: var(--rhr-primary-hover, #243f9e) !important;
+    background: var(--rhr-primary-hover, #243f9e) !important;
+    background-color: var(--rhr-primary-hover, #243f9e) !important;
+    color: #fff !important;
+  }
+  .wkct-filter-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 18px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  .wkct-ffield {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .wkct-ffield label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    width: auto;
+    float: none;
+    line-height: 1.2;
+  }
+  .wkct-ffield input[type="search"],
+  .wkct-ffield select {
+    height: 36px;
+    padding: 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 13.5px;
+    box-sizing: border-box;
+  }
+  .wkct-ffield input[type="search"] { width: 240px; max-width: 100%; }
+  .wkct-ffield select {
+    width: 150px;
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+  }
+  .wkct-ffield input[type="search"]:focus,
+  .wkct-ffield select:focus {
+    outline: none;
+    border-color: var(--rhr-primary, #2f4fbf);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+  }
+  button.wkct-fbtn,
+  a.wkct-fbtn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 18px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    box-sizing: border-box !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button.wkct-fbtn--primary {
+    border: 1px solid var(--rhr-primary, #2f4fbf) !important;
+    background: var(--rhr-primary, #2f4fbf) !important;
+    background-color: var(--rhr-primary, #2f4fbf) !important;
+    color: #fff !important;
+  }
+  button.wkct-fbtn--primary:hover {
+    border-color: var(--rhr-primary-hover, #243f9e) !important;
+    background: var(--rhr-primary-hover, #243f9e) !important;
+    background-color: var(--rhr-primary-hover, #243f9e) !important;
+  }
+  a.wkct-fbtn--clear {
+    border: 1px solid #cbd5e1 !important;
+    background: #fff !important;
+    color: #0f172a !important;
+  }
+  a.wkct-fbtn--clear:hover {
+    background: #f8fafc !important;
+    border-color: #94a3b8 !important;
+  }
+  .wkct-table thead th {
+    background: var(--rhr-primary-soft, #e8edfb);
+    border-bottom: 1px solid #cbd5e1;
+  }
 </style>
 
 <div class="wkct-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>" style="margin-bottom:6px;">
+    <%= link_to 'HR (Admin)', { controller: 'wkleaveadmin', action: 'index' } %> / <%= l(:label_wk_onboarding_templates) %>
+  </nav>
   <div class="wkct-topbar">
-    <div class="wkct-heading">
+    <div class="wkct-heading" style="align-items:center;">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
         <rect x="9" y="3" width="6" height="4" rx="1"></rect>
@@ -263,13 +612,25 @@
         <p class="wkct-subtitle">Manage onboarding and offboarding checklist templates.</p>
       </div>
     </div>
-    <%= link_to({ controller: 'wkonboarding', action: 'template_new' }, class: 'wkct-btn-primary') do %>
+    <%= link_to({ controller: 'wkonboarding', action: 'template_new' }, class: 'wkct-btn-primary', onclick: "var d=document.getElementById('wkct-new-dlg'); if(d && d.showModal){d.showModal(); return false;}") do %>
       <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
       <span><%= l(:label_wk_new_template) %></span>
     <% end %>
   </div>
 
   <div class="wkct-card">
+    <%= form_tag({ controller: 'wkonboarding', action: 'templates' }, :method => :get, :class => 'wkct-filter-bar', :role => 'search') do %>
+      <div class="wkct-ffield">
+        <label for="obt-q"><%= l(:label_wk_search) %></label>
+        <%= search_field_tag 'q', @q, :id => 'obt-q', :placeholder => 'Template name...' %>
+      </div>
+      <div class="wkct-ffield">
+        <label for="obt-active"><%= l(:field_status) %></label>
+        <%= select_tag 'active', options_for_select([[l(:label_wk_all), ''], [l(:label_wk_leave_type_status_active), '1'], [l(:label_wk_leave_type_status_inactive), '0']], @active_filter.to_s), :id => 'obt-active' %>
+      </div>
+      <button type="submit" class="wkct-fbtn wkct-fbtn--primary"><%= l(:button_apply) %></button>
+      <%= link_to l(:button_clear), { controller: 'wkonboarding', action: 'templates' }, :class => 'wkct-fbtn wkct-fbtn--clear' %>
+    <% end %>
     <div class="wkct-table-scroll">
       <table class="wkct-table">
         <thead>
@@ -342,6 +703,95 @@
       </div>
     </div>
   </div>
+
+  <dialog id="wkct-new-dlg" class="wkct-dlg" aria-labelledby="wkct-new-dlg-title">
+    <div class="wkct-dlg-head">
+      <div class="wkct-dlg-title-group">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="12" y1="18" x2="12" y2="12"></line>
+          <line x1="9" y1="15" x2="15" y2="15"></line>
+        </svg>
+        <div>
+          <h2 id="wkct-new-dlg-title"><%= l(:label_wk_new_template) %></h2>
+          <p class="wkct-dlg-sub">Create a checklist template for onboarding or offboarding.</p>
+        </div>
+      </div>
+      <button type="button" class="wkct-dlg-x" aria-label="<%= l(:button_cancel) %>" onclick="document.getElementById('wkct-new-dlg').close();">&times;</button>
+    </div>
+    <%= form_tag({ controller: 'wkonboarding', action: 'save_template' }, :method => :post) do %>
+      <div class="wkct-dlg-body">
+        <section class="wkct-dsec">
+          <div class="wkct-dsec-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span><%= l(:label_wk_template) %></span>
+          </div>
+          <div class="wkct-dsec-body">
+            <div class="wkct-dtpl-grid">
+              <div class="wkct-dfield">
+                <label for="dlg_template_name"><%= l(:field_wk_policy_name) %><span class="wkct-dreq">*</span></label>
+                <%= text_field_tag 'template[name]', nil, :id => 'dlg_template_name', :required => true %>
+              </div>
+              <div class="wkct-dfield">
+                <label for="dlg_template_kind"><%= l(:label_wk_type) %><span class="wkct-dreq">*</span></label>
+                <%= select_tag 'template[kind]', options_for_select(WkOnboardingTemplate::KINDS.map { |k| [l("label_wk_template_kind_#{k}"), k] }, WkOnboardingTemplate::KINDS.first), :id => 'dlg_template_kind', :required => true %>
+              </div>
+              <div class="wkct-dfield wkct-drow-desc">
+                <label for="dlg_template_description"><%= l(:label_wk_description) %></label>
+                <%= text_area_tag 'template[description]', nil, :rows => 3, :id => 'dlg_template_description', :placeholder => 'Enter a description...', :style => 'min-height:76px;' %>
+              </div>
+              <div class="wkct-drow-active">
+                <label class="wkct-dcheck" for="dlg_template_active">
+                  <%= check_box_tag 'template[active]', '1', true, :id => 'dlg_template_active' %>
+                  <span><%= l(:label_wk_active_for_new_checklists) %></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="wkct-dsec">
+          <div class="wkct-dsec-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span><%= l(:label_wk_applies_to) %></span>
+          </div>
+          <div class="wkct-dsec-body">
+            <div class="wkct-dapply-grid">
+              <div class="wkct-dfield">
+                <label for="dlg_template_departments"><%= l(:label_wk_departments) %></label>
+                <%= select_tag 'template[departments][]', options_for_select((@departments || []).map { |d| [d.name, d.name] }), :id => 'dlg_template_departments', :multiple => true, :size => 4 %>
+              </div>
+              <div class="wkct-dfield">
+                <label for="dlg_template_locations"><%= l(:label_wk_locations) %></label>
+                <%= select_tag 'template[locations][]', options_for_select((@locations || []).map { |loc| [loc.name, loc.name] }), :id => 'dlg_template_locations', :multiple => true, :size => 4 %>
+              </div>
+              <div class="wkct-dfield">
+                <label for="dlg_template_employment_type"><%= l(:label_wk_employment_type) %></label>
+                <%= select_tag 'template[employment_type]', options_for_select([[l(:label_wk_all), '']] + WkUser::EMPLOYMENT_TYPES.map { |t| [l("label_wk_employment_type_#{t}"), t] }), :id => 'dlg_template_employment_type' %>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="wkct-dlg-foot">
+        <button type="button" class="wkct-dlg-cancel" onclick="document.getElementById('wkct-new-dlg').close();"><%= l(:button_cancel) %></button>
+        <button type="submit" class="wkct-dlg-save">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span><%= l(:button_create) %></span>
+        </button>
+      </div>
+    <% end %>
+  </dialog>
+  <script>
+    (function() {
+      var dlg = document.getElementById('wkct-new-dlg');
+      if (!dlg) return;
+      dlg.addEventListener('click', function(ev) {
+        if (ev.target === dlg) dlg.close();
+      });
+    })();
+  </script>
 </div>
 
 <script>

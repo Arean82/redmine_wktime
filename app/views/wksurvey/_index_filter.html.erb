@@ -1,32 +1,23 @@
-<%= form_tag({:controller => "wksurvey", :action => 'index'}, :method => :get, :id => 'filter_form') do %>
-	<%=h hidden_field_tag('tab', "wksurvey") %>
-	<fieldset>
-		<% if @survey_perm %>
-			<div style="float:right">
-					<%= link_to sprite_icon('add', controller.newItemLabel), url_for(:project_id => params[:project_id], :controller => "wksurvey", :action => "edit"), :class => 'icon icon-add' %>
-			</div>
-		<% end %>
-		<table>
-			<tr>
-				<th scope="row">
-					<%= l(:label_survey_name) %>
-					<%=h text_field_tag("survey_name", params[:survey_name], :size => "20px", :maxlength => 100) %>
-				</th>
-				<th scope="col" style="padding-left: 10px;">
-					<%= l(:field_status) %>
-					<%=h select_tag('status', options_for_select(getSurveyStatus, :selected => params[:status])) %>
-				</th>
-				<% if params[:project_id].blank? && @survey_perm %>
-					<th scope="col" style="padding-left: 10px;">
-						<%= controller.surveyForLabel %>
-						<%=h select_tag("survey_for", options_for_select(@survey_options, :selected => params[:survey_for].blank? ? params[:surveyForType] : params[:survey_for]), :data => { :wk_action => 'submit-form-id', :wk_form => 'filter_form' }) %>
-					</th>
-				<% end %>
-			</tr>
-		</table>
-		<p style="padding-left:15px;">
-			<%= link_to sprite_icon('checked', l(:button_apply)), '#', data: { wk_action: 'submit-form-id', wk_form: 'filter_form' }, class: 'icon icon-checked' %>
-			<%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, :class => 'icon icon-reload' %>
-		</p>
-	</fieldset>
+<%= form_tag({:controller => "wksurvey", :action => 'index'}, :method => :get, :id => 'filter_form', :class => 'wkinv-filter-card') do %>
+  <%= hidden_field_tag('tab', "wksurvey") %>
+  <div class="wkinv-filter-row">
+    <div class="wkinv-f">
+      <label for="survey_name"><%= l(:label_survey_name) %></label>
+      <%= text_field_tag("survey_name", params[:survey_name], :size => 26, :maxlength => 100, :id => 'survey_name', :placeholder => 'Survey name...') %>
+    </div>
+    <div class="wkinv-f">
+      <label for="status"><%= l(:field_status) %></label>
+      <%= select_tag('status', options_for_select(getSurveyStatus, :selected => params[:status]), :id => 'status') %>
+    </div>
+    <% if params[:project_id].blank? && @survey_perm %>
+      <div class="wkinv-f">
+        <label for="survey_for"><%= controller.surveyForLabel %></label>
+        <%= select_tag("survey_for", options_for_select(@survey_options, :selected => params[:survey_for].blank? ? params[:surveyForType] : params[:survey_for]), :id => 'survey_for', :data => { :wk_action => 'submit-form-id', :wk_form => 'filter_form' }) %>
+      </div>
+    <% end %>
+    <button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+    <%= link_to({tab: controller_name, clear: true}, :class => 'wkinv-btn-clear') do %>
+      <span>&#8635; <%= l(:button_clear) %></span>
+    <% end %>
+  </div>
 <% end %>

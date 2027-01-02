@@ -1,27 +1,56 @@
-<%= title l(:label_wk_crm_recent_views) %>
-<%= render partial: "wkcrm/render_crm_tabs" %>
-
-<div class="wk-crm-recent" id="wk-crm-recent-views">
-  <% if @views.any? %>
-    <table class="list">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:field_name) %></th>
-          <th scope="col"><%= l(:label_wk_crm_record_type) %></th>
-          <th scope="col"><%= l(:label_wk_crm_viewed_at) %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @views.each do |view| %>
-          <tr class="<%= cycle('odd', 'even') %>">
-            <td><%= link_to view.viewable.name, crm_record_edit_path(view.viewable) %></td>
-            <td><%= l(:"label_wk_crm_record_type_#{view.viewable_type.underscore}") %></td>
-            <td><%= view.viewed_at.strftime('%Y-%m-%d %H:%M') %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
+<% html_title l(:label_wk_crm_recent_views) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 15"></polyline>
+      </svg>
+      <div>
+        <h1><%= l(:label_wk_crm_recent_views) %></h1>
+        <p class="wkinv-subtitle">Quickly jump back to recently viewed CRM records.</p>
+      </div>
+    </div>
+  </div>
+  <%= render partial: "wkcrm/render_crm_tabs" %>
+  <%= form_tag({ controller: 'wkcrmrecentviews', action: 'index' }, :method => :get, :class => 'wkinv-filter-card', :role => 'search') do %>
+    <div class="wkinv-filter-row">
+      <div class="wkinv-f">
+        <label for="crv-q"><%= l(:label_wk_search) %></label>
+        <%= search_field_tag 'q', @q, :id => 'crv-q', :placeholder => 'Search records...' %>
+      </div>
+      <button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+      <%= link_to({ controller: 'wkcrmrecentviews', action: 'index' }, :class => 'wkinv-btn-clear') do %><span>&#8635; <%= l(:button_clear) %></span><% end %>
+    </div>
   <% end %>
+
+  <div class="wk-crm-recent" id="wk-crm-recent-views">
+    <% if @views.any? %>
+      <div class="wkinv-table-card">
+        <div class="autoscroll">
+          <table class="wk-list-table">
+            <thead>
+              <tr>
+                <th scope="col"><%= l(:field_name) %></th>
+                <th scope="col"><%= l(:label_wk_crm_record_type) %></th>
+                <th scope="col"><%= l(:label_wk_crm_viewed_at) %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @views.each do |view| %>
+                <tr>
+                  <td><%= link_to view.viewable.name, crm_record_edit_path(view.viewable), class: 'wkinv-name-link' %></td>
+                  <td><%= l(:"label_wk_crm_record_type_#{view.viewable_type.underscore}") %></td>
+                  <td><%= view.viewed_at.strftime('%Y-%m-%d %H:%M') %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% else %>
+      <div class="wkinv-empty-card"><p class="nodata" style="margin:0;"><%= l(:label_no_data) %></p></div>
+    <% end %>
+  </div>
 </div>

@@ -1,8 +1,11 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 
 <div class="rhr-topbar">
   <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_performance), { controller: 'wkperformance', action: 'index' } %> / <%= l(:label_wk_improvement_plans) %>
+    </nav>
     <h1><%= l(:label_wk_improvement_plans) %></h1>
   </div>
   <div class="rhr-actions">
@@ -11,6 +14,13 @@
 </div>
 
 <p class="rhr-small rhr-muted"><%= l(:label_wk_plan_visibility_note) %></p>
+
+<%= form_tag({ controller: 'wkperformance', action: 'plans' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+  <%= hidden_field_tag 'status', @status %>
+  <div class="rhr-field"><label for="pp-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'pp-q' %></div>
+  <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+  <%= link_to l(:button_clear), { controller: 'wkperformance', action: 'plans' }, :class => 'rhr-btn' %>
+<% end %>
 
 <nav class="rhr-chips" aria-label="<%= l(:field_status) %>">
   <%= link_to l(:label_wk_all), { controller: 'wkperformance', action: 'plans' }, class: 'rhr-chip', 'aria-current' => (@status.blank? ? 'true' : nil) %>

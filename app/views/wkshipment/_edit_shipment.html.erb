@@ -1,19 +1,18 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'invoice', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
-<% hash_status = { 'o'  => l(:label_open_issues), 'c' =>  l(:label_closed_issues) } %>
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
+<%= javascript_include_tag 'invoice', :plugin => "erpmine" %>
+<%= javascript_include_tag 'index', :plugin => "erpmine" %>
 <script type="text/javascript">
 	actRelatedUrl="<%= "#{url_for(:controller => "wkcrm", :action => 'get_act_related_ids', :additionalContactType => controller.additionalContactType, :additionalAccountType => controller.additionalAccountType)}" %>";
 	invoiceUrl="<%= "#{url_for(:controller => controller_name, :action => 'get_supplier_invoices')}" %>";
 </script>
 <%= form_tag({:controller => controller_name, :action => 'update'}, :method => :post, :id => 'wkshipment_edit') do %>
 	<% unless @shipment.blank? %>
-		<%=h hidden_field_tag("parent_id",  @shipment.parent_id )  %>
-		<%=h hidden_field_tag("parent_type",  @shipment.parent_type )  %>
-		<%#=h hidden_field_tag("shipment_date",  @shipment.shipment_date )  %>
-		<%=h hidden_field_tag("shipment_serial_number",  @shipment.serial_number )  %>
+		<%= hidden_field_tag("parent_id", @shipment.parent_id) %>
+		<%= hidden_field_tag("parent_type", @shipment.parent_type) %>
+		<%= hidden_field_tag("shipment_serial_number", @shipment.serial_number) %>
 	<% end %>
-	<% accountArr = options_for_wktime_account(false, controller.getOrderAccountType, controller.additionalAccountType)
+	<%
+		accountArr = options_for_wktime_account(false, controller.getOrderAccountType, controller.additionalAccountType)
 		parentId = @shipment.parent_id
 		parentType = @shipment.parent_type
 		type = parentType == "WkCrmContact" ? controller.getOrderContactType : controller.getOrderAccountType
@@ -22,60 +21,57 @@
 		elsif !params[:related_parent].blank? && params[:related_to]
 			accountArr = relatedValues(params[:related_to], params[:related_parent], type, false, controller.additionalContactType, controller.additionalAccountType)
 		end
-		siArr = []
-		siArr = WkInvoice.get_invoice_numbers(@shipment&.parent_type || 'WkAccount', @shipment&.parent_id || (accountArr.present? ? accountArr[0][1] : ''), 'SI').collect {|i| [i.invoice_number, i.id]  }
-		siArr.unshift(["",''])
+		siArr = WkInvoice.get_invoice_numbers(@shipment&.parent_type || 'WkAccount', @shipment&.parent_id || (accountArr.present? ? accountArr[0][1] : ''), 'SI').collect { |i| [i.invoice_number, i.id] }
+		siArr.unshift(["", ""])
 		invoiceID = @shipmentItem&.first&.supplier_invoice_id
 		invoice_no = @shipmentItem&.first&.supplier_invoice&.invoice_number
 		if params[:shipment_id].present? && invoiceID.present?
 			isAdd = false
-			siArr.map{|no, id| isAdd = true if id.to_i == invoiceID}
-			siArr.push([invoice_no, invoiceID]) if !isAdd
+			siArr.map { |_no, id| isAdd = true if id.to_i == invoiceID }
+			siArr.push([invoice_no, invoiceID]) unless isAdd
 		end
-		%>
-		<%=h hidden_field_tag("prev_si_id", invoiceID )  %>
-	<table>
-		<tr>
-			<th scope="row" style="text-align: left"><label><%= l(:field_type) %></label></th>
-			<td style="text-align: left">
-				<%= ": "%><%= select_tag('related_to', options_for_select([[l(:field_account), 'WkAccount'], [l(:label_contact), 'WkCrmContact']], selected: @shipment.blank? ? "" : @shipment.parent_type), data: { wk_action: 'act-related-dd', wk_user: User.current.id, wk_parent_project: false, wk_blank_type: false, wk_account: 'S', wk_contact: 'SC', wk_flag: false, wk_load_invoice: true, wk_si_dd: 'si_id' }, style: "width: 150px") %>
-			</td>
-			<th scope="col" style="text-align: left"><label><%= l(:field_name) %></label></th>
-			<td style="text-align: left">
-				<%= ": "%><%= select_tag('related_parent', options_for_select(accountArr, selected: @shipment.blank? ? "" : @shipment.parent_id), data: { wk_action: 'call-args', wk_fn: 'get_invoice_no', wk_user: User.current.id, wk_args: '["$user", "si_id"]' }, style: "width: 150px") %>
-			</td>
-			<th scope="col" style="text-align: left"><label><%= l(:label_supplier_invoice) %></label></th>
-			<td style="text-align: left">
-				<%= ": "%><%= select_tag('si_id', options_for_select(siArr, selected: invoiceID), data: { wk_action: 'call', wk_fn: 'populateSIInvoice' }) %>
-				<%= link_to(l(:label_invoice_details), {controller: 'wksupplierinvoice', action: 'edit', invoice_id: invoiceID, new_invoice: false, preview_billing: false, tab: 'wksupplierinvoice', id: invoiceID},{style:"padding-left: 5px"}) if params[:shipment_id].present? && invoice_no.present? %>
-			</td>
-		</tr>
-		<tr><th scope="row" style="text-align: left"><%= l(:label_serial_number) %></th>
-			<td style="width: 200px;">
-				<%= ": " %>
-				<%# if !@shipment.blank? %>
-
-						<%= text_field_tag "serial_number", @shipment.blank? ? "" : @shipment.serial_number, :style => "width:150px;" %>
-
-				<% #end %>
-			</td>
-			<th scope="col" style="text-align: left"><%= l(:label_shipment_date) %></th>
-			<td style="width: 200px;"><%= ": "%> <%=h date_field_tag('shipment_date', (@shipment.blank? ? Date.today.to_s : @shipment.shipment_date.to_s), :size => 10, :required => true, :disabled => @preBilling) %> <%= calendar_for('shipment_date') %></td>
-
-		</tr>
-
-	</table>
-	<% if !@shipmentItem.blank? %>
-		<% if !@shipmentItem[0].blank? %>
-			<%= render :partial => 'edit_shipment_items' %>
-		<% end %>
+	%>
+	<%= hidden_field_tag("prev_si_id", invoiceID) %>
+	<div class="wkinv-form-card">
+		<h3><%= l(:label_shipment) %></h3>
+		<div class="wkinv-form-grid">
+			<div class="wkinv-ff">
+				<label for="related_to"><%= l(:field_type) %></label>
+				<%= select_tag('related_to', options_for_select([[l(:field_account), 'WkAccount'], [l(:label_contact), 'WkCrmContact']], selected: @shipment.blank? ? "" : @shipment.parent_type), data: { wk_action: 'act-related-dd', wk_user: User.current.id, wk_parent_project: false, wk_blank_type: false, wk_account: 'S', wk_contact: 'SC', wk_flag: false, wk_load_invoice: true, wk_si_dd: 'si_id' }) %>
+			</div>
+			<div class="wkinv-ff">
+				<label for="related_parent"><%= l(:field_name) %></label>
+				<%= select_tag('related_parent', options_for_select(accountArr, selected: @shipment.blank? ? "" : @shipment.parent_id), data: { wk_action: 'call-args', wk_fn: 'get_invoice_no', wk_user: User.current.id, wk_args: '["$user", "si_id"]' }) %>
+			</div>
+			<div class="wkinv-ff">
+				<label for="si_id"><%= l(:label_supplier_invoice) %></label>
+				<%= select_tag('si_id', options_for_select(siArr, selected: invoiceID), data: { wk_action: 'call', wk_fn: 'populateSIInvoice' }) %>
+				<% if params[:shipment_id].present? && invoice_no.present? %>
+					<%= link_to(l(:label_invoice_details), {controller: 'wksupplierinvoice', action: 'edit', invoice_id: invoiceID, new_invoice: false, preview_billing: false, tab: 'wksupplierinvoice', id: invoiceID}, style: "font-size:12px;color:#1d4ed8;") %>
+				<% end %>
+			</div>
+			<div class="wkinv-ff">
+				<label for="serial_number"><%= l(:label_serial_number) %></label>
+				<%= text_field_tag "serial_number", @shipment.blank? ? "" : @shipment.serial_number %>
+			</div>
+			<div class="wkinv-ff">
+				<label for="shipment_date"><%= l(:label_shipment_date) %></label>
+				<%= date_field_tag('shipment_date', (@shipment.blank? ? Date.today.to_s : @shipment.shipment_date.to_s), :size => 10, :required => true, :disabled => @preBilling) %>
+				<%= calendar_for('shipment_date') %>
+			</div>
+		</div>
+	</div>
+	<% if !@shipmentItem.blank? && !@shipmentItem[0].blank? %>
+		<%= render :partial => 'edit_shipment_items' %>
+	<% elsif !@shipmentItem.blank? %>
+		<%= render :partial => 'edit_shipment_items' %>
 	<% else %>
-		<% if !@shipmentItem.blank?  %>
-			<%= render :partial => 'edit_shipment_items' %>
-		<% else  %>
-			<br/>
-			<h2 ><%= l(:label_shipment_items) %></h2> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-			<label><b><%= l(:label_no_data) %></b></label>
-		<% end %>
+		<div class="wkinv-form-card">
+			<h3><%= l(:label_shipment_items) %></h3>
+			<p class="nodata" style="margin:0;"><%= l(:label_no_data) %></p>
+		</div>
+		<div class="wkinv-form-actions">
+			<%= link_to l(:button_cancel), url_for(:controller => controller_name, :action => 'index', :tab => controller_name), :class => 'wkinv-btn-cancel' %>
+		</div>
 	<% end %>
 <% end %>

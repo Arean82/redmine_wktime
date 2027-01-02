@@ -19,7 +19,7 @@ class WkattendanceController < WkbaseController
 
 
 	menu_item :wkattendance
-	menu_item :wkhradmin, :only => [:index, :index_legacy, :edit, :update, :run_period_end_process, :leavesettings]
+	menu_item :wkhradmin, :only => [:index, :edit, :update, :run_period_end_process, :leavesettings]
 	include WktimeHelper
 	include WkattendanceHelper
 	include WkimportattendanceHelper
@@ -27,7 +27,7 @@ class WkattendanceController < WkbaseController
 	before_action :require_login
 	before_action :check_perm_and_redirect, :only => [:edit, :clockedit]
 	before_action :check_update_permission, :only => [:update, :save_clock_in_out]
-	before_action :check_index_perm, :only => [:index, :index_legacy]
+	before_action :check_index_perm, :only => [:index]
 	before_action :check_leave_settings_perm, :only => [:leavesettings]
 	require 'csv'
 
@@ -103,10 +103,6 @@ class WkattendanceController < WkbaseController
         send_data(csv_export(headers: headers, data: data), type: "text/csv; header=present", filename: "userleave.csv")
       end
 		end
-	end
-
-	def index_legacy
-		redirect_to :action => 'index'
 	end
 
 	def clockindex
@@ -190,10 +186,6 @@ class WkattendanceController < WkbaseController
 				send_data(csv_export(headers: headers, data: data), type: "text/csv; header=present", filename: "clock.csv")
 			end
 		end
-	end
-
-	def clockindex_legacy
-		redirect_to :action => 'clockindex'
 	end
 
 	def clockedit
@@ -635,13 +627,18 @@ class WkattendanceController < WkbaseController
 
 	def updateClockInOutEntry(id, startTime, endTime)
 		wkattendance =  WkAttendance.find(id.to_i)
-		if startTime != wkattendance.start_time && isChecked('att_save_geo_location')
-			wkattendance.s_latitude = params[:latitude]
-			wkattendance.s_longitude = params[:longitude]
-		end
-		if endTime.present? && isChecked('att_save_geo_location')
-			wkattendance.e_latitude = params[:latitude]
-			wkattendance.e_longitude = params[:longitude]
+		if isChecked('att_save_geo_location')
+			lat_val, lon_val = WktimeHelper.parse_lat_lon(params[:latitude], params[:longitude])
+			if lat_val && lon_val
+				if startTime != wkattendance.start_time
+					wkattendance.s_latitude = lat_val
+					wkattendance.s_longitude = lon_val
+				end
+				if endTime.present?
+					wkattendance.e_latitude = lat_val
+					wkattendance.e_longitude = lon_val
+				end
+			end
 		end
 		wkattendance.start_time =  startTime
 		wkattendance.end_time = endTime

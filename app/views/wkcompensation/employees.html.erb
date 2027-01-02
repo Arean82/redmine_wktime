@@ -1,24 +1,241 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_comp_employees) %></h2><div class="rhr-muted rhr-small"><%= @users.size %> <%= @users.size == 1 ? "employee" : "employees" %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_compensation), { controller: 'wkcompensation', action: 'index' }, icon: :chevron) %></div>
-</div>
-<div class="rhr-card">
-  <table class="rhr-table">
-    <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col"><%= l(:label_wk_comp_basis) %></th><th scope="col" style="width:120px;"><%= l(:field_wk_amount) %></th><th scope="col" style="width:90px;"><%= l(:label_wk_comp_currency) %></th><th scope="col" style="width:150px;"><%= l(:label_wk_comp_effective_from) %></th><th scope="col" class="actions"></th></tr></thead>
-    <tbody>
-      <% @users.each do |u| %>
-        <% rev = @current[u.id] %>
-        <tr>
-          <td><%= link_to u.name, { controller: 'wkcompensation', action: 'employee_revisions', employee_id: u.id } %></td>
-          <td><%= rev&.pay_basis %></td>
-          <td><%= rev&.base_amount %></td>
-          <td><%= rev&.currency %></td>
-          <td><%= rev&.effective_from %></td>
-          <td class="actions"><%= wk_icon_btn(:edit, { controller: 'wkcompensation', action: 'employee_revisions', employee_id: u.id }, title: l(:button_edit)) %></td>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
+<%= render partial: "wkcompensation/tabs" %>
+<% is_admin = validateERPPermission('A_EMP') %>
+
+<style>
+  .wkce-wrap {
+    margin: 4px 0 32px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkce-bc { font-size: 13px; color: #64748b; margin: 2px 0 8px; }
+  .wkce-bc a { color: #1d4ed8; text-decoration: none; font-weight: 500; }
+  .wkce-bc a:hover { text-decoration: underline; }
+  .wkce-head { margin: 0 0 14px; }
+  .wkce-title { display: flex; align-items: center; gap: 11px; }
+  .wkce-title svg { width: 28px; height: 28px; color: #1d4ed8; flex-shrink: 0; }
+  .wkce-title h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 26px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.15;
+  }
+  .wkce-count { font-size: 13px; color: #475569; margin-top: 4px; }
+  .wkce-filter-card {
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 12px;
+    padding: 14px 18px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wkce-filter-card label {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    width: auto;
+    float: none;
+  }
+  .wkce-search-wrap {
+    position: relative;
+    flex: 1 1 280px;
+    max-width: 440px;
+  }
+  .wkce-search-wrap svg {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: #64748b;
+    pointer-events: none;
+  }
+  .wkce-search-input {
+    width: 100%;
+    box-sizing: border-box;
+    height: 38px;
+    padding: 0 12px 0 36px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 13.5px;
+  }
+  .wkce-search-input:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+  }
+  button.wkce-btn-apply {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1px solid #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button.wkce-btn-apply:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+  a.wkce-btn-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a !important;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  a.wkce-btn-clear:hover { background: #f8fafc; border-color: #94a3b8; }
+  .wkce-table-card {
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .wkce-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+  table.wkce-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 14px;
+    background: #fff;
+    min-width: 680px;
+  }
+  table.wkce-table thead th {
+    background: #eaf1fc;
+    color: #0f172a;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 11px 16px;
+    border-bottom: 1px solid #cbd5e1;
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.wkce-table tbody td {
+    padding: 11px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  table.wkce-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkce-table tbody tr:hover td { background: #f8fbff; }
+  .wkce-emp {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .wkce-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #edf4ff;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkce-avatar svg { width: 17px; height: 17px; }
+  .wkce-emp a {
+    color: #1d4ed8;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .wkce-emp a:hover { text-decoration: underline; }
+  .wkce-structure { font-size: 12.5px; color: #64748b; display: block; margin-top: 1px; }
+  a.wkce-row-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a !important;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  a.wkce-row-btn:hover { background: #f8fafc; border-color: #94a3b8; }
+  .wkce-empty {
+    text-align: center;
+    padding: 36px 16px;
+    color: #475569;
+    font-size: 14px;
+  }
+</style>
+
+<div class="wkce-wrap">
+  <nav class="wkce-bc" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_compensation), { controller: 'wkcompensation', action: 'index' } %> / <%= l(:label_wk_comp_employees) %>
+  </nav>
+
+  <div class="wkce-head">
+    <div class="wkce-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      <h1><%= l(:label_wk_comp_employees) %></h1>
+    </div>
+    <div class="wkce-count"><%= @users.size %> <%= @users.size == 1 ? 'employee' : 'employees' %></div>
+  </div>
+
+  <%= form_tag({ controller: 'wkcompensation', action: 'employees' }, :method => :get, :class => 'wkce-filter-card', :role => 'search') do %>
+    <label for="ce-q"><%= l(:label_wk_search) %></label>
+    <div class="wkce-search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <%= search_field_tag 'q', @q, :id => 'ce-q', :class => 'wkce-search-input', :placeholder => l(:label_wk_comp_search_placeholder), :list => 'ce_users_list', :autocomplete => 'off' %>
+      <datalist id="ce_users_list">
+        <% (@all_users || @users).each do |u| %>
+          <option value="<%= u.name %>"><%= [u.login, u.mail].compact.reject(&:blank?).join(' · ') %></option>
+        <% end %>
+      </datalist>
+    </div>
+    <button type="submit" class="wkce-btn-apply">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      <span><%= l(:button_apply) %></span>
+    </button>
+    <%= link_to l(:button_clear), { controller: 'wkcompensation', action: 'employees' }, :class => 'wkce-btn-clear' %>
+  <% end %>
+
+  <div class="wkce-table-card">
+    <%= render partial: 'wkcompensation/employee_results', locals: { users: @users, current: @current } %>
+  </div>
 </div>

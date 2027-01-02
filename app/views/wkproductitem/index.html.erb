@@ -1,3 +1,33 @@
-<%= title l(:label_item) %>
-<%= render partial: "wkproduct/render_inventory_tabs" %>
-<%= render :partial => 'wkproductitem/product_item_index'%>
+<% html_title l(:label_item) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+        <path d="m3.3 7 8.7 5 8.7-5"></path>
+        <path d="M12 22V12"></path>
+      </svg>
+      <div>
+        <h1><%= l(:label_item) %></h1>
+        <p class="wkinv-subtitle">Track inventory stock, serial numbers, locations, and assembled items.</p>
+      </div>
+    </div>
+    <div class="wkinv-actions">
+      <%= link_to url_for(controller: controller_name, action: 'assemble_item', isAssemble: true),
+                  class: 'wkinv-btn-sec',
+                  data: { wkcrm_modal: '1', wkcrm_title: l(:label_assemble_item), wkcrm_list_path: "/#{controller_name}" } do %>
+        <span><%= l(:label_assemble_item) %></span>
+      <% end %>
+      <%= link_to url_for(:controller => controller_name, :action => 'edit', :newItem => true),
+                  :class => 'wkinv-btn-new',
+                  :data => { wkcrm_modal: '1', wkcrm_title: controller.newItemLabel, wkcrm_list_path: "/#{controller_name}" } do %>
+        <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+        <span><%= controller.newItemLabel %></span>
+      <% end %>
+    </div>
+  </div>
+  <%= render partial: "wkproduct/render_inventory_tabs" %>
+  <%= render :partial => 'wkproductitem/product_item_index' %>
+</div>

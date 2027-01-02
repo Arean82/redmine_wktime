@@ -1,23 +1,30 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<h2><%= l(:label_attribute_group) %></h2>
-<%= form_tag({:controller => "wkattributegroup", :action => 'update'}, :method => :post, :id => 'query_form') do %>
-	<fieldset class="box tabular" >
-		<legend><%= l(:label_details) %></legend>	
-		<%=h hidden_field_tag('group_id', @groupEntry.blank? ? nil : @groupEntry.id) %>
-		<table >
-			<tr>
-				<th scope="row" align="left"><%= l(:field_name) %></th>
-				<td align="left" style="padding-left:40px;"><%=h text_field_tag("name",@groupEntry.blank? ? nil : @groupEntry.name, :required => true,:size => 85) %> </td></tr>
-			</tr> 
-			<tr>
-				<th scope="row" align="left" ><%= l(:field_description) %></th>
-				<td align="left" style="padding-left:40px;"><%= text_area_tag 'description', (@groupEntry.blank? ? nil : @groupEntry.description), :maxlength => 255, :style => "width:605px; height: 100px;" %></td>				
-			</tr>
-		</table>	
-	</fieldset>
-	<%= submit_tag l(:button_save), :class => "small", :name => nil %>
-	<% unless @groupEntry.blank? %>
-		<%= render :partial => 'wkattributegroup/product_attribute_list', :locals => {:attrGroup => @groupEntry}%>
-	<% end %>
-<% end %>
-
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-form-wrap">
+  <h2 class="wkinv-form-heading"><%= l(:label_attribute_group) %></h2>
+  <%= form_tag({:controller => "wkattributegroup", :action => 'update'}, :method => :post, :id => 'query_form') do %>
+    <%= hidden_field_tag('group_id', @groupEntry.blank? ? nil : @groupEntry.id) %>
+    <div class="wkinv-form-card">
+      <h3><%= l(:label_details) %></h3>
+      <div class="wkinv-form-grid wkinv-form-grid--2">
+        <div class="wkinv-ff">
+          <label for="name"><%= l(:field_name) %></label>
+          <%= text_field_tag("name", @groupEntry.blank? ? nil : @groupEntry.name, :required => true) %>
+        </div>
+        <div class="wkinv-ff" style="grid-column: 1 / -1;">
+          <label for="description"><%= l(:field_description) %></label>
+          <%= text_area_tag 'description', (@groupEntry.blank? ? nil : @groupEntry.description), :maxlength => 255 %>
+        </div>
+      </div>
+    </div>
+    <% unless @groupEntry.blank? %>
+      <div class="wkinv-form-card">
+        <%= render :partial => 'wkattributegroup/product_attribute_list', :locals => {:attrGroup => @groupEntry} %>
+      </div>
+    <% end %>
+    <div class="wkinv-form-actions">
+      <%= link_to l(:button_cancel), url_for(:controller => 'wkattributegroup', :action => 'index', :tab => 'wkattributegroup'), :class => 'wkinv-btn-cancel' %>
+      <%= submit_tag l(:button_save), :class => 'wkinv-btn-save', :name => nil %>
+    </div>
+  <% end %>
+</div>

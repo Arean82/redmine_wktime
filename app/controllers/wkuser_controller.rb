@@ -23,7 +23,8 @@ class WkuserController < WkbaseController
 	include WktimeHelper
 
 	before_action :require_login
-  before_action :check_perm_and_redirect, :only => [:edit, :save, :show, :employment, :employment_save, :termination_new, :terminate, :export, :rehire, :rehire_save]
+  before_action :check_perm_and_redirect, :only => [:edit, :save, :employment, :employment_save, :termination_new, :terminate, :export, :rehire, :rehire_save]
+  before_action :check_show_perm, :only => [:show]
   before_action :check_save_perm, :only => [:employment_save, :terminate, :rehire_save]
   before_action :check_hr_admin_perm, :only => [:org_chart, :organization, :org_enum_save, :org_enum_destroy]
 
@@ -214,6 +215,155 @@ class WkuserController < WkbaseController
     @initials = parts.first(2).map { |part| part[0].to_s.upcase }.join
     @employment_active = @wkuser&.termination_date.blank? || @wkuser.termination_date >= Date.current
     load_employment_options
+    @profile_tab = params[:p_tab].presence || 'overview'
+    if @profile_tab == 'training'
+      @is_hr_admin = validateERPPermission('A_EMP')
+      @q = params[:q].to_s.strip
+      @status = params[:status].presence
+      @course_id = params[:course_id].presence
+      @mandatory_filter = params[:mandatory].presence
+      @due_from = params[:due_from].presence
+      @due_to = params[:due_to].presence
+      @show_employee_col = false
+      @all_courses = WkTraining.order(:name).to_a
+      @courses = WkTraining.active_courses
+      @all_users = @is_hr_admin ? User.active.order(:firstname, :lastname).to_a : []
+      scope = WkTrainingAssignment.where(:user_id => @user.id).includes(:training, :user).order(:due_date, :id)
+      scope = scope.where(:training_id => @course_id) if @course_id.present?
+      if @due_from.present?
+        from_date = (Date.parse(@due_from) rescue nil)
+        scope = scope.where('due_date >= ?', from_date) if from_date.present?
+      end
+      if @due_to.present?
+        to_date = (Date.parse(@due_to) rescue nil)
+        scope = scope.where('due_date <= ?', to_date) if to_date.present?
+      end
+      @my_assignments = scope.to_a
+      if @mandatory_filter == '1'
+        @my_assignments = @my_assignments.select { |a| a.training.present? && a.training.is_mandatory }
+      elsif @mandatory_filter == '0'
+        @my_assignments = @my_assignments.select { |a| a.training.nil? || !a.training.is_mandatory }
+      end
+      if @status == 'overdue'
+        @my_assignments = @my_assignments.select(&:overdue?)
+      elsif @status.present?
+        @my_assignments = @my_assignments.select { |a| a.status == @status }
+      end
+      if @q.present?
+        needle = @q.downcase
+        @my_assignments = @my_assignments.select do |a|
+          a.training&.name.to_s.downcase.include?(needle) ||
+            a.training&.code.to_s.downcase.include?(needle) ||
+            a.training&.category.to_s.downcase.include?(needle)
+        end
+      end
+      @my_assignment_count = @my_assignments.size
+      @my_pages = Paginator.new(@my_assignment_count, per_page_option, params['page'])
+      @my_assignments_page = @my_assignments.slice(@my_pages.offset, @my_pages.per_page) || []
+      @my_course_ids = @my_assignments.map(&:training_id).uniq
+      @my_sessions = WkTrainingSession.where(:training_id => @my_course_ids, :status => 'scheduled')
+                                      .where('starts_at >= ?', Time.current).includes(:training)
+                                      .order(:starts_at).to_a
+      session_ids = @my_sessions.map(&:id)
+      @session_attendee_counts = session_ids.any? ? WkTrainingSessionAttendee.where(:session_id => session_ids).group(:session_id).count : {}
+      trainer_ids = @my_sessions.map(&:trainer_user_id).compact.uniq
+      @session_trainer_names = trainer_ids.any? ? User.where(:id => trainer_ids).pluck(:id, :firstname, :lastname).each_with_object({}) { |(id, f, ln), h| h[id] = "#{f} #{ln}".strip } : {}
+      @my_completed = @my_assignments.select { |a| a.status == 'completed' }.to_a
+      @my_overdue_count = @my_assignments.count { |a| a.overdue? || a.status == 'expired' }
+    elsif @profile_tab == 'documents' && (validateERPPermission('A_EMP') || validateERPPermission('A_ATTEND') || @user.id == User.current.id)
+      @categories = WkHrDocumentCategory.order(:name).to_a
+      @doc_categories_active = @categories.select(&:active)
+      @users = [@user]
+      @departments = WkCrmEnumeration.where(:enum_type => 'DP').pluck(:id, :name).to_h
+      @department_list = []
+      @q = params[:q].to_s.strip
+      @employee_id = @user.id.to_s
+      @department_id = nil
+      @category_id = params[:category_id].presence
+      @status = params[:status].presence
+      @confidentiality = params[:confidentiality].presence
+      @visible_to_employee = params[:visible_to_employee].presence
+      @requires_ack = params[:requires_acknowledgement].presence
+      @expires_from = params[:expires_from].presence
+      @expires_to = params[:expires_to].presence
+      base_docs = WkHrDocument.where(:user_id => @user.id)
+      base_docs = base_docs.where(:visible_to_employee => true) unless validateERPPermission('A_EMP') || validateERPPermission('A_ATTEND')
+      scope = base_docs.includes(:user, :category).recent
+      if @q.present?
+        like_val = "%#{@q.downcase}%"
+        scope = scope.where('LOWER(title) LIKE ? OR LOWER(COALESCE(description, \'\')) LIKE ? OR LOWER(COALESCE(file_name, \'\')) LIKE ?', like_val, like_val, like_val)
+      end
+      scope = scope.where(:category_id => @category_id) if @category_id.present?
+      scope = scope.where(:confidentiality => @confidentiality) if @confidentiality.present? && WkHrDocument::CONFIDENTIALITY.include?(@confidentiality)
+      scope = scope.where(:visible_to_employee => (@visible_to_employee == '1')) if @visible_to_employee.present?
+      scope = scope.where(:requires_acknowledgement => (@requires_ack == '1')) if @requires_ack.present?
+      if @expires_from.present?
+        ef = (Date.parse(@expires_from) rescue nil)
+        scope = scope.where('expires_on >= ?', ef) if ef.present?
+      end
+      if @expires_to.present?
+        et = (Date.parse(@expires_to) rescue nil)
+        scope = scope.where('expires_on <= ?', et) if et.present?
+      end
+      case @status
+      when 'expired' then scope = scope.where('expires_on IS NOT NULL AND expires_on < ?', Date.current)
+      when 'expiring' then scope = scope.where(:expires_on => Date.current..(Date.current + 30))
+      when 'all' then scope = scope.where('expires_on IS NULL OR expires_on >= ?', Date.current)
+      when 'unacknowledged' then scope = scope.where(:requires_acknowledgement => true)
+      end
+      @document_count = scope.count
+      @pages = Paginator.new @document_count, per_page_option, params['page']
+      @documents = scope.limit(@pages.per_page).offset(@pages.offset).to_a
+      @user_departments = {}
+      @kpi_total = base_docs.count
+      @kpi_expiring = base_docs.where(:expires_on => Date.current..(Date.current + 30)).count
+      @kpi_expired = base_docs.where('expires_on IS NOT NULL AND expires_on < ?', Date.current).count
+      @kpi_unack = base_docs.where(:requires_acknowledgement => true).count
+    elsif @profile_tab == 'onboarding' && (validateERPPermission('A_EMP') || @user.id == User.current.id)
+      @tasks = WkOnboardingTask.where(:user_id => @user.id).order(:position, :id).to_a
+      @templates = WkOnboardingTemplate.active.order(:name).to_a
+      @users = [@user]
+    elsif @profile_tab == 'compensation' && (validateERPPermission('A_EMP') || @user.id == User.current.id)
+      @revisions = WkCompensationRevision.where(:employee_id => @user.id).recent.to_a
+      @structures = WkCompensationStructure.where(:status => 'active').order(:name).to_a
+      @groups = WkPayrollGroup.active.order(:name).to_a
+      rev = @revisions.detect { |r| r.structure_id.present? }
+      if rev.present? && rev.structure.present?
+        lines = WkCompensationStructureLine.where(:structure_id => rev.structure_id).order(:sort_order, :id).to_a
+        fte = WkUser.where(:user_id => rev.employee_id).pluck(:fte).first.to_f
+        fte = 1.0 if fte <= 0
+        inputs = {}
+        base = rev.base_amount.to_f
+        gross = base
+        deductions = 0.0
+        rows = [['BASE', I18n.t(:label_wk_comp_base_amount), 'earning', base]]
+        lines.each do |line|
+          component = line.component
+          next if component.nil? || line.use == 'no'
+          amount = component.amount_for(rev.base_amount, inputs, gross, fte)
+          next if amount.nil?
+          inputs[component.code.to_s] = amount
+          component.kind == 'deduction' ? (deductions += amount) : (gross += amount)
+          rows << [component.code, component.name, component.kind, amount]
+        end
+        @preview = { :rows => rows, :gross => gross, :net => gross - deductions, :fte => fte, :revision => rev }
+      else
+        @preview = nil
+      end
+    elsif @profile_tab == 'activity' && (validateERPPermission('A_EMP') || @user.id == User.current.id)
+      @action = (params[:action_name].presence || params[:action_filter].to_s).to_s.strip
+      @employee_number = @user.id.to_s
+      @from = (Date.parse(params[:from].to_s) rescue nil) if params[:from].present?
+      @to = (Date.parse(params[:to].to_s) rescue nil) if params[:to].present?
+      scope = WkHrAuditLog.includes(:user, :employee).where(:employee_id => @user.id).recent
+      scope = scope.where('action LIKE ?', "#{@action}%") if @action.present?
+      scope = scope.where('occurred_at >= ?', @from.beginning_of_day) if @from.present?
+      scope = scope.where('occurred_at <= ?', @to.end_of_day) if @to.present?
+      @entry_count = scope.count
+      @pages = Paginator.new @entry_count, per_page_option, params['page']
+      @entries = scope.limit(@pages.per_page).offset(@pages.offset).to_a
+      @actions = WkHrAuditLog.distinct.order(:action).pluck(:action)
+    end
   end
 
   def employment
@@ -682,6 +832,14 @@ class WkuserController < WkbaseController
 		end
 	end
 
+  def check_show_perm
+    @user = User.find_by(id: params[:id] || "")
+    unless @user.present? && (validateERPPermission('A_EMP') || @user.id == User.current.id)
+      render_403
+      return
+    end
+  end
+
 	def check_save_perm
     @user = User.find_by(id: params[:id] || "")
     unless validateERPPermission('A_EMP') && @user.present? && @user&.id != User.current.id
@@ -711,9 +869,7 @@ class WkuserController < WkbaseController
   end
 
   def employee_currency_list
-    default_currencies = '$, €, £, ₹, ¥, 円, ₩, CHF, DKK, Ft, Rp, kr, R$, руб., Kč, kn, zł, RM, ฿, A$, C$, SGD'
-    saved_currencies = Setting.plugin_redmine_wktime['wktime_custom_currencies'].to_s
-    (default_currencies + ',' + saved_currencies).split(',').map(&:strip).reject(&:empty?).uniq
+    Object.new.extend(WkexpenseHelper).options_for_currency.map(&:last)
   end
 
   # The ERPmine employee record keeps fields the scraped form does not show; the
@@ -814,8 +970,10 @@ class WkuserController < WkbaseController
   end
 
   def org_chart
-    @users = User.active.includes(:wk_user).order(:firstname, :lastname).to_a
+    @org_tab = 'org_chart'
+    @users = User.active.includes(:wk_user => [:position, :department]).order(:firstname, :lastname).to_a
     @by_manager = @users.group_by { |u| u.parent_id }
+    @dept_count = @users.map { |u| u.wk_user&.department_id }.compact.uniq.size
   end
 
   ORG_ENUM_TYPES = %w[DP PS JG CC].freeze

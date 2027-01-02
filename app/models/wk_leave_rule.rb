@@ -1,6 +1,19 @@
 class WkLeaveRule
   DEFAULT_WORKING_DAYS = [1, 2, 3, 4, 5].freeze
 
+  # Single source of truth synced with Redmine's Administration -> Settings ->
+  # Display/Issue Tracking "Non-working days" (ISO weekdays 1=Mon..7=Sun).
+  def self.non_working_week_days
+    Array(Setting.non_working_week_days).map(&:to_i).select { |d| d >= 1 && d <= 7 }.uniq
+  rescue StandardError
+    [6, 7]
+  end
+
+  def self.default_working_days
+    days = (1..7).to_a - non_working_week_days
+    days.empty? ? DEFAULT_WORKING_DAYS : days
+  end
+
   def self.violations(leave_req)
     errors = []
     setting = WkLeaveTypeSetting.find_by(:issue_id => leave_req.leave_type_id)
@@ -62,31 +75,49 @@ class WkLeaveRule
     count_non_working = setting.present? ? setting.count_non_working_days : false
     start_date = leave_req.start_date.to_date
     end_date = leave_req.end_date.to_date
-    days = count_days(leave_req.user_id, start_date, end_date, count_non_working)
-    days - portion_days(leave_req, start_date, end_date, count_non_working)
+    if count_non_working
+      days = (end_date - start_date).to_i + 1
+      return days - portion_days(leave_req, start_date, end_date, true)
+    end
+    holidays = public_holiday_dates(leave_req.user_id, start_date, end_date)
+    work_days_cache = {}
+    wk_day_fn = lambda do |d|
+      wdays = work_days_cache[d.year * 100 + d.month] ||= working_days_for(leave_req.user_id, d)
+      wdays.include?(d.cwday) && !holidays.include?(d)
+    end
+    days = (start_date..end_date).count { |d| wk_day_fn.call(d) }
+    days - portion_days(leave_req, start_date, end_date, false, wk_day_fn)
   end
 
   # Days taken off the edge of a request: a first day that starts in the
   # afternoon (start_portion) and a last day that ends at midday (end_portion)
   # each cost half a day when that day is a working day.
-  def self.portion_days(leave_req, start_date, end_date, count_non_working)
+  def self.portion_days(leave_req, start_date, end_date, count_non_working, wk_day_fn = nil)
     start_portion = leave_req.respond_to?(:start_portion) ? leave_req.start_portion.to_s : ''
     end_portion = leave_req.respond_to?(:end_portion) ? leave_req.end_portion.to_s : ''
     return 0.0 if start_portion.empty? && end_portion.empty?
     return 0.5 if start_date == end_date
+    is_work = wk_day_fn || lambda { |d| working_date?(leave_req.user_id, d) }
     deducted = 0.0
-    if AFTERNOON_VALUES.include?(start_portion) && (count_non_working || working_date?(leave_req.user_id, start_date))
+    if AFTERNOON_VALUES.include?(start_portion) && (count_non_working || is_work.call(start_date))
       deducted += 0.5
     end
-    if MORNING_VALUES.include?(end_portion) && (count_non_working || working_date?(leave_req.user_id, end_date))
+    if MORNING_VALUES.include?(end_portion) && (count_non_working || is_work.call(end_date))
       deducted += 0.5
     end
     deducted
   end
 
   def self.count_days(user_id, start_date, end_date, count_non_working)
-    return (end_date - start_date).to_i + 1 if count_non_working
-    (start_date..end_date).count { |d| working_date?(user_id, d) }
+    s_date = start_date.to_date
+    e_date = end_date.to_date
+    return (e_date - s_date).to_i + 1 if count_non_working
+    holidays = public_holiday_dates(user_id, s_date, e_date)
+    work_days_cache = {}
+    (s_date..e_date).count do |d|
+      wdays = work_days_cache[d.year * 100 + d.month] ||= working_days_for(user_id, d)
+      wdays.include?(d.cwday) && !holidays.include?(d)
+    end
   end
 
   def self.working_date?(user_id, date)
@@ -98,7 +129,18 @@ class WkLeaveRule
   # assigned), minus optional holidays the employee did not select, plus the
   # per-employee overrides in force for the range.
   def self.public_holiday_dates(user_id, from, to)
-    wk_user = WkUser.find_by(:user_id => user_id)
+    store = User.current
+    if store
+      cache = store.instance_variable_get(:@wk_leave_rule_holidays)
+      cache = store.instance_variable_set(:@wk_leave_rule_holidays, {}) if cache.nil?
+      key = [user_id.to_i, from.to_date, to.to_date]
+      return cache[key] if cache.key?(key)
+      user_cache = store.instance_variable_get(:@wk_leave_rule_wk_users)
+      user_cache = store.instance_variable_set(:@wk_leave_rule_wk_users, {}) if user_cache.nil?
+      wk_user = user_cache.key?(user_id.to_i) ? user_cache[user_id.to_i] : (user_cache[user_id.to_i] = WkUser.find_by(:user_id => user_id))
+    else
+      wk_user = WkUser.find_by(:user_id => user_id)
+    end
     location_id = wk_user&.location_id
     scope = WkPublicHoliday.where(:holiday_date => from..to)
     scope = scope.where('location_id IS NULL OR location_id = ?', location_id) if location_id.present?
@@ -124,24 +166,45 @@ class WkLeaveRule
         dates << day
       end
     end
-    dates.uniq
+    result = dates.uniq
+    cache[key] = result if cache
+    result
   end
 
   def self.working_days_for(user_id, date = Date.current)
-    assigned = WkEmployeeWorkCalendar.for_user_on(user_id, date)
+    d = date.to_date
+    store = User.current
+    if store
+      cache = store.instance_variable_get(:@wk_leave_rule_work_days)
+      cache = store.instance_variable_set(:@wk_leave_rule_work_days, {}) if cache.nil?
+      key = [user_id.to_i, d.year, d.month]
+      return cache[key] if cache.key?(key)
+      user_cache = store.instance_variable_get(:@wk_leave_rule_wk_users)
+      user_cache = store.instance_variable_set(:@wk_leave_rule_wk_users, {}) if user_cache.nil?
+    end
+
+    assigned = WkEmployeeWorkCalendar.for_user_on(user_id, d)
     if assigned.present? && assigned.leave_calendar.present?
       days = assigned.leave_calendar.working_day_numbers
-      return days.empty? ? DEFAULT_WORKING_DAYS : days
+      result = days.empty? ? default_working_days : days
+      cache[key] = result if cache
+      return result
     end
-    wk_user = WkUser.find_by(:user_id => user_id)
+    wk_user = user_cache ? (user_cache.key?(user_id.to_i) ? user_cache[user_id.to_i] : (user_cache[user_id.to_i] = WkUser.find_by(:user_id => user_id))) : WkUser.find_by(:user_id => user_id)
     calendar = nil
     if wk_user.present? && wk_user.location_id.present?
       calendar = WkLeaveCalendar.where(:active => true).detect { |c| c.location_id_list.include?(wk_user.location_id) }
     end
     calendar ||= WkLeaveCalendar.where(:active => true).order(:id).first
-    return DEFAULT_WORKING_DAYS if calendar.nil?
+    if calendar.nil?
+      fallback = default_working_days
+      cache[key] = fallback if cache
+      return fallback
+    end
     days = calendar.working_day_numbers
-    days.empty? ? DEFAULT_WORKING_DAYS : days
+    result = days.empty? ? default_working_days : days
+    cache[key] = result if cache
+    result
   end
 
   def self.balance_errors(user_id, leave_type_id, on_date, days)

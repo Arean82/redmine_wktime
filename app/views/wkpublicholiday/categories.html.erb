@@ -1,5 +1,5 @@
 <% html_title l(:label_wk_holiday_categories) %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkholidayadmin/tabs' %>
 
@@ -528,18 +528,13 @@
         </svg>
       </span>
       <div>
+        <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+          <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> / <%= l(:label_wk_holiday_categories) %>
+        </nav>
         <h1><%= l(:label_wk_holiday_categories) %></h1>
         <p class="wkhcat-subtitle">Manage holiday types used in holiday calendars.</p>
       </div>
     </div>
-    <%= link_to({ controller: 'wkpublicholiday', action: 'index' }, class: 'wkhcat-btn-outline') do %>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-        <polyline points="15 3 21 3 21 9"></polyline>
-        <line x1="10" y1="14" x2="21" y2="3"></line>
-      </svg>
-      <span><%= l(:label_wk_public_holidays) %></span>
-    <% end %>
   </div>
 
   <div class="wkhcat-card">

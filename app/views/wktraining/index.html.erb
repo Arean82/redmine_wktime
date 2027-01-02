@@ -1,9 +1,8 @@
-<%= stylesheet_link_tag 'wk-modern', plugin: 'redmine_wktime' %>
+<%= stylesheet_link_tag 'wk-modern', plugin: 'erpmine' %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 
-<% status_badge = { 'assigned' => '#2563eb', 'in_progress' => '#d97706', 'completed' => '#16a34a', 'expired' => '#dc2626' } %>
+<% status_badge = { 'assigned' => 'info', 'in_progress' => 'warning', 'completed' => 'success', 'expired' => 'danger' } %>
 
-<% if @training_tab == 'admin' %>
 <style>
   .wkta-wrap {
     margin: 6px 0 28px;
@@ -180,9 +179,115 @@
   }
   .wkta-block-empty { margin: 0; font-size: 13px; color: #475569; }
   .wkta-block-table { margin-top: 10px; }
+  .wkta-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wkta-filter-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 12px;
+  }
+  .wkta-filter-grid .rhr-field { flex: 1 1 150px; min-width: 130px; margin: 0; }
+  .wkta-filter-grid .rhr-field--wide { flex: 1.5 1 200px; }
+  .wkta-filter-grid input,
+  .wkta-filter-grid select { width: 100%; box-sizing: border-box; }
+  .wkta-filter-btns { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .wkta-list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .wkta-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 0;
+    border-top: 1px solid #e2e8f0;
+  }
+  .wkta-list li:first-child { border-top: 0; }
+  .wkta-list a { font-weight: 600; color: #1d4ed8; text-decoration: none; }
+  .wkta-list a:hover { text-decoration: underline; }
+  .wkta-meta { font-size: 12.5px; color: #475569; }
+  .wkta-overdue-txt { color: #b91c1c; font-weight: 600; }
+  a.wkta-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a !important;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  a.wkta-btn-secondary:hover { background: #f8fafc; }
+  a.wkta-btn-primary-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 15px;
+    border-radius: 7px;
+    border: 1px solid #1d4ed8;
+    background: #1d4ed8;
+    color: #fff !important;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  a.wkta-btn-primary-link:hover { background: #1e40af; border-color: #1e40af; }
+  .wkta-card-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .wkta-card-head-row h2 { margin: 0; }
+  .wkta-badge-mandatory {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: #fef3c7;
+    color: #92400e;
+  }
+  .wkta-badge-optional {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: #f1f5f9;
+    color: #475569;
+  }
+  .wkta-pill-info { background: #dbeafe; color: #1d4ed8; }
+  .wkta-pill-warning { background: #fef3c7; color: #b45309; }
+  .wkta-pill-success { background: #dcfce7; color: #15803d; }
+  .wkta-pill-danger { background: #fee2e2; color: #b91c1c; }
+  .wkta-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
 </style>
 
+<% if @training_tab == 'admin' %>
 <div class="wkta-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to 'HR (Admin)', { controller: 'wkleaveadmin', action: 'index' } %> / <%= l(:label_wk_training_administration) %>
+  </nav>
   <div class="wkta-head">
     <div class="wkta-title-group">
       <span class="wkta-icon-box" aria-hidden="true">
@@ -198,6 +303,24 @@
   </div>
 
   <%= render partial: "wktraining/tabs", locals: { :current => 'compliance' } %>
+
+  <%= form_tag({ controller: 'wktraining', action: 'index' }, :method => :get, :class => 'wkta-card rhr-filters', :role => 'search') do %>
+    <%= hidden_field_tag 't_tab', 'admin' %>
+    <div class="rhr-field">
+      <label for="wkta-q"><%= l(:label_wk_search) %></label>
+      <%= search_field_tag 'q', @q, :id => 'wkta-q' %>
+    </div>
+    <div class="rhr-field">
+      <label for="wkta-dept"><%= l(:field_department) %></label>
+      <%= select_tag 'department_id', options_for_select([[l(:label_wk_all), '']] + (@departments || []).map { |d| [d.name, d.id] }, @department_id.to_s), :id => 'wkta-dept' %>
+    </div>
+    <div class="rhr-field">
+      <label for="wkta-status"><%= l(:field_status) %></label>
+      <%= select_tag 'status', options_for_select([[l(:label_wk_all), '']] + WkTrainingAssignment::STATUSES.map { |s| [s.tr('_', ' ').capitalize, s] }, @status.to_s), :id => 'wkta-status' %>
+    </div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wktraining', action: 'index', t_tab: 'admin' }, :class => 'rhr-btn' %>
+  <% end %>
 
   <div class="wkta-kpis" role="list">
     <section class="wkta-kpi wkta-kpi--blue" role="listitem">
@@ -386,73 +509,5 @@
   <%= render partial: 'wktraining/new_course_dialog' %>
 <% end %>
 <% else %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_my_training) %></h1></div>
-  <div class="rhr-actions"></div>
-</div>
-<%= render partial: "wktraining/tabs", locals: { :current => 'my' } %>
-
-  <section class="rhr-card" aria-labelledby="rtr-req">
-    <div class="rhr-card-head"><h2 id="rtr-req"><%= l(:label_wk_mandatory_training) %></h2></div>
-    <% if @my_mandatory.any? %>
-      <div class="rhr-table-wrap">
-        <table class="rhr-table">
-          <thead><tr><th scope="col"><%= l(:label_wk_course) %></th><th scope="col"><%= l(:field_status) %></th><th scope="col"><%= l(:label_wk_due) %></th><th scope="col"><%= l(:label_wk_completed) %></th><th scope="col"><%= l(:label_wk_expiry) %></th></tr></thead>
-          <tbody>
-            <% @my_mandatory.each do |a| %>
-              <tr>
-                <td><%= link_to a.training&.name, { controller: 'wktraining', action: 'course_show', id: a.training_id } %></td>
-                <td><span class="rhr-pill rhr-pill--info"><%= a.status %></span></td>
-                <td><%= a.due_date %></td>
-                <td><%= a.completed_on %></td>
-                <td><%= a.expiry_date %></td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
-    <% else %>
-      <div class="rhr-empty" role="status"><p><%= l(:label_wk_no_mandatory_training) %></p></div>
-    <% end %>
-  </section>
-
-  <section class="rhr-card" aria-labelledby="rtr-up">
-    <div class="rhr-card-head">
-      <h2 id="rtr-up"><%= l(:label_wk_upcoming_sessions) %></h2>
-      <%= link_to l(:label_wk_browse_catalogue), { controller: 'wktraining', action: 'catalog' }, :class => 'rhr-btn rhr-btn--sm' %>
-    </div>
-    <% if @my_sessions.any? %>
-      <ul class="rhr-list">
-        <% @my_sessions.each do |session| %>
-          <li>
-            <span><%= link_to session.training&.name, { controller: 'wktraining', action: 'session_show', id: session.id } %>
-              <span class="rhr-small rhr-muted">&middot; <%= session.starts_at.present? ? session.starts_at.strftime('%m/%d/%Y %I:%M %p') : '' %></span></span>
-            <span class="rhr-pill rhr-pill--info"><%= session.location.presence || l(:label_wk_session_scheduled) %></span>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <div class="rhr-empty" role="status"><p><%= l(:label_wk_no_upcoming_sessions) %></p></div>
-    <% end %>
-  </section>
-
-  <section class="rhr-card" aria-labelledby="rtr-done">
-    <div class="rhr-card-head">
-      <h2 id="rtr-done"><%= l(:label_wk_training_completions) %></h2>
-      <%= link_to l(:label_wk_add_completed_training), { controller: 'wktraining', action: 'completion_new' }, :class => 'rhr-btn rhr-btn--sm' %>
-    </div>
-    <% if @my_completed.any? %>
-      <ul class="rhr-list">
-        <% @my_completed.each do |a| %>
-          <li>
-            <span><%= link_to a.training&.name, { controller: 'wktraining', action: 'course_show', id: a.training_id } %>
-              <span class="rhr-small rhr-muted">&middot; <%= a.completed_on.present? ? a.completed_on.strftime('%m/%d/%Y') : '' %></span></span>
-            <span class="rhr-pill rhr-pill--success"><%= a.status %></span>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <div class="rhr-empty" role="status"><p><%= l(:label_wk_no_completed_training) %></p></div>
-    <% end %>
-  </section>
+<%= render partial: 'wktraining/my_training' %>
 <% end %>

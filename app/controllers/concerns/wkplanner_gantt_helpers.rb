@@ -18,7 +18,7 @@ module WkplannerGanttHelpers
 
   # The booking request fields posted at the top level by the request form.
   def planner_capacity_thresholds
-    stored = (Setting.plugin_redmine_wktime || {})['wktime_gantt_capacity']
+    stored = (Setting.plugin_erpmine || {})['wktime_gantt_capacity']
     stored.is_a?(Hash) ? stored.stringify_keys : {}
   end
 
@@ -59,7 +59,7 @@ module WkplannerGanttHelpers
   # The duration tolerance (hours) of the duration check: the explicit request
   # value, else the plugin setting, else nil (a round divergence counts).
   def gantt_tolerance
-    raw = params[:tolerance].presence || (Setting.plugin_redmine_wktime || {})['wktime_gantt_duration_tolerance'].presence
+    raw = params[:tolerance].presence || (Setting.plugin_erpmine || {})['wktime_gantt_duration_tolerance'].presence
     value = raw.to_f
     raw.present? && value > 0 ? value : nil
   end
@@ -247,7 +247,7 @@ module WkplannerGanttHelpers
 
   # A Gantt plugin setting (UI preferences): wktime_gantt_<key>.
   def gantt_setting(key)
-    value = (Setting.plugin_redmine_wktime || {})["wktime_gantt_#{key}"]
+    value = (Setting.plugin_erpmine || {})["wktime_gantt_#{key}"]
     value.to_s == '1'
   end
 end

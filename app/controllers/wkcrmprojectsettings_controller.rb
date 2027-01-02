@@ -28,7 +28,9 @@ class WkcrmprojectsettingsController < WkcrmController
       render_403
       return
     end
+    @q = params[:q].to_s.strip
     @projects = Project.active.order(:name).to_a
+    @projects = @projects.select { |p| p.name.to_s.downcase.include?(@q.downcase) } if @q.present?
     @settings = @projects.each_with_object({}) do |project, acc|
       acc[project.id] = WkCrmProjectSetting.for_project(project.id)
     end

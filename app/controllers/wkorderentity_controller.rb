@@ -326,6 +326,30 @@ class WkorderentityController < WkbillingController
 
 	end
 
+	def load_order_items
+		initialize_order_entity_form
+		@currency = requested_order_currency
+		parentType, parentId = order_parent_from_params
+		errors = order_setup_errors(parentId)
+
+		if errors.present?
+			return render json: {error: errors.join("\n")}, status: :unprocessable_entity
+		end
+
+		newOrderEntity(parentId, parentType)
+		# setupNewInvoice redirects on a non-XHR request
+		return if performed?
+		if @order_setup_error.present?
+			return render json: {error: @order_setup_error}, status: :unprocessable_entity
+		end
+
+		unless @invoice.present? && @invoice.parent_id.present?
+			return render json: {error: l(:label_no_data)}, status: :unprocessable_entity
+		end
+
+		render partial: 'wkorderentity/edit_order_items', layout: false
+	end
+
 	def update
 		isEditable = true
 		status_changed = true
@@ -765,7 +789,7 @@ class WkorderentityController < WkbillingController
 		listTotal(pdf, columnWidth, @invoiceItem, l(:label_grand_total))
 		pdf.ln(7)
 		pdf.SetFontStyle('B',10)
-		if (Setting.plugin_redmine_wktime['wktime_hide_amount_in_words'].to_i != 1)
+		if (Setting.plugin_erpmine['wktime_hide_amount_in_words'].to_i != 1)
 			pdf.RDMCell(35, 5, l(:label_amount_in_words) + " :  ", 'LTB')
 			pdf.SetFontStyle('',10)
 			pdf.RDMCell(table_width - 35, 5, numberInWords(@invoiceItem.sum(:original_amount)) + " " + l(:label_only), 'TBR')
@@ -1114,5 +1138,74 @@ class WkorderentityController < WkbillingController
 		issues = Issue.where(project_id: project_id)
 		issues = issues.open if !includeClosedIssues
 		issues.order(id: :desc) || []
+	end
+
+	def requested_order_currency
+		params[:inv_currency].presence || Setting.plugin_erpmine['wktime_currency']
+	end
+
+	def initialize_order_entity_form
+		@invoice = nil
+		@invoiceItem = nil
+		@projectsDD = Array.new
+		@issuesDD = Hash.new
+		@productItemsDD = getproductItems
+		@currency = nil
+		@preBilling = false
+		@rfgQuoteEntry = nil
+		@rfqObj = nil
+		@poObj = nil
+		@siObj = nil
+		@rfqQuotObj = nil
+		@poId = nil
+		@order_setup_error = nil
+		@listKey = 0
+		@invList = Hash.new{|hsh,key| hsh[key] = {} }
+	end
+
+	def order_parent_from_params
+		case params[:polymorphic_filter]
+		when '2'
+			['WkCrmContact', params[:contact_id]]
+		when '3'
+			['WkAccount', params[:account_id]]
+		when '4'
+			['WkLead', params[:lead_id]]
+		else
+			# never trust a client-sent class name
+			[nil, nil]
+		end
+	end
+
+	def order_setup_errors(parentId)
+		errors = []
+		errors << l(:error_account_contact_blank) if parentId.blank?
+		errors << l(:warning_select_project) if showProjectDD && params[:project_id].blank?
+		start_date = order_date_param(:start_date)
+		end_date = order_date_param(:end_date)
+		errors << "#{l(:label_start_date)} #{l('activerecord.errors.messages.not_a_date')}" unless start_date
+		errors << "#{l(:label_end_date)} #{l('activerecord.errors.messages.not_a_date')}" unless end_date
+		errors << "#{l(:label_end_date)} #{l('activerecord.errors.messages.greater_than_start_date')}" if start_date && end_date && end_date < start_date
+
+		case getInvoiceType
+		when 'Q'
+			errors << l(:error_please_select_rfq) if params[:rfq_id].blank?
+		when 'PO'
+			if params[:rfq_id].present? != params[:quote_id].present?
+				errors << l(:error_please_select_rfq) if params[:rfq_id].blank?
+				errors << l(:error_please_select_winning_quote) if params[:quote_id].blank?
+			end
+		when 'SI'
+			purchase_order_optional = Setting.plugin_erpmine['label_create_supplier_invoice_without_purchase_order'].to_i == 1
+			errors << l(:error_please_select_po) if params[:rfq_id].present? && !purchase_order_optional && params[:po_id].blank?
+		end
+
+		errors
+	end
+
+	def order_date_param(name)
+		params[name].to_s.to_date
+	rescue ArgumentError
+		nil
 	end
 end

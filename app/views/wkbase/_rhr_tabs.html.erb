@@ -2,9 +2,32 @@
   # One active tab: the exact page when there is one, otherwise the longest entry
   # the page sits under (/wkperformance/plans -> its own tab, not "Performance").
   here = request.path.to_s.chomp('/')
-  here = '/wkuser/directory' if here == '/wkuser/index' || (controller_name == 'wkuser' && action_name == 'index')
-  here = '/wkholidayadmin' if controller_name == 'wkpublicholiday' && WkpublicholidayController::HOLIDAY_ADMIN_ACTIONS.include?(action_name.to_sym)
-  here = '/wkpayroll' if controller_name == 'wkpayrolladmin' && %w[groups group_edit group_show periods period_show runs run_show run_employee rule_packs rule_pack_edit employee_identifiers employee_identifiers_detail identifiers identifier_import].include?(action_name.to_s)
+  if controller_name == 'wkuser'
+    here = '/wkuser/directory' if %w[index show edit employment rehire termination employee_new].include?(action_name.to_s) || here == '/wkuser/index'
+    here = '/wkuser/organization' if action_name.to_s == 'org_chart'
+  elsif controller_name == 'wkpublicholiday' && (WkpublicholidayController::HOLIDAY_ADMIN_ACTIONS.include?(action_name.to_sym) || here.start_with?('/wkpublicholiday/calendars/'))
+    here = '/wkholidayadmin'
+  elsif controller_name == 'wkpayrolladmin' && %w[groups group_edit group_show periods period_show runs run_show run_employee rule_packs rule_pack_edit employee_identifiers employee_identifiers_detail identifiers identifier_import].include?(action_name.to_s)
+    here = '/wkpayroll'
+  elsif controller_name == 'wkleaverequest'
+    here = '/wkleaverequest/my_leave'
+  elsif controller_name == 'wkonboarding' && action_name.to_s == 'index'
+    here = '/wkuser/onboarding'
+  elsif controller_name == 'wkorg'
+    here = '/wkuser/organization'
+  elsif %w[wkemployeeasset wkemploymentchange wkqualification].include?(controller_name)
+    here = '/wkuser/directory'
+  elsif controller_name == 'wkshift'
+    here = '/wkscheduling'
+  elsif controller_name == 'wkskill'
+    here = '/wkskill'
+  elsif controller_name == 'wkmyattendance' || controller_name == 'wkattendancerequests' || (controller_name == 'wkattendanceadmin' && action_name.to_s == 'team')
+    here = '/wkmyattendance'
+  elsif controller_name == 'wkwebhooks'
+    here = '/wkwebhooks'
+  elsif controller_name == 'wkperformance' && %w[cycles cycle cycle_new cycle_edit cycle_save templates template_edit recommendations].include?(action_name.to_s)
+    here = '/wkperformance/cycles'
+  end
   here = WktimeHrLegacy.modern_for(here) || here
   emp_items = WktimeHrNav.items
   adm_items = WktimeHrNav.admin_items

@@ -1,7 +1,12 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_training_team) %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_training), '/wkuser/training' %> / <%= l(:label_wk_training_team) %>
+    </nav>
+    <h1><%= l(:label_wk_training_team) %></h1>
+  </div>
 </div>
 <%= render partial: "wktraining/tabs", locals: { :current => 'team' } %>
 

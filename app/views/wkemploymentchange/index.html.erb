@@ -1,7 +1,12 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_employment_changes) %></h2><div class="rhr-muted rhr-small"><%= @changes.size %> <%= @changes.size == 1 ? "change" : "changes" %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_employment_changes) %>
+    </nav>
+    <h2><%= l(:label_wk_employment_changes) %></h2><div class="rhr-muted rhr-small"><%= @changes.size %> <%= @changes.size == 1 ? "change" : "changes" %></div>
+  </div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_qualifications), { controller: 'wkqualification', action: 'index' }, icon: :chevron) %></div>
 </div>
 
@@ -22,6 +27,15 @@
 </div>
 
 <div class="rhr-card">
+  <%= form_tag({ controller: 'wkemploymentchange', action: 'index' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin-bottom:12px;') do %>
+    <div class="rhr-field"><label for="ec-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'ec-q' %></div>
+    <div class="rhr-field"><label for="ec-user"><%= l(:label_employee) %></label><%= select_tag 'user_id', options_for_select([[l(:label_wk_all), '']] + @users.map { |u| [u.name, u.id] }, @user&.id.to_s), :id => 'ec-user' %></div>
+    <div class="rhr-field"><label for="ec-field"><%= l(:label_wk_change_field) %></label><%= select_tag 'field_name', options_for_select([[l(:label_wk_all), '']] + @field_options, @field_name.to_s), :id => 'ec-field' %></div>
+    <div class="rhr-field"><label for="ec-from"><%= l(:label_wk_from) %></label><%= date_field_tag 'from', params[:from], :id => 'ec-from' %></div>
+    <div class="rhr-field"><label for="ec-to"><%= l(:label_wk_to) %></label><%= date_field_tag 'to', params[:to], :id => 'ec-to' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkemploymentchange', action: 'index' }, :class => 'rhr-btn' %>
+  <% end %>
   <% if @changes.any? %>
     <table class="rhr-table">
       <thead><tr><th scope="col" style="width:110px;"><%= l(:label_wk_effective_from) %></th><th scope="col"><%= l(:label_employee) %></th><th scope="col" style="width:150px;"><%= l(:label_wk_change_field) %></th><th scope="col"><%= l(:label_wk_old_value) %></th><th scope="col"><%= l(:label_wk_new_value) %></th><th scope="col"><%= l(:label_wk_reason) %></th><th scope="col"><%= l(:field_wk_description) %></th><th scope="col" class="actions"></th></tr></thead>

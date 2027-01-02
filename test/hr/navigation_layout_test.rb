@@ -4,11 +4,11 @@ require_relative '../wktime_test_helper'
 # scraped left sidebar shell, or the legacy Redmine top navigation bar.
 class NavigationLayoutTest < WktimePagesTestCase
   def with_plugin_settings(values)
-    previous = Setting.plugin_redmine_wktime
-    Setting.plugin_redmine_wktime = (previous || {}).merge(values)
+    previous = Setting.plugin_erpmine
+    Setting.plugin_erpmine = (previous || {}).merge(values)
     yield
   ensure
-    Setting.plugin_redmine_wktime = previous || {}
+    Setting.plugin_erpmine = previous || {}
   end
 
   setup do
@@ -305,7 +305,7 @@ class NavigationLayoutTest < WktimePagesTestCase
   end
 
   test 'the setting is offered on the UI preferences tab' do
-    get '/settings/plugin/redmine_wktime'
+    get '/settings/plugin/erpmine'
     assert_response :success
     assert_includes response.body, 'settings[wktime_navigation_layout]'
     assert_includes response.body, 'Left-nav (HR sidebar)'
@@ -316,15 +316,15 @@ class NavigationLayoutTest < WktimePagesTestCase
   test 'the webhook switch is the plugin setting, with the old row as fallback' do
     with_plugin_settings('wktime_hr_webhooks' => '1') { assert WkHrWebhook.enabled? }
     with_plugin_settings('wktime_hr_webhooks' => '0') { assert_not WkHrWebhook.enabled? }
-    previous = Setting.plugin_redmine_wktime
-    Setting.plugin_redmine_wktime = (previous || {}).except('wktime_hr_webhooks')
+    previous = Setting.plugin_erpmine
+    Setting.plugin_erpmine = (previous || {}).except('wktime_hr_webhooks')
     begin
       WkSetting.where(:name => 'wktime_hr_webhooks_enabled').delete_all
       assert_not WkHrWebhook.enabled?
       WkSetting.create!(:name => 'wktime_hr_webhooks_enabled', :value => '1')
       assert WkHrWebhook.enabled?
     ensure
-      Setting.plugin_redmine_wktime = previous || {}
+      Setting.plugin_erpmine = previous || {}
     end
   end
 end

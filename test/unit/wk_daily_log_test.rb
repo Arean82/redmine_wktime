@@ -79,8 +79,8 @@ class WkDailyLogTest < ActiveSupport::TestCase
   private
 
   def stub_questions(value)
-    original = Setting.plugin_redmine_wktime.is_a?(Hash) ? Setting.plugin_redmine_wktime : {}
-    Setting.define_singleton_method(:plugin_redmine_wktime) do
+    original = Setting.plugin_erpmine.is_a?(Hash) ? Setting.plugin_erpmine : {}
+    Setting.define_singleton_method(:plugin_erpmine) do
       original.merge('wktime_logout_questions' => value)
     end
   end

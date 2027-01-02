@@ -1,4 +1,4 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'rule_packs' } %>
 <style>
@@ -169,11 +169,11 @@
         <div class="wkrpe-col">
           <div class="wkrpe-row">
             <label for="pack_code"><%= l(:label_wk_pg_code) %></label>
-            <%= text_field_tag 'pack[code]', @pack.code, :id => 'pack_code' %>
+            <%= text_field_tag 'pack[code]', @pack.code, :id => 'pack_code', :disabled => @pack.persisted? %>
           </div>
           <div class="wkrpe-row">
             <label for="pack_name"><%= l(:label_wk_pg_name) %><span class="wkrpe-req">*</span></label>
-            <%= text_field_tag 'pack[name]', @pack.name, :id => 'pack_name', :required => true %>
+            <%= text_field_tag 'pack[name]', @pack.name, :id => 'pack_name', :required => @pack.new_record?, :disabled => @pack.persisted? %>
           </div>
           <div class="wkrpe-row">
             <label for="pack_payroll_group_id"><%= l(:label_wk_payroll_groups) %></label>

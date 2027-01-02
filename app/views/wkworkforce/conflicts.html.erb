@@ -1,39 +1,115 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkworkforce/tabs', locals: { :active => 'conflicts' } %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_wf_conflicts) %></h1><div class="rhr-muted rhr-small"><%= @conflicts.size %> <%= @conflicts.size == 1 ? "conflict" : "conflicts" %> &middot; <%= @detected %> <%= l(:label_wk_wf_detected) %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' }, icon: :chevron) %></div>
-</div>
-<%= render partial: 'wkworkforce/filters', locals: { action: 'conflicts',
-      fields: %i[from to department project employee conflict_status] } %>
-<%= form_tag({ controller: 'wkworkforce', action: 'conflicts_check' }, :method => :post, :class => 'rhr-filters') do %>
-  <%= hidden_field_tag 'from', @from %>
-  <%= hidden_field_tag 'to', @to %>
-  <div class="rhr-field"><label for="kind"><%= l(:label_wk_wf_conflict) %></label>
-    <%= select_tag 'kind', options_for_select(WkWorkforceConflict::KINDS.map { |k| [l("label_wk_conflict_status_#{k}"), k] }, @kind), :include_blank => true %></div>
-  <div class="rhr-field"><label for="severity"><%= l(:label_wk_wf_severity) %></label>
-    <%= select_tag 'severity', options_for_select(WkWorkforceConflict::SEVERITIES, @severity), :include_blank => true %></div>
-  <div class="rhr-actions">
-    <%= button_tag(:class => 'rhr-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:refresh) %><span><%= l(:label_wk_check_now) %></span><% end %>
+
+<div class="wkwf-wrap">
+  <nav class="wkwf-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' } %> / <%= l(:label_wk_wf_conflicts) %>
+  </nav>
+
+  <div class="wkwf-head">
+    <div class="wkwf-head-left">
+      <div class="wkwf-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_wf_conflicts) %></h1>
+        <p class="wkwf-sub"><%= @from %> &ndash; <%= @to %> &nbsp;&middot;&nbsp; <%= @conflicts.size %> open</p>
+      </div>
+    </div>
+    <div class="wkwf-head-actions">
+      <%= form_tag({ controller: 'wkworkforce', action: 'conflicts_check' }, :method => :post, :style => 'display:inline;') do %>
+        <%= hidden_field_tag 'from', @from %>
+        <%= hidden_field_tag 'to', @to %>
+        <%= hidden_field_tag 'kind', @kind %>
+        <%= hidden_field_tag 'severity', @severity %>
+        <%= button_tag(:type => 'submit', :class => 'rhr-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:refresh) %><span><%= l(:label_wk_check_now) %></span><% end %>
+      <% end %>
+    </div>
   </div>
-<% end %>
-<section class="rhr-card" aria-labelledby="wf-conf-h">
-  <h2 id="wf-conf-h" class="rhr-card-title"><%= l(:label_wk_conflicts) %></h2>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col"><%= l(:label_wk_wf_project) %></th><th scope="col"><%= l(:label_wk_wf_conflict) %></th><th scope="col"><%= l(:label_wk_wf_severity) %></th><th scope="col"><%= l(:label_wk_conflict_status) %></th><th scope="col"><%= l(:label_period) %></th><th scope="col"><%= l(:label_wk_note) %></th></tr></thead>
-      <tbody>
-        <% @conflicts.each do |c| %>
+
+  <div class="wkwf-kpis">
+    <div class="wkwf-kpi">
+      <div class="wkwf-kpi-ico wkwf-kpi-ico--primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg></div>
+      <div><div class="wkwf-kpi-val"><%= @conflict_kpis[:total] %></div><div class="wkwf-kpi-label">Open conflicts</div></div>
+    </div>
+    <div class="wkwf-kpi">
+      <div class="wkwf-kpi-ico wkwf-kpi-ico--danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg></div>
+      <div><div class="wkwf-kpi-val"><%= @conflict_kpis[:critical] %></div><div class="wkwf-kpi-label">Critical</div></div>
+    </div>
+    <div class="wkwf-kpi">
+      <div class="wkwf-kpi-ico wkwf-kpi-ico--warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line></svg></div>
+      <div><div class="wkwf-kpi-val"><%= @conflict_kpis[:warning] %></div><div class="wkwf-kpi-label">Warning</div></div>
+    </div>
+    <div class="wkwf-kpi">
+      <div class="wkwf-kpi-ico wkwf-kpi-ico--success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></div>
+      <div><div class="wkwf-kpi-val"><%= @conflict_kpis[:info] %></div><div class="wkwf-kpi-label">Info</div></div>
+    </div>
+  </div>
+
+  <%= form_tag({ controller: 'wkworkforce', action: 'conflicts' }, :method => :get, :class => 'wkwf-filter-card') do %>
+    <div class="wkwf-filter-grid">
+      <div class="wkwf-f"><label for="wf_from"><%= l(:label_wk_from) %></label><%= date_field_tag 'from', @from, :id => 'wf_from' %></div>
+      <div class="wkwf-f"><label for="wf_to"><%= l(:label_wk_to) %></label><%= date_field_tag 'to', @to, :id => 'wf_to' %></div>
+      <div class="wkwf-f"><label for="wf_department"><%= l(:label_wk_department) %></label>
+        <%= select_tag 'department_id', options_for_select([[l(:label_wk_all), '']] + @departments.map { |d| [d.name, d.id] }, @department_id), :id => 'wf_department' %></div>
+      <div class="wkwf-f"><label for="wf_project"><%= l(:label_wk_wf_project) %></label>
+        <%= select_tag 'project_id', options_for_select([[l(:label_wk_all), '']] + @projects.map { |x| [x.name, x.id] }, @project_id), :id => 'wf_project' %></div>
+      <div class="wkwf-f"><label for="wf_employee"><%= l(:label_employee) %></label>
+        <%= select_tag 'employee_id', options_for_select([[l(:label_wk_all), '']] + @employees.map { |u| [u.name, u.id] }, @employee_id), :id => 'wf_employee' %></div>
+      <div class="wkwf-f"><label for="wf_kind"><%= l(:label_wk_wf_conflict) %></label>
+        <%= select_tag 'kind', options_for_select([[l(:label_wk_all), '']] + WkWorkforceConflict::KINDS.map { |k| [l("label_wk_conflict_status_#{k}"), k] }, @kind), :id => 'wf_kind' %></div>
+      <div class="wkwf-f"><label for="wf_severity"><%= l(:label_wk_wf_severity) %></label>
+        <%= select_tag 'severity', options_for_select([[l(:label_wk_all), '']] + WkWorkforceConflict::SEVERITIES.map { |s| [s.capitalize, s] }, @severity), :id => 'wf_severity' %></div>
+    </div>
+    <div class="wkwf-filter-actions">
+      <%= button_tag(:type => 'submit', :class => 'rhr-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:filter) %><span><%= l(:button_apply) %></span><% end %>
+      <%= link_to l(:button_clear), { controller: 'wkworkforce', action: 'conflicts' }, :class => 'rhr-btn rhr-btn--ghost' %>
+    </div>
+  <% end %>
+
+  <section class="wkwf-card" aria-labelledby="wf-conf-h">
+    <div class="wkwf-card-head">
+      <h2 id="wf-conf-h" class="wkwf-card-title">
+        <span><%= l(:label_wk_conflicts) %></span>
+        <span class="wkwf-count-pill"><%= @conflicts.size %></span>
+      </h2>
+    </div>
+    <div class="wkwf-table-wrap">
+      <table class="wkwf-table">
+        <thead>
           <tr>
-            <td><%= c.employee&.name %></td><td><%= c.project&.name %></td><td><%= l("label_wk_conflict_status_#{c.kind}") %></td>
-            <td><%= c.severity %></td><td><%= c.state %></td><td><%= c.from_date %> &ndash; <%= c.to_date %></td><td><%= c.note %></td>
+            <th scope="col"><%= l(:label_employee) %></th>
+            <th scope="col"><%= l(:label_wk_wf_project) %></th>
+            <th scope="col"><%= l(:label_wk_wf_conflict) %></th>
+            <th scope="col"><%= l(:label_wk_wf_severity) %></th>
+            <th scope="col"><%= l(:label_wk_conflict_status) %></th>
+            <th scope="col"><%= l(:label_period) %></th>
+            <th scope="col"><%= l(:label_wk_note) %></th>
           </tr>
-        <% end %>
-        <% if @conflicts.empty? %>
-          <tr><td colspan="7" class="nodata"><%= l(:label_no_data) %></td></tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
-</section>
+        </thead>
+        <tbody>
+          <% @conflicts.each do |c| %>
+            <% sev_cls = c.severity == 'critical' ? 'wkwf-badge--danger' : (c.severity == 'warning' ? 'wkwf-badge--warning' : 'wkwf-badge--primary') %>
+            <tr>
+              <th scope="row"><%= c.employee&.name %></th>
+              <td><%= c.project&.name.presence || '—' %></td>
+              <td><%= l("label_wk_conflict_status_#{c.kind}") %></td>
+              <td><span class="wkwf-badge <%= sev_cls %>"><span class="wkwf-dot"></span><%= c.severity.to_s.capitalize %></span></td>
+              <td><span class="wkwf-badge wkwf-badge--muted"><%= c.state.to_s.capitalize %></span></td>
+              <td><%= c.from_date %> &ndash; <%= c.to_date %></td>
+              <td><%= c.note %></td>
+            </tr>
+          <% end %>
+          <% if @conflicts.empty? %>
+            <tr><td colspan="7"><div class="wkwf-empty"><strong><%= l(:label_no_data) %></strong>Click &ldquo;<%= l(:label_wk_check_now) %>&rdquo; to scan for workforce conflicts in this date range.</div></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

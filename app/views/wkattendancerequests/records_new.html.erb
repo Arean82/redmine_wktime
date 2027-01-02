@@ -1,36 +1,115 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
-  <div class="rhr-topbar">
-    <div>
-      <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
-        <%= link_to @employee.name, { controller: 'wkmyattendance', action: 'index' } %> / <%= l(:label_wk_add_attendance) %>
-      </nav>
-      <h1><%= l(:label_wk_add_attendance) %></h1>
+<%= render partial: "wkattendance/sub_tabs", locals: { active: :my_attendance } %>
+<style>
+  .wkatt-shell {
+    max-width: 960px;
+    margin: 14px auto 32px;
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  }
+  .wkatt-shell-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 22px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+  }
+  .wkatt-shell-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--rhr-on-primary, #fff);
+  }
+  a.wkatt-shell-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    color: var(--rhr-on-primary, #fff) !important;
+    text-decoration: none;
+    font-size: 24px;
+    line-height: 1;
+  }
+  a.wkatt-shell-close:hover { background: rgba(255, 255, 255, 0.18); }
+  .wkatt-shell-body { padding: 18px 22px 14px; }
+  .wkatt-shell-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 22px 18px;
+    background: var(--rhr-surface, #fff);
+  }
+  a.wkatt-pbtn-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 20px;
+    border-radius: 8px;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  a.wkatt-pbtn-cancel:hover { background: var(--rhr-surface-hover, #eef1f6); }
+  button.wkatt-pbtn-save {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px;
+    height: 38px !important;
+    padding: 0 22px !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--rhr-primary, #2f4fbf) !important;
+    background: var(--rhr-primary, #2f4fbf) !important;
+    background-color: var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-on-primary, #fff) !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+  }
+  button.wkatt-pbtn-save:hover {
+    border-color: var(--rhr-primary-hover, #243f9e) !important;
+    background: var(--rhr-primary-hover, #243f9e) !important;
+    background-color: var(--rhr-primary-hover, #243f9e) !important;
+  }
+</style>
+
+<nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
+  <%= link_to @employee.name, { controller: 'wkmyattendance', action: 'index' } %> / <%= l(:label_wk_add_attendance) %>
+</nav>
+
+<div class="wkatt-shell">
+  <div class="wkatt-shell-head">
+    <div class="wkatt-shell-title">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg>
+      <span><%= l(:label_wk_add_attendance) %></span>
     </div>
+    <%= link_to('&times;'.html_safe, { controller: 'wkmyattendance', action: 'index' }, :class => 'wkatt-shell-close', :'aria-label' => l(:button_cancel)) %>
   </div>
-  <section class="rhr-card">
-    <%= form_tag({ controller: 'wkattendancerequests', action: 'record_create', :employee_id => @employee.id },
-                 :method => :post, :class => 'rhr-form') do %>
-      <fieldset class="rhr-fieldset">
-        <legend><%= @employee.name %></legend>
-        <div class="rhr-fields">
-          <div class="rhr-field"><label for="rec_day" class="rhr-required"><%= l(:label_wk_date) %></label>
-            <%= date_field_tag 'record[work_on]', @work_on, id: 'rec_day', required: true %></div>
-          <div class="rhr-field"><label for="rec_start"><%= l(:label_wk_start) %></label>
-            <%= time_field_tag 'record[start]', nil, id: 'rec_start', step: 60 %></div>
-          <div class="rhr-field"><label for="rec_end"><%= l(:label_wk_end) %></label>
-            <%= time_field_tag 'record[end]', nil, id: 'rec_end', step: 60 %>
-            <div class="rhr-hint"><%= l(:label_wk_night_shift_hint_full) %></div></div>
-          <div class="rhr-field"><label for="rec_hours"><%= l(:label_wk_or_hours) %></label>
-            <%= text_field_tag 'record[hours]', nil, id: 'rec_hours', inputmode: 'decimal', size: 6 %>
-            <div class="rhr-hint"><%= l(:label_wk_or_hours_hint_full) %></div></div>
-          <div class="rhr-field rhr-field--wide"><label for="rec_note"><%= l(:label_wk_note) %></label>
-            <%= text_field_tag 'record[note]', nil, id: 'rec_note', maxlength: 255 %></div>
-        </div>
-        <p class="rhr-small rhr-muted"><%= l(:label_wk_time_zone_hint, :zone => User.current.time_zone.try(:name) || 'UTC') %></p>
-      </fieldset>
-      <div class="rhr-form-actions">
-        <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_save) %></button>
-        <%= link_to 'Cancel', { controller: 'wkmyattendance', action: 'index' }, class: 'rhr-btn rhr-btn--ghost' %>
-      </div>
-    <% end %>
-  </section>
+  <%= form_tag({ controller: 'wkattendancerequests', action: 'record_create', :employee_id => @employee.id }, :method => :post) do %>
+    <div class="wkatt-shell-body">
+      <%= render partial: 'wkattendancerequests/add_attendance_form', locals: { employee: @employee, work_on: @work_on } %>
+    </div>
+    <div class="wkatt-shell-foot">
+      <%= link_to l(:button_cancel), { controller: 'wkmyattendance', action: 'index' }, :class => 'wkatt-pbtn-cancel' %>
+      <button type="submit" class="wkatt-pbtn-save">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span><%= l(:button_save) %></span>
+      </button>
+    </div>
+  <% end %>
+</div>

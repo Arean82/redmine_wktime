@@ -1,10 +1,15 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: "wktraining/tabs", locals: { :current => 'catalog' } %>
 <div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_training_sessions) %></h1><div class="rhr-muted rhr-small"><%= @sessions.size %> <%= @sessions.size == 1 ? "session" : "sessions" %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_training_administration), { controller: 'wktraining', action: 'index', t_tab: 'admin' } %> / <%= l(:label_wk_training_sessions) %>
+    </nav>
+    <h1><%= l(:label_wk_training_sessions) %></h1><div class="rhr-muted rhr-small"><%= @sessions.size %> <%= @sessions.size == 1 ? "session" : "sessions" %></div>
+  </div>
   <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_training_completions), { controller: 'wktraining', action: 'completions' }, icon: :check) %>
+    <%= wk_btn(l(:label_wk_training_completions), '/wkuser/training?status=completed', icon: :check) %>
     <%= wk_btn(l(:label_wk_training), { controller: 'wktraining', action: 'index' }, icon: :chevron) %>
   </div>
 </div>
@@ -23,6 +28,22 @@
   <% end %>
 </div>
 <div class="rhr-card">
+  <%= form_tag({ controller: 'wktraining', action: 'sessions' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin-bottom:12px;') do %>
+    <div class="rhr-field">
+      <label for="rtr-ses-q"><%= l(:label_wk_search) %></label>
+      <%= search_field_tag 'q', @q, :id => 'rtr-ses-q' %>
+    </div>
+    <div class="rhr-field">
+      <label for="rtr-ses-course"><%= l(:label_wk_course) %></label>
+      <%= select_tag 'course_id', options_for_select([[l(:label_wk_all), '']] + @courses.map { |c| [c.name, c.id] }, @course_id.to_s), :id => 'rtr-ses-course' %>
+    </div>
+    <div class="rhr-field">
+      <label for="rtr-ses-status"><%= l(:field_status) %></label>
+      <%= select_tag 'status', options_for_select([[l(:label_wk_all), '']] + WkTrainingSession::STATUSES.map { |s| [s.capitalize, s] }, @session_status.to_s), :id => 'rtr-ses-status' %>
+    </div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wktraining', action: 'sessions' }, :class => 'rhr-btn' %>
+  <% end %>
   <% if @sessions.any? %>
     <table class="rhr-table">
       <thead><tr><th scope="col"><%= l(:label_wk_course) %></th><th scope="col" style="width:160px;"><%= l(:label_wk_starts_at) %></th><th scope="col" style="width:160px;"><%= l(:label_wk_ends_at) %></th><th scope="col"><%= l(:label_wk_location) %></th><th scope="col" style="width:90px;"><%= l(:label_wk_capacity) %></th><th scope="col" style="width:110px;"><%= l(:field_status) %></th><th scope="col" class="actions"></th></tr></thead>

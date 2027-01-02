@@ -2,7 +2,7 @@ require 'json'
 
 class WkWebhook
   def self.dispatch(event_name, payload)
-    url_str = (Setting.plugin_redmine_wktime['wktime_crm_webhook_url'] rescue nil).to_s.strip
+    url_str = (Setting.plugin_erpmine['wktime_crm_webhook_url'] rescue nil).to_s.strip
     return if url_str.empty?
 
     unless WkSafeHttp.safe_url?(url_str)

@@ -1,4 +1,277 @@
-<%= title l(:label_sales_quote) %>
-<%= render partial: "wkcrm/render_crm_tabs" %>
+<% html_title l(:label_sales_quote) %>
+<%= javascript_include_tag 'index', :plugin => "erpmine" %>
+<%= javascript_include_tag 'invoice', :plugin => "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= hidden_field_tag 'back_url', url_for(:controller => params[:controller], :action => params[:action]) %>
+<%
+  helperObj = Object.new.extend(WkorderentityHelper)
+  status_map = helperObj.getSIStatus.invert
+  entries = @invoiceEntries || []
+  entry_ids = entries.map(&:id)
+  items_by_inv = entry_ids.any? ? WkInvoiceItem.where(invoice_id: entry_ids).includes(:project).group_by(&:invoice_id) : {}
+  credit_ids = entry_ids.any? ? WkInvoiceItem.where(credit_invoice_id: entry_ids).distinct.pluck(:credit_invoice_id) : []
+  paid_ids = entry_ids.any? ? WkPaymentItem.where(invoice_id: entry_ids).distinct.pluck(:invoice_id) : []
+  locked_inv_ids = (credit_ids + paid_ids).uniq
+  total_count = @entry_count.to_i
+  open_count = entries.count { |e| e.status == 'o' }
+  closed_count = entries.count { |e| e.status != 'o' }
+  currency_sym = WkExCurrencyRate.default_currency_symbol
+  contactId = session[controller_name].try(:[], :contact_id)
+  accountId = session[controller_name].try(:[], :account_id)
+  rfqId = session[controller_name].try(:[], :rfq_id)
+  filterSession = session[controller_name].try(:[], :polymorphic_filter)
+  projid = session[controller_name].try(:[], :project_id)
+  leadID = session[controller_name].try(:[], :lead_id)
+%>
+<style>
+  .wksq-wrap { margin: 6px 0 24px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #0f172a; }
+  .wksq-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 4px 0 12px; flex-wrap: wrap; }
+  .wksq-heading { display: flex; align-items: flex-start; gap: 12px; }
+  .wksq-heading svg { width: 32px; height: 32px; color: #1d4ed8; flex-shrink: 0; margin-top: 2px; }
+  .wksq-heading h1 { margin: 0; font-size: 22px; font-weight: 700; color: #0f172a; line-height: 1.2; border: 0; padding: 0; }
+  .wksq-subtitle { margin: 3px 0 0; font-size: 13px; color: #334155; }
+  a.wksq-btn-new {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    height: 36px; padding: 0 16px; background: #1d4ed8; border: 1px solid #1d4ed8;
+    border-radius: 7px; color: #fff !important; font-size: 13.5px; font-weight: 600;
+    text-decoration: none; box-sizing: border-box; white-space: nowrap;
+  }
+  a.wksq-btn-new:hover { background: #1e40af; border-color: #1e40af; color: #fff !important; text-decoration: none; }
+  .wksq-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
+  @media (max-width: 900px) { .wksq-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .wksq-kpis { grid-template-columns: 1fr; } }
+  .wksq-kpi {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    border-radius: 10px; border: 1px solid #cbd5e1; background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wksq-kpi-icon { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .wksq-kpi--blue .wksq-kpi-icon { background: #eff6ff; color: #2563eb; }
+  .wksq-kpi--violet .wksq-kpi-icon { background: #f5f3ff; color: #7c3aed; }
+  .wksq-kpi--amber .wksq-kpi-icon { background: #fffbeb; color: #d97706; }
+  .wksq-kpi--green .wksq-kpi-icon { background: #f0fdf4; color: #16a34a; }
+  .wksq-kpi-val { font-size: 20px; font-weight: 800; line-height: 1.1; color: #0f172a; }
+  .wksq-kpi-lbl { font-size: 12px; color: #64748b; }
 
-<%= render :partial => 'wkorderentity/order_index'%>
+  .wksq-filter-card {
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+    padding: 14px 16px; margin: 0 0 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wksq-filter-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .wksq-filter-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  a.wksq-btn-apply {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+    background: #1d4ed8; border: 1px solid #1d4ed8; border-radius: 7px;
+    color: #fff !important; font-size: 13px; font-weight: 600; text-decoration: none; box-sizing: border-box;
+  }
+  a.wksq-btn-apply:hover { background: #1e40af; border-color: #1e40af; text-decoration: none; }
+  a.wksq-btn-clear {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 7px;
+    color: #0f172a; font-size: 13px; font-weight: 600; text-decoration: none; box-sizing: border-box;
+  }
+  a.wksq-btn-clear:hover { background: #f8fafc; border-color: #94a3b8; text-decoration: none; }
+
+  .wksq-table-card {
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+    overflow: hidden; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wksq-table-scroll { overflow-x: auto; }
+  table.wksq-table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13px; }
+  table.wksq-table thead th {
+    background: #dceafe; color: #1e3a8a; font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.02em; text-align: left;
+    padding: 11px 14px; border-bottom: 1px solid #cbd5e1; white-space: nowrap;
+  }
+  table.wksq-table thead th a { color: #1e3a8a; text-decoration: none; }
+  table.wksq-table thead th a:hover { text-decoration: underline; }
+  table.wksq-table thead th a.sort { display: inline-flex; align-items: center; gap: 4px; padding: 0 18px 0 0; background-repeat: no-repeat !important; background-position: right center !important; background-color: transparent !important; }
+  table.wksq-table thead th a.sort:has(svg) { background-image: none !important; padding: 0 !important; }
+  table.wksq-table thead th a.sort svg.icon-svg { width: 14px; height: 14px; flex-shrink: 0; }
+  table.wksq-table tbody td { padding: 11px 14px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: middle; }
+  table.wksq-table tbody tr:last-child td { border-bottom: 0; }
+  table.wksq-table tbody tr:hover td { background: #f8fafc; }
+  .wksq-num { text-align: right; white-space: nowrap; }
+  .wksq-name-link { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+  .wksq-name-link:hover { color: #1e40af; text-decoration: underline; }
+  .wksq-status-pill {
+    display: inline-flex; align-items: center; padding: 3px 10px;
+    border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .wksq-status-pill.is-o { background: #dbeafe; color: #1e40af; }
+  .wksq-status-pill.is-c { background: #dcfce7; color: #166534; }
+  .wksq-status-pill.is-other { background: #f1f5f9; color: #475569; }
+  .wksq-row-actions { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  a.wksq-act-edit {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    border-radius: 6px; background: #eff6ff; border: 1px solid #dbeafe; color: #1d4ed8; text-decoration: none;
+  }
+  a.wksq-act-edit:hover { background: #dbeafe; }
+  a.wksq-act-del {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    border-radius: 6px; background: #fef2f2; border: 1px solid #fee2e2; color: #dc2626; text-decoration: none;
+  }
+  a.wksq-act-del:hover { background: #fee2e2; }
+  .wksq-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+</style>
+
+<div class="wksq-wrap">
+  <div class="wksq-topbar">
+    <div class="wksq-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+        <line x1="8" y1="13" x2="16" y2="13"></line>
+        <line x1="8" y1="17" x2="14" y2="17"></line>
+      </svg>
+      <div>
+        <h1><%= l(:label_sales_quote) %></h1>
+        <p class="wksq-subtitle">Prepare, track, and manage customer sales quotes.</p>
+      </div>
+    </div>
+    <%= link_to url_for(:controller => controller_name, :action => 'new'),
+                :class => 'wksq-btn-new',
+                :data => { wkcrm_modal: '1', wkcrm_title: controller.getNewHeaderLbl, wkcrm_list_path: '/wksalesquote' } do %>
+      <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+      <span><%= controller.getNewHeaderLbl %></span>
+    <% end %>
+  </div>
+
+  <%= render partial: "wkcrm/render_crm_tabs" %>
+
+  <div class="wksq-kpis">
+    <div class="wksq-kpi wksq-kpi--blue">
+      <span class="wksq-kpi-icon"><%= wk_icon(:file, 18) %></span>
+      <div><div class="wksq-kpi-val"><%= total_count %></div><div class="wksq-kpi-lbl"><%= l(:label_sales_quote) %></div></div>
+    </div>
+    <div class="wksq-kpi wksq-kpi--violet">
+      <span class="wksq-kpi-icon"><%= wk_icon(:chart, 18) %></span>
+      <div><div class="wksq-kpi-val"><%= currency_sym %> <%= html_hours("%.2f" % @totalInvAmt.to_f) %></div><div class="wksq-kpi-lbl"><%= l(:label_total) %></div></div>
+    </div>
+    <div class="wksq-kpi wksq-kpi--amber">
+      <span class="wksq-kpi-icon"><%= wk_icon(:clock, 18) %></span>
+      <div><div class="wksq-kpi-val"><%= open_count %></div><div class="wksq-kpi-lbl"><%= l(:label_open_issues) %> (this page)</div></div>
+    </div>
+    <div class="wksq-kpi wksq-kpi--green">
+      <span class="wksq-kpi-icon"><%= wk_icon(:check, 18) %></span>
+      <div><div class="wksq-kpi-val"><%= closed_count %></div><div class="wksq-kpi-lbl"><%= l(:label_closed_issues) %> (this page)</div></div>
+    </div>
+  </div>
+
+  <%= form_tag({:controller => controller_name, :action => 'index', :tab => controller_name}, :method => :get, :id => 'query_form') do %>
+    <%= hidden_field_tag "searchlist", controller_name %>
+    <%= hidden_field_tag 'tab', controller_name %>
+    <%= hidden_field_tag "preview_billing", false %>
+    <%= hidden_field_tag "timeEntryIDs" %>
+    <%= hidden_field_tag "materialEntryIDs" %>
+    <%= hidden_field_tag "expenseEntryIDs" %>
+    <%= hidden_field_tag 'generate', false %>
+    <script type="text/javascript">
+      accountUrl = "<%= url_for(:controller => "wkinvoice", :action => 'get_account_proj_ids') %>";
+    </script>
+    <div class="wksq-filter-card">
+      <div class="wksq-filter-row">
+        <div>
+          <%= render partial: "wkbilling/index_filters", locals: { :contact_id => contactId, :account_id => accountId, :rfq_id => rfqId, :filter_session => filterSession, :project_id => projid, :pjtChanged => controller.needChangedProject, :isapply => false, :isproject => true, :isAll => true, :blankOptionForPjt => true, :blankForActDD => true, :blankForContactDD => true, :needQuotePoDD => false, :isFilter => true, :loadSIDD => false, lead_id: leadID } %>
+        </div>
+        <div>
+          <%= render :partial => 'wktime/date_range' %>
+        </div>
+      </div>
+      <div class="wksq-filter-actions">
+        <%= link_to '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, :class => 'wksq-btn-apply' do %>
+          <span>&#10003; <%= l(:button_apply) %></span>
+        <% end %>
+        <%= link_to({ tab: controller_name, clear: true }, :class => 'wksq-btn-clear') do %>
+          <span>&#8635; <%= l(:button_clear) %></span>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if entries.present? %>
+    <div class="wksq-table-card">
+      <div class="wksq-table-scroll">
+        <table class="wksq-table">
+          <thead>
+            <tr>
+              <%= sort_header_tag('invoice_number', :caption => controller.getLabelInvNum) %>
+              <%= sort_header_tag('name', :caption => l(:field_name)) %>
+              <th scope="col"><%= l(:label_project) %></th>
+              <%= sort_header_tag('status', :caption => l(:field_status)) %>
+              <%= sort_header_tag('invoice_date', :caption => controller.getDateLbl) %>
+              <%= sort_header_tag('start_date', :caption => l(:field_start_date)) %>
+              <%= sort_header_tag('end_date', :caption => l(:label_end_date)) %>
+              <%= sort_header_tag('quantity', :caption => l(:field_quantity)) %>
+              <%= sort_header_tag('original_amount', :caption => l(:field_original_amount)) %>
+              <%= sort_header_tag('amount', :caption => l(:field_amount)) %>
+              <%= sort_header_tag('modified', :caption => l(:field_status_modified_by)) %>
+              <th scope="col" style="width:80px;"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% entries.each do |entry| %>
+              <%
+                inv_items = items_by_inv[entry.id] || []
+                proj_ids = inv_items.map(&:project_id).uniq
+                first_item = inv_items.first
+                projectName = ((proj_ids.size > 1 || first_item.blank? || first_item.project.blank?) ? '—' : first_item.project.name)
+                invoice_org_Amount = inv_items.sum { |it| it.original_amount.to_f }
+                invoiceAmount = inv_items.sum { |it| it.amount.to_f }
+                invoiceQty = inv_items.sum { |it| it.quantity.to_f }
+                orgCurrency = first_item&.original_currency
+                currency = first_item&.currency
+                edit_url = { :controller => controller.redirect_controller, :action => 'edit', :invoice_id => entry.id, :new_invoice => false, :preview_billing => false, :tab => controller.redirect_controller, id: entry.id }
+                pill_cls = entry.status == 'o' ? 'is-o' : (entry.status == 'c' ? 'is-c' : 'is-other')
+                edit_title = "#{l(:button_edit)}: #{entry.invoice_number.presence || entry.parent&.name}"
+                is_editable = !locked_inv_ids.include?(entry.id)
+              %>
+              <tr>
+                <td><strong><%= entry.invoice_number.presence || '—' %></strong></td>
+                <td><%= link_to entry.parent&.name.to_s, edit_url, :title => l(:button_edit), :class => 'wksq-name-link', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: '/wksalesquote' } %></td>
+                <td><%= projectName %></td>
+                <td><span class="wksq-status-pill <%= pill_cls %>"><%= status_map[entry.status] || entry.status %></span></td>
+                <td><%= format_date(entry.invoice_date) %></td>
+                <td><%= format_date(entry.start_date) %></td>
+                <td><%= format_date(entry.end_date) %></td>
+                <td class="wksq-num"><%= html_hours("%.2f" % invoiceQty) %></td>
+                <td class="wksq-num"><%= orgCurrency %><%= html_hours("%.2f" % invoice_org_Amount) %></td>
+                <td class="wksq-num"><%= currency %> <%= html_hours("%.2f" % invoiceAmount) %></td>
+                <td><%= entry&.modifier&.name.presence || '—' %></td>
+                <td>
+                  <div class="wksq-row-actions">
+                    <%= link_to(edit_url, :title => l(:button_edit), :class => 'wksq-act-edit', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: '/wksalesquote' }) do %>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                      </svg>
+                    <% end %>
+                    <% if is_editable && controller.deletePermission %>
+                      <%= link_to({:controller => controller.redirect_controller, :action => 'destroy', :invoice_id => entry.id, id: entry.id, :tab => controller.redirect_controller}, :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete), :class => 'wksq-act-del') do %>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <polyline points="3 6 5 6 21 6"></polyline>
+                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                        </svg>
+                      <% end %>
+                    <% end %>
+                  </div>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="wksq-footer">
+      <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+      <% other_formats_links do |f| %>
+        <%= f.link_to_with_query_parameters 'CSV', {} %>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="nodata"><%= l(:label_no_data) %></p>
+  <% end %>
+</div>
+
+<div id="billGenerate-dlg"></div>
+<%= render partial: 'wkbase/crm_modal' %>

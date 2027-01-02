@@ -20,13 +20,13 @@ class AiConfigImportTest < WktimePagesTestCase
   XML
 
   def setup
-    @previous = Setting.plugin_redmine_wktime
+    @previous = Setting.plugin_erpmine
     ensure_builtin_groups
     @admin = sign_in(create_test_user('ai_import_admin', true))
   end
 
   def teardown
-    Setting.plugin_redmine_wktime = @previous || {}
+    Setting.plugin_erpmine = @previous || {}
   end
 
   def post_config(xml, apply: false)
@@ -59,9 +59,9 @@ class AiConfigImportTest < WktimePagesTestCase
     assert_equal true, answer['applied']
     assert_equal 'http://localhost:3300/sensei_mcp', WktimeAiMcpClient.url
     assert_equal 15, WktimeAiMcpClient.read_timeout
-    assert_equal 'global', Setting.plugin_redmine_wktime['wktime_ai_provider']
+    assert_equal 'global', Setting.plugin_erpmine['wktime_ai_provider']
 
-    stored = Setting.plugin_redmine_wktime['wktime_ai_mcp_token'].to_s
+    stored = Setting.plugin_erpmine['wktime_ai_mcp_token'].to_s
     assert_not_includes stored, 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2'
     assert_equal 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2', WktimeAiMcpClient.token
     assert_equal :global, WktimeAiBridge.provider
@@ -87,8 +87,8 @@ class AiConfigImportTest < WktimePagesTestCase
     assert_equal 'secret-1', WktimeAiMcpClient.client_secret
     assert_equal 'http://localhost:3300/sensei_mcp/token', WktimeAiMcpClient.token_url
     assert WktimeAiMcpClient.oauth?
-    assert_equal '', Setting.plugin_redmine_wktime['wktime_ai_mcp_token'].to_s
-    assert_not_includes Setting.plugin_redmine_wktime['wktime_ai_mcp_client_secret'].to_s, 'secret-1'
+    assert_equal '', Setting.plugin_erpmine['wktime_ai_mcp_token'].to_s
+    assert_not_includes Setting.plugin_erpmine['wktime_ai_mcp_client_secret'].to_s, 'secret-1'
   end
 
   test 'a document with a doctype is refused and nothing is saved' do
@@ -118,7 +118,7 @@ class AiConfigImportTest < WktimePagesTestCase
   end
 
   test 'the settings page carries the import card' do
-    get '/settings/plugin/redmine_wktime'
+    get '/settings/plugin/erpmine'
 
     assert_response :success
     assert_includes response.body, 'wk-ai-import-xml'

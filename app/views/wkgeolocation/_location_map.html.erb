@@ -1,19 +1,19 @@
-<%= javascript_include_tag 'ol', :plugin => "redmine_wktime" %>
-<%= stylesheet_link_tag 'ol', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'ol', :plugin => "erpmine" %>
+<%= stylesheet_link_tag 'ol', :plugin => "erpmine" %>
 <style>
   .ol-popup {
-      font-family: 'Lucida Grande', Verdana, Geneva, Lucida, Arial, Helvetica, sans-serif !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
       font-size: 12px;
       position: absolute;
-      background-color: white;
-      -webkit-filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.2));
-      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.2));
-      padding: 15px;
-      border-radius: 10px;
-      border: 1px solid #cccccc;
+      background-color: #fff;
+      filter: drop-shadow(0 4px 12px rgba(15, 23, 42, 0.16));
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
       bottom: 12px;
       left: -50px;
-      min-width: 100px;
+      min-width: 120px;
+      color: #0f172a;
   }
 
   .ol-popup:after,
@@ -28,17 +28,17 @@
   }
 
   .ol-popup:after {
-      border-top-color: white;
-      border-width: 10px;
-      left: 48px;
-      margin-left: -10px;
+      border-top-color: #fff;
+      border-width: 8px;
+      left: 50px;
+      margin-left: -8px;
   }
 
   .ol-popup:before {
-      border-top-color: #cccccc;
-      border-width: 11px;
-      left: 48px;
-      margin-left: -11px;
+      border-top-color: #cbd5e1;
+      border-width: 9px;
+      left: 50px;
+      margin-left: -9px;
   }
 
   .ol-popup-closer {
@@ -50,20 +50,20 @@
 
   .ol-popup-closer:after {
       content: "✖";
-      color: #c3c3c3;
+      color: #94a3b8;
   }
 </style>
 <%= hidden_field_tag('latitude', locations[0][1]) %>
-<%= hidden_field_tag('longitude', locations[0][1]) %>
+<%= hidden_field_tag('longitude', locations[0][0]) %>
 
 <div id="popup" class="ol-popup" style="display:none">
   <div id="popup-content" style="white-space: pre-wrap;"></div>
 </div>
 
 <script>
-  var locations = <%= raw(locations) || [] %>;
-  var show_on_map = <%= raw(local_assigns[:show_on_map] || false) %>;
-  locations = locations.filter(function(value, index){ return value[0] && value[1] });
+  var locations = <%= raw(locations.to_json) %>;
+  var show_on_map = <%= raw(local_assigns[:show_on_map] ? 'true' : 'false') %>;
+  locations = (locations || []).filter(function(value){ return value && value[0] !== '' && value[0] != null && value[1] !== '' && value[1] != null; });
 
   $(function(){
     if(locations.length > 0 || show_on_map)
@@ -73,44 +73,40 @@
   });
 
   function showMap(long, lat){
-    $('#mapContainer').show().html('<div id="map" style="height:inherit;width:inherit;position: absolute;"></div>');
+    $('#mapContainer').show().html('<div id="map" style="height:100%;width:100%;position:relative;"></div>');
     if(locations.length == 1 && long == locations[0][0] && lat == locations[0][1]) locations.shift();
-    if(long > 0 && lat > 0) locations.push([ long, lat, null, 'C' ]);
-    if(locations > 1){
-      var longitudeAvg = locations.reduce(function(total, ele){ return (Array.isArray(total) ? total[0] : total) + ele[0] })/ locations.length;
-      var latitudeAvg = locations.reduce(function(total, ele){ return (Array.isArray(total) ? total[1] : total) + ele[1] })/ locations.length;
+    if((long !== 0 && lat !== 0) && !isNaN(long) && !isNaN(lat)) locations.push([ long, lat, null, 'C' ]);
+    var longitudeAvg = 0;
+    var latitudeAvg = 0;
+    if(locations.length > 1){
+      longitudeAvg = locations.reduce(function(total, ele){ return total + parseFloat(ele[0]); }, 0) / locations.length;
+      latitudeAvg = locations.reduce(function(total, ele){ return total + parseFloat(ele[1]); }, 0) / locations.length;
     }
-    else{
-      var longitudeAvg = locations.length > 0 ? locations[0][0] : 0;
-      var latitudeAvg = locations.length > 0 ? locations[0][1] : 0;
+    else if(locations.length === 1){
+      longitudeAvg = parseFloat(locations[0][0]);
+      latitudeAvg = parseFloat(locations[0][1]);
     }
-    let mapPoints = [];
+    var mapPoints = [];
 
-    for(let i=0; i < locations.length; i++){
-      //Set locations and PopUp details
-      let popupDetail = locations[i][2];
-      window['location'+i] = new ol.Feature({
-        geometry: new ol.geom.Point(ol.proj.fromLonLat([ locations[i][0], locations[i][1] ])),
+    for(var i=0; i < locations.length; i++){
+      var popupDetail = locations[i][2];
+      var feat = new ol.Feature({
+        geometry: new ol.geom.Point(ol.proj.fromLonLat([ parseFloat(locations[i][0]), parseFloat(locations[i][1]) ])),
         popupDetail: popupDetail
       });
 
-      // Set Map Marker imgages
       var imagePath = '';
       switch (locations[i][3]) {
-        case 'C': imagePath = '<%= image_path("plugin_assets/redmine_wktime/current_location_marker.png") %>';
-        break;
-        case 'S': imagePath = '<%= image_path("plugin_assets/redmine_wktime/s_location_marker.png") %>';
-        break;
-        case 'E': imagePath = '<%= image_path("plugin_assets/redmine_wktime/e_location_marker.png") %>';
-        break;
-        case 'T': imagePath = '<%= image_path("plugin_assets/redmine_wktime/transit_location_marker.png") %>';
-        break;
-        default: imagePath = '<%= image_path("plugin_assets/redmine_wktime/current_location_marker.png") %>';
+        case 'C': imagePath = '<%= image_path("plugin_assets/erpmine/current_location_marker.png") %>'; break;
+        case 'S': imagePath = '<%= image_path("plugin_assets/erpmine/s_location_marker.png") %>'; break;
+        case 'E': imagePath = '<%= image_path("plugin_assets/erpmine/e_location_marker.png") %>'; break;
+        case 'T': imagePath = '<%= image_path("plugin_assets/erpmine/transit_location_marker.png") %>'; break;
+        default: imagePath = '<%= image_path("plugin_assets/erpmine/current_location_marker.png") %>';
       }
-      (window['location'+i]).setStyle( new ol.style.Style({
-          image: new ol.style.Icon({ src: imagePath })
-        }));
-      mapPoints.push(window['location'+i]);
+      feat.setStyle(new ol.style.Style({
+        image: new ol.style.Icon({ src: imagePath })
+      }));
+      mapPoints.push(feat);
     }
 
     var map = new ol.Map({
@@ -122,43 +118,33 @@
       ],
       view: new ol.View({
         center: ol.proj.fromLonLat([longitudeAvg, latitudeAvg]),
-        zoom: locations.length > 0 ? 8 : 0
+        zoom: locations.length > 0 ? 8 : 2
       })
     });
 
     var layer = new ol.layer.Vector({
       source: new ol.source.Vector({
         features: mapPoints
-      }),
-      // style: new ol.style.Style({
-      //   image: new ol.style.Icon({ src: '/plugin_assets/redmine_wktime/images/location_marker.png' })
-      // })
+      })
     });
     map.addLayer(layer);
 
     var container = document.getElementById('popup');
+    var overlay = new ol.Overlay({ element: container });
+    map.addOverlay(overlay);
     map.on('pointermove', function (event) {
-      if (event.dragging) {
-        return;
-      }
+      if (event.dragging) { return; }
       if (map.hasFeatureAtPixel(event.pixel) === true) {
-        var feature = map.forEachFeatureAtPixel(event.pixel,function(feature){ return feature; });
-        const popupDetail = feature.get('popupDetail');
+        var feature = map.forEachFeatureAtPixel(event.pixel, function(f){ return f; });
+        var popupDetail = feature && feature.get('popupDetail');
         if(popupDetail){
-          $('#popup-content').html(popupDetail);
-          var coordinates = feature.getGeometry().getCoordinates();
+          $('#popup-content').text(popupDetail);
           $('#popup').show();
-          let overlay = new ol.Overlay({ element: container });
-          map.addOverlay(overlay);
-          overlay.setPosition(coordinates);
+          overlay.setPosition(feature.getGeometry().getCoordinates());
+          return;
         }
-      } else {
-        $('#popup').show();
-        let overlay = new ol.Overlay({ element: container });
-        map.addOverlay(overlay);
-        overlay.setPosition(undefined);
       }
+      overlay.setPosition(undefined);
     });
-
   }
 </script>

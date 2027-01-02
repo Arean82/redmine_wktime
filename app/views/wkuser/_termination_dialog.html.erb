@@ -1,0 +1,202 @@
+<style>
+  dialog.wkterm-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(560px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  }
+  dialog.wkterm-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkterm-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkterm-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkterm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--rhr-danger-fg, #a12222);
+    color: #fff;
+    flex: 0 0 auto;
+  }
+  .wkterm-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .wkterm-title svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .wkterm-title h2 { margin: 0; padding: 0; border: 0; font-size: 18px; font-weight: 700; color: #fff; line-height: 1.2; }
+  .wkterm-close {
+    width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px;
+    background: transparent; color: #fff; font-size: 24px; line-height: 1; cursor: pointer;
+  }
+  .wkterm-close:hover { background: rgba(255, 255, 255, 0.16); }
+  .wkterm-body {
+    padding: 18px 20px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .wkterm-warn {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 14px;
+    margin: 0 0 16px;
+    border-radius: 8px;
+    background: var(--rhr-danger-bg, #fbe5e5);
+    border: 1px solid color-mix(in srgb, var(--rhr-danger-fg, #a12222) 25%, var(--rhr-border, #d9dee6));
+    color: var(--rhr-danger-fg, #a12222);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .wkterm-warn svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+  .wkterm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+  }
+  @media (max-width: 520px) { .wkterm-grid { grid-template-columns: 1fr; } }
+  .wkterm-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .wkterm-span-2 { grid-column: span 2; }
+  @media (max-width: 520px) { .wkterm-span-2 { grid-column: auto; } }
+  .wkterm-field label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+  }
+  .wkterm-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkterm-field input,
+  .wkterm-field select,
+  .wkterm-field textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13.5px !important;
+    margin: 0 !important;
+  }
+  .wkterm-field input,
+  .wkterm-field select { height: 36px !important; padding: 0 10px !important; }
+  .wkterm-field select { appearance: auto !important; -webkit-appearance: menulist !important; padding-right: 24px !important; }
+  .wkterm-field textarea { min-height: 78px; padding: 8px 10px !important; resize: vertical; }
+  .wkterm-field input:focus,
+  .wkterm-field select:focus,
+  .wkterm-field textarea:focus {
+    outline: none !important;
+    border-color: var(--rhr-danger-fg, #a12222) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--rhr-danger-fg, #a12222) 18%, transparent) !important;
+  }
+  .wkterm-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 13px 20px;
+    border-top: 1px solid var(--rhr-border, #d9dee6);
+    background: var(--rhr-surface, #fff);
+    flex: 0 0 auto;
+  }
+  button.wkterm-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 16px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button.wkterm-btn-cancel {
+    background: var(--rhr-surface, #fff) !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  button.wkterm-btn-cancel:hover { background: var(--rhr-surface-hover, #eef1f6) !important; }
+  button.wkterm-btn-danger {
+    background: var(--rhr-danger-fg, #a12222) !important;
+    border: 1px solid var(--rhr-danger-fg, #a12222) !important;
+    color: #fff !important;
+  }
+  button.wkterm-btn-danger:hover { filter: brightness(0.92); }
+</style>
+
+<dialog class="wkterm-dlg" id="wkterm-dlg" aria-labelledby="wkterm-title">
+  <div class="wkterm-head">
+    <div class="wkterm-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r="0.8" fill="currentColor"/></svg>
+      <h2 id="wkterm-title"><%= l(:label_wk_record_termination) %></h2>
+    </div>
+    <button type="button" class="wkterm-close" data-wkterm-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+  </div>
+  <%= form_tag({ controller: 'wkuser', action: 'terminate', id: @user.id }, :method => :post) do %>
+    <div class="wkterm-body">
+      <div class="wkterm-warn" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>Recording termination for <strong><%= @user.name %></strong>. Verify the last working day and reason before confirming.</span>
+      </div>
+      <div class="wkterm-grid">
+        <div class="wkterm-field">
+          <label for="wkterm_date"><%= l(:label_wk_last_working_day) %><span class="wkterm-req">*</span></label>
+          <%= date_field_tag 'termination[termination_date]', Date.current.iso8601, :id => 'wkterm_date', :required => true %>
+        </div>
+        <div class="wkterm-field">
+          <label for="wkterm_reason"><%= l(:label_wk_reason_for_leaving) %><span class="wkterm-req">*</span></label>
+          <%= select_tag 'termination[termination_reason_code]',
+                options_for_select(WkUser::TERMINATION_REASONS.map { |r| [l(:"label_wk_termination_reason_#{r}"), r] }, @wkuser&.termination_reason_code),
+                :id => 'wkterm_reason', :required => true %>
+        </div>
+        <div class="wkterm-field wkterm-span-2">
+          <label for="wkterm_note"><%= l(:label_wk_note) %></label>
+          <%= text_area_tag 'termination[note]', @wkuser&.termination_note, :id => 'wkterm_note', :rows => 3, :maxlength => 2000, :placeholder => 'Add exit notes or handover details...' %>
+        </div>
+      </div>
+    </div>
+    <div class="wkterm-foot">
+      <button type="button" class="wkterm-btn wkterm-btn-cancel" data-wkterm-close><%= l(:button_cancel) %></button>
+      <button type="submit" class="wkterm-btn wkterm-btn-danger"><%= l(:label_wk_record_termination) %></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+  (function() {
+    var dlg = document.getElementById('wkterm-dlg');
+    if (!dlg || dlg.dataset.bound === '1') return;
+    dlg.dataset.bound = '1';
+    document.querySelectorAll('[data-wkterm-open]').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        if (typeof dlg.showModal === 'function') { dlg.showModal(); } else { dlg.setAttribute('open', 'open'); }
+      });
+    });
+    dlg.querySelectorAll('[data-wkterm-close]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        if (typeof dlg.close === 'function') { dlg.close(); } else { dlg.removeAttribute('open'); }
+      });
+    });
+    dlg.addEventListener('click', function(e) {
+      if (e.target === dlg) {
+        if (typeof dlg.close === 'function') { dlg.close(); } else { dlg.removeAttribute('open'); }
+      }
+    });
+  })();
+</script>

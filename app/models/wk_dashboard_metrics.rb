@@ -687,34 +687,39 @@ class WkDashboardMetrics
   # The available days are the entitlement less the days used and the days of
   # requests still waiting for approval (the My leave page's "Available").
   def my_leave_balances
-    pending = pending_leave_days
-    entries = WkLeaveLedgerEntry.where(:user_id => User.current.id).includes(:leave_type).to_a
-    if entries.any?
-      return entries.group_by(&:leave_type_id).map do |leave_type_id, rows|
-        entitled = rows.select { |e| e.entry_type == 'entitlement' }.sum { |e| e.days.to_f }
-        taken = rows.select { |e| e.entry_type == 'taken' }.sum { |e| e.days.to_f }
-        [rows.first.leave_type&.subject.to_s.presence || leave_type_fallback(leave_type_id),
-         leave_days_number(entitled - taken - pending[leave_type_id].to_f), leave_days_number(taken)]
+    @my_leave_balances ||= begin
+      pending = pending_leave_days
+      entries = WkLeaveLedgerEntry.where(:user_id => User.current.id).includes(:leave_type).to_a
+      if entries.any?
+        entries.group_by(&:leave_type_id).map do |leave_type_id, rows|
+          entitled = rows.select { |e| e.entry_type == 'entitlement' }.sum { |e| e.days.to_f }
+          taken = rows.select { |e| e.entry_type == 'taken' }.sum { |e| e.days.to_f }
+          [rows.first.leave_type&.subject.to_s.presence || leave_type_fallback(leave_type_id),
+           leave_days_number(entitled - taken - pending[leave_type_id].to_f), leave_days_number(taken)]
+        end
+      else
+        # No ledger rows yet (a fresh or demo install keeps the balance on
+        # wk_user_leaves, the way the My leave page reads it): show those.
+        WkUserLeave.leaveCounts.to_a.map do |row|
+          [row.subject.to_s, leave_days_number(row.entitled.to_f - pending[row.issue_id].to_f),
+           leave_days_number(row.used.to_f)]
+        end
       end
-    end
-    # No ledger rows yet (a fresh or demo install keeps the balance on
-    # wk_user_leaves, the way the My leave page reads it): show those.
-    WkUserLeave.leaveCounts.to_a.map do |row|
-      [row.subject.to_s, leave_days_number(row.entitled.to_f - pending[row.issue_id].to_f),
-       leave_days_number(row.used.to_f)]
     end
   end
 
   # Days of the signed in user's requests that are still waiting for approval,
   # per leave type.
   def pending_leave_days
-    totals = Hash.new(0.0)
-    WkLeaveReq.where(:user_id => User.current.id).to_a.each do |leave|
-      next unless leave.status.to_s == 'S'
-      next if leave.start_date.nil? || leave.end_date.nil?
-      totals[leave.leave_type_id] += (leave.end_date.to_date - leave.start_date.to_date).to_i + 1
+    @pending_leave_days ||= begin
+      totals = Hash.new(0.0)
+      WkLeaveReq.where(:user_id => User.current.id).to_a.each do |leave|
+        next unless leave.status.to_s == 'S'
+        next if leave.start_date.nil? || leave.end_date.nil?
+        totals[leave.leave_type_id] += (leave.end_date.to_date - leave.start_date.to_date).to_i + 1
+      end
+      totals
     end
-    totals
   end
 
   # Whole days print as "21", part days as "1.5".
@@ -760,8 +765,14 @@ class WkDashboardMetrics
   end
 
   def my_expected_hours_month
-    days = (Date.current.beginning_of_month..Date.current).count { |day| WkLeaveRule.working_date?(User.current.id, day) }
-    (days * WkPlannerCapacity.hours_per_day(User.current.id, Date.current)).round(1)
+    @my_expected_hours_month ||= begin
+      from_d = Date.current.beginning_of_month
+      to_d = Date.current
+      wdays = WkLeaveRule.working_days_for(User.current.id, from_d)
+      holidays = WkLeaveRule.public_holiday_dates(User.current.id, from_d, to_d)
+      days = (from_d..to_d).count { |day| wdays.include?(day.cwday) && !holidays.include?(day) }
+      (days * WkPlannerCapacity.hours_per_day(User.current.id, to_d)).round(1)
+    end
   end
 
   def my_open_punch
@@ -774,9 +785,12 @@ class WkDashboardMetrics
   end
 
   def my_leave_history(limit = 5)
-    WkLeaveReq.where(:user_id => User.current.id).order(:start_date => :desc).limit(limit).to_a.map do |l|
+    reqs = WkLeaveReq.where(:user_id => User.current.id).order(:start_date => :desc).limit(limit).to_a
+    type_ids = reqs.map(&:leave_type_id).compact.uniq
+    subjects = type_ids.any? ? Issue.where(:id => type_ids).pluck(:id, :subject).to_h : {}
+    reqs.map do |l|
       { :id => l.id, :from => l.start_date.to_date, :to => l.end_date.to_date,
-        :type => Issue.where(:id => l.leave_type_id).pluck(:subject).first.to_s,
+        :type => subjects[l.leave_type_id].to_s,
         :days => l.start_date.present? && l.end_date.present? ? (l.end_date.to_date - l.start_date.to_date).to_i + 1 : 0,
         :status => l.status.to_s }
     end
@@ -1053,7 +1067,7 @@ class WkDashboardMetrics
   # The cards read the planner's capacity maths ("this week" and "the next four
   # weeks") for the employees the department/location filters select.
   def workforce_user_ids
-    employee_scope.distinct.pluck(:user_id)
+    @workforce_user_ids ||= employee_scope.distinct.pluck(:user_id)
   end
 
   def workforce_week
@@ -1062,7 +1076,9 @@ class WkDashboardMetrics
   end
 
   def workforce_summary(from_date, to_date)
-    WkPlannerCapacity.summary(from_date, to_date, :user_ids => workforce_user_ids)
+    @workforce_summary_cache ||= {}
+    key = [from_date.to_date, to_date.to_date]
+    @workforce_summary_cache[key] ||= WkPlannerCapacity.summary(from_date, to_date, :user_ids => workforce_user_ids)
   end
 
   def workforce_utilization_percent

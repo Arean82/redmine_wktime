@@ -1,50 +1,110 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkworkforce/tabs', locals: { :active => 'allocations' } %>
-<div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_wf_allocations) %></h2><div class="rhr-muted rhr-small"><%= @allocations.size %> <%= @allocations.size == 1 ? "allocation" : "allocations" %></div></div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' }, icon: :chevron) %>
-    <%= wk_btn(l(:label_wk_new_allocation), { controller: 'wkworkforce', action: 'allocation_edit' }, icon: :plus, variant: 'primary') %>
+
+<div class="wkwf-wrap">
+  <nav class="wkwf-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' } %> / <%= l(:label_wk_wf_allocations) %>
+  </nav>
+
+  <div class="wkwf-head">
+    <div class="wkwf-head-left">
+      <div class="wkwf-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+        </svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_wf_allocations) %></h1>
+        <p class="wkwf-sub"><%= @from %> &ndash; <%= @to %> &nbsp;&middot;&nbsp; <%= @allocations.size %> <%= @allocations.size == 1 ? 'allocation' : 'allocations' %></p>
+      </div>
+    </div>
+    <div class="wkwf-head-actions">
+      <%= wk_btn(l(:label_wk_new_allocation), { controller: 'wkworkforce', action: 'allocation_edit' }, icon: :plus, variant: 'primary', html_options: { :data => { :wkalloc_open => '1', :wkalloc_mode => 'new' } }) %>
+    </div>
   </div>
+
+  <%= render partial: 'wkworkforce/filters', locals: { action: 'allocations',
+        fields: %i[from to organization branch department project manager employee employment_type allocation_status] } %>
+
+  <section class="wkwf-card">
+    <div class="wkwf-card-head">
+      <h2 class="wkwf-card-title">
+        <span><%= l(:label_wk_wf_allocations) %></span>
+        <span class="wkwf-count-pill"><%= @allocations.size %></span>
+      </h2>
+    </div>
+    <div class="wkwf-table-wrap">
+      <table class="wkwf-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_employee) %></th>
+            <th scope="col"><%= l(:label_wk_wf_project) %></th>
+            <th scope="col"><%= l(:label_wk_role_in_project) %></th>
+            <th scope="col"><%= l(:label_wk_planned_period) %></th>
+            <th scope="col" class="ctr"><%= l(:label_wk_allocation) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_planned_in_period_h) %></th>
+            <th scope="col"><%= l(:label_wk_allocation_status) %></th>
+            <th scope="col" class="actions"><%= l(:label_wk_actions) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @allocations.each do |a| %>
+            <% emp_name = a.employee&.name.to_s
+               initials = emp_name.split(' ').first(2).map { |s| s[0] }.join.upcase
+               st_cls = a.status == 'confirmed' ? 'wkwf-badge--success' : (a.status == 'cancelled' ? 'wkwf-badge--muted' : 'wkwf-badge--primary') %>
+            <tr>
+              <th scope="row">
+                <div class="wkwf-emp">
+                  <span class="wkwf-avatar"><%= initials %></span>
+                  <%= link_to emp_name, { controller: 'wkworkforce', action: 'allocation_show', id: a.id } %>
+                </div>
+              </th>
+              <td><%= a.project&.name %></td>
+              <td><%= a.role_name.presence || '—' %></td>
+              <td><%= a.start_on %> &ndash; <%= a.end_on || '—' %></td>
+              <td class="ctr">
+                <% if a.allocation_mode == 'hours' %>
+                  <span class="wkwf-pct wkwf-pct--full"><%= a.allocated_hours %>h</span>
+                <% else %>
+                  <% pct = a.allocation_percent.to_f %>
+                  <span class="wkwf-pct <%= pct > 100 ? 'wkwf-pct--over' : (pct > 80 ? 'wkwf-pct--full' : 'wkwf-pct--ok') %>"><%= pct.round %>%</span>
+                <% end %>
+              </td>
+              <td class="num"><%= a.allocated_hours %></td>
+              <td><span class="wkwf-badge <%= st_cls %>"><span class="wkwf-dot"></span><%= l("label_wk_allocation_status_#{a.status}") %></span></td>
+              <td class="actions">
+                <%= wk_icon_btn(:edit, { controller: 'wkworkforce', action: 'allocation_edit', id: a.id }, title: l(:button_edit), html_options: {
+                      :data => {
+                        :wkalloc_open => '1',
+                        :wkalloc_mode => 'edit',
+                        :action => url_for(:controller => 'wkworkforce', :action => 'allocation_save', :id => a.id),
+                        :project_id => a.project_id,
+                        :emp_id => a.employee_id,
+                        :role_name => a.role_name.to_s,
+                        :status => a.status.to_s,
+                        :start => a.start_on&.strftime('%Y-%m-%d').to_s,
+                        :end => a.end_on&.strftime('%Y-%m-%d').to_s,
+                        :alloc_mode => a.allocation_mode.to_s,
+                        :pct => a.allocation_percent.to_s,
+                        :hrs => a.allocated_hours.to_s,
+                        :critical => (a.critical ? '1' : '0'),
+                        :notes => a.notes.to_s
+                      }
+                    }) %>
+                <%= form_tag({ controller: 'wkworkforce', action: 'allocation_destroy', id: a.id }, :method => :delete, :style => 'display:inline;') do %>
+                  <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:label_wk_remove), :data => { :confirm => l(:text_wk_remove_allocation_confirm) }) do %><%= wk_icon(:trash, 16) %><span class="rhr-visually-hidden"><%= l(:label_wk_remove) %> &middot; <%= a.project&.name %> &middot; <%= emp_name %></span><% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+          <% if @allocations.empty? %>
+            <tr><td colspan="8"><div class="wkwf-empty"><strong><%= l(:label_no_data) %></strong>No allocations match the selected filters.</div></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
 </div>
-<%= render partial: 'wkworkforce/filters', locals: { action: 'allocations',
-      fields: %i[from to organization branch department project manager employee employment_type allocation_status] } %>
-<div class="rhr-card">
-  <table class="rhr-table">
-    <thead>
-      <tr>
-        <th scope="col"><%= l(:label_employee) %></th>
-        <th scope="col"><%= l(:label_wk_wf_project) %></th>
-        <th scope="col"><%= l(:label_wk_role_in_project) %></th>
-        <th scope="col"><%= l(:label_wk_planned_period) %></th>
-        <th scope="col"><%= l(:label_wk_allocation) %></th>
-        <th scope="col"><%= l(:label_wk_planned_in_period_h) %></th>
-        <th scope="col"><%= l(:label_wk_allocation_status) %></th>
-        <th scope="col" class="actions"><%= l(:label_wk_actions) %></th>
-      </tr>
-    </thead>
-    <tbody>
-      <% @allocations.each do |a| %>
-        <tr>
-          <td><%= link_to a.employee&.name, { controller: 'wkworkforce', action: 'allocation_show', id: a.id } %></td>
-          <td><%= a.project&.name %></td>
-          <td><%= a.role_name %></td>
-          <td><%= a.start_on %> &ndash; <%= a.end_on %></td>
-          <td><%= a.allocation_percent %>%</td>
-          <td><%= a.allocated_hours %></td>
-          <td><%= a.status %></td>
-          <td class="actions">
-            <%= wk_icon_btn(:edit, { controller: 'wkworkforce', action: 'allocation_edit', id: a.id }, title: l(:button_edit)) %>
-            <%= form_tag({ controller: 'wkworkforce', action: 'allocation_destroy', id: a.id }, :method => :delete, :style => 'display:inline;') do %>
-              <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:label_wk_remove)) do %><%= wk_icon(:trash, 16) %><span class="rhr-visually-hidden"><%= l(:label_wk_remove) %> · <%= a.project&.name %> · <%= a.employee&.name %></span><% end %>
-            <% end %>
-          </td>
-        </tr>
-      <% end %>
-      <% if @allocations.empty? %>
-        <tr><td colspan="8" class="nodata"><%= l(:label_no_data) %></td></tr>
-      <% end %>
-    </tbody>
-  </table>
-</div>
+<%= render partial: 'wkworkforce/allocation_dialog', locals: { return_to: 'allocations', projects: @projects, users: @users } %>

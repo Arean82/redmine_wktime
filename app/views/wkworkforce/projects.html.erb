@@ -1,19 +1,56 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_wf_projects) %></h2><div class="rhr-muted rhr-small"><%= @rows.size %> <%= @rows.size == 1 ? "project" : "projects" %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' }, icon: :chevron) %></div>
-</div>
-<div class="rhr-card">
-  <table class="rhr-table">
-    <thead><tr><th scope="col"><%= l(:label_project) %></th><th scope="col" style="width:120px;"><%= l(:label_wk_wf_allocations) %></th><th scope="col" style="width:110px;"><%= l(:label_employee) %></th><th scope="col" style="width:130px;"><%= l(:label_wk_wf_allocated) %></th><th scope="col" style="width:120px;"><%= l(:label_wk_wf_planned_hours) %></th></tr></thead>
-    <tbody>
-      <% @rows.each do |row| %>
-        <tr>
-          <td><%= row[:project].name %></td><td><%= row[:allocations] %></td><td><%= row[:employees] %></td>
-          <td><%= row[:allocated_percent] %>%</td><td><%= row[:allocated_hours] %></td>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
+<%= render partial: 'wkworkforce/tabs', locals: { :active => 'allocations' } %>
+
+<div class="wkwf-wrap">
+  <nav class="wkwf-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' } %> / <%= l(:label_wk_wf_projects) %>
+  </nav>
+
+  <div class="wkwf-head">
+    <div class="wkwf-head-left">
+      <div class="wkwf-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_wf_projects) %></h1>
+        <p class="wkwf-sub"><%= @rows.size %> <%= @rows.size == 1 ? 'project' : 'projects' %></p>
+      </div>
+    </div>
+  </div>
+
+  <section class="wkwf-card">
+    <div class="wkwf-card-head">
+      <h2 class="wkwf-card-title"><%= l(:label_wk_wf_projects) %> <span class="wkwf-count-pill"><%= @rows.size %></span></h2>
+    </div>
+    <div class="wkwf-table-wrap">
+      <table class="wkwf-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_project) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_wf_allocations) %></th>
+            <th scope="col" class="num"><%= l(:label_employee) %></th>
+            <th scope="col" class="ctr"><%= l(:label_wk_wf_allocated) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_wf_planned_hours) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @rows.each do |row| %>
+            <tr>
+              <th scope="row"><%= link_to row[:project].name, { controller: 'wkworkforce', action: 'project_show', id: row[:project].id } %></th>
+              <td class="num"><%= row[:allocations] %></td>
+              <td class="num"><%= row[:employees] %></td>
+              <td class="ctr"><span class="wkwf-pct <%= row[:allocated_percent] > 0 ? 'wkwf-pct--ok' : 'wkwf-pct--zero' %>"><%= row[:allocated_percent] %>%</span></td>
+              <td class="num"><%= row[:allocated_hours] %></td>
+            </tr>
+          <% end %>
+          <% if @rows.empty? %>
+            <tr><td colspan="5"><div class="wkwf-empty"><%= l(:label_no_data) %></div></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
 </div>

@@ -1,0 +1,286 @@
+<%
+  embedded = local_assigns[:embedded] == true
+%>
+<%= stylesheet_link_tag 'wk-modern', plugin: 'erpmine' %>
+<% unless embedded %>
+  <%= render partial: "wkattendance/render_hr_tabs" %>
+<% end %>
+<style>
+  .wkda-head-band { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .wkda-title-row { display: flex; align-items: center; gap: 12px; }
+  .wkda-title-icon {
+    width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 12%, var(--rhr-surface, #fff));
+    color: var(--rhr-primary, #2f4fbf); flex: 0 0 auto;
+  }
+  .wkda-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 720px) { .wkda-kpis { grid-template-columns: 1fr; } }
+  .wkda-kpi {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    border-radius: 12px; border: 1px solid var(--rhr-border, #e2e8f0);
+    background: var(--rhr-surface, #fff);
+  }
+  .wkda-kpi-val { font-size: 20px; font-weight: 800; line-height: 1.1; color: var(--rhr-text, #0f172a); }
+  .wkda-kpi-lbl { font-size: 12px; color: var(--rhr-text-muted, #64748b); }
+  .wkda-kpi-icon { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .wkda-kpi--blue .wkda-kpi-icon { background: #eff6ff; color: #2563eb; }
+  .wkda-kpi--green .wkda-kpi-icon { background: #f0fdf4; color: #16a34a; }
+  .wkda-kpi--amber .wkda-kpi-icon { background: #fffbeb; color: #d97706; }
+
+  .wkda-chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .wkda-widget-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .wkda-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #dbeafe;
+  }
+
+  dialog.wkda-dlg {
+    padding: 0; border: 0; border-radius: 12px;
+    width: min(820px, calc(100vw - 32px)); max-width: 100%; max-height: calc(100vh - 36px);
+    overflow: hidden; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff); color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    z-index: 10000;
+  }
+  dialog.wkda-dlg *, dialog.wkda-dlg *::before, dialog.wkda-dlg *::after { box-sizing: border-box; }
+  dialog.wkda-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkda-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkda-dlg::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px); }
+  .wkda-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; background: var(--rhr-primary, #2f4fbf); color: var(--rhr-on-primary, #fff); flex: 0 0 auto;
+  }
+  .wkda-head h2 { margin: 0 !important; padding: 0 !important; border: 0 !important; font-size: 17.5px !important; font-weight: 700 !important; color: var(--rhr-on-primary, #fff) !important; }
+  .wkda-close { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--rhr-on-primary, #fff); font-size: 24px; line-height: 1; cursor: pointer; }
+  .wkda-close:hover { background: rgba(255, 255, 255, 0.16); }
+  .wkda-body { display: block; padding: 18px 20px; overflow-y: auto; overflow-x: hidden; flex: 1 1 auto; min-height: 0; scrollbar-gutter: stable; }
+  .wkda-f { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+  .wkda-f label { font-size: 12.5px; font-weight: 700; color: var(--rhr-text, #1b2230); margin: 0 !important; }
+  .wkda-f input[type="text"] {
+    width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 8px 10px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important; border-radius: 7px !important; font-size: 13px !important;
+  }
+  .wkda-widget-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px;
+    border: 1px solid var(--rhr-border, #e2e8f0);
+    border-radius: 10px;
+    background: var(--rhr-surface-alt, #f8fafc);
+  }
+  @media (max-width: 760px) { .wkda-widget-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 500px) { .wkda-widget-grid { grid-template-columns: 1fr; } }
+  .wkda-w-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--rhr-border, #e2e8f0);
+    background: var(--rhr-surface, #fff);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--rhr-text, #1b2230);
+    cursor: pointer;
+    margin: 0 !important;
+  }
+  .wkda-w-item:hover { border-color: var(--rhr-primary, #2f4fbf); }
+  .wkda-w-item input[type="checkbox"] { margin: 2px 0 0 !important; flex: 0 0 auto; }
+  .wkda-foot {
+    display: flex; justify-content: flex-end; align-items: center; gap: 10px;
+    padding: 12px 20px; border-top: 1px solid var(--rhr-border, #e5e9f0);
+    background: var(--rhr-surface-alt, #f8fafc); flex: 0 0 auto;
+  }
+</style>
+
+<div class="wkda-head-band">
+  <div>
+    <% unless embedded %>
+      <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        HR (Admin) / <%= l(:label_dashboards) %>
+      </nav>
+    <% end %>
+    <div class="wkda-title-row">
+      <span class="wkda-title-icon"><%= wk_icon(:chart, 22) %></span>
+      <div>
+        <h1 style="margin:0;"><%= l(:label_wk_dashboard_admin_title) %></h1>
+        <div class="rhr-muted rhr-small"><%= l(:label_wk_dashboard_admin_hint) %></div>
+      </div>
+    </div>
+  </div>
+  <div class="rhr-actions">
+    <button type="button" class="rhr-btn rhr-btn--primary" id="wkda-open-new"><%= wk_icon(:plus) %><span><%= l(:label_wk_new_dashboard) %></span></button>
+  </div>
+</div>
+
+<div class="wkda-kpis">
+  <div class="wkda-kpi wkda-kpi--blue">
+    <span class="wkda-kpi-icon"><%= wk_icon(:lock, 18) %></span>
+    <div><div class="wkda-kpi-val"><%= @roles.size %></div><div class="wkda-kpi-lbl"><%= l(:label_wk_access_roles) %></div></div>
+  </div>
+  <div class="wkda-kpi wkda-kpi--green">
+    <span class="wkda-kpi-icon"><%= wk_icon(:file, 18) %></span>
+    <div><div class="wkda-kpi-val"><%= @custom_dashboards.size %></div><div class="wkda-kpi-lbl"><%= l(:label_wk_custom_dashboards) %></div></div>
+  </div>
+  <div class="wkda-kpi wkda-kpi--amber">
+    <span class="wkda-kpi-icon"><%= wk_icon(:settings, 18) %></span>
+    <div><div class="wkda-kpi-val"><%= @widget_library.size %></div><div class="wkda-kpi-lbl"><%= l(:label_wk_dashboard_widgets) %></div></div>
+  </div>
+</div>
+
+<%= form_tag({ controller: 'wkdashboard', action: 'dashboard_admin' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+  <div class="rhr-field"><label for="da-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'da-q', :placeholder => 'Role or dashboard...' %></div>
+  <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+  <%= link_to l(:button_clear), { controller: 'wkdashboard', action: 'dashboard_admin' }, :class => 'rhr-btn' %>
+<% end %>
+
+<section class="rhr-card" aria-labelledby="rhr-dash-roles">
+  <h2 id="rhr-dash-roles"><%= l(:label_wk_dashboard_admin_title) %></h2>
+  <%= form_tag({ controller: 'wkdashboard', action: 'dashboard_admin_save' }, :method => :post, :class => 'rhr-form') do %>
+    <% if @roles.any? %>
+      <div class="rhr-table-wrap">
+        <table class="rhr-table">
+          <caption class="rhr-visually-hidden"><%= l(:label_wk_dashboard_admin_title) %></caption>
+          <thead>
+            <tr>
+              <th scope="col" style="width:220px;"><%= l(:label_wk_access_role) %></th>
+              <th scope="col" style="width:220px;"><%= l(:field_wk_opens_first) %></th>
+              <th scope="col"><%= l(:label_wk_edit_default_layout) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @roles.each do |role| %>
+              <tr>
+                <th scope="row"><%= role.name %></th>
+                <td>
+                  <label class="rhr-visually-hidden" for="rhr-dd-<%= role.id %>"><%= l(:field_wk_opens_first) %></label>
+                  <%= select_tag "defaults[#{role.id}]",
+                                 options_for_select([[l(:label_wk_dashboard_automatic), '']] + @dashboards, role.default_dashboard.to_s),
+                                 :id => "rhr-dd-#{role.id}", :style => 'width:100%;' %>
+                </td>
+                <td>
+                  <div class="wkda-chip-grid">
+                    <% @dashboards.each do |label, kind| %>
+                      <%= link_to label, { controller: 'wkdashboard', action: role_dashboard_action(kind), :role => role.id, :edit => '1' }, class: 'rhr-chip' %>
+                    <% end %>
+                  </div>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <div class="rhr-form-actions">
+        <button type="submit" class="rhr-btn rhr-btn--primary"><%= wk_icon(:check) %><span><%= l(:button_save) %></span></button>
+      </div>
+    <% else %>
+      <p class="nodata"><%= l(:label_no_data) %></p>
+    <% end %>
+  <% end %>
+</section>
+
+<section class="rhr-card" aria-labelledby="rhr-dash-custom">
+  <div class="rhr-card-head">
+    <h2 id="rhr-dash-custom"><%= l(:label_wk_custom_dashboards) %></h2>
+  </div>
+  <p class="rhr-small rhr-muted"><%= l(:label_wk_custom_dashboards_hint) %></p>
+  <% if @custom_dashboards.any? %>
+    <div class="rhr-table-wrap">
+      <table class="rhr-table">
+        <caption class="rhr-visually-hidden"><%= l(:label_wk_custom_dashboards) %></caption>
+        <thead>
+          <tr>
+            <th scope="col" style="width:220px;"><%= l(:label_wk_dashboard_name) %></th>
+            <th scope="col"><%= l(:label_wk_dashboard_widgets) %></th>
+            <th scope="col" class="actions" style="width:140px;"><%= l(:label_wk_actions) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @custom_dashboards.each do |entry| %>
+            <tr>
+              <th scope="row"><%= link_to entry['label'], role_dashboard_url(entry['key'], :role => nil) %></th>
+              <td>
+                <div class="wkda-widget-tags">
+                  <% Array(entry['widgets']).each do |key| %>
+                    <span class="wkda-tag"><%= WkDashboardWidgets.title(key).presence || key %></span>
+                  <% end %>
+                </div>
+              </td>
+              <td class="actions">
+                <%= link_to l(:button_edit), role_dashboard_url(entry['key'], :edit => '1'), class: 'rhr-btn rhr-btn--sm rhr-btn--ghost' %>
+                <%= form_tag({ controller: 'wkdashboard', action: 'custom_dashboard_delete', key: entry['key'] }, :method => :post, :style => 'display:inline;', :data => { :confirm => l(:text_are_you_sure) }) do %>
+                  <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:label_wk_dashboard_delete), :aria => { :label => l(:label_wk_dashboard_delete) }) do %><%= wk_icon(:trash, 15) %><% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="nodata"><%= l(:label_no_data) %></p>
+  <% end %>
+</section>
+
+<dialog id="wkda-dialog" class="wkda-dlg" aria-labelledby="wkda-dlg-title">
+  <div class="wkda-head">
+    <h2 id="wkda-dlg-title"><%= l(:label_wk_new_dashboard) %></h2>
+    <button type="button" class="wkda-close" id="wkda-dlg-close" aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <%= form_tag({ controller: 'wkdashboard', action: 'custom_dashboard_save' }, :method => :post, :id => 'wkda-form') do %>
+    <div class="wkda-body">
+      <div class="wkda-f">
+        <label for="dash_label"><%= l(:label_wk_dashboard_name) %> *</label>
+        <input type="text" name="dashboard[label]" id="dash_label" required="required" maxlength="80" placeholder="e.g. Executive overview" />
+      </div>
+      <div class="wkda-f" style="margin-bottom:0;">
+        <label><%= l(:label_wk_dashboard_widgets) %></label>
+        <div class="wkda-widget-grid">
+          <% @widget_library.each do |label, key| %>
+            <label class="wkda-w-item" for="dash_w_<%= key %>">
+              <input type="checkbox" name="widgets[]" value="<%= key %>" id="dash_w_<%= key %>" />
+              <span><%= label %></span>
+            </label>
+          <% end %>
+        </div>
+      </div>
+    </div>
+    <div class="wkda-foot">
+      <button type="button" class="rhr-btn rhr-btn--ghost" id="wkda-dlg-cancel"><%= l(:button_cancel) %></button>
+      <button type="submit" class="rhr-btn rhr-btn--primary"><%= wk_icon(:plus) %><span><%= l(:label_wk_new_dashboard) %></span></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+(function() {
+  var dlg = document.getElementById('wkda-dialog');
+  var openBtn = document.getElementById('wkda-open-new');
+  if (!dlg || !openBtn) return;
+  openBtn.addEventListener('click', function() {
+    var body = dlg.querySelector('.wkda-body');
+    if (body) body.scrollTop = 0;
+    dlg.showModal();
+  });
+  document.getElementById('wkda-dlg-close').addEventListener('click', function() { dlg.close(); });
+  document.getElementById('wkda-dlg-cancel').addEventListener('click', function() { dlg.close(); });
+  dlg.addEventListener('click', function(e) { if (e.target === dlg) dlg.close(); });
+})();
+</script>

@@ -1,77 +1,124 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkworkforce/tabs', locals: { :active => 'availability' } %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_wf_tab_availability) %></h1><div class="rhr-muted rhr-small"><%= @from %> &ndash; <%= @to %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' }, icon: :chevron) %></div>
+
+<div class="wkwf-wrap">
+  <nav class="wkwf-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' } %> / <%= l(:label_wk_wf_tab_availability) %>
+  </nav>
+
+  <div class="wkwf-head">
+    <div class="wkwf-head-left">
+      <div class="wkwf-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_wf_tab_availability) %></h1>
+        <p class="wkwf-sub"><%= @from %> &ndash; <%= @to %> &nbsp;&middot;&nbsp; <%= @rows.size %> <%= @rows.size == 1 ? 'employee' : 'employees' %></p>
+      </div>
+    </div>
+  </div>
+
+  <%= render partial: 'wkworkforce/filters', locals: { action: 'availability',
+        fields: %i[from to period organization branch department project manager employee employment_type availability] } %>
+
+  <section class="wkwf-card" aria-labelledby="wf-avail-h">
+    <div class="wkwf-card-head">
+      <h2 id="wf-avail-h" class="wkwf-card-title">
+        <span><%= l(:label_wk_wf_tab_availability) %></span>
+        <span class="wkwf-count-pill"><%= @rows.size %></span>
+      </h2>
+    </div>
+    <div class="wkwf-table-wrap">
+      <table class="wkwf-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_employee) %></th>
+            <th scope="col"><%= l(:label_wk_department_designation) %></th>
+            <th scope="col"><%= l(:label_wk_reporting_manager) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_weekly_capacity_h) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_allocated_h) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_leave_h) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_remaining_capacity_h) %></th>
+            <th scope="col" class="ctr"><%= l(:label_wk_wf_availability) %></th>
+            <th scope="col"><%= l(:field_status) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @rows.each do |row| %>
+            <% emp = row[:employee]
+               initials = emp.name.to_s.split(' ').first(2).map { |s| s[0] }.join.upcase
+               badge_cls = case row[:status]
+                           when :overallocated then 'wkwf-badge--danger'
+                           when :fully_allocated then 'wkwf-badge--primary'
+                           when :available then 'wkwf-badge--success'
+                           else 'wkwf-badge--warning'
+                           end %>
+            <tr>
+              <th scope="row">
+                <div class="wkwf-emp">
+                  <span class="wkwf-avatar"><%= initials %></span>
+                  <div>
+                    <%= link_to emp.name, { controller: 'wkuser', action: 'profile', user_id: emp.id } %>
+                    <% if emp.wk_user&.employee_id.present? %>
+                      <span class="wkwf-sub-line"><%= emp.wk_user.employee_id %></span>
+                    <% end %>
+                  </div>
+                </div>
+              </th>
+              <td>
+                <%= emp.wk_user&.department&.name %>
+                <% if emp.wk_user&.position&.name.present? %>
+                  <span class="wkwf-sub-line"><%= emp.wk_user.position.name %></span>
+                <% end %>
+              </td>
+              <td><%= @manager_names[emp.parent_id] %></td>
+              <td class="num"><%= @weekly_hours %></td>
+              <td class="num"><%= row[:allocated] %></td>
+              <td class="num"><%= row[:leave] %></td>
+              <td class="num"><%= row[:remaining].round(1) %></td>
+              <td class="ctr"><span class="wkwf-pct <%= row[:availability] >= 50 ? 'wkwf-pct--ok' : (row[:availability] > 0 ? 'wkwf-pct--warn' : 'wkwf-pct--over') %>"><%= row[:availability] %>%</span></td>
+              <td><span class="wkwf-badge <%= badge_cls %>"><span class="wkwf-dot"></span><%= l("label_wk_wf_availability_#{row[:status]}") %></span></td>
+            </tr>
+          <% end %>
+          <% if @rows.empty? %>
+            <tr><td colspan="9"><div class="wkwf-empty"><strong><%= l(:label_no_data) %></strong>No employees match the selected filters.</div></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="wkwf-card" aria-labelledby="wf-avail-hm">
+    <div class="wkwf-card-head">
+      <h2 id="wf-avail-hm" class="wkwf-card-title"><%= l(:label_wk_availability_heatmap_weekly) %></h2>
+    </div>
+    <div class="wkwf-table-wrap">
+      <table class="wkwf-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_employee) %></th>
+            <% @weeks.each do |w| %><th scope="col" class="ctr"><%= w.strftime('%m/%d/%Y') %></th><% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% @rows.each do |row| %>
+            <tr>
+              <th scope="row"><%= row[:employee].name %></th>
+              <% (row[:weekly] || []).each do |pct| %>
+                <% pcls = pct >= 50 ? 'wkwf-pct--ok' : (pct > 0 ? 'wkwf-pct--warn' : 'wkwf-pct--over') %>
+                <td class="ctr"><span class="wkwf-pct <%= pcls %>"><%= pct %>%</span></td>
+              <% end %>
+            </tr>
+          <% end %>
+          <% if @rows.empty? %>
+            <tr><td colspan="<%= @weeks.size + 1 %>"><div class="wkwf-empty"><strong><%= l(:label_no_data) %></strong></div></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
 </div>
-<%= render partial: 'wkworkforce/filters', locals: { action: 'availability',
-      fields: %i[from to period organization branch department project manager employee employment_type availability] } %>
-
-<section class="rhr-card" aria-labelledby="wf-avail-h">
-  <h2 id="wf-avail-h" class="rhr-card-title"><%= l(:label_wk_wf_tab_availability) %></h2>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:label_employee) %></th>
-          <th scope="col"><%= l(:label_wk_department_designation) %></th>
-          <th scope="col"><%= l(:label_wk_reporting_manager) %></th>
-          <th scope="col"><%= l(:label_wk_weekly_capacity_h) %></th>
-          <th scope="col"><%= l(:label_wk_allocated_h) %></th>
-          <th scope="col"><%= l(:label_wk_leave_h) %></th>
-          <th scope="col"><%= l(:label_wk_remaining_capacity_h) %></th>
-          <th scope="col"><%= l(:label_wk_wf_availability) %></th>
-          <th scope="col"><%= l(:field_status) %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @rows.each do |row| %>
-          <% emp = row[:employee] %>
-          <tr>
-            <th scope="row"><%= link_to emp.name, { controller: 'wkuser', action: 'profile', user_id: emp.id } %>
-              <span class="rhr-small rhr-muted"><span class="rhr-visually-hidden"><%= l(:label_wk_employee_number) %>: </span><%= emp.wk_user&.employee_id %></span></th>
-            <td><%= emp.wk_user&.department&.name %> <span class="rhr-small rhr-muted"><%= emp.wk_user&.position&.name %></span></td>
-            <td><%= emp.parent_id.present? ? User.where(:id => emp.parent_id).pluck(:firstname, :lastname).map { |f, l| "#{f} #{l}" }.first : '' %></td>
-            <td><%= @weekly_hours %></td>
-            <td><%= row[:allocated] %></td>
-            <td><%= row[:leave] %></td>
-            <td><%= row[:remaining].round(1) %></td>
-            <td><%= row[:availability] %>%</td>
-            <td><%= l("label_wk_wf_availability_#{row[:status]}") %></td>
-          </tr>
-        <% end %>
-        <% if @rows.empty? %>
-          <tr><td colspan="9" class="nodata"><%= l(:label_no_data) %></td></tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section class="rhr-card" aria-labelledby="wf-avail-hm">
-  <h2 id="wf-avail-hm" class="rhr-card-title"><%= l(:label_wk_availability_heatmap_weekly) %></h2>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:label_employee) %></th>
-          <% @weeks.each do |w| %><th scope="col"><%= w.strftime('%m/%d/%Y') %></th><% end %>
-        </tr>
-      </thead>
-      <tbody>
-        <% @rows.each do |row| %>
-          <tr>
-            <th scope="row"><%= row[:employee].name %></th>
-            <% @weeks.each do |w| %>
-              <td><%= row[:availability] %>%</td>
-            <% end %>
-          </tr>
-        <% end %>
-        <% if @rows.empty? %>
-          <tr><td colspan="<%= @weeks.size + 1 %>" class="nodata"><%= l(:label_no_data) %></td></tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
-</section>

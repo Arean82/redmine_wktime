@@ -1,0 +1,280 @@
+<%
+  embedded = local_assigns[:embedded] ? true : false
+  filter_path = local_assigns[:filter_path].presence || url_for(controller: 'wkaudit', action: 'index')
+  clear_url = embedded ? "#{filter_path}?p_tab=activity" : url_for(controller: 'wkaudit', action: 'index')
+%>
+<% unless embedded %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: "wkattendance/render_hr_tabs" %>
+<% end %>
+
+<style>
+  .wkaud-wrap {
+    margin: 4px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkaud-bc { font-size: 13px; color: #64748b; margin: 2px 0 8px; }
+  .wkaud-bc a { color: #1d4ed8; text-decoration: none; font-weight: 500; }
+  .wkaud-bc a:hover { text-decoration: underline; }
+  .wkaud-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+  }
+  .wkaud-title svg { width: 26px; height: 26px; color: #1d4ed8; flex-shrink: 0; }
+  .wkaud-title h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 800; color: #0f172a; }
+  .wkaud-filter-card {
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 12px;
+    padding: 16px 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .wkaud-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 200px;
+    min-width: 160px;
+  }
+  .wkaud-field label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    width: auto;
+    float: none;
+  }
+  .wkaud-field input {
+    width: 100%;
+    box-sizing: border-box;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 13.5px;
+  }
+  .wkaud-field input:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+  }
+  .wkaud-filter-btns {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+  button.wkaud-btn-apply {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 22px;
+    border-radius: 8px;
+    border: 1px solid #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button.wkaud-btn-apply:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+  a.wkaud-btn-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 20px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a !important;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  a.wkaud-btn-clear:hover { background: #f8fafc; border-color: #94a3b8; }
+  .wkaud-info {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: #eaf2ff;
+    border: 1px solid #c7d9fa;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #1e293b;
+    margin-bottom: 14px;
+  }
+  .wkaud-info svg {
+    width: 17px;
+    height: 17px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+  }
+  .wkaud-card {
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .wkaud-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+  table.wkaud-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 13.5px;
+    background: #fff;
+  }
+  table.wkaud-table thead th {
+    background: #eaf1fc;
+    color: #0f172a;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-bottom: 1px solid #cbd5e1;
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.wkaud-table tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+    vertical-align: top;
+  }
+  table.wkaud-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkaud-table tbody td a { color: #1d4ed8; font-weight: 600; text-decoration: none; }
+  table.wkaud-table tbody td a:hover { text-decoration: underline; }
+  .wkaud-empty {
+    text-align: center;
+    padding: 40px 16px;
+    color: #475569;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .wkaud-empty svg { width: 34px; height: 34px; color: #64748b; }
+  .wkaud-empty-text { font-size: 15px; font-weight: 600; color: #475569; }
+</style>
+
+<div class="wkaud-wrap" style="<%= embedded ? 'margin-top:0;' : '' %>">
+  <% unless embedded %>
+    <nav class="wkaud-bc" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to 'HR (Admin)', { controller: 'wkleaveadmin', action: 'index' } %> / <%= l(:label_wk_audit_log) %>
+    </nav>
+    <div class="wkaud-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <h1><%= l(:label_wk_audit_log) %></h1>
+    </div>
+  <% end %>
+
+  <%= form_tag(filter_path, method: :get, class: 'wkaud-filter-card', role: 'search') do %>
+    <% if embedded %>
+      <%= hidden_field_tag 'p_tab', 'activity' %>
+    <% end %>
+    <div class="wkaud-field">
+      <label for="a-action"><%= l(:label_wk_action) %></label>
+      <%= text_field_tag 'action_name', @action, id: 'a-action', placeholder: 'employee.' %>
+    </div>
+    <% if embedded || !validateERPPermission('A_EMP') %>
+      <% locked_emp = embedded ? @user : User.current %>
+      <div class="wkaud-field">
+        <label for="a-emp-locked"><%= l(:label_employee) %></label>
+        <%= select_tag 'employee_locked', options_for_select([[locked_emp.name, locked_emp.id]], locked_emp.id), id: 'a-emp-locked', disabled: true, style: 'width:100%;box-sizing:border-box;height:38px;padding:0 11px;border:1px solid #cbd5e1;border-radius:7px;background:#f1f5f9;color:#334155;font-size:13.5px;cursor:not-allowed;' %>
+      </div>
+    <% else %>
+      <div class="wkaud-field" style="flex:0.7 1 140px;">
+        <label for="a-emp"><%= l(:label_wk_employee_number) %></label>
+        <%= number_field_tag 'employee_id', @employee_number, id: 'a-emp', min: 1 %>
+      </div>
+    <% end %>
+    <div class="wkaud-field">
+      <label for="a-from"><%= l(:label_wk_from) %></label>
+      <%= date_field_tag 'from', @from, id: 'a-from' %>
+    </div>
+    <div class="wkaud-field">
+      <label for="a-to"><%= l(:label_wk_to) %></label>
+      <%= date_field_tag 'to', @to, id: 'a-to' %>
+    </div>
+    <div class="wkaud-filter-btns">
+      <button type="submit" class="wkaud-btn-apply">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        <span><%= l(:button_apply) %></span>
+      </button>
+      <%= link_to l(:button_clear), clear_url, class: 'wkaud-btn-clear' %>
+    </div>
+  <% end %>
+
+  <div class="wkaud-info" role="note">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r="0.6" fill="currentColor"/></svg>
+    <span><%= l(:label_wk_audit_log_hint, days: WkHrAuditLog::RETENTION_DAYS) %></span>
+  </div>
+
+  <div class="wkaud-card">
+    <% if @entries.any? %>
+      <div class="wkaud-table-wrap">
+        <table class="wkaud-table">
+          <thead><tr>
+            <th scope="col"><%= l(:field_time) %></th>
+            <th scope="col"><%= l(:label_wk_by) %></th>
+            <th scope="col"><%= l(:label_wk_action) %></th>
+            <% unless embedded %>
+              <th scope="col"><%= l(:label_employee) %></th>
+            <% end %>
+            <th scope="col"><%= l(:label_wk_details) %></th>
+          </tr></thead>
+          <tbody>
+            <% @entries.each do |e| %>
+              <tr>
+                <td class="rhr-small"><time datetime="<%= e.occurred_at.utc.iso8601 %>"><%= e.occurred_at.localtime.strftime('%m/%d/%Y %I:%M %p') %></time></td>
+                <td><%= e.user&.name || '—' %></td>
+                <td><%= e.action %></td>
+                <% unless embedded %>
+                  <td><% if e.employee.present? %><%= link_to e.employee.name, url_for(controller: 'wkuser', action: 'show', id: e.employee.id) %><% else %>—<% end %></td>
+                <% end %>
+                <td class="rhr-small">
+                  <% e.details.to_s.split('; ').each do |line| %><div class="rhr-muted"><%= line %></div><% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <div class="rhr-pagination pagination" aria-label="<%= l(:label_wk_pages) %>" style="margin-top:10px;">
+        <% if @pages.multiple_pages? %>
+          <%= pagination_links_full @pages, @entry_count %>
+        <% end %>
+        <span><span class="items">(<%= @pages.first_item %>-<%= @pages.last_item %>/<%= @entry_count %>)</span></span>
+      </div>
+    <% else %>
+      <div class="wkaud-empty" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <div class="wkaud-empty-text"><%= l(:label_no_data) %></div>
+      </div>
+    <% end %>
+  </div>
+</div>

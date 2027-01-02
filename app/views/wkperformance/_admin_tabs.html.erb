@@ -1,0 +1,20 @@
+<%
+  act = params[:action].to_s
+  current = if %w[cycles cycle cycle_new cycle_edit cycle_save].include?(act)
+              'cycles'
+            elsif %w[templates template_edit template_save].include?(act)
+              'templates'
+            elsif %w[recommendations recommendation_save].include?(act)
+              'recommendations'
+            else
+              act
+            end
+%>
+<nav class="rhr-tabs" aria-label="<%= l(:label_wk_perf_cycles) %>">
+  <%= link_to l(:label_wk_perf_cycles), { controller: 'wkperformance', action: 'cycles' },
+              :'aria-current' => (current == 'cycles' ? 'page' : nil) %>
+  <%= link_to l(:label_wk_perf_templates), { controller: 'wkperformance', action: 'templates' },
+              :'aria-current' => (current == 'templates' ? 'page' : nil) %>
+  <%= link_to l(:label_wk_perf_salary_recommendations), { controller: 'wkperformance', action: 'recommendations' },
+              :'aria-current' => (current == 'recommendations' ? 'page' : nil) %>
+</nav>

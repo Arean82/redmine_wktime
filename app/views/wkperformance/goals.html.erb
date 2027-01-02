@@ -1,4 +1,4 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 
 <div class="rhr-topbar">
@@ -15,6 +15,12 @@
     <button type="button" class="rhr-btn rhr-btn--primary" id="wkpg-goal-new-btn" data-wkpg-goal-open><%= wk_icon(:plus) %><span><%= l(:label_wk_new_goal) %></span></button>
   </div>
 </div>
+<%= form_tag({ controller: 'wkperformance', action: 'goals' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+  <div class="rhr-field"><label for="pg-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'pg-q' %></div>
+  <div class="rhr-field"><label for="pg-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['On track', 'on_track'], ['At risk', 'at_risk'], ['Completed', 'completed'], ['Draft', 'draft']], @status_filter.to_s), :id => 'pg-status' %></div>
+  <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+  <%= link_to l(:button_clear), { controller: 'wkperformance', action: 'goals' }, :class => 'rhr-btn' %>
+<% end %>
 <div class="rhr-card">
   <% if @goals.any? %>
     <div class="rhr-table-wrap">

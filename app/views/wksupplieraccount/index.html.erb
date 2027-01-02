@@ -1,4 +1,26 @@
-<%= title l(:label_supplier_account) %>
-<%= render partial: "wkrfq/render_purchasing_tabs" %>
-
-<%= render :partial => 'wkaccount/account_index'%>
+<% html_title l(:label_supplier_account) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: "wkbase/modern_page_styles" %>
+<div class="wka-mod-wrap">
+  <div class="wka-mod-topbar">
+    <div class="wka-mod-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+        <path d="M9 22V12h6v10"></path>
+        <path d="M8 7h.01M12 7h.01M16 7h.01"></path>
+      </svg>
+      <div>
+        <h1><%= l(:label_supplier_account) %></h1>
+        <p class="wka-mod-subtitle">Manage supplier company accounts and addresses.</p>
+      </div>
+    </div>
+    <%= link_to url_for(:controller => controller_name, :action => 'edit'),
+                :class => 'wka-mod-btn-new',
+                :data => { wkcrm_modal: '1', wkcrm_title: l(:label_new_account), wkcrm_list_path: "/#{controller_name}" } do %>
+      <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+      <span><%= l(:label_new_account) %></span>
+    <% end %>
+  </div>
+  <%= render partial: "wkrfq/render_purchasing_tabs" %>
+  <%= render :partial => 'wkaccount/account_index' %>
+</div>

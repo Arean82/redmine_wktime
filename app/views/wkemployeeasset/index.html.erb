@@ -1,7 +1,12 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="wk-page-head">
-  <div><h2><%= l(:label_wk_employee_assets) %></h2><div class="wk-page-sub"><%= @assets.size %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_employee_assets) %>
+    </nav>
+    <h2><%= l(:label_wk_employee_assets) %></h2><div class="wk-page-sub"><%= @assets.size %></div>
+  </div>
   <div class="wk-toolbar"><%= wk_btn(l(:label_wk_qualifications), { controller: 'wkqualification', action: 'index' }, icon: :chevron) %></div>
 </div>
 
@@ -24,6 +29,13 @@
 </div>
 
 <div class="wk-settings-card">
+  <%= form_tag({ controller: 'wkemployeeasset', action: 'index' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin-bottom:12px;') do %>
+    <div class="rhr-field"><label for="ea-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'ea-q' %></div>
+    <div class="rhr-field"><label for="ea-user"><%= l(:label_employee) %></label><%= select_tag 'user_id', options_for_select([[l(:label_wk_all), '']] + @users.map { |u| [u.name, u.id] }, @user&.id.to_s), :id => 'ea-user' %></div>
+    <div class="rhr-field"><label for="ea-kind"><%= l(:label_wk_type) %></label><%= select_tag 'kind', options_for_select([[l(:label_wk_all), '']] + WkEmployeeAsset::KINDS.map { |k| [l("label_wk_asset_kind_#{k}"), k] }, @kind.to_s), :id => 'ea-kind' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkemployeeasset', action: 'index' }, :class => 'rhr-btn' %>
+  <% end %>
   <% if @assets.any? %>
     <table class="wk-list-table">
       <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col"><%= l(:field_wk_asset) %></th><th scope="col" style="width:110px;"><%= l(:label_wk_type) %></th><th scope="col"><%= l(:label_wk_serial_number) %></th><th scope="col" style="width:110px;"><%= l(:label_wk_issued_on) %></th><th scope="col" style="width:110px;"><%= l(:label_wk_returned_on) %></th><th scope="col" style="width:120px;"><%= l(:field_wk_value) %></th><th scope="col" style="width:110px;"><%= l(:field_status) %></th><th scope="col" class="actions"></th></tr></thead>

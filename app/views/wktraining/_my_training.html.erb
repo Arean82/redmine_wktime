@@ -1,0 +1,393 @@
+<%
+  embedded = local_assigns[:embedded] ? true : false
+  status_badge = { 'assigned' => 'info', 'in_progress' => 'warning', 'completed' => 'success', 'expired' => 'danger' }
+  filter_path = local_assigns[:filter_path].presence || request.path.presence || '/wkuser/training'
+  page_heading = @show_employee_col ? l(:label_wk_training) : l(:label_wk_my_training)
+  csv_params = request.query_parameters.merge('format' => 'csv')
+  csv_url = embedded ? "/wkuser/training?#{csv_params.merge('user_id' => @user.id.to_s).to_query}" : "#{filter_path}?#{csv_params.to_query}"
+%>
+<style>
+  .wkta-wrap { margin: 6px 0 28px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #0f172a; }
+  .wkta-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .wkta-title-group { display: flex; align-items: center; gap: 12px; }
+  .wkta-icon-box { width: 38px; height: 38px; border-radius: 9px; background: #dbeafe; color: #1d4ed8; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .wkta-title-group h1 { margin: 0; padding: 0; border: 0; font-size: 24px; font-weight: 700; color: #0f172a; line-height: 1.15; }
+  button.wkta-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; block-size: 36px; padding: 0 15px; border-radius: 7px; border: 1px solid #1d4ed8 !important; background: #1d4ed8 !important; background-color: #1d4ed8 !important; color: #fff !important; font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer; box-shadow: none; white-space: nowrap; }
+  button.wkta-btn-primary:hover { border-color: #1e40af !important; background: #1e40af !important; background-color: #1e40af !important; }
+  .wkta-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 14px 0 16px; }
+  @media (max-width: 960px) { .wkta-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .wkta-kpis { grid-template-columns: 1fr; } }
+  .wkta-kpi { display: flex; align-items: center; gap: 14px; border-radius: 10px; padding: 14px 16px; border: 1px solid #cbd5e1; background: #f8fafc; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03); }
+  .wkta-kpi--blue { background: #f0f6ff; border-color: #bfdbfe; }
+  .wkta-kpi--green { background: #f0fdf4; border-color: #bbf7d0; }
+  .wkta-kpi--red { background: #fef2f2; border-color: #fecaca; }
+  .wkta-kpi--purple { background: #f5f3ff; border-color: #ddd6fe; }
+  .wkta-kpi-icon { width: 46px; height: 46px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .wkta-kpi--blue .wkta-kpi-icon { background: #dbeafe; color: #1d4ed8; }
+  .wkta-kpi--green .wkta-kpi-icon { background: #dcfce7; color: #15803d; }
+  .wkta-kpi--red .wkta-kpi-icon { background: #fee2e2; color: #b91c1c; }
+  .wkta-kpi--purple .wkta-kpi-icon { background: #ede9fe; color: #6d28d9; }
+  .wkta-kpi-val { font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.1; }
+  .wkta-kpi--red .wkta-kpi-val { color: #991b1b; }
+  .wkta-kpi-label { font-size: 12.5px; font-weight: 600; color: #334155; margin-top: 3px; line-height: 1.25; }
+  .wkta-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03); margin-bottom: 16px; }
+  .wkta-card h2 { margin: 0 0 12px; padding: 0; border: 0; font-size: 17px; font-weight: 700; color: #0f172a; }
+  .wkta-table-wrap { overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 8px; }
+  table.wkta-table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13.5px; background: #fff; }
+  table.wkta-table thead th { background: #eaf1fc; color: #1e293b; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; padding: 10px 14px; border-bottom: 1px solid #cbd5e1; text-align: left; white-space: nowrap; }
+  table.wkta-table thead th.wkta-num, table.wkta-table tbody td.wkta-num { text-align: right; }
+  table.wkta-table tbody td { padding: 11px 14px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: middle; }
+  table.wkta-table tbody td.wkta-dept { font-weight: 600; }
+  table.wkta-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkta-table tbody tr:hover td { background: #f8fbff; }
+  .wkta-split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  @media (max-width: 900px) { .wkta-split { grid-template-columns: 1fr; } }
+  .wkta-split .wkta-card { margin-bottom: 0; display: flex; flex-direction: column; }
+  .wkta-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wkta-filter-grid { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+  .wkta-filter-grid .rhr-field { flex: 1 1 150px; min-width: 130px; margin: 0; }
+  .wkta-filter-grid .rhr-field--wide { flex: 1.5 1 200px; }
+  .wkta-filter-grid input, .wkta-filter-grid select { width: 100%; box-sizing: border-box; }
+  .wkta-filter-btns { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .wkta-list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .wkta-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid #e2e8f0; }
+  .wkta-list li:first-child { border-top: 0; }
+  .wkta-list a { font-weight: 600; color: #1d4ed8; text-decoration: none; }
+  .wkta-list a:hover { text-decoration: underline; }
+  .wkta-meta { font-size: 12.5px; color: #475569; }
+  .wkta-overdue-txt { color: #b91c1c; font-weight: 600; }
+  a.wkta-btn-secondary, button.wkta-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a !important; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer; }
+  a.wkta-btn-secondary:hover, button.wkta-btn-secondary:hover { background: #f8fafc; }
+  a.wkta-btn-primary-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 15px; border-radius: 7px; border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff !important; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  a.wkta-btn-primary-link:hover { background: #1e40af; border-color: #1e40af; }
+  .wkta-card-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .wkta-card-head-row h2 { margin: 0; }
+  .wkta-badge-mandatory { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #fef3c7; color: #92400e; }
+  .wkta-badge-optional { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #f1f5f9; color: #475569; }
+  .wkta-pill-info { background: #dbeafe; color: #1d4ed8; }
+  .wkta-pill-warning { background: #fef3c7; color: #b45309; }
+  .wkta-pill-success { background: #dcfce7; color: #15803d; }
+  .wkta-pill-danger { background: #fee2e2; color: #b91c1c; }
+  .wkta-status-pill { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+</style>
+
+<div class="wkta-wrap" style="<%= embedded ? 'margin-top:0;' : '' %>">
+  <% unless embedded %>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= page_heading %>
+    </nav>
+    <div class="wkta-head">
+      <div class="wkta-title-group">
+        <span class="wkta-icon-box" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        </span>
+        <h1><%= page_heading %></h1>
+      </div>
+      <div class="wkta-head-actions">
+        <%= link_to csv_url, :class => 'wkta-btn-secondary' do %>
+          <span><%= l(:label_wk_export_csv) %></span>
+        <% end %>
+        <%= link_to l(:label_wk_browse_catalogue), { controller: 'wktraining', action: 'catalog' }, :class => 'wkta-btn-secondary' %>
+        <% if @is_hr_admin %>
+          <button type="button" class="wkta-btn-secondary" data-wkta-assign-open>
+            <span aria-hidden="true">+</span><span>Assign course</span>
+          </button>
+        <% end %>
+        <%= link_to({ controller: 'wktraining', action: 'completion_new' }, :class => 'wkta-btn-primary-link') do %>
+          <span aria-hidden="true">+</span><span><%= l(:label_wk_add_completed_training) %></span>
+        <% end %>
+      </div>
+    </div>
+
+    <%= render partial: "wktraining/tabs", locals: { :current => 'my' } %>
+  <% end %>
+
+  <div class="wkta-card">
+    <%= form_tag(filter_path, :method => :get, :class => 'wkta-filter-grid', :role => 'search') do %>
+      <% if embedded %>
+        <%= hidden_field_tag 'p_tab', 'training' %>
+      <% end %>
+      <div class="rhr-field rhr-field--wide">
+        <label for="rtr-my-q"><%= l(:label_wk_search) %></label>
+        <%= search_field_tag 'q', @q, :id => 'rtr-my-q', :placeholder => 'Course, code, category, employee, location...' %>
+      </div>
+      <% if @is_hr_admin && !embedded %>
+        <div class="rhr-field">
+          <label for="rtr-my-user"><%= l(:label_employee) %></label>
+          <%= select_tag 'user_id', options_for_select([[l(:label_wk_all), '']] + @all_users.map { |u| [u.name, u.id.to_s] }, @selected_user_id.to_s), :id => 'rtr-my-user' %>
+        </div>
+        <div class="rhr-field">
+          <label for="rtr-my-dept"><%= l(:field_department) %></label>
+          <%= select_tag 'department_id', options_for_select([[l(:label_wk_all), '']] + @departments.map { |d| [d.name, d.id.to_s] }, @department_id.to_s), :id => 'rtr-my-dept' %>
+        </div>
+      <% end %>
+      <div class="rhr-field">
+        <label for="rtr-my-course"><%= l(:label_wk_course) %></label>
+        <%= select_tag 'course_id', options_for_select([[l(:label_wk_all), '']] + @all_courses.map { |c| [c.name, c.id.to_s] }, @course_id.to_s), :id => 'rtr-my-course' %>
+      </div>
+      <div class="rhr-field">
+        <label for="rtr-my-status"><%= l(:field_status) %></label>
+        <%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], [l(:label_wk_overdue), 'overdue']] + WkTrainingAssignment::STATUSES.map { |s| [s.tr('_', ' ').capitalize, s] }, @status.to_s), :id => 'rtr-my-status' %>
+      </div>
+      <div class="rhr-field">
+        <label for="rtr-my-mand"><%= l(:label_wk_scope) %></label>
+        <%= select_tag 'mandatory', options_for_select([[l(:label_wk_all), ''], [l(:label_wk_mandatory), '1'], ['Optional', '0']], @mandatory_filter.to_s), :id => 'rtr-my-mand' %>
+      </div>
+      <div class="rhr-field">
+        <label for="rtr-my-from">Due from</label>
+        <%= date_field_tag 'due_from', @due_from, :id => 'rtr-my-from' %>
+      </div>
+      <div class="rhr-field">
+        <label for="rtr-my-to">Due to</label>
+        <%= date_field_tag 'due_to', @due_to, :id => 'rtr-my-to' %>
+      </div>
+      <div class="wkta-filter-btns">
+        <button type="submit" class="wkta-btn-primary"><%= l(:button_apply) %></button>
+        <%= link_to l(:button_clear), (embedded ? "#{filter_path}?p_tab=training" : filter_path), :class => 'wkta-btn-secondary' %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="wkta-kpis" role="list">
+    <section class="wkta-kpi wkta-kpi--blue" role="listitem">
+      <span class="wkta-kpi-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </span>
+      <div>
+        <div class="wkta-kpi-val"><%= @my_assignment_count %></div>
+        <div class="wkta-kpi-label"><%= l(:label_wk_training_assigned) %></div>
+      </div>
+    </section>
+    <section class="wkta-kpi wkta-kpi--red" role="listitem">
+      <span class="wkta-kpi-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r="0.8" fill="currentColor"/></svg>
+      </span>
+      <div>
+        <div class="wkta-kpi-val"><%= @my_overdue_count %></div>
+        <div class="wkta-kpi-label"><%= l(:label_wk_overdue_or_expired) %></div>
+      </div>
+    </section>
+    <section class="wkta-kpi wkta-kpi--purple" role="listitem">
+      <span class="wkta-kpi-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      </span>
+      <div>
+        <div class="wkta-kpi-val"><%= @my_sessions.size %></div>
+        <div class="wkta-kpi-label"><%= l(:label_wk_upcoming_sessions) %></div>
+      </div>
+    </section>
+    <section class="wkta-kpi wkta-kpi--green" role="listitem">
+      <span class="wkta-kpi-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 16 9.5"/></svg>
+      </span>
+      <div>
+        <div class="wkta-kpi-val"><%= @my_completed.size %></div>
+        <div class="wkta-kpi-label"><%= l(:label_wk_training_completed) %></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="wkta-card" aria-labelledby="rtr-all">
+    <div class="wkta-card-head-row">
+      <h2 id="rtr-all"><%= embedded ? l(:label_wk_training) : page_heading %> (<%= @my_assignment_count %>)</h2>
+      <% if embedded %>
+        <div class="wkta-head-actions">
+          <%= link_to csv_url, :class => 'wkta-btn-secondary' do %><span><%= l(:label_wk_export_csv) %></span><% end %>
+          <% if @is_hr_admin %>
+            <button type="button" class="wkta-btn-secondary" data-wkta-assign-open><span aria-hidden="true">+</span><span>Assign course</span></button>
+          <% end %>
+          <%= link_to({ controller: 'wktraining', action: 'completion_new', user_id: @user.id }, :class => 'wkta-btn-primary-link') do %><span aria-hidden="true">+</span><span><%= l(:label_wk_add_completed_training) %></span><% end %>
+        </div>
+      <% end %>
+    </div>
+    <% if @my_assignments_page.any? %>
+      <div class="wkta-table-wrap">
+        <table class="wkta-table">
+          <thead>
+            <tr>
+              <% if @show_employee_col %>
+                <th scope="col"><%= l(:label_employee) %></th>
+              <% end %>
+              <th scope="col"><%= l(:label_wk_course) %></th>
+              <th scope="col"><%= l(:label_wk_category) %></th>
+              <th scope="col"><%= l(:label_wk_delivery) %></th>
+              <th scope="col"><%= l(:label_wk_scope) %></th>
+              <th scope="col"><%= l(:field_status) %></th>
+              <th scope="col">Approval</th>
+              <th scope="col" class="wkta-num"><%= l(:label_wk_score) %></th>
+              <th scope="col"><%= l(:label_wk_due_date) %></th>
+              <th scope="col"><%= l(:label_wk_completed) %></th>
+              <th scope="col"><%= l(:label_wk_expiry) %></th>
+              <th scope="col"><span class="rhr-visually-hidden"><%= l(:label_wk_actions) %></span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @my_assignments_page.each do |a| %>
+              <% pill_tone = a.overdue? ? 'danger' : (status_badge[a.status] || 'info') %>
+              <% delivery_val = a.training&.delivery.to_s %>
+              <tr>
+                <% if @show_employee_col %>
+                  <td class="wkta-dept">
+                    <% if a.user.present? %>
+                      <%= link_to a.user.name, { controller: 'wkuser', action: 'show', id: a.user_id, p_tab: 'training' } %>
+                    <% end %>
+                  </td>
+                <% end %>
+                <td class="wkta-dept"><%= link_to(a.training&.name || '—', { controller: 'wktraining', action: 'course_show', id: a.training_id }) %></td>
+                <td><%= a.training&.category.presence || '—' %></td>
+                <td><%= delivery_val.present? ? l("label_wk_delivery_#{delivery_val}") : '—' %></td>
+                <td>
+                  <% if a.training&.is_mandatory %>
+                    <span class="wkta-badge-mandatory"><%= l(:label_wk_mandatory) %></span>
+                  <% else %>
+                    <span class="wkta-badge-optional">Optional</span>
+                  <% end %>
+                </td>
+                <td><span class="wkta-status-pill wkta-pill-<%= pill_tone %>"><%= a.overdue? ? l(:label_wk_overdue) : a.status.to_s.tr('_', ' ').capitalize %></span></td>
+                <td><%= a.approval_state.present? ? a.approval_state.to_s.capitalize : '—' %></td>
+                <td class="wkta-num"><%= a.score.present? ? a.score : '—' %></td>
+                <td class="<%= a.overdue? ? 'wkta-overdue-txt' : '' %>"><%= a.due_date.present? ? a.due_date.strftime('%m/%d/%Y') : '—' %></td>
+                <td><%= a.completed_on.present? ? a.completed_on.strftime('%m/%d/%Y') : '—' %></td>
+                <td><%= a.expiry_date.present? ? a.expiry_date.strftime('%m/%d/%Y') : '—' %></td>
+                <td style="white-space:nowrap;">
+                  <% if a.status != 'completed' && (@is_hr_admin || a.user_id == User.current.id) %>
+                    <%= form_tag({ controller: 'wktraining', action: 'update_assignment' }, :method => :post, :style => 'display:inline;') do %>
+                      <%= hidden_field_tag 'assignment_id', a.id %>
+                      <%= hidden_field_tag 'assignment_status', 'completed' %>
+                      <%= hidden_field_tag 'assignment_due_date', a.due_date %>
+                      <%= hidden_field_tag 'assignment_expiry_date', a.expiry_date %>
+                      <%= hidden_field_tag 'assignment_score', a.score %>
+                      <%= hidden_field_tag 'assignment_remarks', a.remarks %>
+                      <%= hidden_field_tag 'return_to', 'my' %>
+                      <button type="submit" class="rhr-btn rhr-btn--sm" title="Mark completed">&#10003;</button>
+                    <% end %>
+                  <% end %>
+                  <% if @is_hr_admin %>
+                    <%= form_tag({ controller: 'wktraining', action: 'destroy_assignment', id: a.id }, :method => :delete, :style => 'display:inline;', :data => { :confirm => l(:text_are_you_sure) }) do %>
+                      <%= hidden_field_tag 'return_to', 'my' %>
+                      <button type="submit" class="rhr-btn rhr-btn--sm rhr-btn--ghost" title="<%= l(:button_delete) %>"><%= wk_icon(:trash, 14) %></button>
+                    <% end %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <% if @my_pages.multiple_pages? %>
+        <div class="pagination" style="margin-top:12px;"><%= pagination_links_full @my_pages, @my_assignment_count %></div>
+      <% end %>
+    <% else %>
+      <div class="rhr-empty" role="status"><p>No training assignments match the selected filters.</p></div>
+    <% end %>
+  </section>
+
+  <div class="wkta-split">
+    <section class="wkta-card" aria-labelledby="rtr-up">
+      <div class="wkta-card-head-row">
+        <h2 id="rtr-up"><%= l(:label_wk_upcoming_sessions) %> (<%= @my_sessions.size %>)</h2>
+        <%= link_to l(:label_wk_browse_catalogue), { controller: 'wktraining', action: 'catalog' }, :class => 'rhr-btn rhr-btn--sm' %>
+      </div>
+      <% if @my_sessions.any? %>
+        <ul class="wkta-list">
+          <% @my_sessions.each do |session| %>
+            <% enrolled = @session_attendee_counts[session.id].to_i %>
+            <% trainer = session.trainer_external.presence || @session_trainer_names[session.trainer_user_id].presence %>
+            <li>
+              <span>
+                <%= link_to session.training&.name, { controller: 'wktraining', action: 'session_show', id: session.id } %>
+                <span class="wkta-meta">
+                  &middot; <%= session.starts_at.present? ? session.starts_at.strftime('%m/%d/%Y %I:%M %p') : '' %>
+                  <% if trainer.present? %>&middot; <%= trainer %><% end %>
+                  &middot; <%= session.capacity.to_i > 0 ? "#{enrolled}/#{session.capacity} enrolled" : "#{enrolled} enrolled" %>
+                </span>
+              </span>
+              <span class="wkta-status-pill wkta-pill-info"><%= session.location.presence || l(:label_wk_session_scheduled) %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <div class="rhr-empty" role="status"><p><%= l(:label_wk_no_upcoming_sessions) %></p></div>
+      <% end %>
+    </section>
+
+    <section class="wkta-card" aria-labelledby="rtr-done">
+      <div class="wkta-card-head-row">
+        <h2 id="rtr-done"><%= l(:label_wk_training_completions) %> (<%= @my_completed.size %>)</h2>
+        <%= link_to l(:label_wk_add_completed_training), { controller: 'wktraining', action: 'completion_new' }, :class => 'rhr-btn rhr-btn--sm' %>
+      </div>
+      <% if @my_completed.any? %>
+        <ul class="wkta-list">
+          <% @my_completed.each do |a| %>
+            <li>
+              <span>
+                <%= link_to a.training&.name, { controller: 'wktraining', action: 'course_show', id: a.training_id } %>
+                <span class="wkta-meta">
+                  <% if @show_employee_col && a.user.present? %>&middot; <%= a.user.name %><% end %>
+                  &middot; <%= a.completed_on.present? ? a.completed_on.strftime('%m/%d/%Y') : '' %>
+                </span>
+              </span>
+              <span class="wkta-status-pill wkta-pill-success"><%= a.status.to_s.capitalize %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <div class="rhr-empty" role="status"><p><%= l(:label_wk_no_completed_training) %></p></div>
+      <% end %>
+    </section>
+  </div>
+</div>
+
+<% if @is_hr_admin %>
+  <dialog id="wkta-assign-dlg" style="width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 32px);padding:0;border:0;border-radius:12px;box-shadow:0 24px 64px rgba(15,23,42,.24);overflow:auto;">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #e2e8f0;">
+      <h2 style="margin:0;font-size:18px;font-weight:700;color:#0f172a;">Assign course</h2>
+      <button type="button" data-wkta-assign-close style="background:none;border:0;font-size:22px;cursor:pointer;color:#475569;" aria-label="<%= l(:button_close) %>">&times;</button>
+    </div>
+    <%= form_tag({ controller: 'wktraining', action: 'assign' }, :method => :post, :style => 'padding:16px 20px;display:flex;flex-direction:column;gap:12px;') do %>
+      <%= hidden_field_tag 'return_to', 'my' %>
+      <div class="rhr-field">
+        <label for="wkta-asg-course"><%= l(:label_wk_course) %></label>
+        <%= select_tag 'training_id', options_for_select(@courses.map { |c| [c.name, c.id] }), :id => 'wkta-asg-course', :required => true, :style => 'width:100%;' %>
+      </div>
+      <div class="rhr-field">
+        <label for="wkta-asg-users"><%= embedded ? l(:label_employee) : l(:label_wk_employees) %></label>
+        <% if embedded %>
+          <%= hidden_field_tag 'user_ids[]', @user.id %>
+          <%= select_tag 'user_id_locked', options_for_select([[@user.name, @user.id]], @user.id), :id => 'wkta-asg-users', :disabled => true, :style => 'width:100%;background:#f1f5f9;color:#334155;cursor:not-allowed;' %>
+        <% else %>
+          <%= select_tag 'user_ids[]', options_for_select(@all_users.map { |u| [u.name, u.id] }), :id => 'wkta-asg-users', :multiple => true, :size => 6, :required => true, :style => 'width:100%;' %>
+        <% end %>
+      </div>
+      <div class="rhr-field">
+        <label for="wkta-asg-due"><%= l(:label_wk_due_date) %></label>
+        <%= date_field_tag 'due_date', nil, :id => 'wkta-asg-due', :style => 'width:100%;' %>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;padding-top:6px;">
+        <button type="button" class="wkta-btn-secondary" data-wkta-assign-close><%= l(:button_cancel) %></button>
+        <button type="submit" class="wkta-btn-primary"><%= l(:button_save) %></button>
+      </div>
+    <% end %>
+  </dialog>
+  <script>
+    (function () {
+      var dlg = document.getElementById('wkta-assign-dlg');
+      if (!dlg) return;
+      document.querySelectorAll('[data-wkta-assign-open]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (typeof dlg.showModal === 'function') { dlg.showModal(); } else { dlg.setAttribute('open', 'open'); }
+        });
+      });
+      dlg.querySelectorAll('[data-wkta-assign-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (typeof dlg.close === 'function') { dlg.close(); } else { dlg.removeAttribute('open'); }
+        });
+      });
+      dlg.addEventListener('click', function (e) {
+        if (e.target === dlg) {
+          if (typeof dlg.close === 'function') { dlg.close(); } else { dlg.removeAttribute('open'); }
+        }
+      });
+    })();
+  </script>
+<% end %>

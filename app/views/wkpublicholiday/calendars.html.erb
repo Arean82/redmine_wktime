@@ -1,5 +1,5 @@
 <% html_title l(:label_wk_holiday_calendars) %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkholidayadmin/tabs' %>
 
@@ -412,11 +412,14 @@
         <rect x="11" y="16.5" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"></rect>
       </svg>
       <div>
+        <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+          <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> / <%= l(:label_wk_holiday_calendars) %>
+        </nav>
         <h1><%= l(:label_wk_holiday_calendars) %></h1>
         <p class="wkhc-subtitle">Manage holiday calendars, working days and optional holidays.</p>
       </div>
     </div>
-    <%= link_to '/wkholidayadmin/calendars/new', class: 'wkhc-btn-primary' do %>
+    <%= link_to '/wkholidayadmin/calendars/new', class: 'wkhc-btn-primary', data: { wkhcd_open: '1', wkhcd_mode: 'new' } do %>
       <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
       <span><%= l(:label_wk_new_holiday_calendar) %></span>
     <% end %>
@@ -518,7 +521,25 @@
               </td>
               <td>
                 <div class="wkhc-actions">
-                  <%= link_to "/wkholidayadmin/calendars/#{c.id}/edit", class: 'wkhc-act-edit', title: l(:button_edit), 'aria-label' => l(:button_edit) do %>
+                  <%= link_to "/wkholidayadmin/calendars/#{c.id}/edit", class: 'wkhc-act-edit', title: l(:button_edit), 'aria-label' => l(:button_edit),
+                        data: {
+                          wkhcd_open: '1',
+                          wkhcd_mode: 'edit',
+                          action: url_for(controller: 'wkpublicholiday', action: 'calendar_save', id: c.id),
+                          name: c.name.to_s,
+                          code: c.code.to_s,
+                          country: c.country_code.to_s,
+                          region: c.region_code.to_s,
+                          year: c.year.to_s,
+                          location_ids: c.location_id_list.join(','),
+                          description: c.description.to_s,
+                          working_days: c.working_day_list.join(','),
+                          quota: c.optional_holidays_per_year.to_s,
+                          deadline_days: c.selection_deadline_days.to_s,
+                          deadline_date: c.selection_deadline&.strftime('%Y-%m-%d').to_s,
+                          managed_by: c.managed_by.to_s,
+                          active: (c.active ? '1' : '0')
+                        } do %>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M12 20h9"></path>
                       <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
@@ -660,3 +681,4 @@
   render();
 })();
 </script>
+<%= render partial: 'wkpublicholiday/calendar_dialog', locals: { return_to: 'calendars', locations: @locations } %>

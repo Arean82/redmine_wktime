@@ -31,11 +31,8 @@ class WkUserLeave < ApplicationRecord
   }
 
   def self.leaveCounts
-    accrualLeaves = []
-    (getLeaves || []).map do |el|
-      el = el.split("|")
-      accrualLeaves << el.first.to_i if el[1].present? && (el[1].to_i) > 0
-    end
+    configured_ids = (getLeaves || []).map { |el| el.to_s.split("|").first.to_i }.select { |id| id > 0 }.uniq
+    return WkUserLeave.none if configured_ids.empty?
     WkUserLeave.joins(:issue).joins(:user)
     .joins("inner join (select MAX(accrual_on) as accrual_on, user_id, issue_id
       from wk_user_leaves AS UL
@@ -43,7 +40,8 @@ class WkUserLeave < ApplicationRecord
       where UL.user_id=#{User.current.id} " + get_comp_con('UL') + get_comp_con('U') +" 
       group by user_id, issue_id
       ) AS l on l.accrual_on = wk_user_leaves.accrual_on AND l.user_id = wk_user_leaves.user_id AND l.issue_id = wk_user_leaves.issue_id")
-      .where("wk_user_leaves.user_id=#{User.current.id} AND wk_user_leaves.issue_id IN (?)", accrualLeaves)
+      .where("wk_user_leaves.user_id=#{User.current.id} AND wk_user_leaves.issue_id IN (?)", configured_ids)
+      .where("wk_user_leaves.balance > 0 OR wk_user_leaves.accrual > 0 OR wk_user_leaves.used > 0")
       .select("(wk_user_leaves.balance + wk_user_leaves.accrual - wk_user_leaves.used) AS leave_count, (wk_user_leaves.balance + wk_user_leaves.accrual) AS entitled, wk_user_leaves.used AS used, wk_user_leaves.user_id, wk_user_leaves.issue_id, subject")
   end
 

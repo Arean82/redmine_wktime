@@ -54,9 +54,9 @@ class UserOrgImportPagesTest < WktimePagesTestCase
   end
 
   test 'the Modern / Legacy switch is on a paired screen in both navigation layouts' do
-    prev = Setting.plugin_redmine_wktime
+    prev = Setting.plugin_erpmine
     %w[left top].each do |layout|
-      Setting.plugin_redmine_wktime = (prev || {}).merge('wktime_navigation_layout' => layout)
+      Setting.plugin_erpmine = (prev || {}).merge('wktime_navigation_layout' => layout)
       get '/wkuser/directory'
       assert_response :success
       assert_select '.rwk-ui-switch', 1, "#{layout} layout carried #{css_select('.rwk-ui-switch').size} switches"
@@ -65,6 +65,6 @@ class UserOrgImportPagesTest < WktimePagesTestCase
       assert_select '.rwk-ui-switch', 0
     end
   ensure
-    Setting.plugin_redmine_wktime = prev || {}
+    Setting.plugin_erpmine = prev || {}
   end
 end

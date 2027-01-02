@@ -1,5 +1,5 @@
-<%= javascript_include_tag 'wkuser', :plugin => "redmine_wktime" %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'wkuser', :plugin => "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 
 <% wk_user = @wkuser %>
@@ -7,12 +7,43 @@
 <% value_or_not_set = lambda { |v| v.present? ? v : not_set } %>
 <% day = lambda { |d| d.present? ? d.to_date.strftime('%m/%d/%Y') : not_set } %>
 <% hue = (@user.id.to_i * 47) % 360 %>
+<%
+  tab_icons = {
+    'overview' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+    'training' => '<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+    'documents' => '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+    'onboarding' => '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>',
+    'compensation' => '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+    'activity' => '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'
+  }
+  is_self_profile = (@user.id == User.current.id)
+  is_hr_admin = validateERPPermission('A_EMP')
+  profile_tabs = [
+    [l(:label_overview), { controller: 'wkuser', action: 'show', id: @user.id }, 'overview'],
+    [l(:label_wk_training), { controller: 'wkuser', action: 'show', id: @user.id, p_tab: 'training' }, 'training']
+  ]
+  if is_hr_admin || validateERPPermission('A_ATTEND') || is_self_profile
+    profile_tabs << [l(:label_wk_documents), { controller: 'wkuser', action: 'show', id: @user.id, p_tab: 'documents' }, 'documents']
+  end
+  if is_hr_admin || is_self_profile
+    profile_tabs << [l(:label_wk_onboarding_tab), { controller: 'wkuser', action: 'show', id: @user.id, p_tab: 'onboarding' }, 'onboarding']
+    profile_tabs << [l(:label_wk_compensation), { controller: 'wkuser', action: 'show', id: @user.id, p_tab: 'compensation' }, 'compensation']
+    profile_tabs << [l(:label_activity), { controller: 'wkuser', action: 'show', id: @user.id, p_tab: 'activity' }, 'activity']
+  end
+  active_tab_key = @profile_tab.presence || 'overview'
+  active_tab_entry = profile_tabs.find { |_lbl, _url, key| key == active_tab_key }
+%>
 
 <div class="wkep-wrap">
   <div class="wkep-topbar">
     <div>
       <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
-        <%= link_to l(:label_wk_directory), { controller: 'wkuser', action: 'directory' } %> / <%= @user.name %>
+        <%= link_to l(:label_wk_directory), { controller: 'wkuser', action: 'directory' } %> /
+        <% if active_tab_entry.present? && active_tab_key != 'overview' %>
+          <%= link_to @user.name, { controller: 'wkuser', action: 'show', id: @user.id } %> / <%= active_tab_entry[0] %>
+        <% else %>
+          <%= @user.name %>
+        <% end %>
       </nav>
       <div class="wkep-heading">
         <svg class="wkep-heading-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -22,10 +53,12 @@
         <h1><%= @user.name %></h1>
       </div>
     </div>
-    <div class="wkep-actions">
-      <%= link_to({ controller: 'wkuser', action: 'edit', id: @user.id }, :class => 'wkep-btn') do %><%= rhr_icon(:edit) %><span><%= l(:button_edit) %></span><% end %>
-      <button type="button" class="wkep-btn wkep-btn--primary" data-wkemp-chg-open><%= rhr_icon(:briefcase) %><span><%= l(:label_wk_change_employment) %></span></button>
-    </div>
+    <% if is_hr_admin %>
+      <div class="wkep-actions">
+        <%= link_to({ controller: 'wkuser', action: 'edit', id: @user.id }, :class => 'wkep-btn') do %><%= rhr_icon(:edit) %><span><%= l(:button_edit) %></span><% end %>
+        <button type="button" class="wkep-btn wkep-btn--primary" data-wkemp-chg-open><%= rhr_icon(:briefcase) %><span><%= l(:label_wk_change_employment) %></span></button>
+      </div>
+    <% end %>
   </div>
 
   <div class="wkep-hero">
@@ -46,41 +79,27 @@
     </div>
   </div>
 
-  <%
-    tab_icons = {
-      'overview' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
-      'training' => '<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
-      'documents' => '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
-      'onboarding' => '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>',
-      'compensation' => '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
-      'activity' => '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'
-    }
-    profile_tabs = [
-      [l(:label_overview), { controller: 'wkuser', action: 'show', id: @user.id }, 'overview'],
-      [l(:label_wk_training), { controller: 'wktraining', action: 'completions', user_id: @user.id }, 'training']
-    ]
-    if validateERPPermission('A_EMP') || validateERPPermission('A_ATTEND')
-      profile_tabs << [l(:label_wk_documents), { controller: 'wkhrdocument', action: 'index', employee_id: @user.id }, 'documents']
-    end
-    if validateERPPermission('A_EMP')
-      profile_tabs << [l(:label_wk_onboarding_tab), { controller: 'wkonboarding', action: 'checklist', user_id: @user.id }, 'onboarding']
-    end
-    if validateERPPermission('A_EMP') || validateERPPermission('A_ATTEND') || validateERPPermission('M_BILL')
-      profile_tabs << [l(:label_wk_compensation), { controller: 'wkcompensation', action: 'employee_revisions', employee_id: @user.id }, 'compensation']
-    end
-    if validateERPPermission('A_EMP')
-      profile_tabs << [l(:label_activity), { controller: 'wkaudit', action: 'index', employee_id: @user.id }, 'activity']
-    end
-  %>
   <nav class="wkep-tabs" aria-label="<%= l(:label_wk_profile_sections) %>">
     <% profile_tabs.each do |label, url, key| %>
-      <%= link_to url, :class => (key == 'overview' ? 'wkep-tab wkep-tab--active' : 'wkep-tab'), :'aria-current' => (key == 'overview' ? 'page' : nil) do %>
+      <% tab_active = (key == active_tab_key) %>
+      <%= link_to url, :class => (tab_active ? 'wkep-tab wkep-tab--active' : 'wkep-tab'), :'aria-current' => (tab_active ? 'page' : nil) do %>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%= tab_icons[key].html_safe %></svg>
         <span><%= label %></span>
       <% end %>
     <% end %>
   </nav>
 
+  <% if @profile_tab == 'training' %>
+    <%= render partial: 'wktraining/my_training', locals: { embedded: true, filter_path: url_for(controller: 'wkuser', action: 'show', id: @user.id) } %>
+  <% elsif @profile_tab == 'documents' && (is_hr_admin || validateERPPermission('A_ATTEND') || is_self_profile) %>
+    <%= render partial: 'wkhrdocument/documents_list', locals: { embedded: true, filter_path: url_for(controller: 'wkuser', action: 'show', id: @user.id) } %>
+  <% elsif @profile_tab == 'onboarding' && (is_hr_admin || is_self_profile) %>
+    <%= render partial: 'wkonboarding/checklist', locals: { embedded: true, return_to: url_for(controller: 'wkuser', action: 'show', id: @user.id, p_tab: 'onboarding') } %>
+  <% elsif @profile_tab == 'compensation' && (is_hr_admin || is_self_profile) %>
+    <%= render partial: 'wkcompensation/employee_revisions', locals: { embedded: true, return_to: url_for(controller: 'wkuser', action: 'show', id: @user.id, p_tab: 'compensation') } %>
+  <% elsif @profile_tab == 'activity' && (is_hr_admin || is_self_profile) %>
+    <%= render partial: 'wkaudit/activity_log', locals: { embedded: true, filter_path: url_for(controller: 'wkuser', action: 'show', id: @user.id) } %>
+  <% else %>
   <div class="wkep-grid">
     <div class="wkep-col">
       <section class="wkep-card wkep-card--blue" aria-labelledby="rhr-sec-work">
@@ -235,16 +254,18 @@
         <% end %>
       </section>
 
-      <section class="wkep-card wkep-card--blue" aria-labelledby="rhr-sec-data">
-        <div class="wkep-card-head">
-          <span class="wkep-card-icon wkep-card-icon--blue" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          </span>
-          <h2 id="rhr-sec-data"><%= l(:label_wk_personal_data_export) %></h2>
-        </div>
-        <p class="wkep-note"><%= l(:label_wk_export_note) %></p>
-        <%= link_to({ controller: 'wkuser', action: 'export', id: @user.id }, :class => 'wkep-btn wkep-btn--sm') do %><%= rhr_icon(:download) %><span><%= l(:label_wk_download_json) %></span><% end %>
-      </section>
+      <% if is_hr_admin %>
+        <section class="wkep-card wkep-card--blue" aria-labelledby="rhr-sec-data">
+          <div class="wkep-card-head">
+            <span class="wkep-card-icon wkep-card-icon--blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </span>
+            <h2 id="rhr-sec-data"><%= l(:label_wk_personal_data_export) %></h2>
+          </div>
+          <p class="wkep-note"><%= l(:label_wk_export_note) %></p>
+          <%= link_to({ controller: 'wkuser', action: 'export', id: @user.id }, :class => 'wkep-btn wkep-btn--sm') do %><%= rhr_icon(:download) %><span><%= l(:label_wk_download_json) %></span><% end %>
+        </section>
+      <% end %>
 
       <% if User.current.allowed_to?(:edit_users, nil, :global => true) || validateERPPermission('A_EMP') %>
         <section class="wkep-card wkep-card--red" aria-labelledby="rhr-sec-admin">
@@ -255,7 +276,7 @@
             <h2 id="rhr-sec-admin"><%= l(:label_wk_record_actions) %></h2>
           </div>
           <div class="wkep-actions">
-            <%= link_to l(:label_wk_record_termination), { controller: 'wkuser', action: 'termination_new', id: @user.id }, :class => 'wkep-btn wkep-btn--danger-outline' %>
+            <%= link_to l(:label_wk_record_termination), { controller: 'wkuser', action: 'termination_new', id: @user.id }, :class => 'wkep-btn wkep-btn--danger-outline', :data => { wkterm_open: true } %>
             <%= form_tag({ controller: 'wkuser', action: 'destroy', id: @user.id }, :method => :delete, :class => 'button_to',
                           :data => { :confirm => l(:text_wk_delete_employee_confirm) }) do %>
               <%= submit_tag l(:button_delete), :class => 'wkep-btn' %>
@@ -263,9 +284,11 @@
           </div>
           <p class="wkep-note" style="margin-top:10px;"><%= l(:label_wk_delete_note) %></p>
         </section>
+        <%= render partial: 'wkuser/termination_dialog' %>
       <% end %>
     </div>
   </div>
+  <% end %>
 </div>
 
 <style>

@@ -1,9 +1,9 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: "wktraining/tabs", locals: { :current => 'my' } %>
 <div class="rhr-topbar">
   <div><h1><%= l(:label_wk_training_completions) %></h1></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_training_completions), { controller: 'wktraining', action: 'completions' }, icon: :chevron) %></div>
+  <div class="rhr-actions"><%= wk_btn(l(:label_wk_training_completions), { controller: 'wktraining', action: 'index', status: 'completed' }, icon: :chevron) %></div>
 </div>
 <%= form_tag({ controller: 'wktraining', action: 'completion_save' }, :method => :post) do %>
   <div class="rhr-card">

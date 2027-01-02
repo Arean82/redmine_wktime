@@ -8,7 +8,15 @@ class WkholidayadminController < WkbaseController
   before_action :load_lookups, :only => [:assignments, :overrides, :selections, :work_calendars]
 
   def assignments
-    @assignments = WkHolidayAssignment.includes(:holiday_calendar).order(:id).to_a
+    @q = params[:q].to_s.strip
+    @target_kind = params[:target_kind].presence
+    scope = WkHolidayAssignment.includes(:holiday_calendar).order(:id)
+    scope = scope.where(:target_kind => @target_kind) if @target_kind.present?
+    @assignments = scope.to_a
+    if @q.present?
+      needle = @q.downcase
+      @assignments = @assignments.select { |a| a.holiday_calendar&.name.to_s.downcase.include?(needle) || a.target_value.to_s.downcase.include?(needle) }
+    end
   end
 
   def assignment_save
@@ -46,7 +54,15 @@ class WkholidayadminController < WkbaseController
   end
 
   def overrides
-    @overrides = WkHolidayOverride.includes(:user).order(:override_date => :desc, :id => :desc).limit(500).to_a
+    @q = params[:q].to_s.strip
+    @state_filter = params[:state].presence
+    scope = WkHolidayOverride.includes(:user).order(:override_date => :desc, :id => :desc)
+    scope = scope.where(:state => @state_filter) if @state_filter.present?
+    @overrides = scope.limit(500).to_a
+    if @q.present?
+      needle = @q.downcase
+      @overrides = @overrides.select { |o| o.user&.name.to_s.downcase.include?(needle) || o.note.to_s.downcase.include?(needle) }
+    end
   end
 
   def override_save
@@ -79,7 +95,15 @@ class WkholidayadminController < WkbaseController
 
   def selections
     @year = params[:year].present? ? params[:year].to_i : Date.current.year
-    @selections = WkHolidaySelection.includes(:user).where(:year => @year).order(:user_id).to_a
+    @q = params[:q].to_s.strip
+    @state_filter = params[:state].presence
+    scope = WkHolidaySelection.includes(:user).where(:year => @year).order(:user_id)
+    scope = scope.where(:state => @state_filter) if @state_filter.present?
+    @selections = scope.to_a
+    if @q.present?
+      needle = @q.downcase
+      @selections = @selections.select { |s| s.user&.name.to_s.downcase.include?(needle) || s.note.to_s.downcase.include?(needle) }
+    end
     @optional_holidays = WkPublicHoliday.where(:is_optional => true,
                                                :holiday_date => Date.new(@year, 1, 1)..Date.new(@year, 12, 31)).order(:holiday_date).to_a
   end
@@ -116,7 +140,12 @@ class WkholidayadminController < WkbaseController
   end
 
   def work_calendars
+    @q = params[:q].to_s.strip
     @rows = WkEmployeeWorkCalendar.includes(:user, :leave_calendar).order(:user_id).limit(500).to_a
+    if @q.present?
+      needle = @q.downcase
+      @rows = @rows.select { |r| r.user&.name.to_s.downcase.include?(needle) || r.leave_calendar&.name.to_s.downcase.include?(needle) }
+    end
   end
 
   def work_calendar_save
@@ -167,10 +196,12 @@ class WkholidayadminController < WkbaseController
     end
     @calendar_names = @calendars.index_by(&:id)
     @categories = WkHolidayCategory.all.index_by(&:id)
+    @locations = WkLocation.order(:name).to_a
   end
 
   def groups
-    @groups = WkHolidayGroup.includes(:members).order(:name).to_a
+    @groups = WkHolidayGroup.includes(:members => :user).order(:name).to_a
+    @users = User.active.order(:firstname, :lastname).to_a
   end
 
   def group_new
@@ -191,19 +222,24 @@ class WkholidayadminController < WkbaseController
       render_403
       return
     end
-    group.name = attrs[:name].to_s.strip
-    group.code = attrs[:code].to_s.strip
+    is_new = group.new_record?
+    if is_new
+      group.name = attrs[:name].to_s.strip
+      group.code = attrs[:code].to_s.strip
+    end
     group.description = attrs[:description]
     group.active = attrs[:active].to_s != '0'
     group.created_by_user_id ||= User.current.id
     if group.save
       WkHrAuditLog.record!('holiday.group_saved', nil, { :group => group.code })
       flash[:notice] = l(:notice_successful_update)
-      redirect_to action: 'groups'
+      target = params[:return_to].to_s == 'group_show' ? { action: 'group_show', id: group.id } : { action: 'groups' }
+      redirect_to target
     else
       flash[:error] = group.errors.full_messages.join('<br>')
       @group = group
-      render :group_new
+      @users = User.active.order(:firstname, :lastname).to_a
+      render(is_new ? :group_new : :group_edit)
     end
   end
 
@@ -227,26 +263,42 @@ class WkholidayadminController < WkbaseController
     member.end_date = parse_date(attrs[:end_date])
     member.save
     flash[:notice] = l(:notice_successful_update)
-    redirect_to action: 'groups'
+    if params[:return_to].to_s == 'group_show'
+      redirect_to action: 'group_show', id: group.id
+    else
+      redirect_to action: 'groups'
+    end
   end
 
   def member_destroy
-    WkHolidayGroupMember.find_by(:id => params[:id])&.destroy
+    member = WkHolidayGroupMember.find_by(:id => params[:id])
+    gid = member&.holiday_group_id
+    member&.destroy
     flash[:notice] = l(:notice_successful_delete)
-    redirect_to action: 'groups'
+    if params[:return_to].to_s == 'group_show' && gid.present?
+      redirect_to action: 'group_show', id: gid
+    else
+      redirect_to action: 'groups'
+    end
   end
 
   def approvals
     @status = params[:status].presence || 'pending'
+    @q = params[:q].to_s.strip
     @approvals = WkHolidayApproval.includes(:requested_by, :holiday_calendar)
                                    .where(:status => WkHolidayApproval::STATUSES.include?(@status) ? @status : 'pending')
                                    .order(:created_at => :asc).to_a
+    if @q.present?
+      needle = @q.downcase
+      @approvals = @approvals.select { |a| a.title.to_s.downcase.include?(needle) || a.holiday_calendar&.name.to_s.downcase.include?(needle) || a.requested_by&.name.to_s.downcase.include?(needle) }
+    end
+    @status_counts = WkHolidayApproval.group(:status).count
   end
 
   def approval_decide
     approval = WkHolidayApproval.find_by(:id => params[:id])
     if approval.nil?
-      render_403
+      render_404
       return
     end
     decision = params[:decision].to_s == 'reject' ? 'rejected' : 'approved'
@@ -258,20 +310,33 @@ class WkholidayadminController < WkbaseController
 
   def changes
     @status = params[:status].presence
+    @q = params[:q].to_s.strip
     scope = WkHolidayChangeLog.includes(:user, :holiday_calendar).recent
     scope = scope.where(:status => @status) if @status.present? && WkHolidayChangeLog::STATUSES.include?(@status)
     @changes = scope.limit(200).to_a
+    if @q.present?
+      needle = @q.downcase
+      @changes = @changes.select { |c| c.user&.name.to_s.downcase.include?(needle) || c.holiday_calendar&.name.to_s.downcase.include?(needle) }
+    end
+    @change_counts = WkHolidayChangeLog.group(:status).count
   end
 
   def recalculations
+    @q = params[:q].to_s.strip
     @pending = WkHolidayRecalculation.pending.includes(:user).order(:holiday_date).to_a
-    @decided = WkHolidayRecalculation.recent_decisions.to_a
+    @decided = WkHolidayRecalculation.recent_decisions.includes(:user).to_a
+    if @q.present?
+      needle = @q.downcase
+      @pending = @pending.select { |e| e.user&.name.to_s.downcase.include?(needle) }
+      @decided = @decided.select { |e| e.user&.name.to_s.downcase.include?(needle) }
+    end
+    @recalc_counts = WkHolidayRecalculation.group(:status).count
   end
 
   def recalculation_decide
     entry = WkHolidayRecalculation.find_by(:id => params[:id])
     if entry.nil?
-      render_403
+      render_404
       return
     end
     status = params[:decision].to_s == 'dismiss' ? 'dismissed' : 'applied'
@@ -282,7 +347,12 @@ class WkholidayadminController < WkbaseController
   end
 
   def employees
+    @q = params[:q].to_s.strip
     @users = User.active.order(:firstname, :lastname).to_a
+    if @q.present?
+      needle = @q.downcase
+      @users = @users.select { |u| u.name.to_s.downcase.include?(needle) || u.mail.to_s.downcase.include?(needle) }
+    end
   end
 
   # One person's holiday settings: the calendars that match, the overrides.
@@ -307,8 +377,13 @@ class WkholidayadminController < WkbaseController
   # The holidays of one calendar year, as the scraped "Holiday calendars" list.
   def holidays
     @year = params[:year].present? ? params[:year].to_i : Date.current.year
+    @q = params[:q].to_s.strip
     @calendars = WkHolidayCalendar.where(:year => @year).order(:name).to_a
     scope = WkPublicHoliday.where(:holiday_date => Date.new(@year, 1, 1)..Date.new(@year, 12, 31)).order(:holiday_date).to_a
+    if @q.present?
+      needle = @q.downcase
+      scope = scope.select { |h| h.description.to_s.downcase.include?(needle) }
+    end
     @holidays = scope
   end
 
@@ -710,6 +785,7 @@ class WkholidayadminController < WkbaseController
   # Import holidays: upload a CSV (checked row by row before anything is saved),
   # export the holidays of one calendar and year, and the import history.
   def import
+    @import = WkHrImport.find('holidays')
     @calendars = WkHolidayCalendar.order(:year => :desc, :name => :asc).to_a
     @imports = WkHrAuditLog.where(:action => 'import.confirmed').recent.limit(20).to_a
   end

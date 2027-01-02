@@ -1,0 +1,58 @@
+<%
+  active_tab = (local_assigns[:active] || :my_attendance).to_sym
+  is_att_admin = validateERPPermission('A_ATTEND') || validateERPPermission('A_EMP')
+  has_team = is_att_admin || User.where(:parent_id => User.current.id, :status => User::STATUS_ACTIVE).exists?
+  sub_items = [
+    { :key => :my_attendance, :label => l(:label_wk_my_attendance_tab), :url => { controller: 'wkmyattendance', action: 'index' } },
+    { :key => :my_requests, :label => l(:label_wk_my_requests), :url => { controller: 'wkattendancerequests', action: 'requests', :view => 'mine' } }
+  ]
+  if has_team
+    sub_items << { :key => :team_requests, :label => l(:label_wk_team_requests), :url => { controller: 'wkattendancerequests', action: 'requests', :view => 'team' } }
+  end
+  if is_att_admin
+    sub_items << { :key => :team_attendance, :label => l(:label_wk_team_attendance), :url => { controller: 'wkattendanceadmin', action: 'team' } }
+  end
+%>
+<style>
+  nav.rhr-subtabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 0 0 14px;
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+  }
+  nav.rhr-subtabs a {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--rhr-text-muted, #556070) !important;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none !important;
+    white-space: nowrap;
+  }
+  nav.rhr-subtabs a:hover {
+    background: var(--rhr-surface-hover, #eef1f6);
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  nav.rhr-subtabs a.is-active {
+    background: var(--rhr-primary-soft, #e8edfb);
+    border-color: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 25%, var(--rhr-border, #d9dee6));
+    color: var(--rhr-primary, #2f4fbf) !important;
+    font-weight: 700;
+  }
+</style>
+<nav class="rhr-subtabs" aria-label="Attendance">
+  <% sub_items.each do |item| %>
+    <% is_active = item[:key] == active_tab %>
+    <%= link_to item[:label], item[:url],
+                :class => (is_active ? 'is-active' : nil),
+                :'aria-current' => (is_active ? 'page' : nil) %>
+  <% end %>
+</nav>

@@ -1,12 +1,23 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_comp_structures) %></h2><div class="rhr-muted rhr-small"><%= @structures.size %> <%= @structures.size == 1 ? "structure" : "structures" %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_compensation), { controller: 'wkcompensation', action: 'index' } %> / <%= l(:label_wk_comp_structures) %>
+    </nav>
+    <h2><%= l(:label_wk_comp_structures) %></h2><div class="rhr-muted rhr-small"><%= @structures.size %> <%= @structures.size == 1 ? "structure" : "structures" %></div>
+  </div>
   <div class="rhr-actions">
     <%= wk_btn(l(:label_wk_compensation), { controller: 'wkcompensation', action: 'index' }, icon: :chevron) %>
     <%= wk_btn(l(:label_wk_new_structure), { controller: 'wkcompensation', action: 'structure_edit' }, icon: :plus, variant: 'primary') %>
   </div>
 </div>
+<%= form_tag({ controller: 'wkcompensation', action: 'structures' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+  <div class="rhr-field"><label for="cs-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'cs-q' %></div>
+  <div class="rhr-field"><label for="cs-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Active', 'active'], ['Inactive', 'inactive'], ['Archived', 'archived']], @status_filter.to_s), :id => 'cs-status' %></div>
+  <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+  <%= link_to l(:button_clear), { controller: 'wkcompensation', action: 'structures' }, :class => 'rhr-btn' %>
+<% end %>
 <div class="rhr-card">
   <% if @structures.any? %>
     <table class="rhr-table">

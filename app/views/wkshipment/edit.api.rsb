@@ -6,8 +6,7 @@ api.wk_shipment do
     api.related_to @shipment.parent_type
     api.related_parent @shipment.parent_id
     api.parent_name @shipment.parent&.name
-    api.supplier_invoice_id @shipment.invoice_id
-    api.invoice_id @shipment.invoice_id
+    api.supplier_invoice_id @shipment.supplier_invoice_id
     api.gl_transaction_id @shipment.gl_transaction_id
   end
   api.array :shipment_items do
@@ -16,6 +15,10 @@ api.wk_shipment do
         api.inventory_item_id item.id
         api.product_item_id item.product_item_id
         api.product_attribute_id item.product_attribute_id
+        api.product_attribute_name item.variant_attribute_names
+        api.array :product_attribute_ids do
+          item.variant_attributes.each { |attribute| api.id attribute.id }
+        end
         api.serial_number item.serial_number
         api.location_id item.location_id
         api.project_id item.project_id

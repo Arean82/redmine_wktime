@@ -1,4 +1,19 @@
-<%= title l(:label_exchange_rate) %>
-<%= render partial: "wkcrmenumeration/render_settings_tabs" %>
-
-<%= render :partial => 'wkexchangerate/exc_rate_index'%>
+<% html_title l(:label_exchange_rate) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+        <polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+      </svg>
+      <div>
+        <h1><%= l(:label_exchange_rate) %></h1>
+        <p class="wkinv-subtitle">View synced FX rates and set manual overrides per currency pair.</p>
+      </div>
+    </div>
+  </div>
+  <%= render partial: "wkcrmenumeration/render_settings_tabs" %>
+  <%= render :partial => 'wkexchangerate/exc_rate_index' %>
+</div>

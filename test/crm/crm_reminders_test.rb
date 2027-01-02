@@ -75,15 +75,15 @@ class CrmReminderPagesTest < WktimePagesTestCase
   end
 
   test 'the CRM tab bar links to the reminders and import pages' do
-    previous = Setting.plugin_redmine_wktime
-    Setting.plugin_redmine_wktime = (previous || {}).merge('wktime_navigation_layout' => 'top')
+    previous = Setting.plugin_erpmine
+    Setting.plugin_erpmine = (previous || {}).merge('wktime_navigation_layout' => 'top')
     get '/wkcrmreminders'
     assert_response :success
     assert_includes response.body, 'crmremindersUrl'
     assert_includes response.body, 'crmimportUrl'
     assert_includes response.body, 'tab-wkcrmimport'
   ensure
-    Setting.plugin_redmine_wktime = previous || {}
+    Setting.plugin_erpmine = previous || {}
   end
 
   test 'marking a reminder done clears it from the due list' do

@@ -1,33 +1,121 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_organization) %></h1></div>
-  <div class="rhr-actions"><%= link_to l(:label_wk_new), { controller: 'wkorg', action: 'location_new' }, class: 'rhr-btn rhr-btn--primary' %></div>
-</div>
-<%= render partial: 'wkorg/tabs' %>
-<div class="rhr-card">
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <thead><tr>
-        <th scope="col"><%= l(:label_wk_name) %></th>
-        <th scope="col"><%= l(:label_wk_code) %></th>
-        <th scope="col"><%= l(:label_wk_country_code_field) %></th>
-        <th scope="col"><%= l(:label_wk_time_zone) %></th>
-        <th scope="col"><%= l(:field_status) %></th>
-        <th scope="col"><span class="rhr-visually-hidden"><%= l(:label_wk_actions) %></span></th>
-      </tr></thead>
-      <tbody>
-        <% @locations.each do |loc| %>
-          <tr>
-            <td><%= loc.name %></td>
-            <td><%= loc.code %></td>
-            <td><%= loc.country_code %></td>
-            <td><%= loc.time_zone %></td>
-            <td><span class="rhr-pill rhr-pill--<%= loc.active? ? 'success' : 'warning' %>"><%= loc.active? ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></span></td>
-            <td class="rhr-num"><%= link_to l(:label_wk_edit), { controller: 'wkorg', action: 'location_edit', id: loc.id }, class: 'rhr-btn rhr-btn--sm rhr-btn--ghost' %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+
+<div class="wko-wrap">
+  <nav class="wko-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_organization) %>
+  </nav>
+
+  <div class="wko-head">
+    <div class="wko-head-left">
+      <div class="wko-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="3" width="6" height="5" rx="1"/>
+          <rect x="3" y="16" width="6" height="5" rx="1"/>
+          <rect x="15" y="16" width="6" height="5" rx="1"/>
+          <path d="M12 8v4"/><path d="M6 16v-4h12v4"/>
+        </svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_organization) %></h1>
+        <div class="wko-sub">Manage departments, positions, locations, job grades, cost centers and skills.</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <%= link_to 'Hierarchy & Map', '/wklocation?tab=wklocation', class: 'wko-btn wko-btn-secondary' %>
+      <%= link_to('/wkorg/locations/new', class: 'wko-btn wko-btn-primary', data: { wkloc_new: true }) do %>
+        <span aria-hidden="true">+</span>
+        <span>New location</span>
+      <% end %>
+    </div>
+  </div>
+
+  <%= render partial: 'wkorg/tabs' %>
+
+  <div class="wko-filter-card">
+    <%= form_tag('/wkorg/locations', :method => :get, :role => 'search') do %>
+      <div class="wko-search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <%= search_field_tag 'q', @q, :id => 'loc-q', :placeholder => 'Search locations...', 'aria-label' => l(:label_wk_search) %>
+      </div>
+      <div class="wko-status-group">
+        <label for="loc-active"><%= l(:field_status) %></label>
+        <%= select_tag 'active',
+              options_for_select([['All Status', ''], [l(:label_wk_leave_type_status_active), '1'], [l(:label_wk_leave_type_status_inactive), '0']], @active_filter.to_s),
+              :id => 'loc-active' %>
+      </div>
+      <div class="wko-filter-actions">
+        <button type="submit" class="wko-btn wko-btn-primary"><%= l(:button_apply) %></button>
+        <%= link_to l(:button_clear), '/wkorg/locations', :class => 'wko-btn wko-btn-secondary' %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="wko-card">
+    <% if @locations.present? %>
+      <div class="wko-table-wrap">
+        <table class="wko-table" id="wko-data-table">
+          <thead>
+            <tr>
+              <th scope="col" class="wko-th-idx">#</th>
+              <th scope="col"><%= l(:label_wk_locations) %></th>
+              <th scope="col"><%= l(:label_wk_code) %></th>
+              <th scope="col"><%= l(:label_wk_country_code_field) %></th>
+              <th scope="col"><%= l(:label_wk_time_zone) %></th>
+              <th scope="col"><%= l(:field_status) %></th>
+              <th scope="col" class="wko-center" style="width:72px;"><%= l(:label_wk_actions) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @locations.each_with_index do |loc, idx| %>
+              <tr data-wko-row="1">
+                <td class="wko-idx"><%= idx + 1 %></td>
+                <td>
+                  <div class="wko-item">
+                    <span class="wko-item-ico wko-item-ico--<%= idx % 4 %>" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    </span>
+                    <span class="wko-item-name"><%= loc.name %></span>
+                  </div>
+                </td>
+                <td>
+                  <% if loc.code.present? %>
+                    <span class="wko-code"><%= loc.code %></span>
+                  <% else %>
+                    <span class="wko-code wko-code--empty">&mdash;</span>
+                  <% end %>
+                </td>
+                <td><%= loc.country_code.presence || '—' %></td>
+                <td><%= loc.time_zone.presence || '—' %></td>
+                <td>
+                  <span class="wko-pill wko-pill--<%= loc.active? ? 'active' : 'inactive' %>">
+                    <span class="dot"></span>
+                    <span><%= loc.active? ? l(:label_wk_leave_type_status_active) : l(:label_wk_leave_type_status_inactive) %></span>
+                  </span>
+                </td>
+                <td class="wko-center">
+                  <div class="wko-row-actions">
+                    <%= link_to("/wkorg/locations/#{loc.id}/edit", class: 'wko-act-btn', 'aria-label' => l(:button_edit),
+                          data: { wkloc_edit: true, id: loc.id, name: loc.name, code: loc.code,
+                                  country_code: loc.country_code, time_zone: loc.time_zone,
+                                  location_type_id: loc.location_type_id,
+                                  address: loc.address, active: (loc.active? ? '1' : '0') }) do %>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    <% end %>
+                  </div>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <%= render partial: 'wkorg/table_pager' %>
+    <% else %>
+      <div class="wko-empty"><%= l(:label_no_data) %></div>
+    <% end %>
   </div>
 </div>
+
+<%= render partial: 'wkorg/location_dialog' %>

@@ -47,18 +47,21 @@ module Wkdashboard
 
     def get_detail_report(param={})
       getFinancialDates(param)
-      invoiceEntries = getInvoiceEntries.order("invoice_date DESC")
-      paymentEntries = getPaymentEntries.order("payment_date DESC")
+      invoiceEntries = getInvoiceEntries.includes(:parent, :invoice_items).order("invoice_date DESC").to_a
+      paymentEntries = getPaymentEntries.includes(:parent, :payment_items => :invoice).order("payment_date DESC").to_a
       header = {name: l(:field_name), date: l(:label_date), type: l(:field_type), amount: l(:field_amount)}
       data1 = invoiceEntries.map do |e|
-        items = e&.invoice_items
-        { name: e&.parent&.name, date: e.invoice_date.to_date, type: l(:label_invoice), amount: items&.first&.currency.to_s+ " " +items&.sum(:amount)&.to_f&.round(2).to_s }
+        items = e.invoice_items
+        total = items.sum { |it| it.amount.to_f }.round(2)
+        { name: e&.parent&.name, date: e.invoice_date.to_date, type: l(:label_invoice), amount: items.first&.currency.to_s + " " + total.to_s }
       end
       data2 = []
       paymentEntries.each do |e|
-        items = e&.payment_items.joins(:invoice).where(is_deleted: false, "wk_invoices.invoice_type" => "I")
+        items = e.payment_items.select { |it| !it.is_deleted && it.invoice&.invoice_type == "I" }
+        next if items.empty?
+        total = items.sum { |it| it.amount.to_f }.round(2)
         data2 << { name: e&.parent&.name, date: e.payment_date.to_date, type: l(:label_txn_payment),
-          amount: items&.first&.currency.to_s+ " " +items&.sum(:amount)&.to_f&.round(2).to_s } if items.present?
+          amount: items.first&.currency.to_s + " " + total.to_s }
       end
       return {header: header, data: data1+data2}
     end

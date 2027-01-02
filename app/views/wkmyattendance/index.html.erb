@@ -1,4 +1,5 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkattendance/sub_tabs", locals: { active: :my_attendance } %>
 <% att_pill = { :holiday => 'neutral', :non_working => 'neutral', :future => 'neutral', :logged => 'success', :missing => 'danger' } %>
 <% att_status = { :holiday => l(:label_wk_att_holiday), :non_working => l(:label_wk_att_day_off),
                   :future => l(:label_wk_att_upcoming), :logged => l(:label_wk_att_logged),
@@ -13,7 +14,7 @@
   </div>
   <div class="rhr-actions">
     <%= link_to url_for(controller: 'wkmyattendance', action: 'corrections'), class: 'rhr-btn' do %><%= rhr_icon(:edit) %><span><%= l(:label_wk_request_correction) %></span><% end %>
-    <%= link_to url_for(controller: 'wkattendancerequests', action: 'records_new'), class: 'rhr-btn' do %><%= rhr_icon(:plus) %><span><%= l(:label_wk_add_attendance) %></span><% end %>
+    <%= link_to url_for(controller: 'wkattendancerequests', action: 'records_new'), class: 'rhr-btn', onclick: "var d=document.getElementById('wkatt-add-dlg'); if(d && d.showModal){d.showModal(); return false;}" do %><%= rhr_icon(:plus) %><span><%= l(:label_wk_add_attendance) %></span><% end %>
   </div>
 </div>
 
@@ -95,3 +96,152 @@
     </table>
   </div>
 </section>
+
+<style>
+  dialog.wkatt-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    width: min(960px, calc(100vw - 32px));
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    background: var(--rhr-surface, #fff);
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.36);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  }
+  dialog.wkatt-dlg[open] {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  dialog.wkatt-dlg form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    margin: 0;
+  }
+  dialog.wkatt-dlg::backdrop {
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(4px);
+  }
+  .wkatt-dlg-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 22px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+  }
+  .wkatt-dlg-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--rhr-on-primary, #fff);
+  }
+  dialog.wkatt-dlg button.wkatt-dlg-x {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0 !important;
+    border-radius: 7px;
+    background: transparent !important;
+    color: var(--rhr-on-primary, #fff) !important;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  dialog.wkatt-dlg button.wkatt-dlg-x:hover { background: rgba(255, 255, 255, 0.18) !important; }
+  .wkatt-dlg-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px 22px 14px;
+  }
+  .wkatt-dlg-foot {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 22px 18px;
+    background: var(--rhr-surface, #fff);
+    border-top: 1px solid var(--rhr-border, #d9dee6);
+  }
+  dialog.wkatt-dlg button.wkatt-dlg-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 20px;
+    border-radius: 8px;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  dialog.wkatt-dlg button.wkatt-dlg-cancel:hover { background: var(--rhr-surface-hover, #eef1f6) !important; }
+  dialog.wkatt-dlg button.wkatt-dlg-save {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px;
+    height: 38px !important;
+    padding: 0 22px !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--rhr-primary, #2f4fbf) !important;
+    background: var(--rhr-primary, #2f4fbf) !important;
+    background-color: var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-on-primary, #fff) !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+  }
+  dialog.wkatt-dlg button.wkatt-dlg-save:hover,
+  dialog.wkatt-dlg button.wkatt-dlg-save:focus-visible {
+    border-color: var(--rhr-primary-hover, #243f9e) !important;
+    background: var(--rhr-primary-hover, #243f9e) !important;
+    background-color: var(--rhr-primary-hover, #243f9e) !important;
+    color: var(--rhr-on-primary, #fff) !important;
+  }
+</style>
+
+<dialog id="wkatt-add-dlg" class="wkatt-dlg" aria-labelledby="wkatt-add-dlg-title">
+  <div class="wkatt-dlg-head">
+    <div class="wkatt-dlg-title" id="wkatt-add-dlg-title">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg>
+      <span><%= l(:label_wk_add_attendance) %></span>
+    </div>
+    <button type="button" class="wkatt-dlg-x" aria-label="<%= l(:button_cancel) %>" onclick="document.getElementById('wkatt-add-dlg').close();">&times;</button>
+  </div>
+  <%= form_tag({ controller: 'wkattendancerequests', action: 'record_create', :employee_id => User.current.id }, :method => :post) do %>
+    <div class="wkatt-dlg-body">
+      <%= render partial: 'wkattendancerequests/add_attendance_form', locals: { employee: User.current, work_on: Date.current, id_prefix: 'dlg_' } %>
+    </div>
+    <div class="wkatt-dlg-foot">
+      <button type="button" class="wkatt-dlg-cancel" onclick="document.getElementById('wkatt-add-dlg').close();"><%= l(:button_cancel) %></button>
+      <button type="submit" class="wkatt-dlg-save">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span><%= l(:button_save) %></span>
+      </button>
+    </div>
+  <% end %>
+</dialog>
+<script>
+  (function() {
+    var dlg = document.getElementById('wkatt-add-dlg');
+    if (!dlg) return;
+    dlg.addEventListener('click', function(ev) {
+      if (ev.target === dlg) dlg.close();
+    });
+  })();
+</script>

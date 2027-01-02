@@ -267,7 +267,7 @@ class PlannerGanttTest < WktimePagesTestCase
     assert_response :redirect
     # the capacity belongs to the planner, not to the caller's own preferences
     assert_equal({ @employee.id.to_s => 4.0 },
-                 (Setting.plugin_redmine_wktime || {})['wktime_gantt_capacity'])
+                 (Setting.plugin_erpmine || {})['wktime_gantt_capacity'])
     assert_nil @admin.pref.reload[:wk_gantt_capacity]
 
     get '/planner/gantt', :params => { :project_id => @project.id, :tab => 'workload',

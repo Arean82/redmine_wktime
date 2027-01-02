@@ -1,12 +1,18 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 
 <div class="rhr-topbar">
   <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_performance) %>
+    </nav>
     <h1><%= l(:label_wk_performance) %></h1>
   </div>
   <div class="rhr-actions">
     <button type="button" class="rhr-btn rhr-btn--primary" data-wkpg-goal-open><%= wk_icon(:plus) %><span><%= l(:label_wk_new_goal) %></span></button>
-    <%= link_to url_for(controller: 'wkperformance', action: 'cycles'), class: 'rhr-btn' do %><%= wk_icon(:chart) %><span><%= l(:label_wk_perf_cycles) %></span><% end %>
+    <% if @is_admin %>
+      <%= link_to url_for(controller: 'wkperformance', action: 'cycles'), class: 'rhr-btn' do %><%= wk_icon(:chart) %><span><%= l(:label_wk_perf_cycles) %></span><% end %>
+    <% end %>
   </div>
 </div>
 

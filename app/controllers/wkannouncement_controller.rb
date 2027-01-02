@@ -7,18 +7,27 @@ class WkannouncementController < WkbaseController
 
   def index
     @tab = params[:t_tab].presence || 'inbox'
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
     @is_hr_admin = validateERPPermission('A_EMP')
     @tab = 'inbox' if !@is_hr_admin && %w[manage drafts].include?(@tab)
 
     if @is_hr_admin && %w[manage drafts].include?(@tab)
       scope = WkAnnouncement.manageable
       scope = scope.where(:status => 'draft') if @tab == 'drafts'
+      scope = scope.where(:status => @status_filter) if @status_filter.present?
       @announcements = scope.to_a
     else
       @announcements = WkAnnouncement.published_now.order(:publish_at => :desc, :id => :desc).to_a.select { |a| a.visible_to?(User.current) }
+      @announcements = @announcements.select { |a| a.status == @status_filter } if @status_filter.present?
+    end
+    if @q.present?
+      needle = @q.downcase
+      @announcements = @announcements.select { |a| a.title.to_s.downcase.include?(needle) || a.body.to_s.downcase.include?(needle) }
     end
     @pending_ack = @announcements.select { |a| a.acknowledgement_pending_for?(User.current) }
     @for_me = WkAnnouncement.published_now.order(:publish_at => :desc, :id => :desc).to_a.select { |a| a.visible_to?(User.current) }
+    @for_me = @for_me.select { |a| a.title.to_s.downcase.include?(@q.downcase) } if @q.present?
   end
 
   def show
@@ -98,10 +107,15 @@ class WkannouncementController < WkbaseController
       render :action => 'status'
       return
     end
+    @q = params[:q].to_s.strip
     @rows = WkAnnouncement.manageable.map do |a|
       total = a.audience_user_ids.size
       acked = a.current_acknowledgements.pluck(:user_id).uniq.size
       { :announcement => a, :total => total, :acknowledged => acked, :pending => [total - acked, 0].max }
+    end
+    if @q.present?
+      needle = @q.downcase
+      @rows = @rows.select { |r| r[:announcement].title.to_s.downcase.include?(needle) }
     end
     render :action => 'status_all'
   end
@@ -112,8 +126,10 @@ class WkannouncementController < WkbaseController
       render_403
       return
     end
+    @q = params[:q].to_s.strip
     user_ids = @announcement.audience_user_ids
     @audience_users = User.where(:id => user_ids).order(:firstname, :lastname).to_a
+    @audience_users = @audience_users.select { |u| u.name.to_s.downcase.include?(@q.downcase) } if @q.present?
     @acknowledgements = @announcement.current_acknowledgements.index_by(&:user_id)
     @acknowledged_users = @audience_users.select { |u| @acknowledgements.key?(u.id) }
     @pending_users = @audience_users.reject { |u| @acknowledgements.key?(u.id) }

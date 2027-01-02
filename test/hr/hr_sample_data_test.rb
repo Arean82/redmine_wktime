@@ -129,7 +129,7 @@ class HrSampleDataTest < WktimeTestCase
     end
     # The per-person capacity is a shared planner setting, the place the Workload
     # tab writes it to.
-    capacities = (Setting.plugin_redmine_wktime || {})['wktime_gantt_capacity']
+    capacities = (Setting.plugin_erpmine || {})['wktime_gantt_capacity']
     assert capacities.is_a?(Hash), 'no planner capacity setting was seeded'
     assert capacities.values.any? { |hours| hours.to_f == WktimeSampleData::PLANNER_CAPACITY_HOURS },
            'no planner capacity override was seeded'

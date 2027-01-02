@@ -1146,7 +1146,7 @@ en:
   label_last_used: Last Used
   label_years_of_exp: Years of Experience
   ADMIN SKILL SET PRIVILEGE: Admin Skill Set Privilege
-  label_hide_response: Annonymous Response
+  label_hide_response: Anonymous Response
   label_referrals: Referrals
   label_referral: Referral
   label_college: College
@@ -4879,3 +4879,59 @@ en:
   label_wk_chosen_by_employees_short: "Chosen by employees"
   label_wk_before: "Before the amount"
   label_wk_after: "After the amount"
+
+  # Added from upstream ERPmine 5.2
+  label_webhook_time_and_expense: Time & Expense
+  label_webhook_hr: HR
+  label_webhook_crm: CRM
+  label_webhook_billing: Billing
+  label_webhook_purchasing: Purchasing
+  label_webhook_inventory: Inventory
+  label_webhook_survey: Survey
+  webhook_event_time_submitted: Time Submitted
+  webhook_event_time_rejected: Time Rejected
+  webhook_event_time_approved: Time Approved
+  webhook_event_estimate_exceeded: Estimate Exceeded
+  webhook_event_expense_submitted: Expense Submitted
+  webhook_event_expense_approved: Expense Approved
+  webhook_event_expense_rejected: Expense Rejected
+  label_webhook_projects_not_applicable: ERPmine events are sent for all projects. Select a Redmine, Time or Expense event to choose projects.
+  webhook_event_leave_requested: Leave Requested
+  webhook_event_leave_approved: Leave Approved
+  webhook_event_leave_rejected: Leave Rejected
+  webhook_event_lead_generated: Lead Generated
+  webhook_event_lead_converted: Lead Converted
+  webhook_event_opportunity_stage_changed: Opportunity Stage Changed
+  webhook_event_sales_activity_completed: Sales Activity Completed
+  webhook_event_invoice_generated: Invoice Generated
+  webhook_event_payment_received: Payment Received
+  webhook_event_contract_signed: Contract Signed
+  webhook_event_rfq_created: RFQ Created
+  webhook_event_quote_received: Quote Received
+  webhook_event_po_generated: PO Generated
+  webhook_event_supplier_invoice_received: Supplier Invoice Received
+  webhook_event_supplier_payment_sent: Supplier Payment Sent
+  webhook_event_goods_received: Goods Received
+  webhook_event_asset_disposed: Asset Disposed
+  webhook_event_survey_closed: Survey Closed
+  webhook_event_survey_filled: Survey Filled
+  wk_status_partially_submitted: Partially Submitted
+  wk_status_partially_approved: Partially Approved
+  wk_status_partially_rejected: Partially Rejected
+  label_wk_project_total: Project total
+  label_quick_create_error: Could not create the new value.
+  label_quick_required_error: Complete the required fields.
+  label_new_uom: New UOM
+  label_save_add_item: "Save & Add Item"
+  error_product_save_failed: "Could not save the product."
+  label_variants: "Variants"
+  label_new_variant_value: "New %{group}"
+  error_invalid_variant_attributes: "Choose at most one value from each of this product's attribute groups."
+  label_brands: Brands
+  label_wktime_plural: Timesheets
+  label_wkexpense_plural: Expense sheets
+  label_wk_leave_req_plural: Leave requests
+  label_download_docx: DOCX
+  label_select_docx_template: Select a DOCX template
+  error_account_contact_blank: "Account and Contacts can't be empty."
+  warn_reload_order_items: "Changing these details will reload the item rows. Continue?"

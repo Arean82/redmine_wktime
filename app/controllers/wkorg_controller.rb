@@ -16,10 +16,19 @@ class WkorgController < WkbaseController
     @enum_type = params[:type].to_s
     @org_tab = tab_for(@enum_type)
     @title = l(TITLES[@enum_type]) if TITLES[@enum_type]
-    @entries = WkCrmEnumeration.where(:enum_type => @enum_type).order(:position, :name).to_a
-    lookup_ids = @entries.flat_map { |e| [e.department_id, e.job_grade_id] }.compact.uniq
+    @q = params[:q].to_s.strip
+    @active_filter = params[:active].presence
+    all_entries = WkCrmEnumeration.where(:enum_type => @enum_type).order(:position, :name).to_a
+    @entries = all_entries
+    @entries = @entries.select { |e| e.active? == (@active_filter == '1') } if @active_filter.present?
+    if @q.present?
+      needle = @q.downcase
+      @entries = @entries.select { |e| e.name.to_s.downcase.include?(needle) || e.code.to_s.downcase.include?(needle) }
+    end
+    lookup_ids = all_entries.flat_map { |e| [e.department_id, e.job_grade_id] }.compact.uniq
     @lookup_names = WkCrmEnumeration.where(:id => lookup_ids).pluck(:id, :name).to_h
     @entry = WkCrmEnumeration.new(:enum_type => @enum_type)
+    load_form_lookups
     if @enum_type == 'DP'
       @department_tree = WkOrgTree.build(@entries)
       @department_counts = WkUser.where.not(:department_id => nil).group(:department_id).count
@@ -52,7 +61,16 @@ class WkorgController < WkbaseController
   # Locations master data: the scrap location list with its country and time zone.
   def locations
     @org_tab = 'locations'
-    @locations = WkLocation.order(:name).to_a
+    @q = params[:q].to_s.strip
+    @active_filter = params[:active].presence
+    scope = WkLocation.order(:name)
+    scope = scope.where(:active => (@active_filter == '1')) if @active_filter.present?
+    @locations = scope.to_a
+    if @q.present?
+      needle = @q.downcase
+      @locations = @locations.select { |loc| loc.name.to_s.downcase.include?(needle) || loc.code.to_s.downcase.include?(needle) || loc.country_code.to_s.downcase.include?(needle) }
+    end
+    load_location_lookups
   end
 
   def location_new
@@ -80,13 +98,24 @@ class WkorgController < WkbaseController
       return
     end
     attrs = params[:item] || {}
-    location.name = attrs[:name].to_s.strip
-    location.code = attrs[:code].to_s.strip.presence
+    unless location.persisted?
+      location.name = attrs[:name].to_s.strip
+      location.code = attrs[:code].to_s.strip.presence
+      if location.code.blank?
+        flash[:error] = "#{l(:label_wk_code)} cannot be blank"
+        redirect_to :action => 'locations'
+        return
+      end
+    end
     location.country_code = attrs[:country_code].to_s.strip.presence
     location.time_zone = attrs[:time_zone].presence
     location.address = attrs[:address]
     location.active = attrs[:active].to_s != '0'
-    location.location_type_id ||= WkCrmEnumeration.where(:enum_type => 'LT').order(:id).pluck(:id).first
+    if attrs[:location_type_id].present?
+      location.location_type_id = attrs[:location_type_id].to_i
+    else
+      location.location_type_id ||= WkCrmEnumeration.where(:enum_type => 'LT').order(:id).pluck(:id).first
+    end
     if location.save
       flash[:notice] = l(:notice_successful_update)
     else
@@ -100,7 +129,12 @@ class WkorgController < WkbaseController
     @org_tab = 'skills'
     @enum_type = 'SK'
     @title = l(TITLES['SK'])
-    @entries = WkCrmEnumeration.where(:enum_type => 'SK').order(:position, :name).to_a
+    @q = params[:q].to_s.strip
+    @active_filter = params[:active].presence
+    scope = WkCrmEnumeration.where(:enum_type => 'SK').order(:position, :name)
+    scope = scope.where(:active => (@active_filter == '1')) if @active_filter.present?
+    @entries = scope.to_a
+    @entries = @entries.select { |e| e.name.to_s.downcase.include?(@q.downcase) } if @q.present?
     @entry = WkCrmEnumeration.new(:enum_type => 'SK')
   end
 
@@ -112,9 +146,20 @@ class WkorgController < WkbaseController
       return
     end
     attrs = params[:entry] || {}
-    entry.name = attrs[:name].to_s.strip
+    unless entry.persisted?
+      entry.name = attrs[:name].to_s.strip
+      entry.code = attrs[:code].to_s.strip.presence if entry.respond_to?(:code=)
+      if entry.respond_to?(:code=) && entry.code.blank?
+        flash[:error] = "#{l(:label_wk_code)} cannot be blank"
+        @enum_type = entry.enum_type
+        @org_tab = tab_for(@enum_type)
+        @entry = entry
+        load_form_lookups
+        render :action => 'form'
+        return
+      end
+    end
     entry.position = attrs[:position].to_s.strip.presence
-    entry.code = attrs[:code].to_s.strip.presence if entry.respond_to?(:code=)
     entry.department_id = attrs[:department_id].presence if entry.respond_to?(:department_id=)
     entry.job_grade_id = attrs[:job_grade_id].presence if entry.respond_to?(:job_grade_id=)
     entry.kind = attrs[:kind].presence if entry.respond_to?(:kind=)
@@ -125,7 +170,7 @@ class WkorgController < WkbaseController
     entry.enum_type = @enum_type
     if entry.save
       flash[:notice] = l(:notice_successful_update)
-      redirect_to :action => 'index', :type => @enum_type
+      redirect_to "/wkorg/#{TYPES[@enum_type] || 'departments'}"
     else
       flash[:error] = entry.errors.full_messages.join('<br>')
       @enum_type = entry.enum_type
@@ -140,7 +185,7 @@ class WkorgController < WkbaseController
     entry = WkCrmEnumeration.find_by(:id => params[:id], :enum_type => params[:type].to_s)
     entry.destroy if entry
     flash[:notice] = l(:notice_successful_delete)
-    redirect_to :action => 'index', :type => params[:type].to_s
+    redirect_to "/wkorg/#{TYPES[params[:type].to_s] || 'departments'}"
   end
 
   private
@@ -159,6 +204,7 @@ class WkorgController < WkbaseController
 
   def load_location_lookups
     @time_zones = ActiveSupport::TimeZone.all.map { |zone| [zone.to_s, zone.name] }
+    @location_types = WkCrmEnumeration.where(:enum_type => 'LT').order(:position, :name).pluck(:name, :id)
   end
 
   def check_org_perm

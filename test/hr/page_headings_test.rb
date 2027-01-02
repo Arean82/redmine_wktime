@@ -8,12 +8,12 @@ class PageHeadingsTest < WktimePagesTestCase
     ensure_issue_fixtures
     @admin = sign_in(create_test_user('pageheadings_admin', true))
     grant_erp_permission(@admin, 'A_EMP')
-    @previous_settings = Setting.plugin_redmine_wktime
-    Setting.plugin_redmine_wktime = (@previous_settings || {}).merge('wktime_enable_expense_module' => '1', 'wktime_enable_time_module' => '1')
+    @previous_settings = Setting.plugin_erpmine
+    Setting.plugin_erpmine = (@previous_settings || {}).merge('wktime_enable_expense_module' => '1', 'wktime_enable_time_module' => '1')
   end
 
   teardown do
-    Setting.plugin_redmine_wktime = @previous_settings || {}
+    Setting.plugin_erpmine = @previous_settings || {}
   end
 
   HEADINGS = {

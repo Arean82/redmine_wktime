@@ -1,4 +1,4 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkleaveadmin/tabs' %>
 
@@ -364,6 +364,9 @@
       <path d="M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3" />
     </svg>
     <div>
+      <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to l(:label_wk_leave_setup), { controller: 'wkleaveadmin', action: 'index' } %> / <%= l(:label_wk_leave_flows) %>
+      </nav>
       <h1><%= l(:label_wk_leave_flows) %></h1>
       <p class="wklf-subtitle">Manage approval workflows for leave requests.</p>
     </div>

@@ -1,0 +1,409 @@
+<%
+  dlg_groups = local_assigns[:groups] || @groups || []
+  dlg_countries = local_assigns[:countries] || @countries || []
+  dlg_components = local_assigns[:components] || @components || []
+  create_url = url_for(controller: 'wkpayrolladmin', action: 'rule_pack_save')
+  update_base_url = url_for(controller: 'wkpayrolladmin', action: 'rule_pack_save', id: '__ID__')
+%>
+<style>
+  dialog.wkrpd-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(760px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    z-index: 10000;
+  }
+  dialog.wkrpd-dlg *, dialog.wkrpd-dlg *::before, dialog.wkrpd-dlg *::after { box-sizing: border-box; }
+  dialog.wkrpd-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkrpd-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkrpd-dlg::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px); }
+
+  .wkrpd-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+    flex: 0 0 auto;
+  }
+  .wkrpd-head h2 {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 17.5px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-on-primary, #fff) !important;
+    line-height: 1.2 !important;
+  }
+  .wkrpd-close {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--rhr-on-primary, #fff);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .wkrpd-close:hover { background: rgba(255, 255, 255, 0.16); }
+
+  .wkrpd-body {
+    display: block;
+    padding: 18px 20px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    scrollbar-gutter: stable;
+  }
+  .wkrpd-section {
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 0 0 14px;
+    flex: 0 0 auto;
+  }
+  .wkrpd-section:last-child { margin-bottom: 0; }
+  .wkrpd-sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--rhr-border, #e5e9f0);
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 8%, var(--rhr-surface, #fff));
+  }
+  .wkrpd-sec-title {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  .wkrpd-sec-body { padding: 14px; }
+  .wkrpd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+  }
+  .wkrpd-c-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 0.9fr 0.8fr auto;
+    gap: 10px;
+    align-items: end;
+  }
+  @media (max-width: 680px) {
+    .wkrpd-grid, .wkrpd-c-grid { grid-template-columns: 1fr; }
+  }
+  .wkrpd-span-2 { grid-column: span 2; }
+  @media (max-width: 680px) { .wkrpd-span-2 { grid-column: auto; } }
+  .wkrpd-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .wkrpd-f label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+  }
+  .wkrpd-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkrpd-hint { font-size: 11.5px; color: var(--rhr-text-muted, #556070); }
+  .wkrpd-f input[type="text"],
+  .wkrpd-f input[type="number"],
+  .wkrpd-f input[type="date"],
+  .wkrpd-f select,
+  .wkrpd-f textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 7px 10px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+  }
+  .wkrpd-f input:disabled {
+    background: var(--rhr-surface-alt, #f1f5f9) !important;
+    color: var(--rhr-text-muted, #64748b) !important;
+    cursor: not-allowed;
+  }
+  .wkrpd-f textarea { resize: vertical; min-height: 60px; }
+  .wkrpd-c-row {
+    border: 1px solid var(--rhr-border, #e5e9f0);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    background: var(--rhr-surface-alt, #f8fafc);
+  }
+  .wkrpd-c-row:last-child { margin-bottom: 0; }
+  .wkrpd-c-rm {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 7px;
+    border: 1px solid var(--rhr-border-strong, #cbd5e1);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-danger-fg, #a12222);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .wkrpd-c-rm:hover { background: #fef2f2; }
+  .wkrpd-foot {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--rhr-border, #e5e9f0);
+    background: var(--rhr-surface-alt, #f8fafc);
+    flex: 0 0 auto;
+  }
+</style>
+
+<dialog id="wkrpd-dialog" class="wkrpd-dlg" aria-labelledby="wkrpd-dlg-title">
+  <div class="wkrpd-head">
+    <h2 id="wkrpd-dlg-title"><%= l(:label_wk_new_rule_pack) %></h2>
+    <button type="button" class="wkrpd-close" id="wkrpd-dlg-close" aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <%= form_tag(create_url, :method => :post, :id => 'wkrpd-form',
+               :data => { :create_url => create_url, :update_base_url => update_base_url }) do %>
+    <%= hidden_field_tag '_method', 'post', :id => 'wkrpd-http-method' %>
+    <div class="wkrpd-body">
+      <div class="wkrpd-section">
+        <div class="wkrpd-sec-head"><h3 class="wkrpd-sec-title">Rule pack details</h3></div>
+        <div class="wkrpd-sec-body wkrpd-grid">
+          <div class="wkrpd-f">
+            <label for="wkrpd-code"><%= l(:label_wk_pg_code) %></label>
+            <%= text_field_tag 'pack[code]', nil, :id => 'wkrpd-code', :maxlength => 50 %>
+            <span class="wkrpd-hint" id="wkrpd-code-hint" style="display:none;">Code cannot be changed after creation.</span>
+          </div>
+          <div class="wkrpd-f">
+            <label for="wkrpd-name"><%= l(:label_wk_pg_name) %><span class="wkrpd-req" id="wkrpd-name-req">*</span></label>
+            <%= text_field_tag 'pack[name]', nil, :id => 'wkrpd-name', :required => true, :maxlength => 120 %>
+            <span class="wkrpd-hint" id="wkrpd-name-hint" style="display:none;">Name cannot be changed after creation.</span>
+          </div>
+          <div class="wkrpd-f">
+            <label for="wkrpd-group"><%= l(:label_wk_payroll_groups) %></label>
+            <%= select_tag 'pack[payroll_group_id]', options_for_select(dlg_groups.map { |g| [g.name, g.id] }), :include_blank => 'Select payroll group...', :id => 'wkrpd-group' %>
+          </div>
+          <div class="wkrpd-f">
+            <label for="wkrpd-country"><%= l(:label_wk_country) %></label>
+            <%= select_tag 'pack[country_code]', options_for_select(dlg_countries.map { |c| ["#{c.country} (#{c.code})", c.code] }), :include_blank => 'Select country...', :id => 'wkrpd-country' %>
+          </div>
+          <div class="wkrpd-f">
+            <label for="wkrpd-currency"><%= l(:field_currency) %></label>
+            <%= text_field_tag 'pack[currency]', nil, :id => 'wkrpd-currency', :maxlength => 10 %>
+          </div>
+          <div class="wkrpd-f">
+            <label for="wkrpd-priority"><%= l(:field_wk_policy_priority) %></label>
+            <%= number_field_tag 'pack[priority]', 0, :id => 'wkrpd-priority', :min => 0 %>
+          </div>
+          <div class="wkrpd-f">
+            <label for="wkrpd-from"><%= l(:label_wk_effective_from) %></label>
+            <%= date_field_tag 'pack[effective_from]', nil, :id => 'wkrpd-from' %>
+          </div>
+          <div class="wkrpd-f">
+            <label for="wkrpd-to"><%= l(:label_wk_effective_to) %></label>
+            <%= date_field_tag 'pack[effective_to]', nil, :id => 'wkrpd-to' %>
+          </div>
+          <div class="wkrpd-f">
+            <label for="wkrpd-active"><%= l(:field_status) %></label>
+            <%= select_tag 'pack[active]', options_for_select([[l(:general_text_Yes), '1'], [l(:general_text_No), '0']], '1'), :id => 'wkrpd-active' %>
+          </div>
+          <div class="wkrpd-f wkrpd-span-2">
+            <label for="wkrpd-desc"><%= l(:label_wk_description) %></label>
+            <%= text_area_tag 'pack[description]', nil, :id => 'wkrpd-desc', :rows => 2 %>
+          </div>
+        </div>
+      </div>
+
+      <div class="wkrpd-section">
+        <div class="wkrpd-sec-head">
+          <h3 class="wkrpd-sec-title"><%= l(:label_wk_components) %></h3>
+          <button type="button" class="rhr-btn rhr-btn--sm" id="wkrpd-add-line">+ Add component</button>
+        </div>
+        <div class="wkrpd-sec-body" id="wkrpd-lines-list"></div>
+      </div>
+    </div>
+    <div class="wkrpd-foot">
+      <button type="button" class="rhr-btn rhr-btn--ghost" id="wkrpd-dlg-cancel"><%= l(:button_cancel) %></button>
+      <button type="submit" class="rhr-btn rhr-btn--primary" id="wkrpd-dlg-submit"><%= l(:button_save) %></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+(function() {
+  var dlg = document.getElementById('wkrpd-dialog');
+  var form = document.getElementById('wkrpd-form');
+  var list = document.getElementById('wkrpd-lines-list');
+  if (!dlg || !form || !list) return;
+
+  var titleEl = document.getElementById('wkrpd-dlg-title');
+  var methodEl = document.getElementById('wkrpd-http-method');
+  var codeEl = document.getElementById('wkrpd-code');
+  var codeHint = document.getElementById('wkrpd-code-hint');
+  var nameEl = document.getElementById('wkrpd-name');
+  var nameReq = document.getElementById('wkrpd-name-req');
+  var nameHint = document.getElementById('wkrpd-name-hint');
+  var lineSeq = 0;
+
+  var newTitle = <%= raw l(:label_wk_new_rule_pack).to_json %>;
+  var editPrefix = <%= raw (l(:button_edit) + ': ').to_json %>;
+  var componentOptions = <%= raw dlg_components.map { |c| { id: c.id, label: "#{c.code} - #{c.name} (#{c.kind})" } }.to_json %>;
+  var useOptions = <%= raw WkPayrollRulePack::USES.to_json %>;
+  var lblComponent = <%= raw l(:label_wk_component).to_json %>;
+  var lblPercent = <%= raw l(:label_wk_percent_override).to_json %>;
+  var lblUse = <%= raw l(:label_wk_use).to_json %>;
+  var lblOrder = <%= raw l(:field_wk_leave_type_sort_order).to_json %>;
+  var lblRemove = <%= raw l(:label_wk_remove).to_json %>;
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+
+  function field(labelText, input) {
+    var w = el('div', 'wkrpd-f');
+    var l = el('label', null, labelText);
+    if (input.id) l.htmlFor = input.id;
+    w.appendChild(l);
+    w.appendChild(input);
+    return w;
+  }
+
+  function addLineRow(data) {
+    var idx = lineSeq++;
+    var d = data || {};
+    var row = el('div', 'wkrpd-c-row');
+    var grid = el('div', 'wkrpd-c-grid');
+
+    var compSel = el('select');
+    compSel.id = 'wkrpd-l-comp-' + idx;
+    compSel.name = 'lines[' + idx + '][component_id]';
+    var blank = el('option', null, 'Select component...');
+    blank.value = '';
+    compSel.appendChild(blank);
+    for (var i = 0; i < componentOptions.length; i++) {
+      var o = el('option', null, componentOptions[i].label);
+      o.value = String(componentOptions[i].id);
+      if (d.component_id !== undefined && d.component_id !== null && String(d.component_id) === o.value) o.selected = true;
+      compSel.appendChild(o);
+    }
+    grid.appendChild(field(lblComponent, compSel));
+
+    var pct = el('input');
+    pct.type = 'number';
+    pct.step = '0.01';
+    pct.placeholder = '0.00';
+    pct.id = 'wkrpd-l-pct-' + idx;
+    pct.name = 'lines[' + idx + '][override_percent]';
+    pct.value = (d.override_percent !== undefined && d.override_percent !== null) ? String(d.override_percent) : '';
+    grid.appendChild(field(lblPercent, pct));
+
+    var useSel = el('select');
+    useSel.id = 'wkrpd-l-use-' + idx;
+    useSel.name = 'lines[' + idx + '][use]';
+    for (var j = 0; j < useOptions.length; j++) {
+      var uo = el('option', null, useOptions[j]);
+      uo.value = useOptions[j];
+      if ((d.use || useOptions[0]) === useOptions[j]) uo.selected = true;
+      useSel.appendChild(uo);
+    }
+    grid.appendChild(field(lblUse, useSel));
+
+    var ord = el('input');
+    ord.type = 'number';
+    ord.min = '0';
+    ord.placeholder = '0';
+    ord.id = 'wkrpd-l-ord-' + idx;
+    ord.name = 'lines[' + idx + '][sort_order]';
+    ord.value = (d.sort_order !== undefined && d.sort_order !== null) ? String(d.sort_order) : '0';
+    grid.appendChild(field(lblOrder, ord));
+
+    var rm = el('button', 'wkrpd-c-rm', lblRemove);
+    rm.type = 'button';
+    rm.addEventListener('click', function() { row.parentNode.removeChild(row); });
+    grid.appendChild(rm);
+
+    row.appendChild(grid);
+    list.appendChild(row);
+  }
+
+  function openPackDialog(data) {
+    var isEdit = !!(data && data.id);
+    if (isEdit) {
+      form.action = form.dataset.updateBaseUrl.replace('__ID__', encodeURIComponent(data.id));
+      methodEl.value = 'patch';
+      titleEl.textContent = editPrefix + (data.name || '');
+      codeEl.disabled = true;
+      codeHint.style.display = '';
+      nameEl.disabled = true;
+      nameEl.required = false;
+      nameReq.style.display = 'none';
+      nameHint.style.display = '';
+    } else {
+      form.action = form.dataset.createUrl;
+      methodEl.value = 'post';
+      titleEl.textContent = newTitle;
+      codeEl.disabled = false;
+      codeHint.style.display = 'none';
+      nameEl.disabled = false;
+      nameEl.required = true;
+      nameReq.style.display = '';
+      nameHint.style.display = 'none';
+    }
+    var d = data || {};
+    codeEl.value = d.code || '';
+    nameEl.value = d.name || '';
+    document.getElementById('wkrpd-group').value = d.payroll_group_id ? String(d.payroll_group_id) : '';
+    document.getElementById('wkrpd-country').value = d.country_code || '';
+    document.getElementById('wkrpd-currency').value = d.currency || '';
+    document.getElementById('wkrpd-priority').value = (d.priority !== undefined && d.priority !== null) ? String(d.priority) : '0';
+    document.getElementById('wkrpd-from').value = d.effective_from || '';
+    document.getElementById('wkrpd-to').value = d.effective_to || '';
+    document.getElementById('wkrpd-active').value = (d.active === false) ? '0' : '1';
+    document.getElementById('wkrpd-desc').value = d.description || '';
+
+    list.innerHTML = '';
+    lineSeq = 0;
+    var lines = Array.isArray(d.lines) && d.lines.length > 0 ? d.lines : [{}];
+    for (var i = 0; i < lines.length; i++) {
+      addLineRow(lines[i]);
+    }
+    var body = dlg.querySelector('.wkrpd-body');
+    if (body) body.scrollTop = 0;
+    dlg.showModal();
+  }
+
+  document.getElementById('wkrpd-add-line').addEventListener('click', function() { addLineRow({}); });
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-wkrpd-open]');
+    if (btn) {
+      e.preventDefault();
+      var payload = null;
+      if (btn.dataset.pack) {
+        try { payload = JSON.parse(btn.dataset.pack); } catch (_) { payload = null; }
+      }
+      openPackDialog(payload);
+    }
+  });
+  document.getElementById('wkrpd-dlg-close').addEventListener('click', function() { dlg.close(); });
+  document.getElementById('wkrpd-dlg-cancel').addEventListener('click', function() { dlg.close(); });
+  dlg.addEventListener('click', function(e) { if (e.target === dlg) dlg.close(); });
+})();
+</script>

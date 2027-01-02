@@ -1,5 +1,5 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= javascript_include_tag 'index', :plugin => "erpmine" %>
 <script type="text/javascript">
   prevTab = '<%= local_assigns[:prev_tab] || "tab-wkexpense-sub" %>';
   wktimeIndexUrl = '<%= url_for(:controller => "wktime", :tab => "wktime") %>';
@@ -59,7 +59,7 @@
     }
   }, true);
 </script>
-<% if (Setting.plugin_redmine_wktime || {})['wktime_navigation_layout'].to_s == 'top' %>
+<% if (Setting.plugin_erpmine || {})['wktime_navigation_layout'].to_s == 'top' %>
 <%= render_tabs time_expense_tabs, 'wkexpense' %>
 <% end %>
 <%= render partial: 'wkexpense/te_styles' %>

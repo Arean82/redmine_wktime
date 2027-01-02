@@ -1,0 +1,565 @@
+<%
+  embedded = local_assigns[:embedded] ? true : false
+  can_manage_docs = validateERPPermission('A_EMP') || validateERPPermission('A_ATTEND')
+  filter_path = local_assigns[:filter_path].presence || url_for(controller: 'wkhrdocument', action: 'index')
+  clear_url = embedded ? "#{filter_path}?p_tab=documents" : url_for(controller: 'wkhrdocument', action: 'index')
+%>
+<% unless embedded %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: "wkattendance/render_hr_tabs" %>
+<% end %>
+
+<style>
+  .wkdoc-wrap {
+    margin: 6px 0 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkdoc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 4px 0 14px;
+  }
+  .wkdoc-title-group { display: flex; align-items: center; gap: 12px; }
+  .wkdoc-icon-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkdoc-title-group h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.15;
+  }
+  .wkdoc-count { font-size: 12.5px; color: #475569; margin-top: 2px; }
+  .wkdoc-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  a.wkdoc-btn, button.wkdoc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a !important;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  a.wkdoc-btn:hover, button.wkdoc-btn:hover { background: #f8fafc; }
+  a.wkdoc-btn--primary, button.wkdoc-btn--primary {
+    border-color: #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+  }
+  a.wkdoc-btn--primary:hover, button.wkdoc-btn--primary:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+  .wkdoc-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0 0 16px;
+  }
+  @media (max-width: 960px) { .wkdoc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .wkdoc-kpis { grid-template-columns: 1fr; } }
+  .wkdoc-kpi {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-radius: 10px;
+    padding: 14px 16px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    text-decoration: none;
+    color: inherit;
+  }
+  .wkdoc-kpi--blue { background: #f0f6ff; border-color: #bfdbfe; }
+  .wkdoc-kpi--amber { background: #fffbeb; border-color: #fde68a; }
+  .wkdoc-kpi--red { background: #fef2f2; border-color: #fecaca; }
+  .wkdoc-kpi--purple { background: #f5f3ff; border-color: #ddd6fe; }
+  .wkdoc-kpi-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkdoc-kpi--blue .wkdoc-kpi-icon { background: #dbeafe; color: #1d4ed8; }
+  .wkdoc-kpi--amber .wkdoc-kpi-icon { background: #fef3c7; color: #b45309; }
+  .wkdoc-kpi--red .wkdoc-kpi-icon { background: #fee2e2; color: #b91c1c; }
+  .wkdoc-kpi--purple .wkdoc-kpi-icon { background: #ede9fe; color: #6d28d9; }
+  .wkdoc-kpi-val { font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.1; }
+  .wkdoc-kpi--red .wkdoc-kpi-val { color: #991b1b; }
+  .wkdoc-kpi-label { font-size: 12.5px; font-weight: 600; color: #334155; margin-top: 3px; }
+  .wkdoc-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    margin-bottom: 16px;
+  }
+  .wkdoc-filter-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 12px;
+  }
+  .wkdoc-filter-grid .rhr-field { flex: 1 1 170px; min-width: 140px; margin: 0; }
+  .wkdoc-filter-grid .rhr-field--wide { flex: 1.6 1 240px; }
+  .wkdoc-filter-grid input, .wkdoc-filter-grid select { width: 100%; box-sizing: border-box; }
+  .wkdoc-filter-btns { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .wkdoc-table-wrap { overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 8px; }
+  table.wkdoc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 13.5px;
+    background: #fff;
+  }
+  table.wkdoc-table thead th {
+    background: #eaf1fc;
+    color: #1e293b;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 10px 14px;
+    border-bottom: 1px solid #cbd5e1;
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.wkdoc-table tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  table.wkdoc-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkdoc-table tbody tr:hover td { background: #f8fbff; }
+  table.wkdoc-table tbody td a { color: #1d4ed8; font-weight: 600; text-decoration: none; }
+  table.wkdoc-table tbody td a:hover { text-decoration: underline; }
+  .wkdoc-emp-dept { display: block; font-size: 12px; color: #64748b; margin-top: 2px; }
+  .wkdoc-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .wkdoc-pill--success { background: #dcfce7; color: #15803d; }
+  .wkdoc-pill--warning { background: #fef3c7; color: #b45309; }
+  .wkdoc-pill--danger { background: #fee2e2; color: #b91c1c; }
+  .wkdoc-pill--neutral { background: #f1f5f9; color: #475569; }
+  .wkdoc-lock {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: #ede9fe;
+    color: #6d28d9;
+  }
+  .wkdoc-empty {
+    text-align: center;
+    padding: 36px 16px;
+    color: #475569;
+  }
+  .wkdoc-empty svg { color: #94a3b8; margin-bottom: 8px; }
+  .wkdoc-empty p { margin: 4px 0 14px; font-size: 14px; }
+  .wkdoc-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .wkdoc-row-actions { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  dialog.wkdoc-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    width: min(960px, calc(100vw - 32px));
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.34);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  dialog.wkdoc-dlg::backdrop {
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(4px);
+  }
+  .wkdoc-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 22px;
+    background: #1d4ed8;
+    color: #fff;
+  }
+  .wkdoc-dlg-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #fff;
+  }
+  dialog.wkdoc-dlg button.wkdoc-dlg-x {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0 !important;
+    border-radius: 7px;
+    background: transparent !important;
+    color: #fff !important;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  dialog.wkdoc-dlg button.wkdoc-dlg-x:hover { background: rgba(255, 255, 255, 0.18) !important; }
+  .wkdoc-dlg-body {
+    padding: 18px 22px 16px;
+    max-height: calc(100vh - 180px);
+    overflow-y: auto;
+  }
+  .wkdoc-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 22px 18px;
+    background: #fff;
+  }
+  dialog.wkdoc-dlg button.wkdoc-dlg-cancel {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1 !important;
+    background: #fff !important;
+    color: #0f172a !important;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  dialog.wkdoc-dlg button.wkdoc-dlg-cancel:hover { background: #f8fafc !important; }
+  dialog.wkdoc-dlg button.wkdoc-dlg-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 22px;
+    border-radius: 8px;
+    border: 1px solid #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  dialog.wkdoc-dlg button.wkdoc-dlg-save:hover,
+  dialog.wkdoc-dlg button.wkdoc-dlg-save:focus-visible {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    color: #fff !important;
+  }
+</style>
+
+<div class="wkdoc-wrap" style="<%= embedded ? 'margin-top:0;' : '' %>">
+  <% unless embedded %>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_documents) %>
+    </nav>
+
+    <div class="wkdoc-head">
+      <div class="wkdoc-title-group">
+        <span class="wkdoc-icon-box" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+        </span>
+        <div>
+          <h1><%= l(:label_wk_documents) %></h1>
+          <div class="wkdoc-count" role="status"><%= l(:label_wk_records_count, count: @document_count) %></div>
+        </div>
+      </div>
+      <% if can_manage_docs %>
+        <div class="wkdoc-actions">
+          <%= link_to l(:label_wk_document_categories), { controller: 'wkhrdocument', action: 'categories' }, :class => 'wkdoc-btn' %>
+          <%= link_to({ controller: 'wkhrdocument', action: 'new' }, :class => 'wkdoc-btn wkdoc-btn--primary', :onclick => "var d=document.getElementById('wkdoc-new-dlg'); if(d && d.showModal){d.showModal(); return false;}") do %>
+            <span aria-hidden="true">+</span><span><%= l(:label_wk_new_document) %></span>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="wkdoc-kpis" role="list">
+    <%= link_to(embedded ? { controller: 'wkuser', action: 'show', id: @user.id, p_tab: 'documents', status: 'all' } : { controller: 'wkhrdocument', action: 'index', status: 'all' }, :class => 'wkdoc-kpi wkdoc-kpi--blue', :role => 'listitem') do %>
+      <span class="wkdoc-kpi-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      </span>
+      <div>
+        <div class="wkdoc-kpi-val"><%= @kpi_total %></div>
+        <div class="wkdoc-kpi-label"><%= l(:label_wk_documents) %></div>
+      </div>
+    <% end %>
+    <%= link_to(embedded ? { controller: 'wkuser', action: 'show', id: @user.id, p_tab: 'documents', status: 'expiring' } : { controller: 'wkhrdocument', action: 'index', status: 'expiring' }, :class => 'wkdoc-kpi wkdoc-kpi--amber', :role => 'listitem') do %>
+      <span class="wkdoc-kpi-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+      </span>
+      <div>
+        <div class="wkdoc-kpi-val"><%= @kpi_expiring %></div>
+        <div class="wkdoc-kpi-label"><%= l(:label_wk_document_status_expiring_soon) %></div>
+      </div>
+    <% end %>
+    <%= link_to(embedded ? { controller: 'wkuser', action: 'show', id: @user.id, p_tab: 'documents', status: 'expired' } : { controller: 'wkhrdocument', action: 'index', status: 'expired' }, :class => 'wkdoc-kpi wkdoc-kpi--red', :role => 'listitem') do %>
+      <span class="wkdoc-kpi-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r="0.8" fill="currentColor"/></svg>
+      </span>
+      <div>
+        <div class="wkdoc-kpi-val"><%= @kpi_expired %></div>
+        <div class="wkdoc-kpi-label"><%= l(:label_wk_document_status_expired) %></div>
+      </div>
+    <% end %>
+    <%= link_to(embedded ? { controller: 'wkuser', action: 'show', id: @user.id, p_tab: 'documents', status: 'unacknowledged' } : { controller: 'wkhrdocument', action: 'index', status: 'unacknowledged' }, :class => 'wkdoc-kpi wkdoc-kpi--purple', :role => 'listitem') do %>
+      <span class="wkdoc-kpi-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </span>
+      <div>
+        <div class="wkdoc-kpi-val"><%= @kpi_unack %></div>
+        <div class="wkdoc-kpi-label"><%= l(:label_wk_not_acknowledged) %></div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="wkdoc-card">
+    <%= form_tag(filter_path, :method => :get, :class => 'wkdoc-filter-grid', :role => 'search', :'aria-label' => l(:label_wk_filters)) do %>
+      <% if embedded %>
+        <%= hidden_field_tag 'p_tab', 'documents' %>
+      <% end %>
+      <div class="rhr-field rhr-field--wide">
+        <label for="doc-q"><%= l(:label_wk_search) %></label>
+        <%= search_field_tag 'q', @q, :id => 'doc-q', :placeholder => (embedded ? 'Title, file, description...' : 'Title, file, description, employee...') %>
+      </div>
+      <% unless embedded || !can_manage_docs %>
+        <div class="rhr-field">
+          <label for="doc-emp"><%= l(:label_employee) %></label>
+          <%= select_tag 'employee_id', options_for_select([[l(:label_wk_all), '']] + @users.map { |u| [u.name, u.id.to_s] }, @employee_id.to_s), :id => 'doc-emp' %>
+        </div>
+        <div class="rhr-field">
+          <label for="doc-dept"><%= l(:field_department) %></label>
+          <%= select_tag 'department_id', options_for_select([[l(:label_wk_all), '']] + @department_list.map { |d| [d.name, d.id.to_s] }, @department_id.to_s), :id => 'doc-dept' %>
+        </div>
+      <% end %>
+      <div class="rhr-field">
+        <label for="doc-cat"><%= l(:label_wk_category) %></label>
+        <%= select_tag 'category_id', options_for_select([[l(:label_wk_all), '']] + @categories.map { |c| [c.name, c.id.to_s] }, @category_id.to_s), :id => 'doc-cat' %>
+      </div>
+      <div class="rhr-field">
+        <label for="doc-status"><%= l(:field_status) %></label>
+        <%= select_tag 'status', options_for_select([[l(:label_wk_all), 'any'], [l(:label_wk_document_status_current), 'all'], [l(:label_wk_document_status_expiring_soon), 'expiring'],
+                                                     [l(:label_wk_document_status_expired), 'expired'], [l(:label_wk_not_acknowledged), 'unacknowledged']], @status.presence || 'any'), :id => 'doc-status' %>
+      </div>
+      <div class="rhr-field">
+        <label for="doc-conf"><%= l(:field_wk_confidentiality) %></label>
+        <%= select_tag 'confidentiality', options_for_select([[l(:label_wk_all), '']] + WkHrDocument::CONFIDENTIALITY.map { |c| [c.capitalize, c] }, @confidentiality.to_s), :id => 'doc-conf' %>
+      </div>
+      <div class="rhr-field">
+        <label for="doc-vis"><%= l(:field_wk_visible_to_employee) %></label>
+        <%= select_tag 'visible_to_employee', options_for_select([[l(:label_wk_all), ''], [l(:general_text_Yes), '1'], [l(:general_text_No), '0']], @visible_to_employee.to_s), :id => 'doc-vis' %>
+      </div>
+      <div class="rhr-field">
+        <label for="doc-ack">Acknowledgement</label>
+        <%= select_tag 'requires_acknowledgement', options_for_select([[l(:label_wk_all), ''], ['Required', '1'], ['Not required', '0']], @requires_ack.to_s), :id => 'doc-ack' %>
+      </div>
+      <div class="rhr-field">
+        <label for="doc-efrom">Expires from</label>
+        <%= date_field_tag 'expires_from', @expires_from, :id => 'doc-efrom' %>
+      </div>
+      <div class="rhr-field">
+        <label for="doc-eto">Expires to</label>
+        <%= date_field_tag 'expires_to', @expires_to, :id => 'doc-eto' %>
+      </div>
+      <div class="wkdoc-filter-btns">
+        <button type="submit" class="wkdoc-btn wkdoc-btn--primary"><%= l(:button_apply) %></button>
+        <%= link_to l(:button_clear), clear_url, :class => 'wkdoc-btn' %>
+      </div>
+    <% end %>
+  </div>
+
+  <section class="wkdoc-card">
+    <% if embedded %>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <h2 style="margin:0;font-size:17px;font-weight:700;color:#0f172a;"><%= l(:label_wk_documents) %> (<%= @document_count %>)</h2>
+        <% if can_manage_docs %>
+          <div class="wkdoc-actions">
+            <%= link_to({ controller: 'wkhrdocument', action: 'new', user_id: @user.id, lock_user: '1', return_to: clear_url }, :class => 'wkdoc-btn wkdoc-btn--primary', :onclick => "var d=document.getElementById('wkdoc-new-dlg'); if(d && d.showModal){d.showModal(); return false;}") do %>
+              <span aria-hidden="true">+</span><span><%= l(:label_wk_new_document) %></span>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+    <% if @documents.any? %>
+      <div class="wkdoc-table-wrap">
+        <table class="wkdoc-table">
+          <caption class="rhr-visually-hidden"><%= l(:label_wk_documents) %></caption>
+          <thead>
+            <tr>
+              <% unless embedded || !can_manage_docs %>
+                <th scope="col"><%= l(:label_employee) %></th>
+              <% end %>
+              <th scope="col"><%= l(:label_wk_category) %></th>
+              <th scope="col"><%= l(:field_wk_document_title) %></th>
+              <th scope="col">Issued</th>
+              <th scope="col"><%= l(:label_wk_expires_on) %></th>
+              <th scope="col"><%= l(:field_wk_confidentiality) %></th>
+              <th scope="col"><%= l(:field_status) %></th>
+              <th scope="col"><span class="rhr-visually-hidden"><%= l(:label_wk_actions) %></span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @documents.each do |d| %>
+              <% tone = { 'current' => 'success', 'expiring_soon' => 'warning', 'expired' => 'danger' }[d.status_key] || 'neutral' %>
+              <tr>
+                <% unless embedded || !can_manage_docs %>
+                  <td>
+                    <% if d.user.present? %>
+                      <%= link_to d.user.name, { controller: 'wkuser', action: 'show', id: d.user_id } %>
+                    <% end %>
+                    <% dept_name = @departments[@user_departments[d.user_id]].to_s %>
+                    <% if dept_name.present? %><span class="wkdoc-emp-dept"><%= dept_name %></span><% end %>
+                  </td>
+                <% end %>
+                <td><%= d.category&.name.presence || '—' %></td>
+                <td><%= link_to d.title, { controller: 'wkhrdocument', action: 'show', id: d.id } %></td>
+                <td><% if d.issued_on.present? %><%= d.issued_on.strftime('%m/%d/%Y') %><% else %><span class="rhr-muted">—</span><% end %></td>
+                <td><% if d.expires_on.present? %><%= d.expires_on.strftime('%m/%d/%Y') %><% else %><span class="rhr-muted" aria-label="<%= l(:label_wk_not_set) %>">—</span><% end %></td>
+                <td>
+                  <% if d.confidentiality == 'normal' %>
+                    <span class="wkdoc-pill wkdoc-pill--neutral">Normal</span>
+                  <% else %>
+                    <span class="wkdoc-lock" style="margin-left:0;"><%= d.confidentiality.capitalize %></span>
+                  <% end %>
+                </td>
+                <td>
+                  <span class="wkdoc-pill wkdoc-pill--<%= tone %>"><%= l("label_wk_document_status_#{d.status_key}") %></span>
+                </td>
+                <td>
+                  <span class="wkdoc-row-actions">
+                    <%= link_to l(:label_wk_open), { controller: 'wkhrdocument', action: 'show', id: d.id }, :class => 'rhr-btn rhr-btn--sm rhr-btn--ghost' %>
+                    <% if can_manage_docs %>
+                      <%= link_to l(:button_edit), (embedded ? { controller: 'wkhrdocument', action: 'edit', id: d.id, lock_user: '1', return_to: clear_url } : { controller: 'wkhrdocument', action: 'edit', id: d.id }), :class => 'rhr-btn rhr-btn--sm rhr-btn--ghost' %>
+                    <% end %>
+                  </span>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <div class="wkdoc-foot">
+        <span>(<%= @pages.first_item %>-<%= @pages.last_item %>/<%= @document_count %>)</span>
+        <% if @pages.multiple_pages? %>
+          <div class="pagination"><%= pagination_links_full @pages, @document_count %></div>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="wkdoc-empty" role="status">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <p><%= l(:label_no_data) %></p>
+        <% if can_manage_docs %>
+          <%= link_to l(:label_wk_new_document), (embedded ? { controller: 'wkhrdocument', action: 'new', user_id: @user.id, lock_user: '1', return_to: clear_url } : { controller: 'wkhrdocument', action: 'new' }), :class => 'wkdoc-btn wkdoc-btn--primary', :onclick => "var d=document.getElementById('wkdoc-new-dlg'); if(d && d.showModal){d.showModal(); return false;}" %>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+
+  <% if can_manage_docs %>
+  <%
+    new_doc_default = WkHrDocument.new(
+      :user_id => (embedded ? @user.id : @employee_id.presence),
+      :confidentiality => 'normal',
+      :visible_to_employee => true
+    )
+  %>
+  <dialog id="wkdoc-new-dlg" class="wkdoc-dlg" aria-labelledby="wkdoc-new-dlg-title">
+    <div class="wkdoc-dlg-head">
+      <div class="wkdoc-dlg-title" id="wkdoc-new-dlg-title">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        <span>New Document</span>
+      </div>
+      <button type="button" class="wkdoc-dlg-x" aria-label="<%= l(:button_cancel) %>" onclick="document.getElementById('wkdoc-new-dlg').close();">&times;</button>
+    </div>
+    <%= form_tag({ controller: 'wkhrdocument', action: 'save' }, :method => :post, :multipart => true) do %>
+      <% if embedded %>
+        <%= hidden_field_tag 'lock_user', '1' %>
+        <%= hidden_field_tag 'return_to', clear_url %>
+      <% end %>
+      <div class="wkdoc-dlg-body">
+        <%= render partial: 'wkhrdocument/form', locals: { document: new_doc_default, embedded: embedded, id_prefix: 'dlg_' } %>
+      </div>
+      <div class="wkdoc-dlg-foot">
+        <button type="button" class="wkdoc-dlg-cancel" onclick="document.getElementById('wkdoc-new-dlg').close();">
+          <span aria-hidden="true">&times;</span><span><%= l(:button_cancel) %></span>
+        </button>
+        <button type="submit" class="wkdoc-dlg-save">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span><%= l(:button_save) %></span>
+        </button>
+      </div>
+    <% end %>
+  </dialog>
+  <script>
+    (function() {
+      var dlg = document.getElementById('wkdoc-new-dlg');
+      if (!dlg) return;
+      dlg.addEventListener('click', function(ev) {
+        if (ev.target === dlg) dlg.close();
+      });
+    })();
+  </script>
+  <% end %>
+</div>

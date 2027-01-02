@@ -1,151 +1,180 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkworkforce/tabs', locals: { :active => 'timesheets' } %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_wf_tab_timesheets) %></h1><div class="rhr-muted rhr-small"><%= @from %> &ndash; <%= @to %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' }, icon: :chevron) %></div>
-</div>
-<%= render partial: 'wkworkforce/filters', locals: { action: 'timesheets',
-      fields: %i[from to organization branch department project manager employee employment_type] } %>
 
-<section class="rhr-card" aria-labelledby="wf-ts-h">
-  <h2 id="wf-ts-h" class="rhr-card-title"><%= l(:label_wk_planned_and_logged_by_employee) %></h2>
-  <div class="rhr-table-wrap">
-    <table class="rhr-table">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:label_employee) %></th><th scope="col"><%= l(:label_wk_estimated_h) %></th><th scope="col"><%= l(:label_wk_allocated_h) %></th>
-          <th scope="col"><%= l(:label_wk_logged_h) %></th><th scope="col"><%= l(:label_wk_remaining_planned_h) %></th>
-          <th scope="col"><%= l(:label_wk_actual_vs_planned) %></th><th scope="col"><%= l(:label_wk_overtime_h) %></th><th scope="col"><%= l(:label_wk_flags) %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @rows.each do |r| %>
-          <tr>
-            <th scope="row"><%= r[:employee].name %> <span class="rhr-small rhr-muted"><%= r[:employee].wk_user&.department&.name %></span></th>
-            <td><%= r[:estimated] %></td><td><%= r[:allocated] %></td><td><%= r[:logged] %></td>
-            <td><%= r[:remaining] %></td><td><%= r[:ratio] %>%</td><td><%= r[:overtime] %></td>
-            <td><%= @exceeding.include?(r) ? l(:label_wk_above_planned) : (@low_logged.include?(r) ? l(:label_wk_below_planned) : '') %></td>
-          </tr>
-        <% end %>
-        <% if @rows.empty? %>
-          <tr><td colspan="8" class="nodata"><%= l(:label_no_data) %></td></tr>
-        <% end %>
-      </tbody>
-    </table>
+<div class="wkwf-wrap">
+  <nav class="wkwf-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_workforce), { controller: 'wkworkforce', action: 'index' } %> / <%= l(:label_wk_wf_tab_timesheets) %>
+  </nav>
+
+  <div class="wkwf-head">
+    <div class="wkwf-head-left">
+      <div class="wkwf-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_wf_tab_timesheets) %></h1>
+        <p class="wkwf-sub"><%= @from %> &ndash; <%= @to %> &nbsp;&middot;&nbsp; <%= @rows.size %> <%= @rows.size == 1 ? 'employee' : 'employees' %></p>
+      </div>
+    </div>
   </div>
-</section>
 
-<section class="rhr-card" aria-labelledby="wf-ts-high">
-  <h2 id="wf-ts-high" class="rhr-card-title"><%= l(:label_wk_highlights) %></h2>
-  <p class="rhr-muted rhr-small"><%= l(:label_wk_employees_exceeding_planned) %>: <%= @exceeding.size %> &middot; <%= l(:label_wk_employees_low_logged) %>: <%= @low_logged.size %></p>
-</section>
+  <div class="wkwf-kpis">
+    <div class="wkwf-kpi">
+      <div class="wkwf-kpi-ico wkwf-kpi-ico--danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg></div>
+      <div><div class="wkwf-kpi-val"><%= @exceeding.size %></div><div class="wkwf-kpi-label"><%= l(:label_wk_employees_exceeding_planned) %></div></div>
+    </div>
+    <div class="wkwf-kpi">
+      <div class="wkwf-kpi-ico wkwf-kpi-ico--warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline><polyline points="17 18 23 18 23 12"></polyline></svg></div>
+      <div><div class="wkwf-kpi-val"><%= @low_logged.size %></div><div class="wkwf-kpi-label"><%= l(:label_wk_employees_low_logged) %></div></div>
+    </div>
+    <div class="wkwf-kpi">
+      <div class="wkwf-kpi-ico wkwf-kpi-ico--primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg></div>
+      <div><div class="wkwf-kpi-val"><%= @projects_exceeded.size %></div><div class="wkwf-kpi-label"><%= l(:label_wk_projects_exceeding_estimates) %></div></div>
+    </div>
+    <div class="wkwf-kpi">
+      <div class="wkwf-kpi-ico wkwf-kpi-ico--success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
+      <div><div class="wkwf-kpi-val"><%= @projects_insufficient.size %></div><div class="wkwf-kpi-label"><%= l(:label_wk_projects_insufficient_logged) %></div></div>
+    </div>
+  </div>
 
-<section class="rhr-card" aria-labelledby="wf-ts-exceed">
-  <h2 id="wf-ts-exceed" class="rhr-card-title"><%= l(:label_wk_employees_exceeding_planned) %></h2>
-  <% if @exceeding.any? %>
-    <div class="rhr-table-wrap">
-      <table class="rhr-table">
-        <thead><tr>
-          <th scope="col"><%= l(:label_employee) %></th>
-          <th scope="col"><%= l(:label_wk_allocated_h) %></th>
-          <th scope="col"><%= l(:label_wk_logged_h) %></th>
-        </tr></thead>
+  <%= render partial: 'wkworkforce/filters', locals: { action: 'timesheets',
+        fields: %i[from to organization branch department project manager employee employment_type] } %>
+
+  <section class="wkwf-card" aria-labelledby="wf-ts-h">
+    <div class="wkwf-card-head">
+      <h2 id="wf-ts-h" class="wkwf-card-title"><%= l(:label_wk_planned_and_logged_by_employee) %> <span class="wkwf-count-pill"><%= @rows.size %></span></h2>
+    </div>
+    <div class="wkwf-table-wrap">
+      <table class="wkwf-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_employee) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_estimated_h) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_allocated_h) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_logged_h) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_remaining_planned_h) %></th>
+            <th scope="col" class="ctr"><%= l(:label_wk_actual_vs_planned) %></th>
+            <th scope="col" class="num"><%= l(:label_wk_overtime_h) %></th>
+            <th scope="col"><%= l(:label_wk_flags) %></th>
+          </tr>
+        </thead>
         <tbody>
-          <% @exceeding.each do |r| %>
+          <% @rows.each do |r| %>
+            <% initials = r[:employee].name.to_s.split(' ').first(2).map { |s| s[0] }.join.upcase %>
             <tr>
-              <th scope="row"><%= link_to r[:employee].name, { controller: 'wkworkforce', action: 'allocations', employee_id: r[:employee].id } %></th>
-              <td><%= r[:allocated] %></td>
-              <td><%= r[:logged] %></td>
+              <th scope="row">
+                <div class="wkwf-emp">
+                  <span class="wkwf-avatar"><%= initials %></span>
+                  <div>
+                    <%= link_to r[:employee].name, { controller: 'wkworkforce', action: 'allocations', employee_id: r[:employee].id } %>
+                    <% if r[:employee].wk_user&.department&.name.present? %>
+                      <span class="wkwf-sub-line"><%= r[:employee].wk_user.department.name %></span>
+                    <% end %>
+                  </div>
+                </div>
+              </th>
+              <td class="num"><%= r[:estimated] %></td>
+              <td class="num"><%= r[:allocated] %></td>
+              <td class="num"><%= r[:logged] %></td>
+              <td class="num"><%= r[:remaining] %></td>
+              <td class="ctr"><span class="wkwf-pct <%= r[:ratio] >= 120 ? 'wkwf-pct--over' : (r[:ratio] > 0 ? 'wkwf-pct--ok' : 'wkwf-pct--zero') %>"><%= r[:ratio] %>%</span></td>
+              <td class="num"><%= r[:overtime] %></td>
+              <td>
+                <% if @exceeding.include?(r) %>
+                  <span class="wkwf-badge wkwf-badge--danger"><span class="wkwf-dot"></span><%= l(:label_wk_above_planned) %></span>
+                <% elsif @low_logged.include?(r) %>
+                  <span class="wkwf-badge wkwf-badge--warning"><span class="wkwf-dot"></span><%= l(:label_wk_below_planned) %></span>
+                <% else %>
+                  <span class="wkwf-sub-line">&mdash;</span>
+                <% end %>
+              </td>
             </tr>
+          <% end %>
+          <% if @rows.empty? %>
+            <tr><td colspan="8"><div class="wkwf-empty"><strong><%= l(:label_no_data) %></strong></div></td></tr>
           <% end %>
         </tbody>
       </table>
     </div>
-  <% else %>
-    <p class="nodata"><%= l(:label_wk_nothing_to_highlight) %></p>
-  <% end %>
-</section>
+  </section>
 
-<section class="rhr-card" aria-labelledby="wf-ts-low">
-  <h2 id="wf-ts-low" class="rhr-card-title"><%= l(:label_wk_employees_low_logged) %></h2>
-  <% if @low_logged.any? %>
-    <div class="rhr-table-wrap">
-      <table class="rhr-table">
-        <thead><tr>
-          <th scope="col"><%= l(:label_employee) %></th>
-          <th scope="col"><%= l(:label_wk_allocated_h) %></th>
-          <th scope="col"><%= l(:label_wk_logged_h) %></th>
-        </tr></thead>
-        <tbody>
-          <% @low_logged.each do |r| %>
-            <tr>
-              <th scope="row"><%= link_to r[:employee].name, { controller: 'wkworkforce', action: 'allocations', employee_id: r[:employee].id } %></th>
-              <td><%= r[:allocated] %></td>
-              <td><%= r[:logged] %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-  <% else %>
-    <p class="nodata"><%= l(:label_wk_nothing_to_highlight) %></p>
-  <% end %>
-</section>
+  <div class="wkwf-grid-2">
+    <section class="wkwf-card" aria-labelledby="wf-ts-exceed">
+      <div class="wkwf-card-head"><h2 id="wf-ts-exceed" class="wkwf-card-title"><%= l(:label_wk_employees_exceeding_planned) %></h2></div>
+      <% if @exceeding.any? %>
+        <div class="wkwf-table-wrap">
+          <table class="wkwf-table">
+            <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col" class="num"><%= l(:label_wk_allocated_h) %></th><th scope="col" class="num"><%= l(:label_wk_logged_h) %></th></tr></thead>
+            <tbody>
+              <% @exceeding.each do |r| %>
+                <tr><th scope="row"><%= link_to r[:employee].name, { controller: 'wkworkforce', action: 'allocations', employee_id: r[:employee].id } %></th><td class="num"><%= r[:allocated] %></td><td class="num"><%= r[:logged] %></td></tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="wkwf-empty"><%= l(:label_wk_nothing_to_highlight) %></div>
+      <% end %>
+    </section>
 
-<section class="rhr-card" aria-labelledby="wf-ts-proj-over">
-  <h2 id="wf-ts-proj-over" class="rhr-card-title"><%= l(:label_wk_projects_exceeding_estimates) %></h2>
-  <% if @projects_exceeded.any? %>
-    <div class="rhr-table-wrap">
-      <table class="rhr-table">
-        <thead><tr>
-          <th scope="col"><%= l(:label_wk_project) %></th>
-          <th scope="col"><%= l(:label_wk_planned_h) %></th>
-          <th scope="col"><%= l(:label_wk_actual_h) %></th>
-        </tr></thead>
-        <tbody>
-          <% @projects_exceeded.each do |p| %>
-            <tr>
-              <th scope="row"><%= link_to p[:project].name, { controller: 'wkworkforce', action: 'workload_show', id: p[:project].id } %></th>
-              <td><%= p[:planned] %></td>
-              <td><%= p[:spent] %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-  <% else %>
-    <p class="nodata"><%= l(:label_wk_nothing_to_highlight) %></p>
-  <% end %>
-</section>
+    <section class="wkwf-card" aria-labelledby="wf-ts-low">
+      <div class="wkwf-card-head"><h2 id="wf-ts-low" class="wkwf-card-title"><%= l(:label_wk_employees_low_logged) %></h2></div>
+      <% if @low_logged.any? %>
+        <div class="wkwf-table-wrap">
+          <table class="wkwf-table">
+            <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col" class="num"><%= l(:label_wk_allocated_h) %></th><th scope="col" class="num"><%= l(:label_wk_logged_h) %></th></tr></thead>
+            <tbody>
+              <% @low_logged.each do |r| %>
+                <tr><th scope="row"><%= link_to r[:employee].name, { controller: 'wkworkforce', action: 'allocations', employee_id: r[:employee].id } %></th><td class="num"><%= r[:allocated] %></td><td class="num"><%= r[:logged] %></td></tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="wkwf-empty"><%= l(:label_wk_nothing_to_highlight) %></div>
+      <% end %>
+    </section>
 
-<section class="rhr-card" aria-labelledby="wf-ts-proj-under">
-  <h2 id="wf-ts-proj-under" class="rhr-card-title"><%= l(:label_wk_projects_insufficient_logged) %></h2>
-  <% if @projects_insufficient.any? %>
-    <div class="rhr-table-wrap">
-      <table class="rhr-table">
-        <thead><tr>
-          <th scope="col"><%= l(:label_wk_project) %></th>
-          <th scope="col"><%= l(:label_wk_planned_h) %></th>
-          <th scope="col"><%= l(:label_wk_actual_h) %></th>
-        </tr></thead>
-        <tbody>
-          <% @projects_insufficient.each do |p| %>
-            <tr>
-              <th scope="row"><%= link_to p[:project].name, { controller: 'wkworkforce', action: 'workload_show', id: p[:project].id } %></th>
-              <td><%= p[:planned] %></td>
-              <td><%= p[:spent] %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-  <% else %>
-    <p class="nodata"><%= l(:label_wk_nothing_to_highlight) %></p>
-  <% end %>
-</section>
+    <section class="wkwf-card" aria-labelledby="wf-ts-proj-over">
+      <div class="wkwf-card-head"><h2 id="wf-ts-proj-over" class="wkwf-card-title"><%= l(:label_wk_projects_exceeding_estimates) %></h2></div>
+      <% if @projects_exceeded.any? %>
+        <div class="wkwf-table-wrap">
+          <table class="wkwf-table">
+            <thead><tr><th scope="col"><%= l(:label_wk_project) %></th><th scope="col" class="num"><%= l(:label_wk_planned_h) %></th><th scope="col" class="num"><%= l(:label_wk_actual_h) %></th></tr></thead>
+            <tbody>
+              <% @projects_exceeded.each do |p| %>
+                <tr><th scope="row"><%= link_to p[:project].name, { controller: 'wkworkforce', action: 'workload_show', id: p[:project].id } %></th><td class="num"><%= p[:planned] %></td><td class="num"><%= p[:spent] %></td></tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="wkwf-empty"><%= l(:label_wk_nothing_to_highlight) %></div>
+      <% end %>
+    </section>
 
-<section class="rhr-card" aria-labelledby="wf-ts-changes">
-  <h2 id="wf-ts-changes" class="rhr-card-title"><%= l(:label_wk_unusual_workload_changes) %></h2>
-  <p class="rhr-muted rhr-small"><%= l(:label_wk_unusual_workload_changes_hint) %></p>
-</section>
+    <section class="wkwf-card" aria-labelledby="wf-ts-proj-under">
+      <div class="wkwf-card-head"><h2 id="wf-ts-proj-under" class="wkwf-card-title"><%= l(:label_wk_projects_insufficient_logged) %></h2></div>
+      <% if @projects_insufficient.any? %>
+        <div class="wkwf-table-wrap">
+          <table class="wkwf-table">
+            <thead><tr><th scope="col"><%= l(:label_wk_project) %></th><th scope="col" class="num"><%= l(:label_wk_planned_h) %></th><th scope="col" class="num"><%= l(:label_wk_actual_h) %></th></tr></thead>
+            <tbody>
+              <% @projects_insufficient.each do |p| %>
+                <tr><th scope="row"><%= link_to p[:project].name, { controller: 'wkworkforce', action: 'workload_show', id: p[:project].id } %></th><td class="num"><%= p[:planned] %></td><td class="num"><%= p[:spent] %></td></tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="wkwf-empty"><%= l(:label_wk_nothing_to_highlight) %></div>
+      <% end %>
+    </section>
+  </div>
+</div>

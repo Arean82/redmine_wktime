@@ -36,7 +36,7 @@ jobs:
       - name: Check out the plugin
         uses: actions/checkout@v4
         with:
-          path: redmine_wktime
+          path: erpmine
 
       - name: Check out Redmine
         uses: actions/checkout@v4
@@ -52,7 +52,7 @@ jobs:
           bundler-cache: false
 
       - name: Install the plugin where Redmine looks for it
-        run: ln -s "$GITHUB_WORKSPACE/redmine_wktime" redmine/plugins/redmine_wktime
+        run: ln -s "$GITHUB_WORKSPACE/erpmine" redmine/plugins/erpmine
 
       # Redmine's example file is MySQL-first and sets
       # variables: { transaction_isolation: "READ-COMMITTED" } in every
@@ -93,7 +93,7 @@ jobs:
           RAILS_ENV: test
         run: |
           bundle exec rake db:create db:migrate
-          bundle exec rake redmine:plugins:migrate NAME=redmine_wktime
+          bundle exec rake redmine:plugins:migrate NAME=erpmine
 
       - name: Run the ${{ matrix.suite }} test suite
         working-directory: redmine

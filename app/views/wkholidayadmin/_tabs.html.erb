@@ -7,7 +7,8 @@
       ['approvals', :label_wk_holadmin_tab_approvals, { controller: 'wkholidayadmin', action: 'approvals' }],
       ['recalculations', :label_wk_holadmin_tab_recalculations, { controller: 'wkholidayadmin', action: 'recalculations' }],
       ['changes', :label_wk_holadmin_tab_changes, { controller: 'wkholidayadmin', action: 'changes' }],
-      ['import', :label_wk_holadmin_tab_import, { controller: 'wkhrimport', action: 'show', slug: 'holidays' }]].each do |key, label, path| %>
-    <%= link_to l(label), path, :'aria-current' => (current == key ? 'page' : nil) %>
+      ['import', :label_wk_holadmin_tab_import, { controller: 'wkholidayadmin', action: 'import' }],
+      ['holiday_list', 'Holiday List', '/wkholidayadmin/holiday_list']].each do |key, label, path| %>
+    <%= link_to (label.is_a?(Symbol) ? l(label) : label), path, :'aria-current' => (current == key ? 'page' : nil) %>
   <% end %>
 </nav>

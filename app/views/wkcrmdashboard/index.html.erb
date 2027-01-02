@@ -1,17 +1,380 @@
-<%= title l(:label_dashboards) %>
+<% html_title l(:label_dashboards) %>
+<%= stylesheet_link_tag 'wk-modern', plugin: 'erpmine' %>
 <%= render partial: "wkcrm/render_crm_tabs" %>
-
-<%= render :partial => "wkcrmdashboard/filters" %>
-
 <%= render partial: "wkbase/chartjs" %>
-<%= javascript_include_tag "dashboard", plugin: "redmine_wktime" %>
+<%
+  graph_paths = get_graphs_yaml_path.sort
+  conv_rate = @kpi_leads.to_i.zero? ? 0 : ((@kpi_converted_leads.to_f / @kpi_leads.to_f) * 100).round(1)
+  total_acts = @kpi_scheduled_activities.to_i + @kpi_completed_activities.to_i
+%>
+<style>
+  .wkcrmd-wrap { margin: 8px 0 28px; color: var(--rhr-text, #0f172a); }
+  .wkcrmd-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin: 6px 0 14px;
+  }
+  .wkcrmd-title-row { display: flex; align-items: center; gap: 12px; }
+  .wkcrmd-title-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 12%, var(--rhr-surface, #fff));
+    color: var(--rhr-primary, #2f4fbf); flex: 0 0 auto;
+  }
+  .wkcrmd-title-row h1 { margin: 0; padding: 0; border: 0; font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--rhr-text, #0f172a); }
+  .wkcrmd-sub { font-size: 13px; color: var(--rhr-text-muted, #64748b); margin-top: 2px; }
 
-<%= javascript_tag do %>
-	$(document).ready(function(){
-		<% get_graphs_yaml_path.sort.each do |path| %>
-			renderChart(<%= raw url_for(action: "graph", gPath: path).to_json %>, "<%=path%>");
-		<% end %>
-	});
-<% end %>
+  .wkcrmd-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 980px) { .wkcrmd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .wkcrmd-kpis { grid-template-columns: 1fr; } }
+  .wkcrmd-kpi {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    border-radius: 12px; border: 1px solid var(--rhr-border, #e2e8f0);
+    background: var(--rhr-surface, #fff);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkcrmd-kpi-icon {
+    width: 40px; height: 40px; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  }
+  .wkcrmd-kpi--blue .wkcrmd-kpi-icon { background: #eff6ff; color: #2563eb; }
+  .wkcrmd-kpi--green .wkcrmd-kpi-icon { background: #f0fdf4; color: #16a34a; }
+  .wkcrmd-kpi--violet .wkcrmd-kpi-icon { background: #f5f3ff; color: #7c3aed; }
+  .wkcrmd-kpi--amber .wkcrmd-kpi-icon { background: #fffbeb; color: #d97706; }
+  .wkcrmd-kpi-val { font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--rhr-text, #0f172a); }
+  .wkcrmd-kpi-lbl { font-size: 12px; font-weight: 600; color: var(--rhr-text-muted, #64748b); margin-top: 2px; }
+  .wkcrmd-kpi-meta { font-size: 11.5px; color: var(--rhr-text-muted, #64748b); margin-top: 2px; }
 
-<div id="graph"></div>
+  .wkcrm-filter-card { margin-bottom: 14px; padding: 12px 16px; }
+  .wkcrm-filter-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .wkcrm-date-range { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .wkcrm-date-range fieldset { border: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wkcrm-date-range legend { display: none; }
+  .wkcrm-filter-actions { display: flex; align-items: center; gap: 8px; }
+
+  .wkcrmd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 960px) { .wkcrmd-grid { grid-template-columns: 1fr; } }
+  .wkcrmd-chart-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #dbe4f0);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .wkcrmd-chart-card:hover {
+    border-color: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 45%, var(--rhr-border, #cbd5e1));
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
+  }
+  .wkcrmd-chart-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--rhr-border, #e2e8f0);
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 6%, var(--rhr-surface, #fff));
+  }
+  .wkcrmd-chart-title { margin: 0; padding: 0; border: 0; font-size: 14.5px; font-weight: 700; color: var(--rhr-text, #0f172a); }
+  .wkcrmd-chart-body { position: relative; padding: 14px 16px; height: 290px; }
+  .wkcrmd-chart-body canvas { cursor: pointer; }
+  .wkcrmd-state {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: var(--rhr-text-muted, #64748b);
+    background: var(--rhr-surface, #fff);
+  }
+
+  dialog.wkcrmd-dlg {
+    padding: 0; border: 0; border-radius: 12px;
+    width: min(820px, calc(100vw - 32px)); max-width: 100%; max-height: calc(100vh - 40px);
+    overflow: hidden; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff); color: var(--rhr-text, #1b2230); z-index: 10000;
+  }
+  dialog.wkcrmd-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkcrmd-dlg::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px); }
+  .wkcrmd-dlg-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; background: var(--rhr-primary, #2f4fbf); color: var(--rhr-on-primary, #fff); flex: 0 0 auto;
+  }
+  .wkcrmd-dlg-head h2 { margin: 0 !important; padding: 0 !important; border: 0 !important; font-size: 17px !important; font-weight: 700 !important; color: var(--rhr-on-primary, #fff) !important; }
+  .wkcrmd-dlg-close { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--rhr-on-primary, #fff); font-size: 24px; line-height: 1; cursor: pointer; }
+  .wkcrmd-dlg-close:hover { background: rgba(255, 255, 255, 0.16); }
+  .wkcrmd-dlg-body { display: block; padding: 16px 20px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wkcrmd-dlg-foot {
+    display: flex; justify-content: flex-end; padding: 12px 20px;
+    border-top: 1px solid var(--rhr-border, #e5e9f0); background: var(--rhr-surface-alt, #f8fafc); flex: 0 0 auto;
+  }
+</style>
+
+<div class="wkcrmd-wrap">
+  <div class="wkcrmd-head">
+    <div class="wkcrmd-title-row">
+      <span class="wkcrmd-title-icon"><%= wk_icon(:chart, 22) %></span>
+      <div>
+        <h1>CRM <%= l(:label_dashboards) %></h1>
+        <div class="wkcrmd-sub"><%= @from&.strftime('%Y-%m-%d') %> &ndash; <%= @to&.strftime('%Y-%m-%d') %></div>
+      </div>
+    </div>
+    <div class="rhr-actions">
+      <%= link_to({ controller: 'wklead', action: 'index', tab: 'wklead' }, class: 'rhr-btn') do %><%= wk_icon(:users) %><span><%= l(:label_lead_plural) %></span><% end %>
+      <%= link_to({ controller: 'wkopportunity', action: 'index', tab: 'wkopportunity' }, class: 'rhr-btn') do %><%= wk_icon(:briefcase) %><span><%= l(:label_opportunity_plural) %></span><% end %>
+      <%= link_to({ controller: 'wkcrmactivity', action: 'index', tab: 'wkcrmactivity' }, class: 'rhr-btn') do %><%= wk_icon(:calendar) %><span><%= l(:label_activity_plural) %></span><% end %>
+    </div>
+  </div>
+
+  <div class="wkcrmd-kpis">
+    <div class="wkcrmd-kpi wkcrmd-kpi--blue">
+      <span class="wkcrmd-kpi-icon"><%= wk_icon(:users, 20) %></span>
+      <div>
+        <div class="wkcrmd-kpi-val"><%= @kpi_leads %></div>
+        <div class="wkcrmd-kpi-lbl"><%= l(:label_lead_plural) %></div>
+        <div class="wkcrmd-kpi-meta"><%= conv_rate %>% converted</div>
+      </div>
+    </div>
+    <div class="wkcrmd-kpi wkcrmd-kpi--green">
+      <span class="wkcrmd-kpi-icon"><%= wk_icon(:check, 20) %></span>
+      <div>
+        <div class="wkcrmd-kpi-val"><%= @kpi_converted_leads %></div>
+        <div class="wkcrmd-kpi-lbl"><%= l(:label_converted_lead) %></div>
+        <div class="wkcrmd-kpi-meta">Selected period</div>
+      </div>
+    </div>
+    <div class="wkcrmd-kpi wkcrmd-kpi--violet">
+      <span class="wkcrmd-kpi-icon"><%= wk_icon(:briefcase, 20) %></span>
+      <div>
+        <div class="wkcrmd-kpi-val"><%= @kpi_opportunities %></div>
+        <div class="wkcrmd-kpi-lbl"><%= l(:label_opportunity_plural) %></div>
+        <div class="wkcrmd-kpi-meta"><%= @kpi_currency %> <%= number_with_delimiter(@kpi_pipeline_amount.round(2)) %></div>
+      </div>
+    </div>
+    <div class="wkcrmd-kpi wkcrmd-kpi--amber">
+      <span class="wkcrmd-kpi-icon"><%= wk_icon(:calendar, 20) %></span>
+      <div>
+        <div class="wkcrmd-kpi-val"><%= total_acts %></div>
+        <div class="wkcrmd-kpi-lbl"><%= l(:label_activity_plural) %></div>
+        <div class="wkcrmd-kpi-meta"><%= @kpi_scheduled_activities %> scheduled &middot; <%= @kpi_completed_activities %> done</div>
+      </div>
+    </div>
+  </div>
+
+  <%= render :partial => "wkcrmdashboard/filters" %>
+
+  <% if graph_paths.any? %>
+    <div class="wkcrmd-grid" id="wkcrmd-grid">
+      <% graph_paths.each_with_index do |path, idx| %>
+        <% chart_id = "wkcrmd-chart-#{idx}" %>
+        <% data_url = url_for(controller: 'wkcrmdashboard', action: 'graph', gPath: path, from: @from&.iso8601, to: @to&.iso8601) %>
+        <% detail_url = url_for(controller: 'wkcrmdashboard', action: 'get_detail_report', gPath: path, from: @from&.iso8601, to: @to&.iso8601) %>
+        <section class="wkcrmd-chart-card" data-chart-id="<%= chart_id %>" data-data-url="<%= data_url %>" data-detail-url="<%= detail_url %>">
+          <div class="wkcrmd-chart-head">
+            <h2 class="wkcrmd-chart-title" id="<%= chart_id %>-title">Loading...</h2>
+            <button type="button" class="rhr-btn rhr-btn--sm rhr-btn--ghost" data-wkcrmd-detail="<%= chart_id %>" disabled>Details</button>
+          </div>
+          <div class="wkcrmd-chart-body">
+            <canvas id="<%= chart_id %>"></canvas>
+            <div class="wkcrmd-state" id="<%= chart_id %>-state">Loading chart...</div>
+          </div>
+        </section>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="rhr-card"><p class="nodata"><%= l(:label_no_data) %></p></div>
+  <% end %>
+</div>
+
+<dialog id="wkcrmd-detail-dialog" class="wkcrmd-dlg" aria-labelledby="wkcrmd-dlg-title">
+  <div class="wkcrmd-dlg-head">
+    <h2 id="wkcrmd-dlg-title">Details</h2>
+    <button type="button" class="wkcrmd-dlg-close" id="wkcrmd-dlg-close" aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <div class="wkcrmd-dlg-body" id="wkcrmd-dlg-body"></div>
+  <div class="wkcrmd-dlg-foot">
+    <button type="button" class="rhr-btn" id="wkcrmd-dlg-ok"><%= l(:button_close) %></button>
+  </div>
+</dialog>
+
+<script>
+(function() {
+  var palette = [
+    '#2563eb', '#16a34a', '#7c3aed', '#d97706', '#dc2626',
+    '#0d9488', '#ea580c', '#475569', '#0284c7', '#65a30d'
+  ];
+  var dlg = document.getElementById('wkcrmd-detail-dialog');
+  var dlgTitle = document.getElementById('wkcrmd-dlg-title');
+  var dlgBody = document.getElementById('wkcrmd-dlg-body');
+
+  function closeDlg() { if (dlg && dlg.open) dlg.close(); }
+  if (dlg) {
+    document.getElementById('wkcrmd-dlg-close').addEventListener('click', closeDlg);
+    document.getElementById('wkcrmd-dlg-ok').addEventListener('click', closeDlg);
+    dlg.addEventListener('click', function(e) { if (e.target === dlg) closeDlg(); });
+  }
+
+  function openDetail(url, title) {
+    if (!dlg) return;
+    dlgTitle.textContent = title || 'Details';
+    dlgBody.textContent = 'Loading...';
+    dlg.showModal();
+    fetch(url, { headers: { 'Accept': 'application/json' } })
+      .then(function(r) { return r.json(); })
+      .then(function(payload) {
+        dlgBody.innerHTML = '';
+        if (!payload || payload.error || !payload.data || payload.data.length === 0) {
+          var p = document.createElement('p');
+          p.className = 'nodata';
+          p.textContent = <%= raw l(:label_no_data).to_json %>;
+          dlgBody.appendChild(p);
+          return;
+        }
+        var header = payload.header || {};
+        var keys = Object.keys(header);
+        var wrap = document.createElement('div');
+        wrap.className = 'rhr-table-wrap';
+        var table = document.createElement('table');
+        table.className = 'rhr-table';
+        var thead = document.createElement('thead');
+        var hr = document.createElement('tr');
+        for (var i = 0; i < keys.length; i++) {
+          var th = document.createElement('th');
+          th.scope = 'col';
+          th.textContent = header[keys[i]];
+          hr.appendChild(th);
+        }
+        thead.appendChild(hr);
+        table.appendChild(thead);
+        var tbody = document.createElement('tbody');
+        for (var r = 0; r < payload.data.length; r++) {
+          var row = payload.data[r];
+          var tr = document.createElement('tr');
+          for (var k = 0; k < keys.length; k++) {
+            var td = document.createElement('td');
+            var val = row[keys[k]];
+            td.textContent = (val === null || val === undefined || val === '') ? '—' : String(val);
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        dlgBody.appendChild(wrap);
+      })
+      .catch(function() {
+        dlgBody.textContent = 'Unable to load details.';
+      });
+  }
+
+  function hasAnyValue(arr) {
+    if (!Array.isArray(arr)) return false;
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i] !== null && arr[i] !== undefined && Number(arr[i]) !== 0) return true;
+    }
+    return false;
+  }
+
+  function buildChart(card) {
+    var id = card.dataset.chartId;
+    var titleEl = document.getElementById(id + '-title');
+    var stateEl = document.getElementById(id + '-state');
+    var detailBtn = card.querySelector('[data-wkcrmd-detail]');
+    var canvas = document.getElementById(id);
+
+    fetch(card.dataset.dataUrl, { headers: { 'Accept': 'application/json' } })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data || data.error) {
+          titleEl.textContent = 'Unavailable';
+          stateEl.textContent = 'Could not load chart data.';
+          return;
+        }
+        var graphName = data.graphName || 'Chart';
+        titleEl.textContent = graphName;
+        if (detailBtn) {
+          detailBtn.disabled = false;
+          detailBtn.addEventListener('click', function() { openDetail(card.dataset.detailUrl, graphName); });
+        }
+        canvas.addEventListener('click', function() { openDetail(card.dataset.detailUrl, graphName); });
+
+        var anyData = hasAnyValue(data.data1) || hasAnyValue(data.data2) || hasAnyValue(data.data3);
+        if (!anyData) {
+          stateEl.textContent = <%= raw l(:label_no_data).to_json %>;
+          return;
+        }
+
+        var isDoughnut = data.chart_type === 'doughnut';
+        var datasets = [{
+          label: data.legentTitle1 || '',
+          data: data.data1 || [],
+          backgroundColor: isDoughnut ? palette : (data.chart_type === 'line' ? 'rgba(37, 99, 235, 0.14)' : 'rgba(37, 99, 235, 0.85)'),
+          borderColor: isDoughnut ? '#fff' : '#2563eb',
+          borderWidth: 2,
+          fill: data.chart_type === 'line',
+          tension: 0.3,
+          borderRadius: data.chart_type === 'bar' ? 5 : 0
+        }];
+        if (data.legentTitle2) {
+          datasets.push({
+            label: data.legentTitle2,
+            data: data.data2 || [],
+            backgroundColor: data.chart_type === 'line' ? 'rgba(22, 163, 74, 0.14)' : 'rgba(22, 163, 74, 0.85)',
+            borderColor: '#16a34a',
+            borderWidth: 2,
+            fill: data.chart_type === 'line',
+            tension: 0.3,
+            borderRadius: data.chart_type === 'bar' ? 5 : 0
+          });
+        }
+        if (data.legentTitle3) {
+          datasets.push({
+            label: data.legentTitle3,
+            data: data.data3 || [],
+            backgroundColor: data.chart_type === 'line' ? 'rgba(217, 119, 6, 0.14)' : 'rgba(217, 119, 6, 0.85)',
+            borderColor: '#d97706',
+            borderWidth: 2,
+            fill: data.chart_type === 'line',
+            tension: 0.3,
+            borderRadius: data.chart_type === 'bar' ? 5 : 0
+          });
+        }
+
+        stateEl.style.display = 'none';
+        var opts = {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: isDoughnut || datasets.length > 1, position: isDoughnut ? 'right' : 'bottom' },
+            tooltip: { enabled: true }
+          }
+        };
+        if (!isDoughnut) {
+          opts.scales = {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, grid: { color: '#eef2f6' } }
+          };
+        }
+
+        (window.chartjsReady || Promise.resolve()).then(function() {
+          new Chart(canvas.getContext('2d'), {
+            type: data.chart_type || 'bar',
+            data: { labels: data.fields || [], datasets: datasets },
+            options: opts
+          });
+        });
+      })
+      .catch(function() {
+        titleEl.textContent = 'Error';
+        stateEl.textContent = 'Failed to load chart.';
+      });
+  }
+
+  var cards = document.querySelectorAll('.wkcrmd-chart-card');
+  for (var i = 0; i < cards.length; i++) buildChart(cards[i]);
+})();
+</script>

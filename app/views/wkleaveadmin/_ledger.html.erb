@@ -1,0 +1,538 @@
+<%
+  admin_mode = local_assigns[:admin_mode] == true
+  can_adjust = admin_mode && (validateERPPermission('A_ATTEND') || validateERPPermission('A_EMP'))
+  entitled = @summary[:entitled].to_f.round(1)
+  used = @summary[:used].to_f.round(1)
+  adjusted = @summary[:adjusted].to_f.round(1)
+  carried = @summary[:carried].to_f.round(1)
+  pending = @pending_days.to_f.round(1)
+  available = @summary[:available].to_f.round(1)
+%>
+<style>
+  .wkld-wrap {
+    margin: 4px 0 32px;
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkld-wrap *, .wkld-wrap *::before, .wkld-wrap *::after {
+    box-sizing: border-box;
+  }
+  .wkld-crumb {
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+    margin: 0 0 10px;
+  }
+  .wkld-crumb a {
+    color: var(--rhr-primary, #2f4fbf) !important;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .wkld-crumb a:hover { text-decoration: underline; }
+
+  .wkld-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 0 0 16px;
+  }
+  .wkld-head-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .wkld-head-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkld-head-icon svg { width: 24px; height: 24px; }
+  .wkld-head h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 25px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+    line-height: 1.15;
+  }
+  .wkld-sub {
+    margin: 3px 0 0;
+    font-size: 13.5px;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wkld-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Uniform buttons */
+  .wkld-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 16px !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .wkld-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .wkld-btn-secondary {
+    background: var(--rhr-surface, #fff) !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  .wkld-btn-secondary:hover { background: var(--rhr-surface-hover, #eef1f6) !important; }
+  .wkld-btn-primary {
+    background: var(--rhr-primary, #2f4fbf) !important;
+    border: 1px solid var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-on-primary, #fff) !important;
+  }
+  .wkld-btn-primary:hover {
+    background: var(--rhr-primary-hover, #243f9e) !important;
+    border-color: var(--rhr-primary-hover, #243f9e) !important;
+  }
+
+  /* Grids */
+  .wkld-top-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.95fr) minmax(0, 1fr);
+    gap: 18px;
+    margin: 0 0 18px;
+    align-items: stretch;
+  }
+  .wkld-bot-grid {
+    display: grid;
+    grid-template-columns: <%= can_adjust ? 'minmax(0, 1.35fr) minmax(0, 1fr)' : '1fr' %>;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 1024px) {
+    .wkld-top-grid, .wkld-bot-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Cards */
+  .wkld-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.06));
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .wkld-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkld-card-head svg {
+    width: 18px;
+    height: 18px;
+    color: var(--rhr-primary, #2f4fbf);
+    flex-shrink: 0;
+  }
+  .wkld-card-head .wkld-year {
+    font-weight: 500;
+    color: var(--rhr-text-muted, #556070);
+    font-size: 14px;
+  }
+  .wkld-card-body {
+    padding: 16px 18px;
+    flex: 1 1 auto;
+  }
+
+  /* 6-metric summary strip */
+  .wkld-metrics {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0;
+    align-items: stretch;
+  }
+  @media (max-width: 780px) {
+    .wkld-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  }
+  .wkld-metric {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 10px 8px;
+    border-right: 1px solid var(--rhr-border, #d9dee6);
+  }
+  .wkld-metric:last-child { border-right: 0; }
+  .wkld-metric--avail {
+    border-radius: 10px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    border: 1px solid color-mix(in srgb, var(--rhr-primary, #2f4fbf) 22%, var(--rhr-border, #d9dee6));
+    margin-left: 8px;
+  }
+  .wkld-metric-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--rhr-text-muted, #556070);
+    line-height: 1.25;
+  }
+  .wkld-metric--avail .wkld-metric-label {
+    color: var(--rhr-primary, #2f4fbf);
+  }
+  .wkld-metric-val {
+    margin-top: 6px;
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+    font-variant-numeric: tabular-nums;
+  }
+  .wkld-metric--avail .wkld-metric-val {
+    color: var(--rhr-primary, #2f4fbf);
+  }
+
+  /* Policy box */
+  .wkld-policy-box {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: var(--rhr-surface-2, #f0f2f5);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    color: var(--rhr-text, #1b2230);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  /* Empty ledger */
+  .wkld-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 220px;
+    padding: 28px 18px;
+    border-radius: 8px;
+    background: var(--rhr-surface-2, #f0f2f5);
+    border: 1px solid var(--rhr-border, #d9dee6);
+  }
+  .wkld-empty-ico {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .wkld-empty-ico svg { width: 24px; height: 24px; }
+  .wkld-empty-title { font-size: 16px; font-weight: 800; color: var(--rhr-text, #1b2230); }
+  .wkld-empty-sub { margin-top: 4px; font-size: 13.5px; color: var(--rhr-text-muted, #556070); }
+
+  /* Ledger table */
+  .wkld-table-wrap { overflow-x: auto; }
+  table.wkld-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  table.wkld-table th {
+    text-align: left;
+    padding: 11px 16px;
+    background: var(--rhr-surface-2, #f0f2f5);
+    color: var(--rhr-text, #1b2230);
+    font-size: 12.5px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    white-space: nowrap;
+  }
+  table.wkld-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    color: var(--rhr-text, #1b2230);
+    vertical-align: middle;
+  }
+  table.wkld-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkld-table tbody tr:hover td { background: var(--rhr-surface-hover, #eef1f6); }
+  .wkld-days-pos { color: var(--rhr-success-fg, #17663a); font-weight: 800; }
+  .wkld-days-neg { color: var(--rhr-danger-fg, #a12222); font-weight: 800; }
+
+  /* Adjust Balance form */
+  .wkld-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+  }
+  @media (max-width: 560px) {
+    .wkld-form-grid { grid-template-columns: 1fr; }
+  }
+  .wkld-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .wkld-span-2 { grid-column: span 2; }
+  @media (max-width: 560px) { .wkld-span-2 { grid-column: auto; } }
+  .wkld-field label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+  }
+  .wkld-req { color: var(--rhr-danger-fg, #d92d20); margin-left: 2px; }
+  .wkld-field select,
+  .wkld-field input[type="number"],
+  .wkld-field input[type="date"],
+  .wkld-field textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13.5px !important;
+    margin: 0 !important;
+  }
+  .wkld-field select,
+  .wkld-field input[type="number"],
+  .wkld-field input[type="date"] {
+    height: 36px !important;
+    padding: 0 10px !important;
+  }
+  .wkld-field select {
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+    padding-right: 24px !important;
+  }
+  .wkld-field textarea {
+    min-height: 76px;
+    padding: 9px 11px !important;
+    resize: vertical;
+  }
+  .wkld-field input:focus,
+  .wkld-field select:focus,
+  .wkld-field textarea:focus {
+    outline: none !important;
+    border-color: var(--rhr-focus, #2f4fbf) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent) !important;
+  }
+  .wkld-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+  }
+</style>
+
+<div class="wkld-wrap">
+  <nav class="wkld-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <% if admin_mode %>
+      <%= link_to 'HR (Admin)', { controller: 'wkleaveadmin', action: 'index' } %> /
+      <%= link_to l(:label_wk_leave_balances), { controller: 'wkleaveadmin', action: 'balances' } %> / Check Ledger
+    <% else %>
+      <%= link_to l(:label_wk_my_leave), { controller: 'wkleaverequest', action: 'my_leave' } %> / Check Ledger
+    <% end %>
+  </nav>
+
+  <div class="wkld-head">
+    <div class="wkld-head-left">
+      <div class="wkld-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Check Ledger</h1>
+        <div class="wkld-sub"><%= @leave_type.subject %> &middot; <%= @user.name %></div>
+      </div>
+    </div>
+
+    <div class="wkld-actions">
+      <% if admin_mode %>
+        <%= link_to({ controller: 'wkleaveadmin', action: 'balances' }, class: 'wkld-btn wkld-btn-secondary') do %>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          <span>Back to Balances</span>
+        <% end %>
+        <%= link_to({ controller: 'wkuser', action: 'show', id: @user.id }, class: 'wkld-btn wkld-btn-secondary') do %>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span><%= l(:label_employee) %></span>
+        <% end %>
+      <% else %>
+        <%= link_to({ controller: 'wkleaverequest', action: 'my_leave' }, class: 'wkld-btn wkld-btn-secondary') do %>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          <span><%= l(:label_wk_my_leave) %></span>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Top row: Leave Summary + Policy -->
+  <div class="wkld-top-grid">
+    <div class="wkld-card">
+      <div class="wkld-card-head">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="12" width="4" height="8" rx="1"/><rect x="10" y="7" width="4" height="13" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/></svg>
+        <span>Leave Summary <span class="wkld-year">(Year <%= @year %>)</span></span>
+      </div>
+      <div class="wkld-card-body">
+        <div class="wkld-metrics">
+          <div class="wkld-metric">
+            <div class="wkld-metric-label"><%= l(:label_wk_entitled) %></div>
+            <div class="wkld-metric-val"><%= entitled %></div>
+          </div>
+          <div class="wkld-metric">
+            <div class="wkld-metric-label"><%= l(:label_wk_used) %></div>
+            <div class="wkld-metric-val"><%= used %></div>
+          </div>
+          <div class="wkld-metric">
+            <div class="wkld-metric-label"><%= l(:label_wk_adjusted) %></div>
+            <div class="wkld-metric-val"><%= adjusted %></div>
+          </div>
+          <div class="wkld-metric">
+            <div class="wkld-metric-label"><%= l(:label_wk_carried_over_or_expired) %></div>
+            <div class="wkld-metric-val"><%= carried %></div>
+          </div>
+          <div class="wkld-metric">
+            <div class="wkld-metric-label"><%= l(:label_wk_pending) %></div>
+            <div class="wkld-metric-val"><%= pending %></div>
+          </div>
+          <div class="wkld-metric wkld-metric--avail">
+            <div class="wkld-metric-label"><%= l(:label_wk_available) %></div>
+            <div class="wkld-metric-val"><%= available %></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wkld-card">
+      <div class="wkld-card-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span><%= l(:label_wk_policy) %></span>
+      </div>
+      <div class="wkld-card-body">
+        <div class="wkld-policy-box"><%= @policy.present? ? @policy.name : l(:label_wk_no_policy) %></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom row: Ledger + optional Adjust Balance (admin only) -->
+  <div class="wkld-bot-grid">
+    <div class="wkld-card">
+      <div class="wkld-card-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span><%= l(:label_wk_ledger) %></span>
+      </div>
+      <% if @ledger.any? %>
+        <div class="wkld-table-wrap">
+          <table class="wkld-table">
+            <thead>
+              <tr>
+                <th scope="col" style="width:120px;"><%= l(:label_wk_date) %></th>
+                <th scope="col" style="width:170px;"><%= l(:label_wk_type) %></th>
+                <th scope="col" style="width:90px;"><%= l(:label_wk_days) %></th>
+                <th scope="col"><%= l(:label_wk_note) %></th>
+                <th scope="col" style="width:160px;"><%= l(:label_wk_by) %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @ledger.each do |row| %>
+                <% dval = row[:days].to_f %>
+                <tr>
+                  <td style="white-space:nowrap;"><%= row[:date].strftime('%d/%m/%Y') %></td>
+                  <td><%= row[:type] %></td>
+                  <td class="<%= dval >= 0 ? 'wkld-days-pos' : 'wkld-days-neg' %>"><%= dval > 0 ? "+#{dval.round(2)}" : dval.round(2) %></td>
+                  <td><%= row[:note] %></td>
+                  <td><%= row[:by] %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="wkld-card-body">
+          <div class="wkld-empty">
+            <span class="wkld-empty-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </span>
+            <div class="wkld-empty-title">No ledger entries found</div>
+            <div class="wkld-empty-sub">There are no transactions for <%= @leave_type.subject %> in year <%= @year %>.</div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <% if can_adjust %>
+      <div class="wkld-card">
+        <div class="wkld-card-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="3" x2="12" y2="21"/><path d="M5 7h14"/><path d="M3 14l3-7 3 7a3 3 0 0 1-6 0z"/><path d="M15 14l3-7 3 7a3 3 0 0 1-6 0z"/></svg>
+          <span><%= l(:label_wk_adjust_balance) %></span>
+        </div>
+        <div class="wkld-card-body">
+          <%= form_tag({ controller: 'wkleaveadmin', action: 'balance_adjust' }, :method => :post, :id => 'wkld-adjust-form') do %>
+            <%= hidden_field_tag 'employee_id', @user.id %>
+            <div class="wkld-form-grid">
+              <div class="wkld-field">
+                <label for="wkld_leave_type_id"><%= l(:label_leave_type) %><span class="wkld-req">*</span></label>
+                <%= select_tag 'leave_type_id', options_for_select(@leave_types, @leave_type.id), :id => 'wkld_leave_type_id', :required => true %>
+              </div>
+              <div class="wkld-field">
+                <label for="wkld_kind"><%= l(:label_wk_type) %><span class="wkld-req">*</span></label>
+                <%= select_tag 'kind', options_for_select([[l(:label_wk_adjustment), 'adjustment'], [l(:label_wk_opening_balance), 'opening']], 'adjustment'), :id => 'wkld_kind', :required => true %>
+              </div>
+              <div class="wkld-field">
+                <label for="wkld_amount"><%= l(:label_wk_days) %><span class="wkld-req">*</span></label>
+                <%= number_field_tag 'amount', nil, :id => 'wkld_amount', :step => '0.01', :required => true %>
+              </div>
+              <div class="wkld-field">
+                <label for="wkld_date"><%= l(:label_date) %><span class="wkld-req">*</span></label>
+                <%= date_field_tag 'date', Date.current, :id => 'wkld_date', :required => true %>
+              </div>
+              <div class="wkld-field wkld-span-2">
+                <label for="wkld_reason"><%= l(:label_wk_reason) %><span class="wkld-req">*</span></label>
+                <%= text_area_tag 'reason', nil, :id => 'wkld_reason', :rows => 3, :placeholder => 'Enter reason for adjustment...', :required => true %>
+              </div>
+            </div>
+            <div class="wkld-form-actions">
+              <button type="submit" class="wkld-btn wkld-btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><%= l(:label_wk_adjust_balance) %></span>
+              </button>
+              <button type="reset" class="wkld-btn wkld-btn-secondary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <span><%= l(:button_clear) %></span>
+              </button>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

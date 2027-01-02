@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="<%= current_language %>" dir="<%= l(:direction) %>">
+<head>
+<meta charset="utf-8" />
+<title><%= html_title %></title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<%= csrf_meta_tag %>
+<%= stylesheet_link_tag 'jquery/jquery-ui-1.13.2', 'application', 'dropdown', :media => 'all' %>
+<%= stylesheet_link_tag 'legacy-icons-compat' %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => 'erpmine' %>
+<%= javascript_importmap_tags %>
+<%= javascript_heads %>
+<%= heads_for_i18n %>
+<%= javascript_include_tag 'index', 'wkstatus', 'wk_data_actions', :plugin => 'erpmine' %>
+<%= yield :header_tags -%>
+<style>
+  html, body {
+    background: #f8fafc !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  #wrapper, #main, #content {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #f8fafc !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 auto !important;
+  }
+  #content {
+    padding: 14px 18px 18px !important;
+    box-sizing: border-box !important;
+  }
+  /* Avoid duplicate page heading directly beneath the modal header bar */
+  #content > h2:first-child,
+  #content > .flash + h2,
+  .rhr-breadcrumbs, .wkle-heading, .wkoe-heading, .wkce-heading,
+  .wkrfqe-heading, .wkpe-heading, .wkoe-order-heading, .wkinv-form-heading,
+  .wkedit-head, .erpmine-toolbar-btn {
+    display: none !important;
+  }
+</style>
+</head>
+<body class="<%= body_css_classes %> wk-modal-body" data-text-formatting="<%= Setting.text_formatting %>">
+  <div id="wrapper">
+    <div id="main" class="nosidebar">
+      <div id="content">
+        <%= render_flash_messages %>
+        <%= yield %>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function() {
+      // Keep multi-step GET forms and in-modal nav chromeless
+      var forms = document.querySelectorAll('form');
+      for (var i = 0; i < forms.length; i++) {
+        var f = forms[i];
+        var method = (f.getAttribute('method') || 'get').toLowerCase();
+        if (method === 'get' && !f.querySelector('input[name="wk_modal"]')) {
+          var h = document.createElement('input');
+          h.type = 'hidden';
+          h.name = 'wk_modal';
+          h.value = '1';
+          f.appendChild(h);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

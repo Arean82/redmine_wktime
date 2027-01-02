@@ -1,61 +1,638 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%
+  can_decide = true
+  leave_types = @approval_entries.map { |e| e.respond_to?(:leave_type_name) ? e.leave_type_name.to_s : (e.leave_type&.subject.to_s rescue '') }.reject(&:blank?).uniq.sort
+%>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkleaverequest/sub_tabs", locals: { active: :approvals } %>
 
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_approvals) %></h1></div>
-  <div class="rhr-actions">
-    <%= link_to url_for(controller: 'wkleaverequest', action: 'delegations'), class: 'rhr-btn' do %><%= rhr_icon(:user) %><span><%= l(:label_wk_leave_delegations) %></span><% end %>
+<style>
+  .wkap-wrap {
+    margin: 6px 0 32px;
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkap-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 0 0 16px;
+  }
+  .wkap-head-left { display: flex; align-items: center; gap: 14px; }
+  .wkap-head-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkap-head-icon svg { width: 24px; height: 24px; }
+  .wkap-head h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 25px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+    line-height: 1.15;
+  }
+  .wkap-sub { margin: 3px 0 0; font-size: 13px; color: var(--rhr-text-muted, #556070); }
+  .wkap-tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    margin: 0 0 -1px;
+    position: relative;
+    z-index: 2;
+  }
+  button.wkap-tab {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px;
+    height: 42px;
+    padding: 0 18px !important;
+    margin: 0 !important;
+    border: 1px solid var(--rhr-border, #d9dee6) !important;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6) !important;
+    border-radius: 10px 10px 0 0 !important;
+    background: var(--rhr-surface-2, #f0f2f5) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button.wkap-tab.is-active {
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-primary, #2f4fbf) !important;
+    border-bottom: 2px solid var(--rhr-primary, #2f4fbf) !important;
+  }
+  .wkap-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 0 12px 12px 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(15, 23, 42, 0.05));
+    overflow: hidden;
+  }
+  .wkap-panel { display: none; }
+  .wkap-panel.is-active { display: block; }
+  .wkap-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    background: var(--rhr-surface, #fff);
+  }
+  .wkap-search-wrap {
+    position: relative;
+    flex: 1 1 210px;
+    min-width: 180px;
+    max-width: 260px;
+  }
+  .wkap-search-wrap svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 15px;
+    color: var(--rhr-text-muted, #556070);
+    pointer-events: none;
+  }
+  .wkap-search-wrap input {
+    width: 100%;
+    box-sizing: border-box;
+    height: 36px;
+    padding: 0 10px 0 32px;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd);
+    border-radius: 7px;
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-size: 13px;
+  }
+  .wkap-fchip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd);
+    border-radius: 7px;
+    background: var(--rhr-surface, #fff);
+    font-size: 13px;
+    box-sizing: border-box;
+  }
+  .wkap-fchip-lbl {
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    white-space: nowrap;
+  }
+  .wkap-fchip select,
+  .wkap-fchip input[type="date"] {
+    border: 0;
+    background: transparent;
+    color: var(--rhr-text, #1b2230);
+    font-size: 13px;
+    padding: 0 2px;
+    height: 30px;
+    outline: none;
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+  }
+  button.wkap-fbtn,
+  button.wkap-fbtn-clear {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 18px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button.wkap-fbtn {
+    border: 1px solid var(--rhr-primary, #2f4fbf) !important;
+    background: var(--rhr-primary, #2f4fbf) !important;
+    background-color: var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-on-primary, #fff) !important;
+  }
+  button.wkap-fbtn:hover {
+    border-color: var(--rhr-primary-hover, #243f9e) !important;
+    background: var(--rhr-primary-hover, #243f9e) !important;
+    background-color: var(--rhr-primary-hover, #243f9e) !important;
+  }
+  button.wkap-fbtn-clear {
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  button.wkap-fbtn-clear:hover { background: var(--rhr-surface-hover, #eef1f6) !important; }
+  .wkap-table-wrap { overflow-x: auto; }
+  table.wkap-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 13.5px;
+    background: var(--rhr-surface, #fff);
+    min-width: 920px;
+  }
+  table.wkap-table thead th {
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-text, #1b2230);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.wkap-table tbody td {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    color: var(--rhr-text, #1b2230);
+    vertical-align: middle;
+  }
+  table.wkap-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkap-table tbody tr:hover td { background: var(--rhr-surface-hover, #eef1f6); }
+  .wkap-emp { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
+  .wkap-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: hsl(var(--wkap-hue, 220), 65%, 88%);
+    color: hsl(var(--wkap-hue, 220), 55%, 28%);
+    font-size: 11.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkap-req-cell { display: flex; align-items: flex-start; gap: 9px; }
+  .wkap-req-cell svg { width: 17px; height: 17px; color: var(--rhr-primary, #2f4fbf); flex-shrink: 0; margin-top: 2px; }
+  .wkap-req-main { font-weight: 600; color: var(--rhr-text, #1b2230); }
+  .wkap-req-sub { font-size: 12px; color: var(--rhr-text-muted, #556070); margin-top: 2px; }
+  .wkap-date-link { color: var(--rhr-text, #1b2230); text-decoration: none; font-weight: 600; white-space: nowrap; }
+  .wkap-date-link:hover { color: var(--rhr-primary, #2f4fbf); text-decoration: underline; }
+  .wkap-pills { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
+  .wkap-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wkap-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .wkap-pill--info { background: var(--rhr-info-bg, #e3eefc); color: var(--rhr-info-fg, #1f4f8f); }
+  .wkap-pill--danger { background: var(--rhr-danger-bg, #fbe5e5); color: var(--rhr-danger-fg, #a12222); }
+  .wkap-pill--success { background: var(--rhr-success-bg, #e3f4ea); color: var(--rhr-success-fg, #17663a); }
+  .wkap-action-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+  .wkap-comment {
+    width: 175px;
+    max-width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd);
+    border-radius: 6px;
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-size: 12.5px;
+    box-sizing: border-box;
+  }
+  button.wkap-btn-app,
+  button.wkap-btn-rej {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px;
+    height: 32px !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button.wkap-btn-app {
+    background: var(--rhr-success-bg, #e3f4ea) !important;
+    background-color: var(--rhr-success-bg, #e3f4ea) !important;
+    border: 1px solid #86efac !important;
+    color: var(--rhr-success-fg, #17663a) !important;
+  }
+  button.wkap-btn-app:hover { filter: brightness(0.96); }
+  button.wkap-btn-rej {
+    background: var(--rhr-danger-bg, #fbe5e5) !important;
+    background-color: var(--rhr-danger-bg, #fbe5e5) !important;
+    border: 1px solid #fca5a5 !important;
+    color: var(--rhr-danger-fg, #a12222) !important;
+  }
+  button.wkap-btn-rej:hover { filter: brightness(0.96); }
+  .wkap-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-top: 1px solid var(--rhr-border, #d9dee6);
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wkap-footer-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .wkap-pager { display: inline-flex; align-items: center; gap: 5px; }
+  button.wkap-pg {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px !important;
+    margin: 0 !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--rhr-border, #d9dee6) !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    cursor: pointer;
+  }
+  button.wkap-pg.is-active {
+    background: var(--rhr-primary, #2f4fbf) !important;
+    background-color: var(--rhr-primary, #2f4fbf) !important;
+    border-color: var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-on-primary, #fff) !important;
+  }
+  button.wkap-pg:disabled { opacity: 0.45; cursor: default; }
+  .wkap-per-page { display: inline-flex; align-items: center; gap: 7px; }
+  .wkap-per-page select {
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd);
+    border-radius: 6px;
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-size: 13px;
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+  }
+  .wkap-empty { padding: 34px 16px; text-align: center; color: var(--rhr-text-muted, #556070); font-size: 14px; }
+</style>
+
+<div class="wkap-wrap">
+  <div class="wkap-head">
+    <div class="wkap-head-left">
+      <span class="wkap-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <polyline points="9 14 11 16 15 12"/>
+        </svg>
+      </span>
+      <div>
+        <h1><%= l(:label_wk_approvals) %></h1>
+        <p class="wkap-sub">Review and take action on pending leave requests.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="wkap-tabs" role="tablist">
+    <button type="button" class="wkap-tab is-active" role="tab" aria-selected="true" data-wkap-tab="waiting">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+      <span><%= l(:label_wk_waiting_for_my_approval) %> (<%= @approval_entries.size %>)</span>
+    </button>
+    <button type="button" class="wkap-tab" role="tab" aria-selected="false" data-wkap-tab="recent">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="9 12 11 14 15 10"/></svg>
+      <span><%= l(:label_wk_my_recent_decisions) %></span>
+    </button>
+  </div>
+
+  <div class="wkap-card">
+    <div id="wkap-panel-waiting" class="wkap-panel is-active">
+      <div class="wkap-filter-bar">
+        <div class="wkap-search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="wkap-q" placeholder="Search by employee, request..." aria-label="Search approvals">
+        </div>
+        <div class="wkap-fchip">
+          <span class="wkap-fchip-lbl">Type:</span>
+          <select id="wkap-type" aria-label="Filter by type">
+            <option value="">All</option>
+            <% leave_types.each do |lt| %><option value="<%= lt.downcase %>"><%= lt %></option><% end %>
+          </select>
+        </div>
+        <div class="wkap-fchip">
+          <span class="wkap-fchip-lbl">Status:</span>
+          <select id="wkap-status" aria-label="Filter by status">
+            <option value="">All</option>
+            <option value="overdue">Overdue</option>
+            <option value="leave">Leave Request</option>
+          </select>
+        </div>
+        <div class="wkap-fchip">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span class="wkap-fchip-lbl">Requested on:</span>
+          <input type="date" id="wkap-from" aria-label="Requested from">
+        </div>
+        <span style="color:var(--rhr-text-muted, #556070);">&ndash;</span>
+        <div class="wkap-fchip">
+          <input type="date" id="wkap-to" aria-label="Requested to">
+        </div>
+        <button type="button" id="wkap-apply" class="wkap-fbtn"><%= l(:button_apply) %></button>
+        <button type="button" id="wkap-clear" class="wkap-fbtn-clear"><%= l(:button_clear) %></button>
+      </div>
+
+      <% if @approval_entries.present? %>
+        <div class="wkap-table-wrap">
+          <table class="wkap-table">
+            <thead>
+              <tr>
+                <th scope="col" style="width:36px;"><input type="checkbox" id="wkap-check-all" aria-label="Select all"></th>
+                <th scope="col"><%= l(:label_employee) %></th>
+                <th scope="col">Request details</th>
+                <th scope="col" style="width:125px;">Requested on</th>
+                <th scope="col" style="width:190px;"><%= l(:field_status) %></th>
+                <th scope="col" style="width:195px;"><%= l(:label_wk_comment) %></th>
+                <th scope="col" style="width:200px;"><%= l(:label_wk_actions) %></th>
+              </tr>
+            </thead>
+            <tbody id="wkap-tbody">
+              <% @approval_entries.each do |entry| %>
+                <% info = @approval_steps[entry.id] || {} %>
+                <% due = info[:due_at] %>
+                <% overdue = due.present? && due < Time.current %>
+                <% clash = leave_conflict_hours(entry) %>
+                <% parts = entry.user_name.to_s.split(' ') %>
+                <% initials = parts.first(2).map { |x| x[0].to_s.upcase }.join %>
+                <% hue = (entry.user_id.to_i * 59) % 360 %>
+                <% ltype = (entry.respond_to?(:leave_type_name) ? entry.leave_type_name.to_s : (entry.leave_type&.subject.to_s rescue '')).downcase %>
+                <% req_iso = entry.startDate.present? ? entry.startDate.strftime('%Y-%m-%d') : '' %>
+                <% form_id = "wkap-form-#{entry.id}" %>
+                <tr class="wkap-row"
+                    data-search="<%= "#{entry.user_name} #{ltype} #{entry.startDate&.strftime('%m/%d/%Y')}".downcase %>"
+                    data-type="<%= ltype %>"
+                    data-status="<%= overdue ? 'overdue' : 'leave' %>"
+                    data-date="<%= req_iso %>">
+                  <td><input type="checkbox" class="wkap-row-chk" value="<%= entry.id %>" aria-label="Select <%= entry.user_name %>"></td>
+                  <td>
+                    <div class="wkap-emp">
+                      <span class="wkap-avatar" style="--wkap-hue:<%= hue %>;" aria-hidden="true"><%= initials %></span>
+                      <span><%= entry.user_name %></span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="wkap-req-cell">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                      <div>
+                        <div class="wkap-req-main">
+                          <%= wk_leave_type_chip_for(entry) %> &middot; <%= wk_leave_days_text(entry) %> <%= l(:label_wk_days) %><% if info[:step].present? %> &middot; <%= l(:label_wk_step) %> <%= info[:step] %><% end %>
+                        </div>
+                        <% if due.present? || clash > 0 %>
+                          <div class="wkap-req-sub">
+                            <% if due.present? %><%= l(:label_wk_due) %> <%= due.strftime('%m/%d/%Y %I:%M %p') %><% end %>
+                            <% if due.present? && clash > 0 %> &middot; <% end %>
+                            <% if clash > 0 %><%= l(:label_wk_already_booked, :hours => clash) %><% end %>
+                          </div>
+                        <% end %>
+                      </div>
+                    </div>
+                  </td>
+                  <td><%= link_to entry.startDate.strftime('%m/%d/%Y'), { controller: 'wkleaverequest', action: 'show', id: entry.id }, class: 'wkap-date-link' %></td>
+                  <td>
+                    <span class="wkap-pills">
+                      <% if overdue %><span class="wkap-pill wkap-pill--danger"><%= l(:label_wk_overdue) %></span><% end %>
+                      <span class="wkap-pill wkap-pill--info"><%= l(:label_leave_request) %></span>
+                    </span>
+                  </td>
+                  <td>
+                    <% if can_decide %>
+                      <%= form_tag({ controller: 'wkleaverequest', action: 'approval_decide', id: entry.id }, method: :post, id: form_id, style: 'margin:0;') do %>
+                        <%= text_field_tag 'comment', nil, id: "comment_#{entry.id}", class: 'wkap-comment', placeholder: 'Add a comment...', maxlength: 2000 %>
+                      <% end %>
+                    <% else %>
+                      <span style="color:var(--rhr-text-muted, #556070);">&mdash;</span>
+                    <% end %>
+                  </td>
+                  <td>
+                    <% if can_decide %>
+                      <div style="display:inline-flex;align-items:center;gap:7px;">
+                        <button type="submit" form="<%= form_id %>" name="decision" value="approve" class="wkap-btn-app">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                          <span><%= l(:button_wk_approve) %></span>
+                        </button>
+                        <button type="submit" form="<%= form_id %>" name="decision" value="reject" class="wkap-btn-rej">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                          <span><%= l(:button_wk_reject) %></span>
+                        </button>
+                      </div>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+              <tr id="wkap-empty-filter" style="display:none;"><td colspan="7" class="wkap-empty"><%= l(:label_no_data) %></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="wkap-footer">
+          <div id="wkap-showing">Showing 0 of 0</div>
+          <div class="wkap-footer-right">
+            <div class="wkap-pager" id="wkap-pager"></div>
+            <div class="wkap-per-page">
+              <label for="wkap-per-page">Rows per page:</label>
+              <select id="wkap-per-page">
+                <option value="5" selected>5</option>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      <% else %>
+        <div class="wkap-empty"><%= l(:label_wk_no_pending_approvals) %></div>
+      <% end %>
+    </div>
+
+    <div id="wkap-panel-recent" class="wkap-panel">
+      <% if @recent_decisions.any? %>
+        <div class="wkap-table-wrap">
+          <table class="wkap-table" style="min-width:560px;">
+            <thead>
+              <tr>
+                <th scope="col"><%= l(:label_employee) %></th>
+                <th scope="col" style="width:160px;">Request date</th>
+                <th scope="col" style="width:140px;">Decision</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @recent_decisions.each do |d| %>
+                <% req = d.approval&.leave_req %>
+                <% name = req&.user&.name.to_s %>
+                <% parts = name.split(' ') %>
+                <% initials = parts.first(2).map { |x| x[0].to_s.upcase }.join %>
+                <% hue = (req&.user_id.to_i * 59) % 360 %>
+                <tr>
+                  <td>
+                    <div class="wkap-emp">
+                      <span class="wkap-avatar" style="--wkap-hue:<%= hue %>;" aria-hidden="true"><%= initials %></span>
+                      <span><%= name.presence || '—' %></span>
+                    </div>
+                  </td>
+                  <td><%= req.present? ? link_to(req.startDate.strftime('%m/%d/%Y'), { controller: 'wkleaverequest', action: 'show', id: req.id }, class: 'wkap-date-link') : '—' %></td>
+                  <td><span class="wkap-pill wkap-pill--<%= d.decision == 'A' ? 'success' : 'danger' %>"><%= d.decision == 'A' ? l(:button_wk_approve) : l(:button_wk_reject) %></span></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="wkap-empty"><%= l(:label_wk_no_recent_decisions) %></div>
+      <% end %>
+    </div>
   </div>
 </div>
 
-<section class="rhr-card" aria-labelledby="rhr-waiting">
-  <h2 id="rhr-waiting"><%= l(:label_wk_waiting_for_my_approval) %> (<%= @approval_entries.size %>)</h2>
-  <% if @approval_entries.present? %>
-    <% @approval_entries.each do |entry| %>
-      <% info = @approval_steps[entry.id] || {} %>
-      <% due = info[:due_at] %>
-      <% overdue = due.present? && due < Time.current %>
-      <article class="rhr-card" style="box-shadow:none" aria-label="<%= entry.user_name %>">
-        <div class="rhr-card-head">
-          <h3 style="margin:0"><%= entry.user_name %> &middot; <%= link_to entry.startDate.strftime('%m/%d/%Y'), { controller: 'wkleaverequest', action: 'show', id: entry.id } %></h3>
-          <span><% if overdue %><span class="rhr-pill rhr-pill--danger"><%= l(:label_wk_overdue) %></span> <% end %><span class="rhr-pill rhr-pill--info"><%= l(:label_leave_request) %></span></span>
-        </div>
-        <p class="rhr-small">
-          <%= wk_leave_type_chip_for(entry) %> &middot; <%= wk_leave_days_text(entry) %> <%= l(:label_wk_days) %><% if info[:step].present? %> &middot; <%= l(:label_wk_step) %> <%= info[:step] %><% end %><% if due.present? %> &middot; <%= l(:label_wk_due) %> <%= due.strftime('%m/%d/%Y %I:%M %p') %><% end %>
-          <% clash = leave_conflict_hours(entry) %>
-          <% if clash > 0 %> &middot; <%= l(:label_wk_already_booked, :hours => clash) %><% end %>
-        </p>
-        <% if validateERPPermission('A_ATTEND') %>
-          <%= form_tag({ controller: 'wkleaverequest', action: 'approval_decide', id: entry.id }, method: :post, class: 'rhr-form', style: 'margin-top:12px') do %>
-            <div class="rhr-field"><label for="comment_<%= entry.id %>"><%= l(:label_wk_comment) %></label>
-              <%= text_area_tag 'comment', nil, id: "comment_#{entry.id}", rows: 2, maxlength: 2000 %>
-              <div class="rhr-hint"><%= l(:label_wk_comment_required_on_reject) %></div></div>
-            <div class="rhr-form-actions">
-              <button type="submit" name="decision" value="approve" class="rhr-btn rhr-btn--primary"><%= rhr_icon(:check) %><span><%= l(:button_wk_approve) %></span></button>
-              <button type="submit" name="decision" value="reject" class="rhr-btn rhr-btn--danger"><%= rhr_icon(:close) %><span><%= l(:button_wk_reject) %></span></button>
-            </div>
-          <% end %>
-        <% end %>
-      </article>
-    <% end %>
-  <% else %>
-    <p class="nodata"><%= l(:label_wk_no_pending_approvals) %></p>
-  <% end %>
-</section>
+<script>
+(function() {
+  var tabs = document.querySelectorAll('[data-wkap-tab]');
+  tabs.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var target = btn.getAttribute('data-wkap-tab');
+      tabs.forEach(function(b) {
+        var active = (b === btn);
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.getElementById('wkap-panel-waiting').classList.toggle('is-active', target === 'waiting');
+      document.getElementById('wkap-panel-recent').classList.toggle('is-active', target === 'recent');
+    });
+  });
 
-<section class="rhr-card" aria-labelledby="rhr-recent">
-  <h2 id="rhr-recent"><%= l(:label_wk_my_recent_decisions) %></h2>
-  <% if @recent_decisions.any? %>
-    <ul class="rhr-list">
-      <% @recent_decisions.each do |d| %>
-        <% req = d.approval&.leave_req %>
-        <li>
-          <span><%= req&.user&.name %> &middot; <%= req.present? ? link_to(req.startDate.strftime('%m/%d/%Y'), { controller: 'wkleaverequest', action: 'show', id: req.id }) : '—' %></span>
-          <span class="rhr-pill rhr-pill--<%= d.decision == 'A' ? 'success' : 'danger' %>"><%= d.decision == 'A' ? l(:button_wk_approve) : l(:button_wk_reject) %></span>
-        </li>
-      <% end %>
-    </ul>
-  <% else %>
-    <p class="nodata"><%= l(:label_wk_no_recent_decisions) %></p>
-  <% end %>
-</section>
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#wkap-tbody .wkap-row'));
+  if (!rows.length) return;
+  var qEl = document.getElementById('wkap-q');
+  var typeEl = document.getElementById('wkap-type');
+  var statusEl = document.getElementById('wkap-status');
+  var fromEl = document.getElementById('wkap-from');
+  var toEl = document.getElementById('wkap-to');
+  var perEl = document.getElementById('wkap-per-page');
+  var pagerEl = document.getElementById('wkap-pager');
+  var showEl = document.getElementById('wkap-showing');
+  var emptyRow = document.getElementById('wkap-empty-filter');
+  var chkAll = document.getElementById('wkap-check-all');
+  var page = 1;
+
+  function filteredRows() {
+    var q = (qEl.value || '').trim().toLowerCase();
+    var tp = (typeEl.value || '').toLowerCase();
+    var st = (statusEl.value || '').toLowerCase();
+    var fr = fromEl.value || '';
+    var to = toEl.value || '';
+    return rows.filter(function(r) {
+      if (q && r.getAttribute('data-search').indexOf(q) === -1) return false;
+      if (tp && r.getAttribute('data-type').indexOf(tp) === -1) return false;
+      if (st && r.getAttribute('data-status') !== st) return false;
+      var d = r.getAttribute('data-date') || '';
+      if (fr && d && d < fr) return false;
+      if (to && d && d > to) return false;
+      return true;
+    });
+  }
+
+  function render() {
+    var list = filteredRows();
+    var per = parseInt(perEl.value, 10) || 5;
+    var pages = Math.max(1, Math.ceil(list.length / per));
+    if (page > pages) page = pages;
+    var start = (page - 1) * per;
+    var end = start + per;
+    rows.forEach(function(r) { r.style.display = 'none'; });
+    list.slice(start, end).forEach(function(r) { r.style.display = ''; });
+    if (emptyRow) emptyRow.style.display = list.length ? 'none' : '';
+    showEl.textContent = list.length ? ('Showing ' + (start + 1) + ' \u2013 ' + Math.min(end, list.length) + ' of ' + list.length) : 'Showing 0 of 0';
+
+    pagerEl.innerHTML = '';
+    function addBtn(label, targetPage, disabled, active) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'wkap-pg' + (active ? ' is-active' : '');
+      b.textContent = label;
+      b.disabled = disabled;
+      b.addEventListener('click', function() { page = targetPage; render(); });
+      pagerEl.appendChild(b);
+    }
+    addBtn('\u2039', Math.max(1, page - 1), page <= 1, false);
+    for (var i = 1; i <= pages; i++) addBtn(String(i), i, false, i === page);
+    addBtn('\u203a', Math.min(pages, page + 1), page >= pages, false);
+  }
+
+  document.getElementById('wkap-apply').addEventListener('click', function() { page = 1; render(); });
+  document.getElementById('wkap-clear').addEventListener('click', function() {
+    qEl.value = ''; typeEl.value = ''; statusEl.value = ''; fromEl.value = ''; toEl.value = ''; page = 1; render();
+  });
+  perEl.addEventListener('change', function() { page = 1; render(); });
+  if (chkAll) {
+    chkAll.addEventListener('change', function() {
+      document.querySelectorAll('.wkap-row-chk').forEach(function(c) { c.checked = chkAll.checked; });
+    });
+  }
+  render();
+})();
+</script>

@@ -1,5 +1,7 @@
 $(function(){
-  getGeoLocation();
+  if($('#wk-loc-map-picker').length === 0){
+    getGeoLocation();
+  }
 });
 
 function getGeoLocation(){
@@ -13,17 +15,23 @@ function getGeoLocation(){
 }
 
 function success(position) {
-  myLongitude = position.coords.longitude;
-  myLatitude = position.coords.latitude;
+  window.myLongitude = position.coords.longitude;
+  window.myLatitude = position.coords.latitude;
+  if($('#wk-loc-map-picker').length > 0){ return; }
   if($('#mapContainer').length > 0){
-    if(!show_on_map) showMap(myLongitude, myLatitude);
-    $('#longitude').val(myLongitude);
-    $('#latitude').val(myLatitude);
+    if(typeof show_on_map !== 'undefined' && !show_on_map && typeof showMap === 'function'){
+      showMap(window.myLongitude, window.myLatitude);
+    }
+    if(!$('#longitude').val() && !$('#latitude').val()){
+      $('#longitude').val(window.myLongitude);
+      $('#latitude').val(window.myLatitude);
+    }
   }
 }
 
 function error(err) {
   if(err) console.log(err);
+  if($('#wk-loc-map-picker').length > 0){ return; }
   if($('#mapContainer').length > 0 && typeof showMap === 'function'){
     showMap(0, 0);
   }

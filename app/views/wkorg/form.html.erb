@@ -1,21 +1,30 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<% org_slug = WkorgController::TYPES[@enum_type] || 'departments' %>
+<% org_base = "/wkorg/#{org_slug}" %>
 <div class="rhr-topbar">
   <div><h1><%= l(:label_wk_organization) %></h1></div>
-  <div class="rhr-actions"><%= link_to l(:button_cancel), { controller: 'wkorg', action: 'index', type: @enum_type }, class: 'rhr-btn rhr-btn--ghost' %></div>
+  <div class="rhr-actions"><%= link_to l(:button_cancel), org_base, class: 'rhr-btn rhr-btn--ghost' %></div>
 </div>
 <%= render partial: 'wkorg/tabs' %>
-<%= form_tag({ controller: 'wkorg', action: 'save', type: @enum_type, id: @entry.persisted? ? @entry.id : nil }, :method => :post, class: 'rhr-form') do %>
+<%= form_tag(@entry.persisted? ? "#{org_base}/#{@entry.id}" : org_base, :method => :post, class: 'rhr-form') do %>
   <fieldset class="rhr-fieldset">
     <legend><%= l(@enum_type == 'DP' ? :label_wk_department : @enum_type == 'PS' ? :label_wk_position : @enum_type == 'JG' ? :label_wk_job_grade : @enum_type == 'CC' ? :label_wk_cost_center : :label_wk_skill) %></legend>
+    <% if @enum_type == 'DP' %>
+      <% parent_dept_id = @entry.department_id.presence || params[:department_id].presence %>
+      <% parent_dept = parent_dept_id.present? ? (@departments || []).find { |d| d.id.to_s == parent_dept_id.to_s } : nil %>
+      <% if parent_dept.present? %>
+        <div class="rhr-alert rhr-alert--info" style="margin-bottom:12px;">Under department: <strong><%= parent_dept.name %></strong></div>
+      <% end %>
+    <% end %>
     <div class="rhr-fields">
       <div class="rhr-field">
         <label for="entry_name"><%= @enum_type == 'PS' ? l(:label_wk_title) : l(:label_wk_name) %></label>
-        <%= text_field_tag 'entry[name]', @entry.name, :id => 'entry_name', :required => true, :maxlength => 150 %>
+        <%= text_field_tag 'entry[name]', @entry.name, :id => 'entry_name', :required => !@entry.persisted?, :readonly => @entry.persisted?, :maxlength => 150 %>
       </div>
       <div class="rhr-field">
         <label for="entry_code"><%= l(:label_wk_code) %></label>
-        <%= text_field_tag 'entry[code]', @entry.code, :id => 'entry_code', :required => true, :maxlength => 30 %>
+        <%= text_field_tag 'entry[code]', @entry.code, :id => 'entry_code', :required => !@entry.persisted?, :readonly => @entry.persisted?, :maxlength => 30 %>
       </div>
       <% if @enum_type == 'DP' %>
         <div class="rhr-field">
@@ -61,6 +70,6 @@
   </fieldset>
   <div class="rhr-form-actions">
     <%= button_tag @entry.persisted? ? l(:button_save) : l(:label_wk_create), :class => 'rhr-btn rhr-btn--primary', :name => nil %>
-    <%= link_to l(:button_cancel), { controller: 'wkorg', action: 'index', type: @enum_type }, class: 'rhr-btn rhr-btn--ghost' %>
+    <%= link_to l(:button_cancel), org_base, class: 'rhr-btn rhr-btn--ghost' %>
   </div>
 <% end %>

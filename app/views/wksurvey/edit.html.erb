@@ -1,5 +1,5 @@
-<%= javascript_include_tag 'survey', plugin: 'redmine_wktime' %>
-<%= stylesheet_link_tag 'wk-time', plugin: 'redmine_wktime' %>
+<%= javascript_include_tag 'survey', plugin: 'erpmine' %>
+<%= stylesheet_link_tag 'wk-time', plugin: 'erpmine' %>
 <script type="text/javascript">
 	delImg = '<%= sprite_icon("del") %>';
 	deleteQues = "<%=l(:text_are_you_sure_want_to, l(:button_delete_question)) %>";
@@ -43,9 +43,12 @@
 	current_status = @survey.status || 'N'
 %>
 <% if @isBlankSurvey %>
-	<%= title controller.newItemLabel %>
+	<% html_title controller.newItemLabel %>
+	<%= title controller.newItemLabel unless params[:wk_modal].to_s == '1' %>
 <% else %>
-	<%= title controller.editItemLabel %>
+	<% edit_heading = "#{controller.editItemLabel}: #{@survey.name}" %>
+	<% html_title edit_heading %>
+	<%= title edit_heading unless params[:wk_modal].to_s == '1' %>
 <% end %>
 
 <div class="ed-root">
@@ -97,132 +100,95 @@
 	<main class="ed-main">
 
 	<!-- ============ SETTINGS BLOCK ============ -->
-	<section class="ed-settings" id="ed-settings">
-		<div class="ed-block-head" data-wk-action="toggle-collapse">
-			<h2><%= controller.ItemLabel %></h2>
-			<svg class="ed-twirl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
-		</div>
-		<div class="ed-settings-body">
-
-			<!-- NAME -->
-			<div class="ed-prop">
-				<div class="ed-prop-key">
-					<svg class="ed-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-					<%= l(:label_survey_name) %> <span class="ed-req">*</span>
-				</div>
-				<div class="ed-prop-val">
-					<%= f.text_field :name, disabled: isDisable, size: 40, maxlength: 100, required: true, class: 'ed-input ed-w-lg', id: 'wksurvey_name' %>
-				</div>
+	<section class="ed-settings ed-settings-compact" id="ed-settings">
+		<div class="ed-settings-body ed-settings-grid-body">
+			<!-- Row 1: Name * full width -->
+			<div class="ed-row-full">
+				<label for="wksurvey_name" class="ed-lbl-inline"><%= l(:label_survey_name) %> <span class="ed-req">*</span></label>
+				<%= f.text_field :name, disabled: isDisable, maxlength: 100, required: true, class: 'ed-input ed-input-full', id: 'wksurvey_name' %>
 			</div>
 
-			<!-- STATUS -->
-			<div class="ed-prop">
-				<div class="ed-prop-key">
-					<svg class="ed-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
-					<%= l(:field_status) %>
-				</div>
-				<div class="ed-prop-val">
+			<!-- Row 2: Status | Survey for | User Group -->
+			<div class="ed-row-3">
+				<div class="ed-inline-field">
+					<label for="survey_status" class="ed-lbl-inline"><%= l(:field_status) %></label>
 					<%= f.select :status, options_for_select(getSurveyStatus.drop(1), @survey.status), {}, { id: 'survey_status', class: 'ed-select' } %>
 				</div>
-			</div>
-
-			<!-- SURVEY FOR -->
-			<div class="ed-prop">
-				<div class="ed-prop-key">
-					<svg class="ed-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6"/></svg>
-					<%= controller.surveyForLabel %>
+				<div class="ed-inline-field ed-inline-field--for">
+					<label for="survey_for" class="ed-lbl-inline"><%= controller.surveyForLabel %></label>
+					<div class="ed-for-ctrls">
+						<%= f.select :survey_for_type, options_for_select(@survey_options, survey_for), {}, { disabled: isDisable, id: 'survey_for', class: 'ed-select' } %>
+						<%= f.text_field :survey_for_id, value: survey_for_id, id: 'survey_for_id', disabled: isDisable, size: 3, maxlength: 30, class: 'ed-input ed-w-sm', placeholder: 'ID' %>
+						<span id="SurveyFor" class="ed-hint"></span>
+						<%= hidden_field_tag 'IsSurveyForValid', false %>
+					</div>
 				</div>
-				<div class="ed-prop-val">
-					<%= f.select :survey_for_type, options_for_select(@survey_options, survey_for), {}, { disabled: isDisable, id: 'survey_for', class: 'ed-select' } %>
-					<%= f.text_field :survey_for_id, value: survey_for_id, id: 'survey_for_id', disabled: isDisable, size: 3, maxlength: 30, class: 'ed-input ed-w-sm' %>
-					<span id="SurveyFor" class="ed-hint"></span>
-					<%= hidden_field_tag 'IsSurveyForValid', false %>
-				</div>
-			</div>
-
-			<!-- USER GROUP -->
-			<div class="ed-prop">
-				<div class="ed-prop-key">
-					<svg class="ed-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/></svg>
-					<%= l(:label_user_group) %>
-				</div>
-				<div class="ed-prop-val">
+				<div class="ed-inline-field">
+					<label for="wksurvey_group_id" class="ed-lbl-inline"><%= l(:label_user_group) %></label>
 					<%= f.select :group_id, options_for_select(getUserGroup, selected: @survey.group_id), { disabled: isDisable }, { class: 'ed-select' } %>
 					<%= hidden_field_tag 'user_group', @survey.group_id %>
 				</div>
 			</div>
 
-			<!-- OPTIONS — toggle pills -->
-			<div class="ed-prop">
-				<div class="ed-prop-key">
-					<svg class="ed-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12h2M3 12h2M12 19v2M12 3v2"/></svg>
-					<%= l(:label_options) %>
+			<!-- Row 3: Options card with all 6 toggles in one horizontal strip -->
+			<div class="ed-options-card">
+				<div class="ed-options-head">
+					<svg class="ed-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1l-.4-2.5H9.6l-.4 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.5h4.8l.4-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6a7 7 0 0 0 .1-1z"/></svg>
+					<span><%= l(:label_options) %></span>
 				</div>
-				<div class="ed-prop-val">
-					<div class="ed-toggles">
-
-						<div class="ed-toggle">
-							<span class="ed-tlabel">
-								<%= l(:label_recur) %>
-								<span class="ed-tsub" id="ed-recur-sub" style="display:<%= recur ? 'block' : 'none' %>;">
-									<%= l(:label_recur_every) %>
-									<%= f.text_field :recur_every, size: 3, maxlength: 10, id: 'recur_every', disabled: isDisable, class: 'ed-input' %>
-									<%= l(:label_day_plural) %>
-									<% if @survey.try(:status) == 'O' %>
-										<a class="ed-link" href="javascript:addGrpName();"><%= l(:label_clos_curr_resp) %></a>
-									<% end %>
-								</span>
-							</span>
-							<label class="ed-switch">
-								<%= f.check_box :recur, { id: 'recur', disabled: isDisable, class: 'ed-toggle-cb', data: { target: 'ed-recur-sub' } } %>
-								<span class="ed-slider"></span>
-							</label>
-						</div>
-
-						<div class="ed-toggle">
-							<span class="ed-tlabel"><%= l(:label_review) %></span>
-							<label class="ed-switch">
-								<%= f.check_box :is_review, { id: 'review', disabled: isDisable, class: 'ed-toggle-cb' } %>
-								<span class="ed-slider"></span>
-							</label>
-						</div>
-
-						<div class="ed-toggle">
-							<span class="ed-tlabel"><%= l(:label_save_allowed) %></span>
-							<label class="ed-switch">
-								<%= f.check_box :save_allowed, { id: 'save_allowed', disabled: isDisable, class: 'ed-toggle-cb' } %>
-								<span class="ed-slider"></span>
-							</label>
-						</div>
-
-						<div class="ed-toggle">
-							<span class="ed-tlabel"><%= l(:label_hide_response) %></span>
-							<label class="ed-switch">
-								<%= f.check_box :hide_response, { id: 'hide_response', disabled: isDisable, class: 'ed-toggle-cb' } %>
-								<span class="ed-slider"></span>
-							</label>
-						</div>
-
-						<div class="ed-toggle">
-							<span class="ed-tlabel"><%= l(:label_use_points) %></span>
-							<label class="ed-switch">
-								<%= f.check_box :use_points, { id: 'use_points', disabled: isDisable, class: 'ed-toggle-cb' } %>
-								<span class="ed-slider"></span>
-							</label>
-						</div>
-
-						<div class="ed-toggle">
-							<span class="ed-tlabel"><%= l(:label_affect_billing) %></span>
-							<label class="ed-switch">
-								<%= f.check_box :affect_billing, { id: 'affect_billing', disabled: isDisable, class: 'ed-toggle-cb' } %>
-								<span class="ed-slider"></span>
-							</label>
-						</div>
-
+				<div class="ed-options-row">
+					<div class="ed-toggle-flat">
+						<span class="ed-tlabel"><%= l(:label_recur) %></span>
+						<label class="ed-switch">
+							<%= f.check_box :recur, { id: 'recur', disabled: isDisable, class: 'ed-toggle-cb', data: { target: 'ed-recur-sub' } } %>
+							<span class="ed-slider"></span>
+						</label>
+					</div>
+					<div class="ed-toggle-flat">
+						<span class="ed-tlabel"><%= l(:label_review) %></span>
+						<label class="ed-switch">
+							<%= f.check_box :is_review, { id: 'review', disabled: isDisable, class: 'ed-toggle-cb' } %>
+							<span class="ed-slider"></span>
+						</label>
+					</div>
+					<div class="ed-toggle-flat">
+						<span class="ed-tlabel"><%= l(:label_save_allowed) %></span>
+						<label class="ed-switch">
+							<%= f.check_box :save_allowed, { id: 'save_allowed', disabled: isDisable, class: 'ed-toggle-cb' } %>
+							<span class="ed-slider"></span>
+						</label>
+					</div>
+					<div class="ed-toggle-flat">
+						<span class="ed-tlabel"><%= l(:label_hide_response) %></span>
+						<label class="ed-switch">
+							<%= f.check_box :hide_response, { id: 'hide_response', disabled: isDisable, class: 'ed-toggle-cb' } %>
+							<span class="ed-slider"></span>
+						</label>
+					</div>
+					<div class="ed-toggle-flat">
+						<span class="ed-tlabel"><%= l(:label_use_points) %></span>
+						<label class="ed-switch">
+							<%= f.check_box :use_points, { id: 'use_points', disabled: isDisable, class: 'ed-toggle-cb' } %>
+							<span class="ed-slider"></span>
+						</label>
+					</div>
+					<div class="ed-toggle-flat">
+						<span class="ed-tlabel"><%= l(:label_affect_billing) %></span>
+						<label class="ed-switch">
+							<%= f.check_box :affect_billing, { id: 'affect_billing', disabled: isDisable, class: 'ed-toggle-cb' } %>
+							<span class="ed-slider"></span>
+						</label>
 					</div>
 				</div>
+				<div class="ed-recur-sub-bar" id="ed-recur-sub" style="display:<%= recur ? 'flex' : 'none' %>;">
+					<span><%= l(:label_recur_every) %></span>
+					<%= f.text_field :recur_every, size: 4, maxlength: 10, id: 'recur_every', disabled: isDisable, class: 'ed-input ed-w-sm' %>
+					<span><%= l(:label_day_plural) %></span>
+					<% if @survey.try(:status) == 'O' %>
+						<a class="ed-link" href="javascript:addGrpName();" style="margin-left:10px;"><%= l(:label_clos_curr_resp) %></a>
+					<% end %>
+				</div>
 			</div>
-
 		</div>
 	</section>
 
@@ -261,6 +227,7 @@
 
 	<!-- Footer Save bar (always visible / sticky) -->
 	<div class="ed-actions-footer">
+		<%= link_to l(:button_cancel), { controller: controller_name, action: 'index' }, class: 'ed-btn ed-btn-ghost' %>
 		<%= submit_tag l(:button_save), id: 'wksurvey_save_footer', class: 'ed-btn ed-btn-primary' %>
 		<% if @survey.status == "O" %>
 			<a class="ed-btn ed-btn-ghost" href="javascript:showConfirmationDlg();">
@@ -273,7 +240,7 @@
 <% end %>
 </div><!-- /.ed-root -->
 
-<% userGroupName = @survey.group_id.blank? ? l(:all_users_for_select) : getUserGroup.invert[@survey.group_id] + " Group" %>
+<% userGroupName = @survey.group_id.blank? ? l(:all_users_for_select) : (getUserGroup.invert[@survey.group_id].presence || l(:label_user_group)) + " Group" %>
 <div id="reminder-email-dlg" title="<%=l(:label_email_users) %>">
 	<fieldset>
 		<p> <label><%= l(:field_notes) %></label>
@@ -287,7 +254,7 @@
 			<textarea name="additional_emails" id="additional_emails" value="" style="width: 300px;min-height: 35px;"> </textarea>
 		</p>
 	</fieldset>
-	<div id="dialog-confirm">
+	<div id="reminder-dialog-confirm">
 		<p><span class="ui-icon ui-icon-alert" style="float:left; margin:0px 10px 0px 10px;"></span>Do you want to continue?</p>
 	</div>
 </div>
@@ -300,17 +267,65 @@
 				<input type="text" name="grp_name" id="grp_name" value="" maxlength="255">
 			</p>
 		</fieldset>
-		<div id="dialog-confirm">
+		<div id="close-resp-dialog-confirm">
 			<p><span class="ui-icon ui-icon-alert" style="float:left; margin:0px 10px 0px 10px;"></span><%= l(:label_warning_clos_responses) %></p>
 		</div>
 	<% end %>
 </div>
 
 <style>
-/* Redmine sticky fix — needed so sidebar position:sticky works inside #content */
+/* Full-width compact Survey Editor layout (keeps hidden sidebar in DOM for survey.js hooks) */
 #wrapper, #content { overflow: visible !important; }
-/* Remove default Redmine page padding around #content so shell is edge-to-edge */
-.ed-root { margin: -10px -10px 0; }
-/* Kill the inner padding too so sidebar truly sits at left edge */
+.ed-root { margin: 0 !important; background: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ed-root .ed-shell { display: block !important; grid-template-columns: none !important; min-height: 0 !important; }
+.ed-root #survey-structure-sidebar { display: none !important; }
+.ed-root .ed-main { padding: 16px 20px 10px !important; max-width: 100% !important; width: 100% !important; margin: 0 !important; box-sizing: border-box; }
+.ed-root .ed-settings-compact { border: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 0 14px !important; padding: 0 !important; }
+.ed-root .ed-settings-grid-body { display: flex; flex-direction: column; gap: 12px; padding: 0 !important; }
+.ed-root .ed-row-full { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; }
+.ed-root .ed-row-3 { display: grid; grid-template-columns: minmax(190px, 0.9fr) minmax(260px, 1.35fr) minmax(210px, 1fr); gap: 12px 18px; align-items: center; }
+@media (max-width: 820px) { .ed-root .ed-row-3, .ed-root .ed-row-full { grid-template-columns: 1fr; } }
+.ed-root .ed-inline-field { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ed-root .ed-lbl-inline { font-size: 13px; font-weight: 700; color: #0f172a; white-space: nowrap; margin: 0; }
+.ed-root .ed-input-full { width: 100% !important; max-width: 100% !important; height: 36px; box-sizing: border-box; }
+.ed-root .ed-inline-field > select.ed-select { flex: 1 1 auto; min-width: 0 !important; width: 100%; height: 36px !important; }
+.ed-root .ed-for-ctrls { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; }
+.ed-root .ed-for-ctrls select.ed-select { flex: 1 1 130px; min-width: 100px !important; height: 36px !important; }
+.ed-root .ed-for-ctrls .ed-input.ed-w-sm { width: 68px !important; height: 36px !important; text-align: left; flex: 0 0 auto; }
+.ed-root .ed-options-card { border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; background: #fff; }
+.ed-root .ed-options-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px; background: #eff6ff; border-bottom: 1px solid #dbeafe;
+  font-size: 13px; font-weight: 700; color: #0f172a;
+}
+.ed-root .ed-options-head .ed-ic { width: 16px; height: 16px; color: #1d4ed8; flex-shrink: 0; }
+.ed-root .ed-options-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; padding: 10px 14px; }
+.ed-root .ed-toggle-flat { display: inline-flex; align-items: center; gap: 8px; }
+.ed-root .ed-toggle-flat .ed-tlabel { font-size: 12.5px; font-weight: 600; color: #0f172a; white-space: nowrap; }
+.ed-root .ed-recur-sub-bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px 10px; border-top: 1px solid #f1f5f9; background: #f8fafc; font-size: 13px; color: #334155; }
+.ed-root select, .ed-root select.ed-select {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.4'><path d='M6 9l6 6 6-6'/></svg>") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  padding-right: 30px !important;
+}
+.ed-root select::-ms-expand { display: none; }
+.ed-root .ed-add-section {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1.5px dashed #93c5fd !important; border-radius: 8px !important;
+  background: #fff !important; color: #1d4ed8 !important; font-weight: 700 !important;
+  padding: 8px 16px !important; text-decoration: none !important;
+}
+.ed-root .ed-add-section:hover { background: #eff6ff !important; border-color: #2563eb !important; }
+.ed-root .ed-actions-footer {
+  display: flex !important; align-items: center; justify-content: flex-end !important; gap: 10px;
+  padding: 12px 20px !important; border-top: 1px solid #e2e8f0; background: #fff !important;
+  position: sticky; bottom: 0; z-index: 20;
+}
+.ed-root .ed-actions-footer .ed-btn-primary { background: #1d4ed8 !important; border-color: #1d4ed8 !important; color: #fff !important; border-radius: 8px !important; padding: 0 20px !important; height: 38px !important; font-weight: 700 !important; }
+.ed-root .ed-actions-footer .ed-btn-primary:hover { background: #1e40af !important; border-color: #1e40af !important; }
+.ed-root .ed-actions-footer .ed-btn-ghost { background: #fff !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; border-radius: 8px !important; padding: 0 18px !important; height: 38px !important; font-weight: 600 !important; }
 #content { padding: 0 !important; }
 </style>

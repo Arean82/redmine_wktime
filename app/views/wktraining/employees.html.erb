@@ -1,7 +1,29 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
   <div class="rhr-topbar">
-    <div><h1><%= l(:label_wk_training_employees) %></h1></div>
+    <div>
+      <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to l(:label_wk_training), '/wkuser/training' %> / <%= l(:label_wk_training_employees) %>
+      </nav>
+      <h1><%= l(:label_wk_training_employees) %></h1>
+    </div>
   </div>
+  <%= form_tag({ controller: 'wktraining', action: 'employees' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+    <div class="rhr-field">
+      <label for="rtr-emp-q"><%= l(:label_wk_search) %></label>
+      <%= search_field_tag 'q', @q, :id => 'rtr-emp-q' %>
+    </div>
+    <div class="rhr-field">
+      <label for="rtr-emp-dept"><%= l(:field_department) %></label>
+      <%= select_tag 'department_id', options_for_select([[l(:label_wk_all), '']] + (@departments || []).map { |d| [d.name, d.id] }, @department_id.to_s), :id => 'rtr-emp-dept' %>
+    </div>
+    <div class="rhr-field">
+      <label for="rtr-emp-status"><%= l(:field_status) %></label>
+      <%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['With assigned', 'with_assigned'], ['Pending', 'pending'], ['All completed', 'completed']], @status.to_s), :id => 'rtr-emp-status' %>
+    </div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wktraining', action: 'employees' }, :class => 'rhr-btn' %>
+  <% end %>
   <section class="rhr-card">
     <div class="rhr-table-wrap">
       <table class="rhr-table">

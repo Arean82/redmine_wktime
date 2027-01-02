@@ -1,0 +1,484 @@
+<%
+  dlg_users = local_assigns[:users] || @users || []
+  save_url = url_for(controller: 'wkholidayadmin', action: 'group_save')
+  member_url = url_for(controller: 'wkholidayadmin', action: 'member_save')
+  member_del_base = url_for(controller: 'wkholidayadmin', action: 'member_destroy', id: '__ID__')
+  return_to = local_assigns[:return_to] || 'groups'
+%>
+<style>
+  dialog.wkhgd-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(680px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    z-index: 10000;
+  }
+  dialog.wkhgd-dlg *, dialog.wkhgd-dlg *::before, dialog.wkhgd-dlg *::after { box-sizing: border-box; }
+  dialog.wkhgd-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkhgd-dlg::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px); }
+
+  .wkhgd-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+    flex: 0 0 auto;
+  }
+  .wkhgd-head h2 {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 17.5px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-on-primary, #fff) !important;
+    line-height: 1.2 !important;
+  }
+  .wkhgd-close {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--rhr-on-primary, #fff);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .wkhgd-close:hover { background: rgba(255, 255, 255, 0.16); }
+
+  .wkhgd-body {
+    display: block;
+    padding: 18px 20px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    scrollbar-gutter: stable;
+  }
+  .wkhgd-section {
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 0 0 14px;
+  }
+  .wkhgd-section:last-child { margin-bottom: 0; }
+  .wkhgd-sec-title {
+    margin: 0 !important;
+    padding: 9px 14px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--rhr-border, #e5e9f0) !important;
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 8%, var(--rhr-surface, #fff));
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  .wkhgd-sec-body { padding: 14px; }
+  .wkhgd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+  }
+  .wkhgd-grid--3 { grid-template-columns: 1.5fr 1fr 1fr auto; align-items: end; }
+  @media (max-width: 600px) {
+    .wkhgd-grid, .wkhgd-grid--3 { grid-template-columns: 1fr; }
+  }
+  .wkhgd-span-2 { grid-column: span 2; }
+  @media (max-width: 600px) { .wkhgd-span-2 { grid-column: auto; } }
+  .wkhgd-f {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .wkhgd-f label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+  }
+  .wkhgd-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkhgd-hint { font-size: 11.5px; color: var(--rhr-text-muted, #556070); margin-top: 2px; }
+  .wkhgd-f input[type="text"],
+  .wkhgd-f input[type="date"],
+  .wkhgd-f select,
+  .wkhgd-f textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+  }
+  .wkhgd-f input[type="text"],
+  .wkhgd-f input[type="date"],
+  .wkhgd-f select {
+    height: 36px !important;
+    padding: 0 10px !important;
+  }
+  .wkhgd-f select {
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+    padding-right: 22px !important;
+  }
+  .wkhgd-f textarea { min-height: 68px; padding: 7px 10px !important; resize: vertical; }
+  .wkhgd-f input:disabled,
+  .wkhgd-f input[readonly] {
+    background: var(--rhr-surface-2, #f1f5f9) !important;
+    border-color: var(--rhr-border, #d9dee6) !important;
+    color: var(--rhr-text-muted, #64748b) !important;
+    cursor: not-allowed;
+  }
+  .wkhgd-f input:focus,
+  .wkhgd-f select:focus,
+  .wkhgd-f textarea:focus {
+    outline: none !important;
+    border-color: var(--rhr-focus, #2f4fbf) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent) !important;
+  }
+  .wkhgd-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--rhr-text, #1b2230);
+    cursor: pointer;
+    margin: 0 !important;
+  }
+  .wkhgd-check input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--rhr-primary, #2f4fbf);
+  }
+  .wkhgd-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rhr-border, #eef1f5);
+  }
+  .wkhgd-dlg .rhr-btn {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 15px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .wkhgd-members-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 13px;
+    border: 1px solid var(--rhr-border, #e2e8f0);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .wkhgd-members-table th {
+    background: var(--rhr-surface-2, #f1f5f9);
+    color: var(--rhr-text, #1b2230);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--rhr-border, #e2e8f0);
+  }
+  .wkhgd-members-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--rhr-border, #f1f5f9);
+    vertical-align: middle;
+  }
+  .wkhgd-members-table tr:last-child td { border-bottom: 0; }
+  .wkhgd-members-empty {
+    margin: 12px 0 0;
+    font-size: 12.5px;
+    color: var(--rhr-text-muted, #64748b);
+  }
+  .wkhgd-mem-del {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .wkhgd-mem-del:hover { background: #fee2e2; }
+  .wkhgd-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--rhr-border, #e5e9f0);
+    background: var(--rhr-surface-2, #f8fafc);
+    flex: 0 0 auto;
+  }
+</style>
+
+<dialog id="wkhgd-dialog" class="wkhgd-dlg" aria-labelledby="wkhgd-title"
+        data-save-url="<%= save_url %>"
+        data-member-del-base="<%= member_del_base %>"
+        data-new-title="<%= l(:label_wk_new_holiday_group) %>"
+        data-edit-prefix="<%= l(:label_wk_edit) %>"
+        data-create-label="<%= l(:button_create) %>"
+        data-save-label="<%= l(:button_save) %>"
+        data-no-members="<%= l(:label_no_data) %>"
+        data-delete-label="<%= l(:button_delete) %>"
+        data-confirm-text="<%= l(:text_are_you_sure) %>">
+  <div class="wkhgd-head">
+    <h2 id="wkhgd-title"><%= l(:label_wk_new_holiday_group) %></h2>
+    <button type="button" class="wkhgd-close" data-wkhgd-close aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+
+  <div class="wkhgd-body">
+    <section class="wkhgd-section">
+      <h3 class="wkhgd-sec-title">Group Details</h3>
+      <div class="wkhgd-sec-body">
+        <%= form_tag(save_url, :method => :post, :id => 'wkhgd-form') do %>
+          <%= hidden_field_tag 'id', '', :id => 'wkhgd-id' %>
+          <%= hidden_field_tag 'return_to', return_to %>
+          <div class="wkhgd-grid">
+            <div class="wkhgd-f">
+              <label for="wkhgd-name"><%= l(:field_name) %><span class="wkhgd-req">*</span></label>
+              <%= text_field_tag 'group[name]', '', :id => 'wkhgd-name', :required => true %>
+            </div>
+            <div class="wkhgd-f">
+              <label for="wkhgd-code"><%= l(:field_code) %><span class="wkhgd-req">*</span></label>
+              <%= text_field_tag 'group[code]', '', :id => 'wkhgd-code', :required => true %>
+              <span class="wkhgd-hint" id="wkhgd-code-hint"><%= l(:label_wk_holiday_group_code_hint) %></span>
+            </div>
+            <div class="wkhgd-f wkhgd-span-2">
+              <label for="wkhgd-desc"><%= l(:field_description) %></label>
+              <%= text_area_tag 'group[description]', '', :id => 'wkhgd-desc', :rows => 2 %>
+            </div>
+            <div class="wkhgd-f wkhgd-span-2">
+              <label class="wkhgd-check" for="wkhgd-active">
+                <%= hidden_field_tag 'group[active]', '0' %>
+                <%= check_box_tag 'group[active]', '1', true, :id => 'wkhgd-active' %>
+                <span><%= l(:field_active) %></span>
+              </label>
+            </div>
+          </div>
+          <div class="wkhgd-form-actions">
+            <button type="submit" class="rhr-btn rhr-btn--primary" id="wkhgd-submit"><%= l(:button_create) %></button>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="wkhgd-section" id="wkhgd-members-section" style="display:none;">
+      <h3 class="wkhgd-sec-title"><%= l(:label_wk_members) %></h3>
+      <div class="wkhgd-sec-body">
+        <%= form_tag(member_url, :method => :post, :id => 'wkhgd-member-form') do %>
+          <%= hidden_field_tag 'member[holiday_group_id]', '', :id => 'wkhgd-member-group-id' %>
+          <%= hidden_field_tag 'return_to', return_to %>
+          <div class="wkhgd-grid wkhgd-grid--3">
+            <div class="wkhgd-f">
+              <label for="wkhgd-member-user"><%= l(:label_user) %></label>
+              <%= select_tag 'member[user_id]', options_from_collection_for_select(dlg_users, :id, :name), :id => 'wkhgd-member-user', :required => true %>
+            </div>
+            <div class="wkhgd-f">
+              <label for="wkhgd-member-start"><%= l(:label_wk_starts_on) %></label>
+              <%= date_field_tag 'member[start_date]', Date.current, :id => 'wkhgd-member-start' %>
+            </div>
+            <div class="wkhgd-f">
+              <label for="wkhgd-member-end"><%= l(:label_wk_ends_on) %></label>
+              <%= date_field_tag 'member[end_date]', nil, :id => 'wkhgd-member-end' %>
+            </div>
+            <div class="wkhgd-f">
+              <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_add) %></button>
+            </div>
+          </div>
+        <% end %>
+
+        <div id="wkhgd-members-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wkhgd-foot">
+    <button type="button" class="rhr-btn rhr-btn--ghost" data-wkhgd-close><%= l(:button_cancel) %></button>
+  </div>
+</dialog>
+
+<%= form_tag('', :method => :delete, :id => 'wkhgd-member-del-form', :style => 'display:none;') do %>
+  <%= hidden_field_tag 'return_to', return_to %>
+<% end %>
+
+<script>
+(function() {
+  var dlg = document.getElementById('wkhgd-dialog');
+  if (!dlg) return;
+  var titleEl = document.getElementById('wkhgd-title');
+  var idEl = document.getElementById('wkhgd-id');
+  var nameEl = document.getElementById('wkhgd-name');
+  var codeEl = document.getElementById('wkhgd-code');
+  var codeHint = document.getElementById('wkhgd-code-hint');
+  var descEl = document.getElementById('wkhgd-desc');
+  var activeEl = document.getElementById('wkhgd-active');
+  var submitBtn = document.getElementById('wkhgd-submit');
+  var memSection = document.getElementById('wkhgd-members-section');
+  var memGroupIdEl = document.getElementById('wkhgd-member-group-id');
+  var memList = document.getElementById('wkhgd-members-list');
+  var memDelForm = document.getElementById('wkhgd-member-del-form');
+
+  var newTitle = dlg.getAttribute('data-new-title');
+  var editPrefix = dlg.getAttribute('data-edit-prefix');
+  var createLabel = dlg.getAttribute('data-create-label');
+  var saveLabel = dlg.getAttribute('data-save-label');
+  var memDelBase = dlg.getAttribute('data-member-del-base');
+  var deleteLabel = dlg.getAttribute('data-delete-label');
+  var confirmText = dlg.getAttribute('data-confirm-text');
+  var noMembersText = dlg.getAttribute('data-no-members');
+
+  function renderMembers(members) {
+    memList.innerHTML = '';
+    if (!members || !members.length) {
+      var p = document.createElement('p');
+      p.className = 'wkhgd-members-empty';
+      p.textContent = noMembersText;
+      memList.appendChild(p);
+      return;
+    }
+    var table = document.createElement('table');
+    table.className = 'wkhgd-members-table';
+    var thead = document.createElement('thead');
+    var htr = document.createElement('tr');
+    ['User', 'Starts on', 'Ends on', ''].forEach(function(lbl) {
+      var th = document.createElement('th');
+      th.textContent = lbl;
+      htr.appendChild(th);
+    });
+    thead.appendChild(htr);
+    table.appendChild(thead);
+
+    var tbody = document.createElement('tbody');
+    members.forEach(function(m) {
+      var tr = document.createElement('tr');
+      var tdName = document.createElement('td');
+      tdName.textContent = m.name || '';
+      var tdStart = document.createElement('td');
+      tdStart.textContent = m.start_date || '—';
+      var tdEnd = document.createElement('td');
+      tdEnd.textContent = m.end_date || '—';
+      var tdAct = document.createElement('td');
+      tdAct.style.textAlign = 'right';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'wkhgd-mem-del';
+      btn.textContent = deleteLabel;
+      btn.addEventListener('click', function() {
+        if (window.confirm(confirmText)) {
+          memDelForm.setAttribute('action', memDelBase.replace('__ID__', String(m.id)));
+          memDelForm.submit();
+        }
+      });
+      tdAct.appendChild(btn);
+      tr.appendChild(tdName);
+      tr.appendChild(tdStart);
+      tr.appendChild(tdEnd);
+      tr.appendChild(tdAct);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    memList.appendChild(table);
+  }
+
+  function openDlg(trigger) {
+    var mode = trigger.getAttribute('data-wkhgd-mode') || 'new';
+    if (mode === 'edit') {
+      var gid = trigger.getAttribute('data-id') || '';
+      var gname = trigger.getAttribute('data-name') || '';
+      titleEl.textContent = gname ? (editPrefix + ': ' + gname) : editPrefix;
+      idEl.value = gid;
+      nameEl.value = gname;
+      nameEl.disabled = true;
+      nameEl.required = false;
+      codeEl.value = trigger.getAttribute('data-code') || '';
+      codeEl.disabled = true;
+      codeEl.required = false;
+      if (codeHint) codeHint.style.display = 'none';
+      descEl.value = trigger.getAttribute('data-description') || '';
+      activeEl.checked = trigger.getAttribute('data-active') === '1';
+      submitBtn.textContent = saveLabel;
+      memGroupIdEl.value = gid;
+      memSection.style.display = 'block';
+      var members = [];
+      try {
+        members = JSON.parse(trigger.getAttribute('data-members') || '[]');
+      } catch (e) {
+        members = [];
+      }
+      renderMembers(members);
+    } else {
+      titleEl.textContent = newTitle;
+      idEl.value = '';
+      nameEl.value = '';
+      nameEl.disabled = false;
+      nameEl.required = true;
+      codeEl.value = '';
+      codeEl.disabled = false;
+      codeEl.required = true;
+      if (codeHint) codeHint.style.display = '';
+      descEl.value = '';
+      activeEl.checked = true;
+      submitBtn.textContent = createLabel;
+      memGroupIdEl.value = '';
+      memSection.style.display = 'none';
+      memList.innerHTML = '';
+    }
+    if (dlg.parentNode !== document.body) document.body.appendChild(dlg);
+    if (typeof dlg.showModal === 'function') {
+      if (!dlg.open) dlg.showModal();
+    } else {
+      dlg.setAttribute('open', 'open');
+    }
+    if (mode === 'new') nameEl.focus();
+  }
+
+  function closeDlg() {
+    if (typeof dlg.close === 'function' && dlg.open) {
+      dlg.close();
+    } else {
+      dlg.removeAttribute('open');
+    }
+  }
+
+  document.querySelectorAll('[data-wkhgd-open]').forEach(function(el) {
+    el.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      openDlg(el);
+    });
+  });
+  document.querySelectorAll('[data-wkhgd-close]').forEach(function(btn) {
+    btn.addEventListener('click', closeDlg);
+  });
+  dlg.addEventListener('click', function(ev) {
+    if (ev.target === dlg) closeDlg();
+  });
+})();
+</script>

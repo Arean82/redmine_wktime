@@ -2,7 +2,10 @@
 # and the approve/reject calls.
 module WkplannerLeaveActions
   def leave
-    @leave_requests = WkLeaveReq.get_all.leaveReqUser.order('wk_leave_reqs.start_date DESC').to_a
+    @status_filter = params[:status].presence
+    scope = WkLeaveReq.get_all.leaveReqUser.order('wk_leave_reqs.start_date DESC')
+    scope = scope.leaveReqStatus(@status_filter) if @status_filter.present?
+    @leave_requests = scope.to_a
     respond_to do |format|
       format.html
       format.json { render :json => { :leave_requests => @leave_requests.map { |r| leave_json(r) } } }
@@ -11,6 +14,7 @@ module WkplannerLeaveActions
 
   # Leave Approvals: the requests waiting for a decision.
   def leave_approvals
+    @q = params[:q].to_s.strip
     base = WkLeaveReq.get_all.leaveReqStatus('S')
     if validateERPPermission('A_ATTEND')
       @approval_entries = base.order('wk_leave_reqs.start_date ASC').to_a
@@ -18,6 +22,7 @@ module WkplannerLeaveActions
       supervised_ids = User.where(:parent_id => User.current.id).pluck(:id)
       @approval_entries = base.where(:user_id => supervised_ids).order('wk_leave_reqs.start_date ASC').to_a
     end
+    @approval_entries = @approval_entries.select { |r| r.user_name.to_s.downcase.include?(@q.downcase) } if @q.present?
     respond_to do |format|
       format.html
       format.json do

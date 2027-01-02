@@ -8,14 +8,21 @@ class WkemploymentchangeController < WkbaseController
   def index
     @users = User.active.order(:firstname, :lastname).to_a
     @user = params[:user_id].present? ? User.find_by(:id => params[:user_id]) : nil
+    @field_name = params[:field_name].presence
+    @q = params[:q].to_s.strip
     scope = WkEmploymentChange.includes(:user, :created_by).recent
     scope = scope.where(:user_id => @user.id) if @user.present?
+    scope = scope.where(:field_name => @field_name) if @field_name.present?
     if params[:from].present? && params[:to].present?
       from = params[:from].to_date rescue nil
       to = params[:to].to_date rescue nil
       scope = scope.between(from, to) if from.present? && to.present?
     end
     @changes = scope.limit(500).to_a
+    if @q.present?
+      needle = @q.downcase
+      @changes = @changes.select { |c| c.user&.name.to_s.downcase.include?(needle) || c.reason.to_s.downcase.include?(needle) || c.note.to_s.downcase.include?(needle) }
+    end
     @field_options = WkEmploymentChange::FIELDS.map { |f| [l("label_wk_employment_change_#{f}"), f] }
   end
 

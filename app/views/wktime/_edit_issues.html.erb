@@ -122,7 +122,7 @@
 				<%= submit_tag l(:button_save), :id => 'wktime_save', :name => 'wktime_save',  :disabled => !(@row > 0)%>
 				<%= submit_tag l(:button_save_continue), :id => 'wktime_save_continue', :name => 'wktime_save_continue' , :disabled => !(@row > 0)%>
 			<% if controller.hasApprovalSystem && !@renderer.showSpentOnInRow %>
-				<% defaultHours = !Setting.plugin_redmine_wktime['wktime_default_work_time'].blank? ? Setting.plugin_redmine_wktime['wktime_default_work_time'].to_i : 8 %>
+				<% defaultHours = !Setting.plugin_erpmine['wktime_default_work_time'].blank? ? Setting.plugin_erpmine['wktime_default_work_time'].to_i : 8 %>
 					<%= submit_tag l(:button_submit),:id => 'wktime_submit', :name => 'wktime_submit', :data => { :wk_action => 'validate-min-hour', :wk_max => controller.maxHour, :wk_min => controller.minHour,
                               :wk_nonworking => getNonWorkingDayColumn(params[:startday]),
                               :wk_min_week => controller.minHourPerWeek, :wk_max_week => controller.maxHourPerWeek,

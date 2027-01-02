@@ -1,10 +1,16 @@
 class WkperformanceController < WkbaseController
   menu_item :wkattendance
-  menu_item :wkhradmin, :only => [:cycles, :cycle, :cycle_new, :cycle_edit, :templates]
+  menu_item :wkhradmin, :only => [:cycles, :cycle, :cycle_new, :cycle_edit, :cycle_save, :cycle_destroy,
+                                  :cycle_complete, :cycle_cancel, :templates, :template_edit,
+                                  :template_save, :template_destroy, :template_standard,
+                                  :recommendations, :recommendation_save, :recommendation_destroy]
   include WktimeHelper
 
   before_action :require_login
   before_action :check_perf_perm
+  skip_before_action :check_perf_perm, :only => [:index, :reviews, :review, :review_save, :review_self,
+                                                 :review_add_attachment, :review_attachment,
+                                                 :goals, :goal, :goal_edit, :goal_save, :goal_checkin]
   before_action :check_perf_admin_perm, :only => [:cycle_new, :cycle_edit, :cycle_save, :cycle_destroy,
                                                  :cycle_complete, :cycle_cancel, :template_save, :template_destroy,
                                                  :template_standard, :plan_new, :plan_edit, :plan_save, :plan_destroy,
@@ -28,19 +34,27 @@ class WkperformanceController < WkbaseController
   end
 
   def cycles
-    @cycles = WkPerformanceCycle.order(:starts_on => :desc, :id => :desc).to_a
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
+    scope = WkPerformanceCycle.order(:starts_on => :desc, :id => :desc)
+    scope = scope.where(:status => @status_filter) if @status_filter.present?
+    @cycles = scope.to_a
+    @cycles = @cycles.select { |c| c.name.to_s.downcase.include?(@q.downcase) } if @q.present?
     @review_counts = WkPerformanceReview.group(:cycle_id).count
     @assessed_counts = WkPerformanceReview.where.not(:rating => nil).group(:cycle_id).count
+    load_cycle_options
   end
 
   def cycle
     @cycle = WkPerformanceCycle.find_by(:id => params[:id])
     if @cycle.nil?
-      render_403
+      render_404
       return
     end
     @reviews = WkPerformanceReview.where(:cycle_id => @cycle.id).includes(:employee, :reviewer).to_a
     @employees = User.active.order(:firstname, :lastname).to_a
+    load_cycle_options
+    @dialog_templates = @templates
     @templates = WkPerformanceTemplate.active.order(:name).to_a
   end
 
@@ -56,7 +70,7 @@ class WkperformanceController < WkbaseController
   def cycle_edit
     @cycle = WkPerformanceCycle.find_by(:id => params[:id])
     if @cycle.nil?
-      render_403
+      render_404
       return
     end
     load_cycle_options
@@ -66,11 +80,11 @@ class WkperformanceController < WkbaseController
   def cycle_save
     cycle = params[:id].present? ? WkPerformanceCycle.find_by(:id => params[:id]) : WkPerformanceCycle.new
     if cycle.nil?
-      render_403
+      render_404
       return
     end
     attrs = params[:cycle] || {}
-    cycle.name = attrs[:name]
+    cycle.name = attrs[:name] if cycle.new_record?
     cycle.description = attrs[:description]
     cycle.template_id = attrs[:template_id].presence
     cycle.kind = WkPerformanceCycle::KINDS.include?(attrs[:kind].to_s) ? attrs[:kind].to_s : 'annual'
@@ -113,7 +127,7 @@ class WkperformanceController < WkbaseController
   def cycle_complete
     cycle = WkPerformanceCycle.find_by(:id => params[:id])
     if cycle.nil?
-      render_403
+      render_404
       return
     end
     count = cycle.reviews.where(:status => 'draft').update_all(:status => 'submitted')
@@ -124,7 +138,7 @@ class WkperformanceController < WkbaseController
   def cycle_cancel
     cycle = WkPerformanceCycle.find_by(:id => params[:id])
     if cycle.nil?
-      render_403
+      render_404
       return
     end
     cycle.update(:status => 'closed')
@@ -178,11 +192,18 @@ class WkperformanceController < WkbaseController
   end
 
   def reviews
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
     scope = WkPerformanceReview.includes(:employee, :reviewer, :cycle).recent
     unless validateERPPermission('A_EMP')
       scope = scope.where(:employee_id => User.current.id).or(scope.where(:reviewer_id => User.current.id))
     end
+    scope = scope.where(:status => @status_filter) if @status_filter.present?
     @reviews = scope.limit(200).to_a
+    if @q.present?
+      needle = @q.downcase
+      @reviews = @reviews.select { |r| r.employee&.name.to_s.downcase.include?(needle) || r.reviewer&.name.to_s.downcase.include?(needle) || r.cycle&.name.to_s.downcase.include?(needle) }
+    end
   end
 
   def review
@@ -360,9 +381,16 @@ class WkperformanceController < WkbaseController
   end
 
   def goals
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
     scope = WkPerformanceGoal.includes(:employee).recent
     scope = scope.where(:employee_id => User.current.id) unless validateERPPermission('A_EMP')
+    scope = scope.where(:status => @status_filter) if @status_filter.present?
     @goals = scope.limit(200).to_a
+    if @q.present?
+      needle = @q.downcase
+      @goals = @goals.select { |g| g.title.to_s.downcase.include?(needle) || g.employee&.name.to_s.downcase.include?(needle) }
+    end
     @is_admin = validateERPPermission('A_EMP')
     @team = User.active.where(:parent_id => User.current.id).order(:firstname, :lastname).to_a
     @dept_goals = WkPerformanceGoal.where(:goal_scope => %w[team department organization]).includes(:employee).recent.limit(50).to_a
@@ -375,12 +403,20 @@ class WkperformanceController < WkbaseController
       render_403
       return
     end
+    unless validateERPPermission('A_EMP') || @goal.employee_id == User.current.id
+      render_403
+      return
+    end
     @checkins = @goal.checkins.recent.limit(50).to_a
   end
 
   def goal_edit
     @goal = params[:id].present? ? WkPerformanceGoal.find_by(:id => params[:id]) : WkPerformanceGoal.new(:employee_id => User.current.id)
     if @goal.nil?
+      render_403
+      return
+    end
+    unless validateERPPermission('A_EMP') || @goal.new_record? || @goal.employee_id == User.current.id
       render_403
       return
     end
@@ -393,8 +429,13 @@ class WkperformanceController < WkbaseController
       render_403
       return
     end
+    is_admin = validateERPPermission('A_EMP')
+    if goal.persisted? && !is_admin && goal.employee_id != User.current.id
+      render_403
+      return
+    end
     attrs = params[:goal] || {}
-    goal.employee_id = attrs[:employee_id].presence || User.current.id
+    goal.employee_id = is_admin ? (attrs[:employee_id].presence || User.current.id) : User.current.id
     goal.department_id = attrs[:department_id].presence
     goal.cycle_id = attrs[:cycle_id].presence
     goal.parent_goal_id = attrs[:parent_goal_id].presence
@@ -428,6 +469,10 @@ class WkperformanceController < WkbaseController
       render_403
       return
     end
+    unless validateERPPermission('A_EMP') || goal.employee_id == User.current.id
+      render_403
+      return
+    end
     attrs = params[:checkin] || {}
     goal.checkins.create(:progress => attrs[:progress].presence, :status => attrs[:status].presence,
                          :note => attrs[:note], :user_id => User.current.id)
@@ -439,7 +484,9 @@ class WkperformanceController < WkbaseController
   end
 
   def templates
+    @q = params[:q].to_s.strip
     @templates = WkPerformanceTemplate.includes(:questions).order(:name).to_a
+    @templates = @templates.select { |t| t.name.to_s.downcase.include?(@q.downcase) } if @q.present?
   end
 
   # Adds the scraped standard competency form (with its competency questions).
@@ -467,7 +514,7 @@ class WkperformanceController < WkbaseController
   def template_edit
     @template = params[:id].present? ? WkPerformanceTemplate.find_by(:id => params[:id]) : WkPerformanceTemplate.new
     if @template.nil?
-      render_403
+      render_404
       return
     end
     @template.questions.build if @template.questions.empty?
@@ -476,17 +523,18 @@ class WkperformanceController < WkbaseController
   def template_save
     template = params[:id].present? ? WkPerformanceTemplate.find_by(:id => params[:id]) : WkPerformanceTemplate.new
     if template.nil?
-      render_403
+      render_404
       return
     end
     attrs = params[:template] || {}
-    template.name = attrs[:name]
+    template.name = attrs[:name] if template.new_record?
     template.description = attrs[:description]
     template.max_rating = attrs[:max_rating].presence || 5
     template.rating_labels = attrs[:rating_labels]
     template.include_self = attrs[:include_self].to_s == '1'
     template.include_manager = attrs[:include_manager].to_s == '1'
     template.include_peers = attrs[:include_peers].to_s == '1'
+    template.active = attrs[:active].to_s != '0' if attrs.key?(:active)
 
     if template.save
       save_template_questions(template)
@@ -586,8 +634,10 @@ class WkperformanceController < WkbaseController
 
   def plans
     @status = params[:status].presence
+    @q = params[:q].to_s.strip
     @plans = WkPerformancePlan.includes(:employee).order(:id => :desc).limit(200).to_a
     @plans = @plans.select { |p| p.status == @status } if @status.present?
+    @plans = @plans.select { |p| p.employee&.name.to_s.downcase.include?(@q.downcase) } if @q.present?
     @users = User.active.order(:firstname, :lastname).to_a
   end
 
@@ -661,7 +711,15 @@ class WkperformanceController < WkbaseController
   end
 
   def recommendations
-    @recommendations = WkPerformanceRecommendation.includes(:employee, :cycle).order(:id => :desc).limit(200).to_a
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
+    scope = WkPerformanceRecommendation.includes(:employee, :cycle).order(:id => :desc)
+    scope = scope.where(:status => @status_filter) if @status_filter.present?
+    @recommendations = scope.limit(200).to_a
+    if @q.present?
+      needle = @q.downcase
+      @recommendations = @recommendations.select { |r| r.employee&.name.to_s.downcase.include?(needle) || r.cycle&.name.to_s.downcase.include?(needle) }
+    end
     @users = User.active.order(:firstname, :lastname).to_a
     @cycles = WkPerformanceCycle.order(:starts_on => :desc).to_a
   end
@@ -669,15 +727,18 @@ class WkperformanceController < WkbaseController
   def recommendation_save
     rec = params[:id].present? ? WkPerformanceRecommendation.find_by(:id => params[:id]) : WkPerformanceRecommendation.new
     if rec.nil?
-      render_403
+      render_404
       return
     end
-    rec.employee_id = params[:recommendation][:employee_id].presence || User.current.id
-    rec.cycle_id = params[:recommendation][:cycle_id].presence
-    rec.outcome = params[:recommendation][:outcome].presence || 'none'
-    rec.notes = params[:recommendation][:notes]
-    rec.status = params[:recommendation][:status].presence || 'draft'
-    rec.created_by_user_id = User.current.id if rec.new_record?
+    attrs = params[:recommendation] || {}
+    if rec.new_record?
+      rec.employee_id = attrs[:employee_id].presence || User.current.id
+      rec.cycle_id = attrs[:cycle_id].presence
+      rec.created_by_user_id = User.current.id
+    end
+    rec.outcome = WkPerformanceRecommendation::OUTCOMES.include?(attrs[:outcome].to_s) ? attrs[:outcome].to_s : (rec.outcome.presence || 'none')
+    rec.notes = attrs[:notes] if attrs.key?(:notes)
+    rec.status = WkPerformanceRecommendation::STATUSES.include?(attrs[:status].to_s) ? attrs[:status].to_s : (rec.status.presence || 'draft')
     if rec.save
       flash[:notice] = l(:notice_successful_update)
     else

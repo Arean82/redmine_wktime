@@ -1,4 +1,4 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payslip_tabs', locals: { :current => 'templates' } %>
 <style>
@@ -248,6 +248,9 @@
 </style>
 
 <div class="wkpt-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_payroll), { controller: 'wkpayroll', action: 'index' } %> / <%= l(:label_wk_payslip_templates) %>
+  </nav>
   <div class="wkpt-head">
     <div class="wkpt-title-group">
       <span class="wkpt-icon-box" aria-hidden="true">
@@ -261,6 +264,11 @@
   </div>
 
   <div class="wkpt-card">
+    <%= form_tag({ controller: 'wkpayrolladmin', action: 'payslip_templates' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'padding:12px 16px; border-bottom:1px solid #e2e8f0;') do %>
+      <div class="rhr-field"><label for="pt-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'pt-q' %></div>
+      <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+      <%= link_to l(:button_clear), { controller: 'wkpayrolladmin', action: 'payslip_templates' }, :class => 'rhr-btn' %>
+    <% end %>
     <div class="wkpt-table-wrap">
       <table class="wkpt-table">
         <thead>

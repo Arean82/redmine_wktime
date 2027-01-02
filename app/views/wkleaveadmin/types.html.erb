@@ -1,5 +1,6 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: 'wkleaveadmin/tabs' %>
 
 <style>
   .wkl-card {
@@ -10,13 +11,17 @@
     margin-top: 4px;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   }
+  .wkl-head-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+  }
   .wkl-toolbar {
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 10px;
-    padding: 12px 16px;
-    border-bottom: 1px solid #e2e8f0;
     flex-wrap: wrap;
   }
   .wkl-search-wrap {
@@ -31,36 +36,40 @@
     left: 10px;
     width: 15px;
     height: 15px;
-    color: #64748b;
+    color: var(--rhr-text-muted, #556070);
     pointer-events: none;
   }
   .wkl-search-input {
     width: 100%;
-    height: 34px;
-    padding: 0 10px 0 32px;
-    border: 1px solid #cbd5e1;
+    height: 36px;
+    padding: 0 10px 0 32px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd);
     border-radius: 7px;
     font-size: 13px;
-    color: #0f172a;
-    background: #fff;
+    color: var(--rhr-text, #1b2230);
+    background: var(--rhr-surface, #fff);
     box-sizing: border-box;
+    margin: 0 !important;
   }
   .wkl-search-input:focus,
   .wkl-status-select:focus,
   .wkl-per-page-select:focus {
     outline: none;
-    border-color: #2563eb;
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    border-color: var(--rhr-focus, #2f4fbf);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent);
   }
   .wkl-status-select {
-    height: 34px;
-    min-width: 132px;
-    padding: 0 28px 0 10px;
-    border: 1px solid #cbd5e1;
+    height: 36px;
+    min-width: 136px;
+    padding: 0 26px 0 10px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd);
     border-radius: 7px;
     font-size: 13px;
-    color: #0f172a;
-    background: #fff;
+    color: var(--rhr-text, #1b2230);
+    background: var(--rhr-surface, #fff);
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+    margin: 0 !important;
   }
   .wkl-table-wrap {
     overflow-x: auto;
@@ -276,35 +285,66 @@
     color: #64748b;
     padding: 24px 14px;
   }
+  a.wkl-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 16px;
+    background: var(--rhr-primary, #2f4fbf) !important;
+    background-color: var(--rhr-primary, #2f4fbf) !important;
+    border: 1px solid var(--rhr-primary, #2f4fbf) !important;
+    border-radius: 7px;
+    color: var(--rhr-on-primary, #fff) !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  a.wkl-btn-primary:hover {
+    background: var(--rhr-primary-hover, #243f9e) !important;
+    background-color: var(--rhr-primary-hover, #243f9e) !important;
+    border-color: var(--rhr-primary-hover, #243f9e) !important;
+    text-decoration: none;
+  }
 </style>
 
-<div class="rhr-topbar">
-  <div>
-    <h1><%= l(:label_wk_leave_setup) %></h1>
+<div class="rhr-topbar" style="margin-top:8px;align-items:flex-start;">
+  <div style="display:flex;align-items:center;gap:12px;padding-top:4px;">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--rhr-primary, #2f4fbf)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+    <div>
+      <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to 'HR (Admin)', { controller: 'wkleaveadmin', action: 'index' } %> / <%= l(:label_wk_leave_setup) %>
+      </nav>
+      <h1 style="margin:0;"><%= l(:label_wk_leave_setup) %></h1>
+      <p style="margin:2px 0 0;font-size:13px;color:var(--rhr-text-muted, #556070);">Manage leave types, accrual rules and carry-over settings.</p>
+    </div>
   </div>
-  <div class="rhr-actions">
-    <%= link_to({ controller: 'wkleaveadmin', action: 'type_edit' }, class: 'rhr-btn rhr-btn--primary', style: 'display:inline-flex; align-items:center; gap:6px;') do %>
+  <div class="wkl-head-right">
+    <%= link_to({ controller: 'wkleaveadmin', action: 'type_edit' }, class: 'wkl-btn-primary') do %>
       <%= wk_icon(:plus, 16) %><span><%= l(:label_wk_new_leave_type) %></span>
+    <% end %>
+    <% if @leave_types.any? %>
+      <div class="wkl-toolbar">
+        <div class="wkl-search-wrap">
+          <%= wk_icon(:search, 15) %>
+          <input type="text" id="wkl-search" class="wkl-search-input" placeholder="Search leave type..." aria-label="Search leave type">
+        </div>
+        <select id="wkl-status-filter" class="wkl-status-select" aria-label="<%= l(:field_status) %>">
+          <option value="">All status</option>
+          <option value="active"><%= l(:label_wk_leave_type_status_active) %></option>
+          <option value="inactive"><%= l(:label_wk_leave_type_status_inactive) %></option>
+        </select>
+      </div>
     <% end %>
   </div>
 </div>
 
-<%= render partial: 'wkleaveadmin/tabs' %>
-
 <% if @leave_types.any? %>
   <div class="wkl-card" id="wkl-types-card">
-    <div class="wkl-toolbar">
-      <div class="wkl-search-wrap">
-        <%= wk_icon(:search, 15) %>
-        <input type="text" id="wkl-search" class="wkl-search-input" placeholder="Search leave type..." aria-label="Search leave type">
-      </div>
-      <select id="wkl-status-filter" class="wkl-status-select" aria-label="<%= l(:field_status) %>">
-        <option value="">All status</option>
-        <option value="active"><%= l(:label_wk_leave_type_status_active) %></option>
-        <option value="inactive"><%= l(:label_wk_leave_type_status_inactive) %></option>
-      </select>
-    </div>
-
     <div class="wkl-table-wrap">
       <table class="wkl-table" id="wkl-types-table">
         <caption class="rhr-visually-hidden"><%= l(:label_wk_leave_types) %></caption>

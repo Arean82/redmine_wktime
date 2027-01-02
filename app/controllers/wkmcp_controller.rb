@@ -89,7 +89,7 @@ class WkmcpController < ApplicationController
   end
 
   def plugin_version
-    Redmine::Plugin.find(:redmine_wktime).version.to_s
+    Redmine::Plugin.find(:erpmine).version.to_s
   rescue StandardError
     ''
   end

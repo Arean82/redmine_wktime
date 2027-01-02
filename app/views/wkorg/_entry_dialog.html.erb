@@ -1,0 +1,276 @@
+<%
+  org_slug = WkorgController::TYPES[@enum_type] || 'departments'
+  org_base = "/wkorg/#{org_slug}"
+  type_label = l(@enum_type == 'DP' ? :label_wk_department :
+                 @enum_type == 'PS' ? :label_wk_position :
+                 @enum_type == 'JG' ? :label_wk_job_grade :
+                 @enum_type == 'CC' ? :label_wk_cost_center :
+                 @enum_type == 'LE' ? :label_wk_legal_entity : :label_wk_skill)
+%>
+<style>
+  dialog.wkorg-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(680px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  }
+  dialog.wkorg-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkorg-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkorg-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+  .wkorg-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+    flex: 0 0 auto;
+  }
+  .wkorg-dlg-head h2 { margin: 0; padding: 0; border: 0; font-size: 18px; font-weight: 700; color: var(--rhr-on-primary, #fff); line-height: 1.2; }
+  .wkorg-dlg-close {
+    width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px;
+    background: transparent; color: var(--rhr-on-primary, #fff); font-size: 24px; line-height: 1; cursor: pointer;
+  }
+  .wkorg-dlg-close:hover { background: rgba(255, 255, 255, 0.16); }
+  .wkorg-dlg-body { padding: 18px 20px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+  .wkorg-parent-banner {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 13px;
+    margin: 0 0 14px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--rhr-primary, #2f4fbf) 22%, var(--rhr-border, #d9dee6));
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .wkorg-parent-banner svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .wkorg-parent-banner strong { color: var(--rhr-text, #1b2230); }
+  .wkorg-dlg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+  }
+  @media (max-width: 560px) { .wkorg-dlg-grid { grid-template-columns: 1fr; } }
+  .wkorg-dlg-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .wkorg-dlg-span-2 { grid-column: span 2; }
+  @media (max-width: 560px) { .wkorg-dlg-span-2 { grid-column: auto; } }
+  .wkorg-dlg-field label { font-size: 13px; font-weight: 700; color: var(--rhr-text, #1b2230); margin: 0 !important; }
+  .wkorg-dlg-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkorg-dlg-field input,
+  .wkorg-dlg-field select,
+  .wkorg-dlg-field textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13.5px !important;
+    margin: 0 !important;
+  }
+  .wkorg-dlg-field input,
+  .wkorg-dlg-field select { height: 36px !important; padding: 0 10px !important; }
+  .wkorg-dlg-field select { appearance: auto !important; -webkit-appearance: menulist !important; padding-right: 24px !important; }
+  .wkorg-dlg-field textarea { min-height: 70px; padding: 8px 10px !important; resize: vertical; }
+  .wkorg-dlg-field input[readonly] {
+    background: var(--rhr-surface-2, #f0f2f5) !important;
+    border-color: var(--rhr-border, #d9dee6) !important;
+    color: var(--rhr-text-muted, #556070) !important;
+    cursor: not-allowed;
+  }
+  .wkorg-dlg-field input:focus,
+  .wkorg-dlg-field select:focus,
+  .wkorg-dlg-field textarea:focus {
+    outline: none !important;
+    border-color: var(--rhr-focus, #2f4fbf) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent) !important;
+  }
+  .wkorg-dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 13px 20px;
+    border-top: 1px solid var(--rhr-border, #d9dee6);
+    background: var(--rhr-surface, #fff);
+    flex: 0 0 auto;
+  }
+</style>
+
+<dialog class="wkorg-dlg" id="wkorg-entry-dlg" aria-labelledby="wkorg-entry-title"
+        data-base-url="<%= org_base %>"
+        data-new-title="New <%= h(type_label) %>"
+        data-edit-title="Edit <%= h(type_label) %>"
+        data-new-submit="<%= h(l(:label_wk_create)) %>"
+        data-edit-submit="<%= h(l(:button_save)) %>">
+  <div class="wkorg-dlg-head">
+    <h2 id="wkorg-entry-title">New <%= type_label %></h2>
+    <button type="button" class="wkorg-dlg-close" data-wkorg-close aria-label="<%= l(:button_cancel) %>">&times;</button>
+  </div>
+  <form id="wkorg-entry-form" action="<%= org_base %>" method="post">
+    <%= hidden_field_tag 'authenticity_token', form_authenticity_token %>
+    <div class="wkorg-dlg-body">
+      <% if @enum_type == 'DP' %>
+        <div class="wkorg-parent-banner" id="wkorg-parent-banner" style="display:none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+          <span>Under department: <strong id="wkorg-parent-name"></strong></span>
+        </div>
+      <% end %>
+      <div class="wkorg-dlg-grid">
+        <div class="wkorg-dlg-field">
+          <label for="wkorg_name"><%= @enum_type == 'PS' ? l(:label_wk_title) : l(:label_wk_name) %><span class="wkorg-dlg-req">*</span></label>
+          <input type="text" name="entry[name]" id="wkorg_name" maxlength="150" required>
+        </div>
+        <div class="wkorg-dlg-field">
+          <label for="wkorg_code"><%= l(:label_wk_code) %><span class="wkorg-dlg-req">*</span></label>
+          <input type="text" name="entry[code]" id="wkorg_code" maxlength="30" required>
+        </div>
+        <% if @enum_type == 'DP' %>
+          <div class="wkorg-dlg-field">
+            <label for="wkorg_kind"><%= l(:label_wk_type) %></label>
+            <%= select_tag 'entry[kind]', options_for_select(WkCrmEnumeration::KINDS.map { |k| [l(:"label_wk_org_kind_#{k}"), k] }), :id => 'wkorg_kind' %>
+          </div>
+          <div class="wkorg-dlg-field">
+            <label for="wkorg_department_id"><%= l(:label_wk_parent) %></label>
+            <%= select_tag 'entry[department_id]', options_for_select((@departments || []).map { |d| [d.name, d.id] }), :include_blank => true, :id => 'wkorg_department_id' %>
+          </div>
+          <div class="wkorg-dlg-field">
+            <label for="wkorg_head_employee_id"><%= l(:label_wk_head) %></label>
+            <%= select_tag 'entry[head_employee_id]', options_for_select((@users || []).map { |u| [u.name, u.id] }), :include_blank => true, :id => 'wkorg_head_employee_id' %>
+          </div>
+          <div class="wkorg-dlg-field">
+            <label for="wkorg_cost_center_id"><%= l(:label_wk_cost_center) %></label>
+            <%= select_tag 'entry[cost_center_id]', options_for_select((@cost_centers || []).map { |c| [c.name, c.id] }), :include_blank => true, :id => 'wkorg_cost_center_id' %>
+          </div>
+          <div class="wkorg-dlg-field">
+            <label for="wkorg_position"><%= l(:label_wk_sort_order) %></label>
+            <input type="text" name="entry[position]" id="wkorg_position">
+          </div>
+        <% elsif @enum_type == 'PS' %>
+          <div class="wkorg-dlg-field">
+            <label for="wkorg_department_id"><%= l(:label_wk_department) %></label>
+            <%= select_tag 'entry[department_id]', options_for_select((@departments || []).map { |d| [d.name, d.id] }), :include_blank => true, :id => 'wkorg_department_id' %>
+          </div>
+          <div class="wkorg-dlg-field">
+            <label for="wkorg_job_grade_id"><%= l(:label_wk_job_grade) %></label>
+            <%= select_tag 'entry[job_grade_id]', options_for_select((@job_grades || []).map { |g| [g.name, g.id] }), :include_blank => true, :id => 'wkorg_job_grade_id' %>
+          </div>
+        <% elsif @enum_type == 'JG' %>
+          <div class="wkorg-dlg-field">
+            <label for="wkorg_rank"><%= l(:label_wk_rank) %></label>
+            <input type="number" name="entry[rank]" id="wkorg_rank" value="0">
+          </div>
+        <% end %>
+        <div class="wkorg-dlg-field">
+          <label for="wkorg_active"><%= l(:field_status) %></label>
+          <%= select_tag 'entry[active]', options_for_select([[l(:label_wk_leave_type_status_active), '1'], [l(:label_wk_leave_type_status_inactive), '0']], '1'), :id => 'wkorg_active' %>
+        </div>
+      </div>
+    </div>
+    <div class="wkorg-dlg-foot">
+      <button type="button" class="rhr-btn" data-wkorg-close><%= l(:button_cancel) %></button>
+      <button type="submit" class="rhr-btn rhr-btn--primary" id="wkorg-entry-submit"><%= l(:label_wk_create) %></button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  (function() {
+    var dlg = document.getElementById('wkorg-entry-dlg');
+    if (!dlg || dlg.dataset.bound === '1') return;
+    dlg.dataset.bound = '1';
+
+    var form = document.getElementById('wkorg-entry-form');
+    var titleEl = document.getElementById('wkorg-entry-title');
+    var submitEl = document.getElementById('wkorg-entry-submit');
+    var parentSel = document.getElementById('wkorg_department_id');
+    var parentBanner = document.getElementById('wkorg-parent-banner');
+    var parentNameEl = document.getElementById('wkorg-parent-name');
+    var setVal = function(id, val) {
+      var el = document.getElementById(id);
+      if (el) el.value = (val == null ? '' : String(val));
+    };
+    var syncParentBanner = function() {
+      if (!parentBanner || !parentNameEl || !parentSel) return;
+      var opt = parentSel.options[parentSel.selectedIndex];
+      if (parentSel.value && opt && opt.text) {
+        parentNameEl.textContent = opt.text;
+        parentBanner.style.display = 'flex';
+      } else {
+        parentNameEl.textContent = '';
+        parentBanner.style.display = 'none';
+      }
+    };
+    if (parentSel && parentBanner) {
+      parentSel.addEventListener('change', syncParentBanner);
+    }
+
+    document.addEventListener('click', function(e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var newBtn = t.closest('[data-wkorg-new]');
+      if (newBtn) {
+        e.preventDefault();
+        form.action = dlg.dataset.baseUrl;
+        titleEl.textContent = newBtn.dataset.parentId ? 'New sub-department' : dlg.dataset.newTitle;
+        submitEl.textContent = dlg.dataset.newSubmit;
+        setVal('wkorg_name', '');
+        setVal('wkorg_code', '');
+        document.getElementById('wkorg_name').readOnly = false;
+        document.getElementById('wkorg_code').readOnly = false;
+        document.getElementById('wkorg_name').required = true;
+        document.getElementById('wkorg_code').required = true;
+        setVal('wkorg_kind', 'department');
+        setVal('wkorg_department_id', newBtn.dataset.parentId || '');
+        setVal('wkorg_head_employee_id', '');
+        setVal('wkorg_cost_center_id', '');
+        setVal('wkorg_job_grade_id', '');
+        setVal('wkorg_position', '');
+        setVal('wkorg_rank', '0');
+        setVal('wkorg_active', '1');
+        syncParentBanner();
+        dlg.showModal();
+        return;
+      }
+      var editBtn = t.closest('[data-wkorg-edit]');
+      if (editBtn) {
+        e.preventDefault();
+        var d = editBtn.dataset;
+        form.action = dlg.dataset.baseUrl + '/' + d.id;
+        titleEl.textContent = dlg.dataset.editTitle;
+        submitEl.textContent = dlg.dataset.editSubmit;
+        setVal('wkorg_name', d.name);
+        setVal('wkorg_code', d.code);
+        document.getElementById('wkorg_name').readOnly = true;
+        document.getElementById('wkorg_code').readOnly = true;
+        document.getElementById('wkorg_name').required = false;
+        document.getElementById('wkorg_code').required = false;
+        setVal('wkorg_kind', d.kind || '');
+        setVal('wkorg_department_id', d.departmentId || '');
+        setVal('wkorg_head_employee_id', d.headEmployeeId || '');
+        setVal('wkorg_cost_center_id', d.costCenterId || '');
+        setVal('wkorg_job_grade_id', d.jobGradeId || '');
+        setVal('wkorg_position', d.position || '');
+        setVal('wkorg_rank', d.rank || '0');
+        setVal('wkorg_active', d.active === '0' ? '0' : '1');
+        syncParentBanner();
+        dlg.showModal();
+        return;
+      }
+      if (t.closest('[data-wkorg-close]')) dlg.close();
+    });
+  })();
+</script>

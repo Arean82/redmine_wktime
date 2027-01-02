@@ -4,8 +4,8 @@ class WkfxController < ApplicationController
   before_action :require_admin
 
   def sync
-    settings = (Setting.plugin_redmine_wktime || {}).dup
-    base = WkExCurrencyRate.to_iso(params[:base_currency].presence || settings['wktime_fx_base_currency'].presence || 'USD')
+    settings = (Setting.plugin_erpmine || {}).dup
+    base = WkExCurrencyRate.to_iso(params[:base_currency].presence || WkExCurrencyRate.default_fx_base_iso)
     provider = (params[:provider].presence || settings['wktime_fx_provider'].presence || 'frankfurter').to_s
     api_key = (params[:api_key].presence || settings['wktime_fx_api_key'].to_s).to_s
 
@@ -26,8 +26,7 @@ class WkfxController < ApplicationController
 
     now = Time.current
     last_sync = now.strftime('%d %b %Y, %H:%M')
-    retention_days = (settings['wktime_fx_retention_days'].presence || 90).to_i
-    retention_days = 90 if retention_days <= 0 || retention_days > 90
+    retention_days = (settings['wktime_fx_retention_days'].present? ? settings['wktime_fx_retention_days'].to_i : 365)
 
     # Write into ERPmine's canonical exchange rate tables (respecting is_manual rows).
     if defined?(WkExCurrencyRate) && WkExCurrencyRate.table_exists?
@@ -55,7 +54,7 @@ class WkfxController < ApplicationController
     settings['wktime_fx_provider'] = provider
     settings['wktime_fx_last_sync'] = last_sync
     settings.delete('wktime_fx_rates_json')
-    Setting.plugin_redmine_wktime = settings
+    Setting.plugin_erpmine = settings
 
     render json: { ok: true, base: base, rates: rates, last_sync: last_sync }
   rescue => e

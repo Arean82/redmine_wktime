@@ -1,29 +1,35 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<h2><%= l(:label_brand) %></h2>
-<%= form_tag({:controller => "wkbrand", :action => 'update'}, :method => :post, :id => 'query_form') do %>
-	<fieldset class="box tabular" >
-	<legend><%= l(:label_details) %></legend>
-	<%=h hidden_field_tag('brand_id', @brandEntry.blank? ? nil : @brandEntry.id) %>
-	<table >
-		<tr>
-			<th scope="row" align="left"><%= l(:field_name) %></th>
-			<td align="left" style="padding-left:40px;"><%=h text_field_tag("name",@brandEntry.blank? ? nil : @brandEntry.name, :required => true,:size => 85) %> </td></tr>
-		</tr>
-		<tr>
-			<th scope="row" align="left"><%= l(:label_product) %></th>
-			<td align="left" style="padding-left:40px;">
-				<%=h select_tag("product_id", generic_options_for_select(WkProduct, nil, 'name', 'name', 'id', @brandEntry.blank? ? nil : @brandProducts, false), :size => 5, :multiple=> true) %>
-			</td>
-		</tr>
-		<tr>
-			<th scope="row" align="left"><%= l(:field_description) %></th>
-			<td colspan=4 align="left" style="padding-left:40px;"><%=h text_area_tag("description",@brandEntry.blank? ? '' : @brandEntry.description, :maxlength => 255, :style => "width:600px; height:90px;") %> </td>
-		</tr>
-	</table>
-</fieldset>
-	<%= submit_tag l(:button_save), :class => "small", :name => nil %>
-<% end %>
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-form-wrap">
+  <h2 class="wkinv-form-heading"><%= l(:label_brand) %></h2>
+  <%= form_tag({:controller => "wkbrand", :action => 'update'}, :method => :post, :id => 'query_form') do %>
+    <%= hidden_field_tag('brand_id', @brandEntry.blank? ? nil : @brandEntry.id) %>
+    <div class="wkinv-form-card">
+      <h3><%= l(:label_details) %></h3>
+      <div class="wkinv-form-grid wkinv-form-grid--2">
+        <div class="wkinv-ff">
+          <label for="name"><%= l(:field_name) %></label>
+          <%= text_field_tag("name", @brandEntry.blank? ? nil : @brandEntry.name, :required => true) %>
+        </div>
+        <div class="wkinv-ff">
+          <label for="product_id"><%= l(:label_product) %></label>
+          <%= select_tag("product_id", generic_options_for_select(WkProduct, nil, 'name', 'name', 'id', @brandEntry.blank? ? nil : @brandProducts, false), :size => 5, :multiple => true) %>
+        </div>
+        <div class="wkinv-ff" style="grid-column: 1 / -1;">
+          <label for="description"><%= l(:field_description) %></label>
+          <%= text_area_tag("description", @brandEntry.blank? ? '' : @brandEntry.description, :maxlength => 255) %>
+        </div>
+      </div>
+    </div>
+    <div class="wkinv-form-actions">
+      <%= link_to l(:button_cancel), url_for(:controller => 'wkbrand', :action => 'index', :tab => 'wkbrand'), :class => 'wkinv-btn-cancel' %>
+      <%= submit_tag l(:button_save), :class => 'wkinv-btn-save', :name => nil %>
+    </div>
+  <% end %>
 
-<% unless @brandEntry.blank? %>
-	<%= render :partial => 'wkbrand/brand_model_list', :locals => {:brand => @brandEntry}%>
-<% end %>
+  <% unless @brandEntry.blank? %>
+    <div class="wkinv-form-card" style="margin-top:14px;">
+      <%= render :partial => 'wkbrand/brand_model_list', :locals => {:brand => @brandEntry} %>
+    </div>
+  <% end %>
+</div>

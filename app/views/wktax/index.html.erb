@@ -1,31 +1,52 @@
-<%= title l(:label_tax) %>
-<%= render partial: "wkcrmenumeration/render_settings_tabs" %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-
+<% html_title l(:label_tax) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
 <% name = session[controller_name].try(:[], :name) %>
-
-<%= form_tag({:controller => 'wktax', :action => 'index'}, :method => :get, :id => 'query_form') do %>
-  <%= hidden_field_tag "searchlist", controller_name %>
-  <%= hidden_field_tag "tab", "wktax" %>
-  <div class="wk-filter-bar">
-    <label><%= l(:label_taxname) %></label>
-    <%= text_field_tag 'name', name, size: 24 %>
-    <div class="wk-filter-actions">
-      <%= submit_tag l(:button_apply), class: "small", name: nil %>
-      <%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, class: 'icon icon-reload' %>
-      <%= link_to sprite_icon('add', l(:label_new_tax)), url_for(:controller => controller_name, :action => 'edit'), class: 'icon icon-add wk-new-link' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="19" y1="5" x2="5" y2="19"></line><circle cx="6.5" cy="6.5" r="2.5"></circle><circle cx="17.5" cy="17.5" r="2.5"></circle>
+      </svg>
+      <div>
+        <h1><%= l(:label_tax) %></h1>
+        <p class="wkinv-subtitle">Configure tax names and rates applied to invoices, quotes, and products.</p>
+      </div>
+    </div>
+    <div class="wkinv-actions">
+      <%= link_to url_for(:controller => controller_name, :action => 'edit'),
+                  class: 'wkinv-btn-new',
+                  data: { wkcrm_modal: '1', wkcrm_title: l(:label_new_tax), wkcrm_list_path: "/#{controller_name}" } do %>
+        <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span><span><%= l(:label_new_tax) %></span>
+      <% end %>
     </div>
   </div>
-<% end %>
+  <%= render partial: "wkcrmenumeration/render_settings_tabs" %>
 
-<%= hidden_field_tag 'back_url', url_for(:controller => params[:controller], :action => params[:action]) %>
-
-<% if @tax_entries.present? %>
-  <%= render :partial => 'wktax/tax_list' %>
-  <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
-  <% other_formats_links do |f| %>
-    <%= f.link_to_with_query_parameters 'CSV', {} %>
+  <%= form_tag({:controller => 'wktax', :action => 'index'}, :method => :get, :id => 'query_form', :class => 'wkinv-filter-card') do %>
+    <%= hidden_field_tag "searchlist", controller_name %>
+    <%= hidden_field_tag "tab", "wktax" %>
+    <div class="wkinv-filter-row">
+      <div class="wkinv-f">
+        <label for="name"><%= l(:label_taxname) %></label>
+        <%= text_field_tag 'name', name, size: 24, id: 'name', placeholder: 'Tax name...' %>
+      </div>
+      <button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+      <%= link_to({tab: controller_name, clear: true}, class: 'wkinv-btn-clear') do %><span>&#8635; <%= l(:button_clear) %></span><% end %>
+    </div>
   <% end %>
-<% else %>
-  <p class="nodata"><%= l(:label_no_data) %></p>
-<% end %>
+  <%= hidden_field_tag 'back_url', url_for(:controller => params[:controller], :action => params[:action]) %>
+
+  <% if @tax_entries.present? %>
+    <%= render :partial => 'wktax/tax_list' %>
+    <div class="wkinv-footer-row">
+      <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+      <% other_formats_links do |f| %>
+        <%= f.link_to_with_query_parameters 'CSV', {} %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="wkinv-empty-card"><p class="nodata" style="margin:0;"><%= l(:label_no_data) %></p></div>
+  <% end %>
+</div>
+<%= render partial: 'wkbase/crm_modal' %>

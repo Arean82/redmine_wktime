@@ -69,7 +69,7 @@
 	<% if isAll %>
 	<th scope="row" align="left"><%= radio_button_tag 'polymorphic_filter', '1', allSelection, :data => { :wk_action => 'billing-filter-radio', :wk_mode => '1', :wk_pjt => pjtChanged, :wk_load_si => loadSIDD } %>
 	<%= l(:label_all).capitalize %></th>
-	<td><td>
+	<td></td>
 	<% end %>
 
 	<th scope="col" align="left"><%= radio_button_tag 'polymorphic_filter', '2', contactSelection, :data => { :wk_action => 'billing-filter-radio', :wk_mode => '2', :wk_pjt => pjtChanged, :wk_load_si => loadSIDD,
@@ -110,5 +110,5 @@
 		<td></td>
 <% end  %>
 
-<tr>
+</tr>
 </table>

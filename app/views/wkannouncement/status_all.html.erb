@@ -1,10 +1,21 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_acknowledgement_status) %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_announcements), { controller: 'wkannouncement', action: 'index', t_tab: 'manage' } %> / <%= l(:label_wk_acknowledgement_status) %>
+    </nav>
+    <h1><%= l(:label_wk_acknowledgement_status) %></h1>
+  </div>
   <div class="rhr-actions">
     <%= link_to l(:label_wk_announcements), { controller: 'wkannouncement', action: 'index', t_tab: 'manage' }, class: 'rhr-btn rhr-btn--ghost' %>
   </div>
 </div>
+<%= form_tag({ controller: 'wkannouncement', action: 'status' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+  <div class="rhr-field"><label for="st-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'st-q' %></div>
+  <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+  <%= link_to l(:button_clear), { controller: 'wkannouncement', action: 'status' }, :class => 'rhr-btn' %>
+<% end %>
 <section class="rhr-card">
   <% if @rows.any? %>
     <div class="rhr-table-wrap">

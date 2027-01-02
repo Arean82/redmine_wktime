@@ -1,114 +1,654 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%
+  status_key = @leaveReqEntry.try(:status).to_s
+  status_label = getLeaveStatus[status_key].presence || status_key
+  status_tone = case status_key
+                when 'A' then 'success'
+                when 'S' then 'success'
+                when 'R' then 'danger'
+                when 'C' then 'neutral'
+                else 'info'
+                end
+  can_cancel = @leaveReqEntry.user_id == User.current.id && !['C'].include?(status_key) &&
+               (status_key != 'A' || wk_leave_self_cancel_allowed?(@leaveReqEntry))
+  start_fmt = @leaveReqEntry.startDate.respond_to?(:strftime) ? @leaveReqEntry.startDate.strftime('%d %b %Y') : @leaveReqEntry.startDate.to_s
+  end_fmt = @leaveReqEntry.endDate.respond_to?(:strftime) ? @leaveReqEntry.endDate.strftime('%d %b %Y') : @leaveReqEntry.endDate.to_s
+  period_text = start_fmt == end_fmt ? start_fmt : "#{start_fmt} – #{end_fmt}"
+  submitted_text = @leaveReqEntry.created_at.present? ? @leaveReqEntry.created_at.strftime('%d %b %Y %H:%M') : '—'
+  approval_rows = wk_leave_approval_rows(@leaveReqEntry)
+%>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkleaverequest/sub_tabs", locals: { active: :my_leave } %>
 
-<% status_key = @leaveReqEntry.try(:status) %>
+<style>
+  .wklrs-wrap {
+    margin: 4px 0 32px;
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    color: var(--rhr-text, #1b2230);
+  }
+  .wklrs-wrap *, .wklrs-wrap *::before, .wklrs-wrap *::after {
+    box-sizing: border-box;
+  }
 
-<div class="rhr-topbar">
-  <div>
-    <h2><%= @leaveReqEntry.user_name %> &middot; <%= @leaveReqEntry.startDate %> &ndash; <%= @leaveReqEntry.endDate %></h2>
-    <div class="rhr-muted rhr-small"><%= getLeaveStatus[status_key] %></div>
-  </div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_change_request), { controller: 'wkleaverequest', action: 'edit', id: @leaveReqEntry.id }, icon: :edit, variant: 'primary') %>
-    <%= wk_btn(l(:label_leave_request), { controller: 'wkleaverequest', action: 'index' }, icon: :file) %>
-  </div>
-</div>
+  /* Back link */
+  a.wklrs-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rhr-primary, #2f4fbf) !important;
+    text-decoration: none;
+  }
+  a.wklrs-back:hover {
+    text-decoration: underline;
+  }
+  a.wklrs-back svg {
+    width: 15px;
+    height: 15px;
+  }
 
-<div class="rhr-card">
-  <dl class="wk-kv">
-    <dt><%= l(:label_employee) %></dt>
-    <dd><%= @leaveReqEntry.user_name %></dd>
+  /* Header */
+  .wklrs-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 0 0 16px;
+  }
+  .wklrs-head-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+  .wklrs-head-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wklrs-head-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+  .wklrs-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wklrs-title-row h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+    line-height: 1.2;
+  }
+  .wklrs-sub {
+    margin: 3px 0 0;
+    font-size: 13.5px;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wklrs-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
 
-    <dt><%= l(:label_leave_type) %></dt>
-    <dd><%= wk_leave_type_label(@leaveReqEntry) %></dd>
+  /* Pills */
+  .wklrs-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .wklrs-pill--success {
+    background: var(--rhr-success-bg, #e3f4ea);
+    color: var(--rhr-success-fg, #17663a);
+  }
+  .wklrs-pill--info {
+    background: var(--rhr-info-bg, #e3eefc);
+    color: var(--rhr-info-fg, #1f4f8f);
+  }
+  .wklrs-pill--warning {
+    background: var(--rhr-warning-bg, #fdf1dc);
+    color: var(--rhr-warning-fg, #8a4b00);
+  }
+  .wklrs-pill--danger {
+    background: var(--rhr-danger-bg, #fbe5e5);
+    color: var(--rhr-danger-fg, #a12222);
+  }
+  .wklrs-pill--neutral {
+    background: var(--rhr-neutral-bg, #eceef2);
+    color: var(--rhr-neutral-fg, #444d5c);
+  }
 
-    <dt><%= l(:label_wk_days) %></dt>
-    <dd><%= @days_count %></dd>
+  /* Buttons */
+  .wklrs-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 16px !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .wklrs-btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+  .wklrs-btn-primary {
+    background: var(--rhr-primary, #2f4fbf) !important;
+    border: 1px solid var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-on-primary, #ffffff) !important;
+  }
+  .wklrs-btn-primary:hover {
+    background: var(--rhr-primary-hover, #243f9e) !important;
+    border-color: var(--rhr-primary-hover, #243f9e) !important;
+  }
+  .wklrs-btn-secondary {
+    background: var(--rhr-surface, #ffffff) !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  .wklrs-btn-secondary:hover {
+    background: var(--rhr-surface-hover, #eef1f6) !important;
+  }
+  button.wklrs-btn-danger-soft {
+    background: var(--rhr-danger-bg, #fbe5e5) !important;
+    border: 1px solid color-mix(in srgb, var(--rhr-danger-fg, #a12222) 28%, var(--rhr-border, #d9dee6)) !important;
+    color: var(--rhr-danger-fg, #a12222) !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 16px !important;
+  }
+  button.wklrs-btn-danger-soft:hover {
+    filter: brightness(0.96);
+  }
 
-    <dt><%= l(:label_wk_submitted) %></dt>
-    <dd><%= @leaveReqEntry.created_at.present? ? @leaveReqEntry.created_at.strftime('%d/%m/%Y %H:%M') : '' %></dd>
+  /* Cards */
+  .wklrs-card {
+    background: var(--rhr-surface, #ffffff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.06));
+    overflow: hidden;
+  }
+  .wklrs-card--info {
+    margin: 0 0 18px;
+  }
+  .wklrs-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+  }
+  .wklrs-card-head svg {
+    width: 19px;
+    height: 19px;
+    color: var(--rhr-primary, #2f4fbf);
+    flex-shrink: 0;
+  }
+  .wklrs-card-body {
+    padding: 18px 20px;
+  }
 
-    <dt><%= l(:label_wk_reason) %></dt>
-    <dd><%= wk_leave_reason_text(@leaveReqEntry).presence || '&mdash;'.html_safe %></dd>
-  </dl>
-</div>
+  /* Request information 3-col grid */
+  .wklrs-info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px 24px;
+  }
+  @media (max-width: 820px) {
+    .wklrs-info-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .wklrs-kv-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+  }
+  .wklrs-kv-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wklrs-kv-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .wklrs-kv-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--rhr-text-muted, #556070);
+    line-height: 1.25;
+  }
+  .wklrs-kv-val {
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    word-break: break-word;
+  }
 
-<div class="rhr-card">
-  <h3 class="rhr-card-title"><%= l(:label_wk_days) %></h3>
-  <table class="rhr-table">
-    <thead>
-      <tr><th scope="col"><%= l(:label_date) %></th><th scope="col" style="width:120px;"><%= l(:label_wk_day_type) %></th><th scope="col" style="width:80px;"><%= l(:label_wk_days) %></th></tr>
-    </thead>
-    <tbody>
-      <% @day_rows.each do |row| %>
-        <tr>
-          <td><%= row[:date].strftime('%d/%m/%Y') %></td>
-          <td><%= row[:half] ? l(:label_wk_half_day) : (row[:working] ? l(:label_wk_full_day) : l(:label_wk_non_working_day)) %></td>
-          <td><%= row[:days] %></td>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
-</div>
+  /* Lower 2-col grid */
+  .wklrs-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .wklrs-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .wklrs-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
 
-<div class="rhr-card">
-  <h3 class="rhr-card-title"><%= l(:label_wk_approval) %></h3>
-  <% if @statuses.any? %>
-    <table class="rhr-table">
-      <thead>
-        <tr><th scope="col" style="width:60px;"><%= l(:label_wk_step) %></th><th scope="col" style="width:180px;"><%= l(:label_approver) %></th><th scope="col" style="width:140px;"><%= l(:field_status) %></th><th scope="col"><%= l(:label_date) %></th></tr>
-      </thead>
-      <tbody>
-        <% @statuses.each_with_index do |st, idx| %>
-          <tr>
-            <td><%= idx + 1 %></td>
-            <td><%= st.status_by_id.present? ? User.where(:id => st.status_by_id).pluck(:firstname, :lastname).map { |f, l| "#{f} #{l}" }.first : '' %></td>
-            <td><%= getLeaveStatus[st.status] %></td>
-            <td><%= st.status_date.present? ? st.status_date.strftime('%d/%m/%Y %H:%M') : '' %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-    <% if @leaveReqEntry.reviewer_comment.present? && wk_leave_reason_visible?(@leaveReqEntry) %>
-      <p style="margin-top:10px; font-size:13px;"><%= @leaveReqEntry.reviewer_comment %></p>
-    <% end %>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
+  /* Tables */
+  .wklrs-table-wrap {
+    overflow-x: auto;
+  }
+  table.wklrs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  table.wklrs-table thead th {
+    text-align: left;
+    padding: 11px 18px;
+    background: var(--rhr-surface-2, #f0f2f5);
+    color: var(--rhr-text, #1b2230);
+    font-size: 12.5px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    white-space: nowrap;
+  }
+  table.wklrs-table tbody td {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    color: var(--rhr-text, #1b2230);
+    font-weight: 600;
+    vertical-align: middle;
+  }
+  table.wklrs-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  table.wklrs-table tbody tr:hover td {
+    background: var(--rhr-surface-hover, #eef1f6);
+  }
+  .wklrs-step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #ffffff);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .wklrs-reviewer-note {
+    margin: 0;
+    padding: 12px 18px;
+    border-top: 1px solid var(--rhr-border, #d9dee6);
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+    background: var(--rhr-surface-2, #f0f2f5);
+  }
+  .wklrs-subhead {
+    margin: 0;
+    padding: 12px 18px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--rhr-primary, #2f4fbf);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-top: 1px solid var(--rhr-border, #d9dee6);
+  }
+
+  /* Cancel form */
+  .wklrs-cancel-label {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 0 8px;
+  }
+  .wklrs-cancel-textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 76px;
+    padding: 10px 12px !important;
+    margin: 0 0 14px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 8px !important;
+    background: var(--rhr-surface, #ffffff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13.5px !important;
+    resize: vertical;
+  }
+  .wklrs-cancel-textarea:focus {
+    outline: none !important;
+    border-color: var(--rhr-focus, #2f4fbf) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent) !important;
+  }
+  .wklrs-empty {
+    padding: 20px 18px;
+    text-align: center;
+    color: var(--rhr-text-muted, #556070);
+    font-size: 13.5px;
+  }
+</style>
+
+<div class="wklrs-wrap">
+  <%= link_to({ controller: 'wkleaverequest', action: 'my_leave' }, class: 'wklrs-back') do %>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+    </svg>
+    <span><%= l(:label_wk_leave_requests) %></span>
   <% end %>
 
-  <% approval_rows = wk_leave_approval_rows(@leaveReqEntry) %>
-  <% if approval_rows.any? %>
-    <h4 style="margin:16px 0 8px 0; font-size:12.5px; color:#3c6ea6; text-transform:uppercase; letter-spacing:0.5px;"><%= l(:label_wk_flow_steps) %></h4>
-    <table class="rhr-table">
-      <thead>
-        <tr><th scope="col" style="width:60px;"><%= l(:label_wk_step) %></th><th scope="col"><%= l(:label_approver) %></th><th scope="col" style="width:120px;"><%= l(:field_status) %></th><th scope="col" style="width:140px;"><%= l(:label_date) %></th><th scope="col"><%= l(:label_wk_note) %></th></tr>
-      </thead>
-      <tbody>
-        <% approval_rows.each do |row| %>
-          <tr>
-            <td><%= row.position %></td>
-            <td><%= row.approver&.name.presence || '&mdash;'.html_safe %></td>
-            <td><%= row.state %></td>
-            <td><%= row.decided_at.present? ? row.decided_at.strftime('%d/%m/%Y %H:%M') : '' %></td>
-            <td><%= row.comment %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% end %>
-</div>
-
-<% can_cancel = @leaveReqEntry.user_id == User.current.id && !['C'].include?(status_key) &&
-                 (status_key != 'A' || wk_leave_self_cancel_allowed?(@leaveReqEntry)) %>
-<% if can_cancel %>
-  <div class="rhr-card">
-    <h3 class="rhr-card-title"><%= l(:label_wk_change_request) %></h3>
-    <%= form_tag({ controller: 'wkleaverequest', action: 'cancel', id: @leaveReqEntry.id }, :method => :post) do %>
-      <div class="rhr-field">
-        <label for="cancel_reason"><%= l(:field_wk_cancel_reason) %></label>
-        <%= text_area_tag 'cancel_reason', @leaveReqEntry.cancel_reason, :rows => 3, :cols => 60 %>
+  <div class="wklrs-head">
+    <div class="wklrs-head-left">
+      <div class="wklrs-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+          <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>
+        </svg>
       </div>
-      <%= button_tag(:class => 'wk-btn wk-btn-danger', :name => nil) do %><%= wk_icon(:close) %><span><%= l(:button_cancel_leave) %></span><% end %>
-    <% end %>
+      <div>
+        <div class="wklrs-title-row">
+          <h1><%= @leaveReqEntry.user_name %> &middot; <%= period_text %></h1>
+          <span class="wklrs-pill wklrs-pill--<%= status_tone %>"><%= status_label %></span>
+        </div>
+        <div class="wklrs-sub">Leave request details</div>
+      </div>
+    </div>
+
+    <div class="wklrs-head-actions">
+      <%= link_to({ controller: 'wkleaverequest', action: 'edit', id: @leaveReqEntry.id },
+            class: 'wklrs-btn wklrs-btn-primary',
+            data: {
+              wklr_edit_open: true,
+              wklr_id: @leaveReqEntry.id,
+              wklr_user_id: @leaveReqEntry.user_id,
+              wklr_user_name: @leaveReqEntry.user_name.to_s,
+              wklr_leave_type_id: @leaveReqEntry.leave_type_id,
+              wklr_start_date: @leaveReqEntry.startDate.to_s,
+              wklr_end_date: @leaveReqEntry.endDate.to_s,
+              wklr_start_portion: (@leaveReqEntry.try(:start_portion).presence || @leaveReqEntry.try(:half_day).to_s),
+              wklr_end_portion: @leaveReqEntry.try(:end_portion).to_s,
+              wklr_reason: @leaveReqEntry.try(:leave_reasons).to_s
+            }) do %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9"/>
+          <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </svg>
+        <span><%= l(:label_wk_change_request) %></span>
+      <% end %>
+      <%= link_to({ controller: 'wkleaverequest', action: 'index' }, class: 'wklrs-btn wklrs-btn-secondary') do %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+        <span><%= l(:label_leave_request) %></span>
+      <% end %>
+    </div>
   </div>
-<% end %>
+
+  <!-- Request information -->
+  <div class="wklrs-card wklrs-card--info">
+    <div class="wklrs-card-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+      </svg>
+      <span>Request information</span>
+    </div>
+    <div class="wklrs-card-body">
+      <div class="wklrs-info-grid">
+        <div class="wklrs-kv-item">
+          <span class="wklrs-kv-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
+          </span>
+          <div>
+            <div class="wklrs-kv-label"><%= l(:label_employee) %></div>
+            <div class="wklrs-kv-val"><%= @leaveReqEntry.user_name %></div>
+          </div>
+        </div>
+
+        <div class="wklrs-kv-item">
+          <span class="wklrs-kv-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+            </svg>
+          </span>
+          <div>
+            <div class="wklrs-kv-label"><%= l(:label_leave_type) %></div>
+            <div class="wklrs-kv-val"><%= wk_leave_type_label(@leaveReqEntry) %></div>
+          </div>
+        </div>
+
+        <div class="wklrs-kv-item">
+          <span class="wklrs-kv-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+          </span>
+          <div>
+            <div class="wklrs-kv-label"><%= l(:label_wk_reason) %></div>
+            <div class="wklrs-kv-val"><%= wk_leave_reason_text(@leaveReqEntry).presence || '—' %></div>
+          </div>
+        </div>
+
+        <div class="wklrs-kv-item">
+          <span class="wklrs-kv-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+          </span>
+          <div>
+            <div class="wklrs-kv-label"><%= l(:label_wk_submitted) %></div>
+            <div class="wklrs-kv-val"><%= submitted_text %></div>
+          </div>
+        </div>
+
+        <div class="wklrs-kv-item">
+          <span class="wklrs-kv-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01"/>
+            </svg>
+          </span>
+          <div>
+            <div class="wklrs-kv-label"><%= l(:label_wk_days) %></div>
+            <div class="wklrs-kv-val"><%= @days_count %></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lower 2-col layout -->
+  <div class="wklrs-grid">
+    <!-- Left: Days -->
+    <div class="wklrs-card">
+      <div class="wklrs-card-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span><%= l(:label_wk_days) %></span>
+      </div>
+      <% if @day_rows.present? %>
+        <div class="wklrs-table-wrap">
+          <table class="wklrs-table">
+            <thead>
+              <tr>
+                <th scope="col" style="width:54px;">#</th>
+                <th scope="col"><%= l(:label_date) %></th>
+                <th scope="col"><%= l(:label_wk_day_type) %></th>
+                <th scope="col" style="width:90px;"><%= l(:label_wk_days) %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @day_rows.each_with_index do |row, idx| %>
+                <tr>
+                  <td><%= idx + 1 %></td>
+                  <td><%= row[:date].strftime('%d %b %Y') %></td>
+                  <td><%= row[:half] ? l(:label_wk_half_day) : (row[:working] ? l(:label_wk_full_day) : l(:label_wk_non_working_day)) %></td>
+                  <td><%= row[:days] %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="wklrs-empty"><%= l(:label_no_data) %></div>
+      <% end %>
+    </div>
+
+    <!-- Right: Approval + Change this request -->
+    <div class="wklrs-side">
+      <div class="wklrs-card">
+        <div class="wklrs-card-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+          <span><%= l(:label_wk_approval) %></span>
+        </div>
+        <% if @statuses.any? %>
+          <div class="wklrs-table-wrap">
+            <table class="wklrs-table">
+              <thead>
+                <tr>
+                  <th scope="col" style="width:68px;"><%= l(:label_wk_step) %></th>
+                  <th scope="col"><%= l(:label_approver) %></th>
+                  <th scope="col"><%= l(:field_status) %></th>
+                  <th scope="col"><%= l(:label_date) %></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% @statuses.each_with_index do |st, idx| %>
+                  <% st_tone = case st.status.to_s; when 'A', 'S' then 'success'; when 'R' then 'danger'; when 'C' then 'neutral'; else 'info'; end %>
+                  <tr>
+                    <td><span class="wklrs-step-badge"><%= idx + 1 %></span></td>
+                    <td><%= st.status_by_id.present? ? User.where(:id => st.status_by_id).pluck(:firstname, :lastname).map { |f, l| "#{f} #{l}" }.first : '—' %></td>
+                    <td><span class="wklrs-pill wklrs-pill--<%= st_tone %>"><%= getLeaveStatus[st.status] %></span></td>
+                    <td style="white-space:nowrap;"><%= st.status_date.present? ? st.status_date.strftime('%d %b %Y %H:%M') : '—' %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+          <% if @leaveReqEntry.reviewer_comment.present? && wk_leave_reason_visible?(@leaveReqEntry) %>
+            <p class="wklrs-reviewer-note"><%= @leaveReqEntry.reviewer_comment %></p>
+          <% end %>
+        <% else %>
+          <div class="wklrs-empty"><%= l(:label_no_data) %></div>
+        <% end %>
+
+        <% if approval_rows.any? %>
+          <h4 class="wklrs-subhead"><%= l(:label_wk_flow_steps) %></h4>
+          <div class="wklrs-table-wrap">
+            <table class="wklrs-table">
+              <thead>
+                <tr>
+                  <th scope="col" style="width:60px;"><%= l(:label_wk_step) %></th>
+                  <th scope="col"><%= l(:label_approver) %></th>
+                  <th scope="col"><%= l(:field_status) %></th>
+                  <th scope="col"><%= l(:label_date) %></th>
+                  <th scope="col"><%= l(:label_wk_note) %></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% approval_rows.each do |row| %>
+                  <tr>
+                    <td><span class="wklrs-step-badge"><%= row.position %></span></td>
+                    <td><%= row.approver&.name.presence || '—' %></td>
+                    <td><%= row.state %></td>
+                    <td style="white-space:nowrap;"><%= row.decided_at.present? ? row.decided_at.strftime('%d %b %Y %H:%M') : '—' %></td>
+                    <td><%= row.comment %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        <% end %>
+      </div>
+
+      <% if can_cancel %>
+        <div class="wklrs-card">
+          <div class="wklrs-card-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"/>
+              <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+            </svg>
+            <span><%= l(:label_wk_change_request) %></span>
+          </div>
+          <div class="wklrs-card-body">
+            <%= form_tag({ controller: 'wkleaverequest', action: 'cancel', id: @leaveReqEntry.id }, :method => :post) do %>
+              <label for="cancel_reason" class="wklrs-cancel-label"><%= l(:field_wk_cancel_reason) %></label>
+              <%= text_area_tag 'cancel_reason', @leaveReqEntry.cancel_reason, :id => 'cancel_reason', :rows => 3, :class => 'wklrs-cancel-textarea', :placeholder => 'Enter reason for cancelling...' %>
+              <button type="submit" class="wklrs-btn wklrs-btn-danger-soft">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+                <span><%= l(:button_cancel_leave) %></span>
+              </button>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<%= render partial: 'wkleaverequest/new_leave_dialog' %>

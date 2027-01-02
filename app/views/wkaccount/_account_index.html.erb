@@ -1,36 +1,85 @@
-<%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<%= form_tag({:controller => controller_name, :action => 'index', :tab => controller_name}, :method => :get, :id => 'query_form') do %>
-	<%= hidden_field_tag "searchlist", controller_name %>
-	<fieldset>
-		<div style="float:right">
-			<%= link_to sprite_icon('add', l(:label_new_account)), url_for(:controller => controller_name, :action => 'edit'), :class => 'icon icon-add' %>
-		</div>
-		<table>
-			<tr>
-				<%=h hidden_field_tag('tab', controller_name) %>
-				
-					<td><%= render :partial => "wklocation/multi_lvl_loc_dropdown",
-						:locals => {
-							:layout => "horizontal",
-							:field_name => "location_id",
-							:selected_value => session[controller_name].try(:[], :location_id),
-							:form_id => "query_form"
-						} %></td>
-				<th scope="row"><label for='name' style="padding-left: 10px;"><%= controller.getAccountLbl %></label></th>
-					<td><%= text_field_tag 'accountname', session[controller_name].try(:[], :accountname), :size => 30 %></td>
-				<td><%= submit_tag l(:button_apply), :class => "small", :name => nil %></td>
-				<td><%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, class: 'icon icon-reload' %></td>
-			</tr>
-		</table>
-	</fieldset>
+<%= javascript_include_tag 'index', :plugin => "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<% entries = @account_entries || [] %>
+<style>
+  .wka-mod-wrap { margin: 6px 0 24px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #0f172a; }
+  .wka-mod-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 4px 0 12px; flex-wrap: wrap; }
+  .wka-mod-heading { display: flex; align-items: flex-start; gap: 12px; }
+  .wka-mod-heading svg { width: 32px; height: 32px; color: #1d4ed8; flex-shrink: 0; margin-top: 2px; }
+  .wka-mod-heading h1 { margin: 0; font-size: 22px; font-weight: 700; color: #0f172a; line-height: 1.2; border: 0; padding: 0; }
+  .wka-mod-subtitle { margin: 3px 0 0; font-size: 13px; color: #334155; }
+  a.wka-mod-btn-new {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    height: 36px; padding: 0 16px; background: #1d4ed8; border: 1px solid #1d4ed8;
+    border-radius: 7px; color: #fff !important; font-size: 13.5px; font-weight: 600;
+    text-decoration: none !important; box-sizing: border-box; white-space: nowrap;
+  }
+  a.wka-mod-btn-new:hover { background: #1e40af; border-color: #1e40af; }
+  .wka-filter-card {
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+    padding: 12px 16px; margin: 0 0 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap;
+  }
+  .wka-filter-card input[type="text"], .wka-filter-card select {
+    height: 34px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13px; color: #0f172a; background: #fff; box-sizing: border-box;
+  }
+  .wka-filter-card select { min-width: 130px; }
+  .wka-f { display: flex; flex-direction: column; gap: 4px; }
+  .wka-f label { font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; }
+  button.wka-btn-apply {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+    background: #1d4ed8; border: 1px solid #1d4ed8; border-radius: 7px;
+    color: #fff !important; font-size: 13px; font-weight: 600; cursor: pointer; box-sizing: border-box;
+  }
+  button.wka-btn-apply:hover { background: #1e40af; border-color: #1e40af; }
+  a.wka-btn-clear {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 7px;
+    color: #0f172a; font-size: 13px; font-weight: 600; text-decoration: none; box-sizing: border-box;
+  }
+  a.wka-btn-clear:hover { background: #f8fafc; border-color: #94a3b8; text-decoration: none; }
+  .wka-empty-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 36px 20px; text-align: center; }
+</style>
+
+<%= form_tag({:controller => controller_name, :action => 'index', :tab => controller_name}, :method => :get, :id => 'query_form', :class => 'wka-filter-card') do %>
+  <%= hidden_field_tag "searchlist", controller_name %>
+  <%= hidden_field_tag 'tab', controller_name %>
+  <div class="wka-f">
+    <%= render :partial => "wklocation/multi_lvl_loc_dropdown",
+               :locals => {
+                 :layout => "horizontal",
+                 :field_name => "location_id",
+                 :selected_value => session[controller_name].try(:[], :location_id),
+                 :form_id => "query_form"
+               } %>
+  </div>
+  <div class="wka-f">
+    <label for="accountname"><%= controller.getAccountLbl %></label>
+    <%= text_field_tag 'accountname', session[controller_name].try(:[], :accountname), :size => 28, :id => 'accountname' %>
+  </div>
+  <button type="submit" class="wka-btn-apply">&#10003; <%= l(:button_apply) %></button>
+  <%= link_to({ tab: controller_name, clear: true }, :class => 'wka-btn-clear') do %>
+    <span>&#8635; <%= l(:button_clear) %></span>
+  <% end %>
 <% end %>
 
-<% if @account_entries.present? %>
-	<%= render :partial => 'wkaccount/account_list'%>
-	<% other_formats_links do |f| %>
-  <%= f.link_to_with_query_parameters 'CSV', {} %>
-	<% end %>
+<% if entries.present? %>
+  <%= render :partial => 'wkaccount/account_list' %>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;">
+    <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+    <% other_formats_links do |f| %>
+      <%= f.link_to_with_query_parameters 'CSV', {} %>
+    <% end %>
+  </div>
 <% else %>
-	<p class="nodata"><%= l(:label_no_data) %></p>
+  <div class="wka-empty-card">
+    <p class="nodata" style="margin:0 0 12px;"><%= l(:label_no_data) %></p>
+    <%= link_to url_for(:controller => controller_name, :action => 'edit'),
+                :class => 'wka-mod-btn-new',
+                :data => { wkcrm_modal: '1', wkcrm_title: l(:label_new_account), wkcrm_list_path: "/#{controller_name}" } do %>
+      <span aria-hidden="true">+</span><span><%= l(:label_new_account) %></span>
+    <% end %>
+  </div>
 <% end %>
+
+<%= render partial: 'wkbase/crm_modal' %>

@@ -1,41 +1,48 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<% list_path = "/#{controller.controller_name}" %>
+<div class="wkinv-table-card">
 <div class="autoscroll">
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <table class="wk-list-table">
   <thead>
-         <tr>
-				<%= sort_header_tag('asset_name', :caption => l(:label_asset), class: "lbl-txt-align") %>
-				<%= sort_header_tag('product_name', :caption => l(:label_product), class: "lbl-txt-align") %>
-				<%= sort_header_tag('purchase_date', :caption => l(:label_purchase_date), class: "lbl-txt-align") %>
-				<th scope="col" class="lbl-txt-align"><%= l(:label_purchase_value) %></th>
-				<%= sort_header_tag('previous_value', :caption => l(:label_previous_value), class: "lbl-txt-align") %>
-				<%= sort_header_tag('depreciation_date', :caption => l(:label_depreciation_date), class: "lbl-txt-align") %>
-				<%= sort_header_tag('depreciation', :caption => l(:label_depreciation), class: "lbl-txt-align") %>
-				<th scope="col" class="lbl-txt-align"><%= l(:label_current_value) %></th>
-				<th scope="col"></th>
-         </tr>
+    <tr>
+      <%= sort_header_tag('asset_name', :caption => l(:label_asset), class: "lbl-txt-align") %>
+      <%= sort_header_tag('product_name', :caption => l(:label_product), class: "lbl-txt-align") %>
+      <%= sort_header_tag('purchase_date', :caption => l(:label_purchase_date), class: "lbl-txt-align") %>
+      <th scope="col" class="lbl-txt-align"><%= l(:label_purchase_value) %></th>
+      <%= sort_header_tag('previous_value', :caption => l(:label_previous_value), class: "lbl-txt-align") %>
+      <%= sort_header_tag('depreciation_date', :caption => l(:label_depreciation_date), class: "lbl-txt-align") %>
+      <%= sort_header_tag('depreciation', :caption => l(:label_depreciation), class: "lbl-txt-align") %>
+      <th scope="col" class="lbl-txt-align"><%= l(:label_current_value) %></th>
+      <th scope="col" style="text-align:center;">Actions</th>
+    </tr>
   </thead>
-   <tbody>
-   <% @depreciation_entries.each do |entry| %>
-		 <tr>
-				<td class="lbl-txt-align"><%= link_to entry.asset_name, {:controller => controller.controller_name, :action => 'edit', :depreciation_id => entry.id, id: entry.id, :tab => controller.controller_name}, :title => l(:button_edit) %></td>
-				<td class="lbl-txt-align"><%=h entry.product_name %></td>
-				<td class="lbl-txt-align"><%=h entry.purchase_date %></td>
-				<td class="lbl-txt-align"><%=h html_hours("%.2f" % (entry.cost_price.to_f + entry.over_head_price.to_f)) %></td>
-				<td class="lbl-txt-align"><%=h html_hours("%.2f" % entry.actual_amount) %></td>
-				<td class="lbl-txt-align"><%=h entry.depreciation_date %></td>
-				<td class="lbl-txt-align"><%=h html_hours("%.2f" % entry.depreciation_amount) %></td>
-				<td class="lbl-txt-align"><%=h html_hours("%.2f" % (entry.actual_amount.to_f - entry.depreciation_amount.to_f) ) %></td>
-				<td align="center">
-					<%= link_to sprite_icon('edit'), {:controller => controller.controller_name, :action => 'edit', :depreciation_id => entry.id, id: entry.id, :tab => controller.controller_name},
-										   :title => l(:button_edit) %>
-					<% if controller.hasDeletePermission %>
-						<%= link_to sprite_icon('del'), {:controller => controller.controller_name, :action => 'destroy', :depreciation_id => entry.id, id: entry.id, :tab => controller.controller_name},  :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete) %>
-					<% end %>
-				</td>
-		</tr>
-	<% end %>
-   </tbody>
+  <tbody>
+    <% @depreciation_entries.each do |entry| %>
+      <% edit_url = {:controller => controller.controller_name, :action => 'edit', :depreciation_id => entry.id, id: entry.id, :tab => controller.controller_name} %>
+      <% edit_title = "#{l(:button_edit)}: #{entry.asset_name}" %>
+      <tr>
+        <td class="lbl-txt-align">
+          <%= link_to entry.asset_name, edit_url, :title => l(:button_edit), :class => 'wkinv-name-link', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: list_path } %>
+        </td>
+        <td class="lbl-txt-align"><%= entry.product_name %></td>
+        <td class="lbl-txt-align"><%= entry.purchase_date %></td>
+        <td class="lbl-txt-align"><%= html_hours("%.2f" % (entry.cost_price.to_f + entry.over_head_price.to_f)) %></td>
+        <td class="lbl-txt-align"><%= html_hours("%.2f" % entry.actual_amount) %></td>
+        <td class="lbl-txt-align"><%= entry.depreciation_date %></td>
+        <td class="lbl-txt-align"><%= html_hours("%.2f" % entry.depreciation_amount) %></td>
+        <td class="lbl-txt-align"><%= html_hours("%.2f" % (entry.actual_amount.to_f - entry.depreciation_amount.to_f)) %></td>
+        <td style="text-align:center;">
+          <span class="wkinv-act-btns">
+            <%= link_to sprite_icon('edit'), edit_url, :title => l(:button_edit), :class => 'wkinv-act-edit', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: list_path } %>
+            <% if controller.hasDeletePermission %>
+              <%= link_to sprite_icon('del'), {:controller => controller.controller_name, :action => 'destroy', :depreciation_id => entry.id, id: entry.id, :tab => controller.controller_name}, :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete), :class => 'wkinv-act-del' %>
+            <% end %>
+          </span>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
 </table>
 </div>
-<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+</div>

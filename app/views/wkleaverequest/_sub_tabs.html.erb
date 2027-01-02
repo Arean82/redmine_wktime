@@ -1,0 +1,56 @@
+<%
+  active_tab = (local_assigns[:active] || :my_leave).to_sym
+  sub_items = [
+    { :key => :my_leave, :label => l(:label_wk_my_leave), :url => { controller: 'wkleaverequest', action: 'my_leave' } },
+    { :key => :calendar, :label => l(:label_wk_leave_calendar), :url => { controller: 'wkleaverequest', action: 'calendar' } },
+    { :key => :approvals, :label => l(:label_wk_approvals), :url => { controller: 'wkleaverequest', action: 'approvals' } },
+    { :key => :delegations, :label => l(:label_wk_leave_delegations), :url => { controller: 'wkleaverequest', action: 'delegations' } }
+  ]
+  if (respond_to?(:isLeaveReqAdmin) && isLeaveReqAdmin) || (respond_to?(:isSupervisor) && isSupervisor)
+    sub_items << { :key => :requests, :label => l(:label_wk_leave_requests), :url => { controller: 'wkleaverequest', action: 'index' } }
+  end
+%>
+<style>
+  nav.rhr-subtabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin: 0 0 14px;
+    padding: 0;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+  }
+  nav.rhr-subtabs a {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--rhr-text-muted, #556070) !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none !important;
+    white-space: nowrap;
+    margin-bottom: -1px;
+  }
+  nav.rhr-subtabs a:hover {
+    color: var(--rhr-primary, #2f4fbf) !important;
+  }
+  nav.rhr-subtabs a.is-active {
+    background: transparent;
+    border-bottom: 2.5px solid var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-primary, #2f4fbf) !important;
+    font-weight: 700;
+  }
+</style>
+<nav class="rhr-subtabs" aria-label="Leave">
+  <% sub_items.each do |item| %>
+    <% is_active = item[:key] == active_tab %>
+    <%= link_to item[:label], item[:url],
+                :class => (is_active ? 'is-active' : nil),
+                :'aria-current' => (is_active ? 'page' : nil) %>
+  <% end %>
+</nav>

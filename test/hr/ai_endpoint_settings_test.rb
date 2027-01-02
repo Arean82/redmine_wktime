@@ -4,7 +4,7 @@ require_relative '../wktime_test_helper'
 # (ERPmine's OpenAI-compatible endpoint), neither of which names an AI plugin.
 class AiEndpointSettingsTest < WktimePagesTestCase
   def setup
-    @previous = Setting.plugin_redmine_wktime
+    @previous = Setting.plugin_erpmine
     ensure_builtin_groups
     sign_in(create_test_user('ai_endpoint_admin', true))
     # The Agile plugin ticks its scheduler on a page load; the test database
@@ -17,17 +17,17 @@ class AiEndpointSettingsTest < WktimePagesTestCase
   end
 
   def teardown
-    Setting.plugin_redmine_wktime = @previous || {}
+    Setting.plugin_erpmine = @previous || {}
     ScrumSchedulerLease.define_singleton_method(:due?, @original_due) if @original_due
   end
 
   def save(values)
-    post '/settings/plugin/redmine_wktime', :params => { :settings => values }
+    post '/settings/plugin/erpmine', :params => { :settings => values }
     assert_response :redirect
   end
 
   test 'the settings page asks for both endpoints' do
-    get '/settings/plugin/redmine_wktime'
+    get '/settings/plugin/erpmine'
 
     assert_response :success
     assert_includes response.body, 'settings[wktime_ai_mcp_url]'
@@ -38,7 +38,7 @@ class AiEndpointSettingsTest < WktimePagesTestCase
   end
 
   test 'the provider choice is auto, global, local or disabled' do
-    get '/settings/plugin/redmine_wktime'
+    get '/settings/plugin/erpmine'
 
     assert_response :success
     select = response.body[/<select[^>]*id="settings_wktime_ai_provider".*?<\/select>/m].to_s
@@ -59,7 +59,7 @@ class AiEndpointSettingsTest < WktimePagesTestCase
     save('wktime_ai_provider' => 'local', 'wktime_ai_url' => 'http://localhost:11434/v1',
          'wktime_ai_model' => 'llama3.1', 'wktime_ai_api_key' => 'sk-local-secret')
 
-    stored = Setting.plugin_redmine_wktime['wktime_ai_api_key'].to_s
+    stored = Setting.plugin_erpmine['wktime_ai_api_key'].to_s
     assert_not_equal 'sk-local-secret', stored
     assert_not_includes stored, 'sk-local-secret'
     assert_equal 'sk-local-secret', WktimeAiLocalClient.api_key
@@ -81,7 +81,7 @@ class AiEndpointSettingsTest < WktimePagesTestCase
     save('wktime_ai_url' => 'http://localhost:11434/v1', 'wktime_ai_model' => 'llama3.1',
          'wktime_ai_api_key' => 'sk-local-secret')
 
-    get '/settings/plugin/redmine_wktime'
+    get '/settings/plugin/erpmine'
 
     assert_response :success
     assert_not_includes response.body, 'sk-local-secret'
@@ -95,6 +95,6 @@ class AiEndpointSettingsTest < WktimePagesTestCase
          'wktime_ai_api_key' => '', 'wk_ai_api_key_clear' => '1')
 
     assert_equal '', WktimeAiLocalClient.api_key
-    assert_nil Setting.plugin_redmine_wktime['wk_ai_api_key_clear']
+    assert_nil Setting.plugin_erpmine['wk_ai_api_key_clear']
   end
 end

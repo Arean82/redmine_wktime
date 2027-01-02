@@ -1,4 +1,26 @@
-<%= title l(:label_purchase_order) %>
-<%= render partial: "wkrfq/render_purchasing_tabs" %>
-
-<%= render :partial => 'wkorderentity/order_index'%>
+<% html_title l(:label_purchase_order) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: "wkbase/modern_page_styles" %>
+<div class="wkb-page-wrap">
+  <div class="wkb-topbar">
+    <div class="wkb-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <path d="M16 10a4 4 0 0 1-8 0"></path>
+      </svg>
+      <div>
+        <h1><%= l(:label_purchase_order) %></h1>
+        <p class="wkb-subtitle">Track and manage supplier purchase orders.</p>
+      </div>
+    </div>
+    <%= link_to url_for(:controller => controller_name, :action => 'new'),
+                :class => 'wkb-btn-new',
+                :data => { wkcrm_modal: '1', wkcrm_title: controller.getNewHeaderLbl, wkcrm_list_path: "/#{controller_name}" } do %>
+      <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+      <span><%= controller.getNewHeaderLbl %></span>
+    <% end %>
+  </div>
+  <%= render partial: "wkrfq/render_purchasing_tabs" %>
+  <%= render :partial => 'wkorderentity/order_index' %>
+</div>

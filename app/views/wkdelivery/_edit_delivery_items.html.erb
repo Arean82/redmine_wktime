@@ -52,7 +52,8 @@
 </div>
 <div class="wk-contextual">
 	<%= link_to sprite_icon('add', l(:button_add_row)), "#", { data: { wk_action: 'invoice-add-row', wk_table: 'deliveryTable', wk_totalrow: 'totalrow' }, class: 'icon icon-add' } if params[:delivery_id].blank? %>
-</div style="clear:both">
+</div>
+<div style="clear:both"></div>
 <%= hidden_field_tag("totalrow",  row_index-1 )  %>
 <%= hidden_field_tag("delivery_id",  @shipment.id )  %>
 <% unless @deliveryItem.blank?  %>
@@ -74,7 +75,10 @@
 		style: 'color:blue;text-decoration: underline;' %>
 	</div>
 <% end %>
-<%= submit_tag l(:button_save),  hidden: false, id: 'items_save', disabled: false %>
+<div class="wkinv-form-actions">
+	<%= link_to l(:button_cancel), url_for(:controller => controller_name, :action => 'index', :tab => controller_name), :class => 'wkinv-btn-cancel' %>
+	<%= submit_tag l(:button_save), hidden: false, id: 'items_save', disabled: false, class: 'wkinv-btn-save' %>
+</div>
 <!-- For Geolocation -->
 <% if isChecked('asset_save_geo_location') %>
 	<%

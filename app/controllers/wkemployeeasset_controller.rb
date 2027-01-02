@@ -8,9 +8,16 @@ class WkemployeeassetController < WkbaseController
   def index
     @users = User.active.order(:firstname, :lastname).to_a
     @user = params[:user_id].present? ? User.find_by(:id => params[:user_id]) : nil
+    @q = params[:q].to_s.strip
+    @kind = params[:kind].presence
     scope = WkEmployeeAsset.includes(:user).recent
     scope = scope.where(:user_id => @user.id) if @user.present?
+    scope = scope.where(:kind => @kind) if @kind.present?
     @assets = scope.limit(500).to_a
+    if @q.present?
+      needle = @q.downcase
+      @assets = @assets.select { |a| a.name.to_s.downcase.include?(needle) || a.serial_number.to_s.downcase.include?(needle) || a.user&.name.to_s.downcase.include?(needle) }
+    end
   end
 
   def save

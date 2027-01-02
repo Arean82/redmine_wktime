@@ -1,16 +1,28 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkperformance/admin_tabs" %>
+
+<% status_pills = { 'active' => 'info', 'calibration' => 'warning', 'closed' => 'success', 'draft' => 'neutral' } %>
 
 <div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_perf_cycles) %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      HR (Admin) / <%= l(:label_wk_perf_cycles) %>
+    </nav>
+    <h1><%= l(:label_wk_perf_cycles) %></h1>
+  </div>
   <div class="rhr-actions">
-    <%= link_to url_for(controller: 'wkperformance', action: 'recommendations'), class: 'rhr-btn' do %><%= wk_icon(:chart) %><span><%= l(:label_wk_perf_salary_recommendations) %></span><% end %>
-    <%= link_to url_for(controller: 'wkperformance', action: 'templates'), class: 'rhr-btn' do %><%= wk_icon(:file) %><span><%= l(:label_wk_perf_templates) %></span><% end %>
-    <%= link_to url_for(controller: 'wkperformance', action: 'cycle_new'), class: 'rhr-btn rhr-btn--primary' do %><%= wk_icon(:plus) %><span><%= l(:label_wk_new_cycle) %></span><% end %>
+    <button type="button" class="rhr-btn rhr-btn--primary" data-wkpc-open><%= wk_icon(:plus) %><span><%= l(:label_wk_new_cycle) %></span></button>
   </div>
 </div>
 
 <section class="rhr-card">
+  <%= form_tag({ controller: 'wkperformance', action: 'cycles' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin-bottom:12px;') do %>
+    <div class="rhr-field"><label for="pc-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'pc-q' %></div>
+    <div class="rhr-field"><label for="pc-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), '']] + WkPerformanceCycle::STATUSES.map { |s| [l(:"label_wk_cycle_status_#{s}", :default => s.capitalize), s] }, @status_filter.to_s), :id => 'pc-status' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkperformance', action: 'cycles' }, :class => 'rhr-btn' %>
+  <% end %>
   <% if @cycles.any? %>
     <div class="rhr-table-wrap">
       <table class="rhr-table">
@@ -18,20 +30,41 @@
         <thead><tr>
           <th scope="col"><%= l(:field_wk_policy_name) %></th>
           <th scope="col"><%= l(:label_period) %></th>
-          <th scope="col"><%= l(:label_wk_perf_reviews) %></th>
-          <th scope="col"><%= l(:label_wk_perf_assessed) %></th>
+          <th scope="col" class="rhr-num"><%= l(:label_wk_perf_reviews) %></th>
+          <th scope="col" class="rhr-num"><%= l(:label_wk_perf_assessed) %></th>
           <th scope="col"><%= l(:field_status) %></th>
+          <th scope="col" class="actions"><%= l(:label_wk_perf_actions) %></th>
         </tr></thead>
         <tbody>
           <% @cycles.each do |c| %>
             <% total = @review_counts[c.id].to_i %>
             <% assessed = @assessed_counts[c.id].to_i %>
+            <% cycle_payload = {
+                 id: c.id, name: c.name, description: c.description, template_id: c.template_id,
+                 kind: c.kind, starts_on: c.starts_on&.iso8601, ends_on: c.ends_on&.iso8601,
+                 status: c.status, self_due_on: c.self_due_on&.iso8601,
+                 manager_due_on: c.manager_due_on&.iso8601, dept_head_due_on: c.dept_head_due_on&.iso8601,
+                 calibration_due_on: c.calibration_due_on&.iso8601, final_due_on: c.final_due_on&.iso8601,
+                 dept_head_review: c.dept_head_review, require_final_approval: c.require_final_approval,
+                 kpi_weight: c.kpi_weight, competency_weight: c.competency_weight,
+                 score_cap: c.score_cap, score_rounding: c.score_rounding,
+                 feedback_relations: c.relation_list, feedback_anonymity: c.feedback_anonymity,
+                 feedback_min_responses: c.feedback_min_responses, department_ids: c.department_id_list,
+                 include_subdepartments: c.include_subdepartments, location_id: c.location_id,
+                 employment_type: c.employment_type, hired_before: c.hired_before&.iso8601
+               }.to_json %>
             <tr>
               <td><%= link_to c.name, { controller: 'wkperformance', action: 'cycle', id: c.id } %></td>
               <td><%= c.starts_on.present? ? c.starts_on.strftime('%m/%d/%Y') : '' %> &ndash; <%= c.ends_on.present? ? c.ends_on.strftime('%m/%d/%Y') : '' %></td>
               <td class="rhr-num"><%= total %></td>
               <td class="rhr-num"><%= total.zero? ? '0%' : "#{(assessed * 100 / total)}%" %></td>
-              <td><span class="rhr-pill rhr-pill--<%= { 'active' => 'info', 'calibration' => 'warning', 'closed' => 'success', 'draft' => 'neutral' }[c.status] || 'neutral' %>"><%= l(:"label_wk_cycle_status_#{c.status}", :default => c.status.to_s.capitalize) %></span></td>
+              <td><span class="rhr-pill rhr-pill--<%= status_pills[c.status] || 'neutral' %>"><%= l(:"label_wk_cycle_status_#{c.status}", :default => c.status.to_s.capitalize) %></span></td>
+              <td class="actions">
+                <button type="button" class="wk-btn wk-btn-icon" data-wkpc-open data-cycle="<%= cycle_payload %>" title="<%= l(:button_edit) %>" aria-label="<%= l(:button_edit) %>"><%= wk_icon(:edit, 16) %></button>
+                <%= form_tag({ controller: 'wkperformance', action: 'cycle_destroy', id: c.id }, :method => :delete, :style => 'display:inline;', :data => { :confirm => l(:text_are_you_sure) }) do %>
+                  <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete), :aria => { :label => l(:button_delete) }) do %><%= wk_icon(:trash, 16) %><% end %>
+                <% end %>
+              </td>
             </tr>
           <% end %>
         </tbody>
@@ -41,3 +74,5 @@
     <p class="nodata"><%= l(:label_no_data) %></p>
   <% end %>
 </section>
+
+<%= render partial: 'wkperformance/cycle_dialog' %>

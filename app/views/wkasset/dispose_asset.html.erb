@@ -1,40 +1,46 @@
-<h2><%= l(:label_dispose_asset) %></h2>
-<%= form_tag({controller: "wkasset", action: 'update_disposed_asset'}, method: :post, id:'query_form') do %>
-  <%= hidden_field_tag('asset_property_id', @disposeAssetEntry.asset_property_id) %>
-  <%= hidden_field_tag('asset_previous_value', @disposeAssetEntry.previous_value) %>
-  <%= hidden_field_tag('depreciation_amount', @depreciationAmount) %>
-	<%= hidden_field_tag('inventory_item_id', params[:inventory_item_id]) %>
-  <%= hidden_field_tag('currency', @disposeAssetEntry.currency) %>
-  <% current = @disposeAssetEntry.previous_value.to_f - @depreciationAmount %>
-  <%= hidden_field_tag('asset_current_value', "%.2f" % current) %>
-  <% profitLoss =  @disposeAssetEntry.disposed_rate ? @disposeAssetEntry.disposed_rate.to_f - current.to_f : 0 %>
-	<fieldset class="box tabular" >
-    <table >
-      <tr>
-        <th scope="row" align="left"><%= l(:label_asset_name) %></th>
-        <td align="left" style="padding-left:50px;"><%= @disposeAssetEntry.name %> </td></tr>
-      </tr>
-      <tr>
-        <th scope="row" align="left"><%= l(:label_previous_asset_value) %></th>
-        <td align="left" style="padding-left:50px;"><b><%= @disposeAssetEntry.currency %></b> <%= "%.2f" % @disposeAssetEntry.previous_value if @disposeAssetEntry.previous_value.present? %> </td>
-      </tr>
-      <tr>
-        <th scope="row" align="left"><%= l(:label_last_depreciation) %></th>
-        <td align="left" style="padding-left:50px;"><b><%= @disposeAssetEntry.currency %></b> <%= "%.2f" % @depreciationAmount %> </td>
-      </tr>
-      <tr>
-        <th scope="row" align="left"><%= l(:label_current_asset_value) %></th>
-        <td align="left" style="padding-left:50px;"><b><%= @disposeAssetEntry.currency %></b> <%= "%.2f" % current %></td>
-      </tr>
-      <tr>
-        <th scope="row" align="left"><%= l(:label_dispose_amount) %></th>
-        <td align="left" style="padding-left:50px;"><b><%= @disposeAssetEntry.currency %></b> <%= text_field_tag "dispose_amount", @disposeAssetEntry.disposed_rate, data: { wk_action: 'call', wk_fn: 'profitLossAmount', wk_arg: 'value' } %></td>
-      </tr>
-      <tr>
-        <th scope="row" align="left"><%= l(:label_profit_loss) %></th>
-        <td id = "profit_loss" align="left" style="padding-left:50px;"></td>
-      </tr>
-    </table>
-  </fieldset>
-	<%= submit_tag l(:label_dispose_asset), data: {confirm: l(:text_are_you_sure_want_dispose_asset)}  %>
-<% end %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-form-wrap">
+  <h2 class="wkinv-form-heading"><%= l(:label_dispose_asset) %></h2>
+  <%= form_tag({controller: "wkasset", action: 'update_disposed_asset'}, method: :post, id: 'query_form') do %>
+    <%= hidden_field_tag('asset_property_id', @disposeAssetEntry.asset_property_id) %>
+    <%= hidden_field_tag('asset_previous_value', @disposeAssetEntry.previous_value) %>
+    <%= hidden_field_tag('depreciation_amount', @depreciationAmount) %>
+    <%= hidden_field_tag('inventory_item_id', params[:inventory_item_id]) %>
+    <%= hidden_field_tag('currency', @disposeAssetEntry.currency) %>
+    <% current = @disposeAssetEntry.previous_value.to_f - @depreciationAmount %>
+    <%= hidden_field_tag('asset_current_value', "%.2f" % current) %>
+    <div class="wkinv-form-card">
+      <h3><%= l(:label_details) %></h3>
+      <div class="wkinv-form-grid wkinv-form-grid--2">
+        <div class="wkinv-ff">
+          <label><%= l(:label_asset_name) %></label>
+          <div style="padding:7px 0;font-weight:600;"><%= @disposeAssetEntry.name %></div>
+        </div>
+        <div class="wkinv-ff">
+          <label><%= l(:label_previous_asset_value) %></label>
+          <div style="padding:7px 0;font-weight:600;"><%= @disposeAssetEntry.currency %> <%= "%.2f" % @disposeAssetEntry.previous_value if @disposeAssetEntry.previous_value.present? %></div>
+        </div>
+        <div class="wkinv-ff">
+          <label><%= l(:label_last_depreciation) %></label>
+          <div style="padding:7px 0;font-weight:600;"><%= @disposeAssetEntry.currency %> <%= "%.2f" % @depreciationAmount %></div>
+        </div>
+        <div class="wkinv-ff">
+          <label><%= l(:label_current_asset_value) %></label>
+          <div style="padding:7px 0;font-weight:600;"><%= @disposeAssetEntry.currency %> <%= "%.2f" % current %></div>
+        </div>
+        <div class="wkinv-ff">
+          <label for="dispose_amount"><%= l(:label_dispose_amount) %><%= " (#{@disposeAssetEntry.currency})" if @disposeAssetEntry.currency.present? %></label>
+          <%= text_field_tag "dispose_amount", @disposeAssetEntry.disposed_rate, data: { wk_action: 'call', wk_fn: 'profitLossAmount', wk_arg: 'value' } %>
+        </div>
+        <div class="wkinv-ff">
+          <label><%= l(:label_profit_loss) %></label>
+          <div id="profit_loss" style="padding:7px 0;font-weight:700;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="wkinv-form-actions">
+      <%= link_to l(:button_cancel), url_for(controller: 'wkasset', action: 'index', tab: 'wkasset'), class: 'wkinv-btn-cancel' %>
+      <%= submit_tag l(:label_dispose_asset), class: 'wkinv-btn-danger', data: { confirm: l(:text_are_you_sure_want_dispose_asset) } %>
+    </div>
+  <% end %>
+</div>

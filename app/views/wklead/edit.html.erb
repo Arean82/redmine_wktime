@@ -1,7 +1,7 @@
 <% is_new = @lead.blank? %>
 <% page_title = is_new ? l(:label_new_item, controller.edit_label) : l(:label_edit_item, controller.edit_label) %>
 <% html_title page_title %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <style>
   .wkle-page-wrap {
     margin: 6px 0 28px;
@@ -126,15 +126,26 @@
     width: 100%;
     resize: vertical;
   }
-  .wkle-page-wrap fieldset.box input[type="text"] {
+  .wkle-page-wrap fieldset.box input[type="text"],
+  .wkle-page-wrap fieldset.box select {
     width: 100%;
   }
-  .wkle-page-wrap fieldset.box select#salutation {
-    width: 78px;
-    margin-right: 8px;
+  .wkle-page-wrap fieldset.box .wkle-name-pair {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
   }
-  .wkle-page-wrap fieldset.box input#first_name {
-    width: calc(100% - 88px);
+  .wkle-page-wrap fieldset.box .wkle-name-pair select#salutation {
+    flex: 0 0 84px;
+    width: 84px;
+    margin: 0;
+  }
+  .wkle-page-wrap fieldset.box .wkle-name-pair input#first_name {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    margin: 0;
   }
   .wkle-page-wrap fieldset.box input:focus,
   .wkle-page-wrap fieldset.box select:focus,

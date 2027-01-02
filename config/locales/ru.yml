@@ -1448,3 +1448,18 @@ ru:
   label_date_from: "From"
   label_date_to: "To"
   field_spent_type: "Spent Type"
+
+  # Added from upstream ERPmine 5.2
+  wk_status_partially_submitted: Partially Submitted
+  wk_status_partially_approved: Partially Approved
+  wk_status_partially_rejected: Partially Rejected
+  label_wk_project_total: Project total
+  label_quick_create_error: "Не удалось создать новое значение."
+  label_quick_required_error: "Заполните обязательные поля."
+  label_new_uom: "Новая единица измерения"
+  label_save_add_item: "Сохранить и добавить позицию"
+  error_product_save_failed: "Не удалось сохранить продукт."
+  label_variants: "Варианты"
+  label_new_variant_value: "Новое значение: %{group}"
+  error_invalid_variant_attributes: "Выберите не более одного значения из каждой группы атрибутов этого продукта."
+  label_brands: Brands

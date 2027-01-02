@@ -1,9 +1,9 @@
 <%
-  default_view = (Setting.plugin_redmine_wktime || {})['wktime_employee_default_view'].presence || 'table'
+  default_view = (Setting.plugin_erpmine || {})['wktime_employee_default_view'].presence || 'table'
   view_mode = params[:view].present? ? (params[:view] == 'cards' ? 'cards' : 'table') : default_view
   view_params = params.permit(:status, :group_id, :department_id, :location_id, :employment_type, :name, :tab).to_h
 %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs"%>
 
 <div class="rhr-topbar">

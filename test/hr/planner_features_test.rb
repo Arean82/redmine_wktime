@@ -118,7 +118,7 @@ class PlannerFeaturesTest < WktimePagesTestCase
     assert_response :success
     assert_includes response.body, 'id="rp-item-booking-type"'
     assert_includes response.body, 'id="rp-item-booking-value"'
-    assert_includes response.body, 'plugin_assets/redmine_wktime/planner_extras'
+    assert_includes response.body, 'plugin_assets/erpmine/planner_extras'
   end
 
   # ---------- split ----------

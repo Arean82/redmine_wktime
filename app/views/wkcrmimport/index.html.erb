@@ -1,28 +1,45 @@
-<%= title l(:label_wk_crm_import) %>
-<%= render partial: "wkcrm/render_crm_tabs" %>
-
-<div class="wk-crm-import" id="wk-crm-import">
-  <% if @result.present? %>
-    <div class="flash notice">
-      <%= l(:notice_wk_crm_import_done, :created => @result[:created], :skipped => @result[:skipped]) %>
+<% html_title l(:label_wk_crm_import) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line>
+      </svg>
+      <div>
+        <h1><%= l(:label_wk_crm_import) %></h1>
+        <p class="wkinv-subtitle">Import contacts and accounts from CSV or vCard files.</p>
+      </div>
     </div>
-  <% end %>
-  <%= form_tag({ :controller => 'wkcrmimport', :action => 'create' }, :method => :post, :multipart => true) do %>
-    <p>
-      <label for="kind"><%= l(:label_wk_crm_import_kind) %></label>
-      <%= select_tag 'kind', options_for_select([[l(:label_contact), 'contact'], [l(:label_account), 'account']]) %>
-    </p>
-    <p>
-      <label for="import_format"><%= l(:label_wk_crm_import_format) %></label>
-      <%= select_tag 'import_format', options_for_select([['CSV', 'csv'], ['vCard (.vcf)', 'vcard']]) %>
-    </p>
-    <p>
-      <label for="import_file"><%= l(:label_wk_crm_import_file) %></label>
-      <%= file_field_tag 'import_file', :required => true %>
-    </p>
-    <p>
-      <%= submit_tag l(:button_wk_crm_import), :class => 'wk-btn' %>
-    </p>
-  <% end %>
-  <p class="wk-planner-muted"><%= l(:label_wk_crm_import_csv_columns) %></p>
+  </div>
+  <%= render partial: "wkcrm/render_crm_tabs" %>
+
+  <div class="wkinv-form-card" id="wk-crm-import">
+    <% if @result.present? %>
+      <div class="flash notice">
+        <%= l(:notice_wk_crm_import_done, :created => @result[:created], :skipped => @result[:skipped]) %>
+      </div>
+    <% end %>
+    <%= form_tag({ :controller => 'wkcrmimport', :action => 'create' }, :method => :post, :multipart => true) do %>
+      <div class="wkinv-form-grid">
+        <div class="wkinv-ff">
+          <label for="kind"><%= l(:label_wk_crm_import_kind) %></label>
+          <%= select_tag 'kind', options_for_select([[l(:label_contact), 'contact'], [l(:label_account), 'account']]), id: 'kind' %>
+        </div>
+        <div class="wkinv-ff">
+          <label for="import_format"><%= l(:label_wk_crm_import_format) %></label>
+          <%= select_tag 'import_format', options_for_select([['CSV', 'csv'], ['vCard (.vcf)', 'vcard']]), id: 'import_format' %>
+        </div>
+        <div class="wkinv-ff">
+          <label for="import_file"><%= l(:label_wk_crm_import_file) %></label>
+          <%= file_field_tag 'import_file', :required => true, id: 'import_file' %>
+        </div>
+      </div>
+      <p style="font-size:12.5px;color:#64748b;margin:12px 0 0;"><%= l(:label_wk_crm_import_csv_columns) %></p>
+      <div class="wkinv-form-actions">
+        <%= submit_tag l(:button_wk_crm_import), :class => 'wkinv-btn-save' %>
+      </div>
+    <% end %>
+  </div>
 </div>

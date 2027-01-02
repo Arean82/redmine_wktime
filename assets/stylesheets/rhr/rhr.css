@@ -163,9 +163,10 @@
 .rhr-btn, input[type="submit"].rhr-btn, button.rhr-btn,
 .rhr-app input[type="submit"].rhr-btn, .rhr-app button.rhr-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--rhr-space-2); font: inherit; font-weight: 600;
-  font-size: var(--rhr-text-sm); min-height: 36px; padding: 7px 14px; border-radius: var(--rhr-radius-sm); cursor: pointer;
+  font-size: var(--rhr-text-sm); line-height: 1; box-sizing: border-box;
+  height: 36px; min-height: 36px; padding: 0 14px; border-radius: var(--rhr-radius-sm); cursor: pointer;
   border: 1px solid var(--rhr-border-strong); background: var(--rhr-surface); color: var(--rhr-text); text-decoration: none;
-  width: auto; height: auto; margin: 0;
+  width: auto; margin: 0; vertical-align: middle; white-space: nowrap;
 }
 /* Buttons are often links: these selectors must outrank `.rhr-app a` and
    Redmine's `a:link` / `a:visited` colours, or the text takes the link colour.
@@ -189,7 +190,7 @@ a.rhr-btn--danger, a.rhr-btn--danger:link, a.rhr-btn--danger:visited,
 .rhr-app a.rhr-btn--danger, .rhr-app a.rhr-btn--danger:link, .rhr-app a.rhr-btn--danger:visited { color: var(--rhr-danger-fg); }
 .rhr-btn--danger:hover, a.rhr-btn--danger:hover, .rhr-app a.rhr-btn--danger:hover { background: var(--rhr-danger-bg); color: var(--rhr-danger-fg); }
 .rhr-btn--ghost, button.rhr-btn--ghost, .rhr-app button.rhr-btn--ghost { border-color: transparent; background: transparent; }
-.rhr-btn--sm { min-height: 28px; padding: 3px 10px; font-size: var(--rhr-text-xs); }
+.rhr-btn--sm { height: 28px; min-height: 28px; padding: 0 10px; font-size: var(--rhr-text-xs); }
 .rhr-app form.button_to { display: inline; }
 /* Redmine core makes every form inline; a form that is itself a card (or a full page form) must be a block box,
    otherwise its background and border only paint around the text lines. */

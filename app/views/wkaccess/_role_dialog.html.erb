@@ -1,0 +1,227 @@
+<%
+  perm_list = local_assigns[:permission_labels] || @permission_labels || WkaccessHelper::PERMISSIONS
+  create_url = url_for(controller: 'wkaccess', action: 'role_save')
+  update_base_url = url_for(controller: 'wkaccess', action: 'role_save', id: '__ID__')
+%>
+<style>
+  dialog.wkar-dlg {
+    padding: 0; border: 0; border-radius: 12px;
+    width: min(880px, calc(100vw - 32px)); max-width: 100%; max-height: calc(100vh - 36px);
+    overflow: hidden; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff); color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    z-index: 10000;
+  }
+  dialog.wkar-dlg *, dialog.wkar-dlg *::before, dialog.wkar-dlg *::after { box-sizing: border-box; }
+  dialog.wkar-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkar-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkar-dlg::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px); }
+  .wkar-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; background: var(--rhr-primary, #2f4fbf); color: var(--rhr-on-primary, #fff); flex: 0 0 auto;
+  }
+  .wkar-head h2 { margin: 0 !important; padding: 0 !important; border: 0 !important; font-size: 17.5px !important; font-weight: 700 !important; color: var(--rhr-on-primary, #fff) !important; }
+  .wkar-close { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--rhr-on-primary, #fff); font-size: 24px; line-height: 1; cursor: pointer; }
+  .wkar-close:hover { background: rgba(255, 255, 255, 0.16); }
+  .wkar-body { display: block; padding: 18px 20px; overflow-y: auto; overflow-x: hidden; flex: 1 1 auto; min-height: 0; scrollbar-gutter: stable; }
+  .wkar-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin-bottom: 14px; }
+  @media (max-width: 640px) { .wkar-grid-2 { grid-template-columns: 1fr; } }
+  .wkar-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .wkar-f label { font-size: 12.5px; font-weight: 700; color: var(--rhr-text, #1b2230); margin: 0 !important; }
+  .wkar-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkar-hint { font-size: 11.5px; color: var(--rhr-text-muted, #556070); }
+  .wkar-f input[type="text"],
+  .wkar-f input[type="search"],
+  .wkar-f textarea {
+    width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 7px 10px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important; border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important; color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important; font-size: 13px !important;
+  }
+  .wkar-f input:disabled { background: var(--rhr-surface-alt, #f1f5f9) !important; color: var(--rhr-text-muted, #64748b) !important; cursor: not-allowed; }
+  .wkar-perm-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .wkar-perm-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 10px;
+    padding: 12px;
+    border: 1px solid var(--rhr-border, #e2e8f0);
+    border-radius: 10px;
+    background: var(--rhr-surface-alt, #f8fafc);
+  }
+  @media (max-width: 820px) { .wkar-perm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 540px) { .wkar-perm-grid { grid-template-columns: 1fr; } }
+  .wkar-perm-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 8px 10px; border-radius: 7px; border: 1px solid var(--rhr-border, #e2e8f0);
+    background: var(--rhr-surface, #fff); font-size: 12px; line-height: 1.35;
+    color: var(--rhr-text, #1b2230); cursor: pointer; margin: 0 !important;
+  }
+  .wkar-perm-item:hover { border-color: var(--rhr-primary, #2f4fbf); }
+  .wkar-perm-item input[type="checkbox"] { margin: 2px 0 0 !important; flex: 0 0 auto; }
+  .wkar-org-tag { display: inline-block; margin-top: 3px; font-size: 10.5px; color: var(--rhr-text-muted, #64748b); }
+  .wkar-foot {
+    display: flex; justify-content: flex-end; align-items: center; gap: 10px;
+    padding: 12px 20px; border-top: 1px solid var(--rhr-border, #e5e9f0);
+    background: var(--rhr-surface-alt, #f8fafc); flex: 0 0 auto;
+  }
+</style>
+
+<dialog id="wkar-role-dialog" class="wkar-dlg" aria-labelledby="wkar-dlg-title">
+  <div class="wkar-head">
+    <h2 id="wkar-dlg-title"><%= l(:label_wk_new_role) %></h2>
+    <button type="button" class="wkar-close" id="wkar-dlg-close" aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <%= form_tag(create_url, :method => :post, :id => 'wkar-role-form',
+               :data => { :create_url => create_url, :update_base_url => update_base_url }) do %>
+    <%= hidden_field_tag '_method', 'post', :id => 'wkar-http-method' %>
+    <%= hidden_field_tag 'permissions[]', '', :id => nil %>
+    <div class="wkar-body">
+      <div class="wkar-grid-2">
+        <div class="wkar-f">
+          <label for="wkar-name"><%= l(:field_name) %><span class="wkar-req" id="wkar-name-req">*</span></label>
+          <%= text_field_tag 'role[name]', nil, :id => 'wkar-name', :required => true, :maxlength => 100 %>
+          <span class="wkar-hint" id="wkar-name-hint" style="display:none;">Name cannot be changed after creation.</span>
+        </div>
+        <div class="wkar-f">
+          <label for="wkar-desc"><%= l(:field_description) %></label>
+          <%= text_field_tag 'role[description]', nil, :id => 'wkar-desc', :maxlength => 255 %>
+        </div>
+      </div>
+
+      <div class="wkar-perm-bar">
+        <strong style="font-size:13px;"><%= l(:label_wk_permissions) %> (<span id="wkar-perm-count">0</span> / <%= perm_list.size %>)</strong>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="search" id="wkar-perm-filter" placeholder="Filter permissions..." style="padding:5px 10px;border:1px solid #b9c1cd;border-radius:7px;font-size:12.5px;width:220px;" />
+          <button type="button" class="rhr-btn rhr-btn--sm" id="wkar-perm-all">All</button>
+          <button type="button" class="rhr-btn rhr-btn--sm rhr-btn--ghost" id="wkar-perm-none">None</button>
+        </div>
+      </div>
+
+      <div class="wkar-perm-grid" id="wkar-perm-grid">
+        <% perm_list.each_with_index do |perm, idx| %>
+          <label class="wkar-perm-item" for="wkar-perm-<%= idx %>" data-perm-text="<%= perm.downcase %>">
+            <input type="checkbox" class="wkar-perm-cb" name="permissions[]" value="<%= perm %>" id="wkar-perm-<%= idx %>" />
+            <span>
+              <%= perm %>
+              <% if org_only_permission?(perm) %>
+                <br><span class="wkar-org-tag"><%= l(:label_wk_org_only_hint) %></span>
+              <% end %>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+    <div class="wkar-foot">
+      <button type="button" class="rhr-btn rhr-btn--ghost" id="wkar-dlg-cancel"><%= l(:button_cancel) %></button>
+      <button type="submit" class="rhr-btn rhr-btn--primary" id="wkar-dlg-submit"><%= l(:label_wk_create) %></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+(function() {
+  var dlg = document.getElementById('wkar-role-dialog');
+  var form = document.getElementById('wkar-role-form');
+  if (!dlg || !form) return;
+
+  var titleEl = document.getElementById('wkar-dlg-title');
+  var submitEl = document.getElementById('wkar-dlg-submit');
+  var methodEl = document.getElementById('wkar-http-method');
+  var nameEl = document.getElementById('wkar-name');
+  var nameReq = document.getElementById('wkar-name-req');
+  var nameHint = document.getElementById('wkar-name-hint');
+  var descEl = document.getElementById('wkar-desc');
+  var countEl = document.getElementById('wkar-perm-count');
+  var filterEl = document.getElementById('wkar-perm-filter');
+  var cbs = form.querySelectorAll('.wkar-perm-cb');
+  var items = form.querySelectorAll('.wkar-perm-item');
+  var newTitle = <%= raw l(:label_wk_new_role).to_json %>;
+  var editPrefix = <%= raw (l(:button_edit) + ': ').to_json %>;
+  var createLabel = <%= raw l(:label_wk_create).to_json %>;
+  var saveLabel = <%= raw l(:button_save).to_json %>;
+
+  function updateCount() {
+    var n = 0;
+    for (var i = 0; i < cbs.length; i++) if (cbs[i].checked) n++;
+    countEl.textContent = String(n);
+  }
+
+  for (var k = 0; k < cbs.length; k++) cbs[k].addEventListener('change', updateCount);
+
+  filterEl.addEventListener('input', function() {
+    var q = filterEl.value.trim().toLowerCase();
+    for (var i = 0; i < items.length; i++) {
+      var match = !q || items[i].dataset.permText.indexOf(q) !== -1;
+      items[i].style.display = match ? '' : 'none';
+    }
+  });
+
+  document.getElementById('wkar-perm-all').addEventListener('click', function() {
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].style.display !== 'none') cbs[i].checked = true;
+    }
+    updateCount();
+  });
+  document.getElementById('wkar-perm-none').addEventListener('click', function() {
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].style.display !== 'none') cbs[i].checked = false;
+    }
+    updateCount();
+  });
+
+  function openRoleDialog(data) {
+    var isEdit = !!(data && data.id);
+    if (isEdit) {
+      form.action = form.dataset.updateBaseUrl.replace('__ID__', encodeURIComponent(data.id));
+      methodEl.value = 'patch';
+      titleEl.textContent = editPrefix + (data.name || '');
+      submitEl.textContent = saveLabel;
+      nameEl.disabled = true;
+      nameEl.required = false;
+      nameReq.style.display = 'none';
+      nameHint.style.display = '';
+    } else {
+      form.action = form.dataset.createUrl;
+      methodEl.value = 'post';
+      titleEl.textContent = newTitle;
+      submitEl.textContent = createLabel;
+      nameEl.disabled = false;
+      nameEl.required = true;
+      nameReq.style.display = '';
+      nameHint.style.display = 'none';
+    }
+    var d = data || {};
+    nameEl.value = d.name || '';
+    descEl.value = d.description || '';
+    var granted = Array.isArray(d.permissions) ? d.permissions : [];
+    for (var i = 0; i < cbs.length; i++) {
+      cbs[i].checked = granted.indexOf(cbs[i].value) !== -1;
+    }
+    filterEl.value = '';
+    for (var j = 0; j < items.length; j++) items[j].style.display = '';
+    updateCount();
+    var body = dlg.querySelector('.wkar-body');
+    if (body) body.scrollTop = 0;
+    dlg.showModal();
+  }
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-wkar-open]');
+    if (btn) {
+      e.preventDefault();
+      var payload = null;
+      if (btn.dataset.role) {
+        try { payload = JSON.parse(btn.dataset.role); } catch (_) { payload = null; }
+      }
+      openRoleDialog(payload);
+    }
+  });
+  document.getElementById('wkar-dlg-close').addEventListener('click', function() { dlg.close(); });
+  document.getElementById('wkar-dlg-cancel').addEventListener('click', function() { dlg.close(); });
+  dlg.addEventListener('click', function(e) { if (e.target === dlg) dlg.close(); });
+})();
+</script>

@@ -7,11 +7,7 @@
     <p><%= f.date_field :termination_date %></p>
     <p><%= f.date_field :birth_date %></p>
     <p><%= f.text_field :billing_rate %></p>
-    <%
-      default_currencies = '$, €, £, ₹, ¥, 円, ₩, CHF, DKK, Ft, Rp, kr, R$, руб., Kč, kn, zł, RM, ฿, A$, C$, AED, SGD'
-      saved_currencies = (Setting.plugin_redmine_wktime['wktime_custom_currencies'] rescue nil).to_s
-      currency_list = (default_currencies + ',' + saved_currencies).split(',').map(&:strip).reject(&:empty?).uniq.map { |c| [c, c] }
-    %>
+    <% currency_list = Object.new.extend(WkexpenseHelper).options_for_currency %>
     <p><%= f.select :billing_currency, currency_list, include_blank: true %></p>
     <p><%= f.select :gender, [['Male', 'M'], ['Female', 'F'], ['Other', 'O']], include_blank: true %></p>
     <p><%= f.select :location_id, WkLocation.order(:name).pluck(:name, :id), include_blank: true if defined?(WkLocation) %></p>

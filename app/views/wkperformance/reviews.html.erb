@@ -1,9 +1,20 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_perf_reviews) %></h2><div class="rhr-muted rhr-small"><%= @reviews.size %> <%= @reviews.size == 1 ? "review" : "reviews" %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_performance), { controller: 'wkperformance', action: 'index' } %> / <%= l(:label_wk_perf_reviews) %>
+    </nav>
+    <h2><%= l(:label_wk_perf_reviews) %></h2><div class="rhr-muted rhr-small"><%= @reviews.size %> <%= @reviews.size == 1 ? "review" : "reviews" %></div>
+  </div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_performance), { controller: 'wkperformance', action: 'index' }, icon: :chevron) %></div>
 </div>
+<%= form_tag({ controller: 'wkperformance', action: 'reviews' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+  <div class="rhr-field"><label for="prev-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'prev-q' %></div>
+  <div class="rhr-field"><label for="prev-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Draft', 'draft'], ['Self review', 'self_review'], ['Manager review', 'manager_review'], ['Completed', 'completed']], @status_filter.to_s), :id => 'prev-status' %></div>
+  <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+  <%= link_to l(:button_clear), { controller: 'wkperformance', action: 'reviews' }, :class => 'rhr-btn' %>
+<% end %>
 <div class="rhr-card">
   <% if @reviews.any? %>
     <table class="rhr-table">

@@ -1,7 +1,12 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_document_categories) %></h2><div class="rhr-muted rhr-small"><%= @categories.size %> <%= @categories.size == 1 ? "category" : "categories" %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_hr_documents), { controller: 'wkhrdocument', action: 'index' } %> / <%= l(:label_wk_document_categories) %>
+    </nav>
+    <h2><%= l(:label_wk_document_categories) %></h2><div class="rhr-muted rhr-small"><%= @categories.size %> <%= @categories.size == 1 ? "category" : "categories" %></div>
+  </div>
   <div class="rhr-actions">
     <%= wk_btn(l(:label_wk_new_category), { controller: 'wkhrdocument', action: 'category_new' }, icon: :plus) %>
     <%= wk_btn(l(:label_wk_hr_documents), { controller: 'wkhrdocument', action: 'index' }, icon: :chevron) %>
@@ -20,6 +25,12 @@
   <% end %>
 </div>
 <div class="rhr-card">
+  <%= form_tag({ controller: 'wkhrdocument', action: 'categories' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin-bottom:12px;') do %>
+    <div class="rhr-field"><label for="doccat-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'doccat-q' %></div>
+    <div class="rhr-field"><label for="doccat-active"><%= l(:field_status) %></label><%= select_tag 'active', options_for_select([[l(:label_wk_all), ''], [l(:label_wk_leave_type_status_active), '1'], [l(:label_wk_leave_type_status_inactive), '0']], @active_filter.to_s), :id => 'doccat-active' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkhrdocument', action: 'categories' }, :class => 'rhr-btn' %>
+  <% end %>
   <% if @categories.any? %>
     <table class="rhr-table">
       <thead><tr><th scope="col"><%= l(:field_wk_policy_name) %></th><th scope="col" style="width:120px;"><%= l(:field_wk_leave_type_code) %></th><th scope="col" style="width:130px;"><%= l(:field_wk_confidentiality) %></th><th scope="col" style="width:130px;"><%= l(:field_wk_visible_to_employee) %></th><th scope="col" style="width:90px;"><%= l(:field_status) %></th><th scope="col" class="actions"><%= l(:label_wk_actions) %></th></tr></thead>

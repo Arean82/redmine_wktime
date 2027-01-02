@@ -59,7 +59,7 @@ class WkExpensePolicy < ApplicationRecord
   # the steps that follow it. Amounts come from the plugin settings.
   def self.approval_chain
     threshold = begin
-      (Setting.plugin_redmine_wktime || {})['wktime_expense_approval_threshold'].to_f
+      (Setting.plugin_erpmine || {})['wktime_expense_approval_threshold'].to_f
     rescue StandardError
       0.0
     end

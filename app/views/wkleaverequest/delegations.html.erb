@@ -1,130 +1,714 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%
+  given = @delegations.select { |d| d.approver_id.to_i == User.current.id }
+  received = @delegations.select { |d| d.deputy_id.to_i == User.current.id }
+%>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
+<%= render partial: "wkleaverequest/sub_tabs", locals: { active: :delegations } %>
 
-<div class="rhr-topbar">
-  <div>
-    <h2><%= l(:label_wk_leave_delegations) %></h2>
-    <div class="rhr-muted rhr-small"><%= @delegations.size %> <%= l(:label_wk_delegation_plural) %></div>
+<style>
+  .wkdel-wrap {
+    margin: 6px 0 32px;
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkdel-wrap *, .wkdel-wrap *::before, .wkdel-wrap *::after {
+    box-sizing: border-box;
+  }
+
+  /* Breadcrumb */
+  .wkdel-crumb {
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+    margin: 0 0 8px;
+  }
+  .wkdel-crumb a {
+    color: var(--rhr-primary, #2f4fbf) !important;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .wkdel-crumb a:hover {
+    text-decoration: underline;
+  }
+
+  /* Header */
+  .wkdel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 0 0 16px;
+  }
+  .wkdel-head-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .wkdel-head-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkdel-head-icon svg {
+    width: 26px;
+    height: 26px;
+  }
+  .wkdel-head h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+    line-height: 1.15;
+  }
+  .wkdel-sub {
+    margin: 3px 0 0;
+    font-size: 13.5px;
+    color: var(--rhr-text-muted, #556070);
+  }
+
+  /* Info banner */
+  .wkdel-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    margin: 0 0 14px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--rhr-primary, #2f4fbf) 20%, var(--rhr-border, #d9dee6));
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-info-fg, #1f4f8f);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .wkdel-info svg {
+    width: 18px;
+    height: 18px;
+    color: var(--rhr-primary, #2f4fbf);
+    flex-shrink: 0;
+  }
+
+  /* Filter card */
+  form.wkdel-filters {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    margin: 0 0 18px;
+    background: var(--rhr-surface, #ffffff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 10px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.06));
+  }
+  .wkdel-search-wrap {
+    position: relative;
+    flex: 1 1 320px;
+    min-width: 200px;
+  }
+  .wkdel-search-wrap svg {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--rhr-text-muted, #556070);
+    pointer-events: none;
+  }
+  .wkdel-filters input[type="search"],
+  .wkdel-filters select {
+    height: 36px !important;
+    border-radius: 7px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    background: var(--rhr-surface, #ffffff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 13.5px !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+  .wkdel-filters input[type="search"] {
+    width: 100% !important;
+    padding-left: 34px !important;
+  }
+  .wkdel-filters input[type="search"]:focus,
+  .wkdel-filters select:focus,
+  .wkdel-form-card input:focus,
+  .wkdel-form-card select:focus,
+  .wkdel-form-card textarea:focus {
+    outline: none !important;
+    border-color: var(--rhr-focus, #2f4fbf) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent) !important;
+  }
+  .wkdel-scope-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+  .wkdel-scope-group label {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+    white-space: nowrap;
+  }
+  .wkdel-scope-group select {
+    min-width: 190px;
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+    padding-right: 26px !important;
+  }
+  .wkdel-filter-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+
+  /* Uniform buttons */
+  .wkdel-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 18px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  .wkdel-btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+  .wkdel-btn-primary {
+    background: var(--rhr-primary, #2f4fbf) !important;
+    border: 1px solid var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-on-primary, #ffffff) !important;
+  }
+  .wkdel-btn-primary:hover {
+    background: var(--rhr-primary-hover, #243f9e) !important;
+    border-color: var(--rhr-primary-hover, #243f9e) !important;
+  }
+  .wkdel-btn-secondary {
+    background: var(--rhr-surface, #ffffff) !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  .wkdel-btn-secondary:hover {
+    background: var(--rhr-surface-hover, #eef1f6) !important;
+  }
+
+  /* Main 2-column layout */
+  .wkdel-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 1060px) {
+    .wkdel-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .wkdel-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Cards */
+  .wkdel-card {
+    background: var(--rhr-surface, #ffffff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.06));
+    overflow: hidden;
+  }
+  .wkdel-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkdel-card-head svg {
+    width: 18px;
+    height: 18px;
+    color: var(--rhr-primary, #2f4fbf);
+    flex-shrink: 0;
+  }
+  .wkdel-card-body {
+    padding: 18px;
+  }
+  .wkdel-card-body--compact {
+    padding: 14px;
+  }
+
+  /* Form layout inside left card */
+  .wkdel-form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
+    gap: 14px 18px;
+    align-items: start;
+  }
+  @media (max-width: 720px) {
+    .wkdel-form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .wkdel-col-left {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .wkdel-col-right {
+    grid-column: span 2;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: 100%;
+  }
+  @media (max-width: 720px) {
+    .wkdel-col-right {
+      grid-column: span 1;
+    }
+  }
+  .wkdel-dates-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 520px) {
+    .wkdel-dates-row {
+      grid-template-columns: 1fr;
+    }
+  }
+  .wkdel-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .wkdel-field--grow {
+    flex: 1 1 auto;
+  }
+  .wkdel-field label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+  }
+  .wkdel-req {
+    color: var(--rhr-danger-fg, #d92d20);
+    margin-left: 2px;
+  }
+  .wkdel-form-card select,
+  .wkdel-form-card input[type="date"],
+  .wkdel-form-card textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #ffffff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13.5px !important;
+    margin: 0 !important;
+  }
+  .wkdel-form-card select,
+  .wkdel-form-card input[type="date"] {
+    height: 38px !important;
+    padding: 0 11px !important;
+  }
+  .wkdel-form-card select {
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+    padding-right: 26px !important;
+  }
+  .wkdel-form-card textarea {
+    flex: 1 1 auto;
+    min-height: 112px;
+    padding: 10px 12px !important;
+    resize: vertical;
+  }
+  .wkdel-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  /* Empty state box */
+  .wkdel-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
+    min-height: 116px;
+    padding: 20px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--rhr-border, #d9dee6);
+    background: var(--rhr-surface-2, #f0f2f5);
+  }
+  .wkdel-empty svg {
+    width: 30px;
+    height: 30px;
+    color: var(--rhr-text, #1b2230);
+    margin-bottom: 4px;
+  }
+  .wkdel-empty-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkdel-empty-sub {
+    font-size: 13px;
+    color: var(--rhr-text-muted, #556070);
+  }
+
+  /* Data tables inside right cards */
+  .wkdel-table-wrap {
+    overflow-x: auto;
+  }
+  table.wkdel-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.wkdel-table th {
+    text-align: left;
+    padding: 9px 12px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-text, #1b2230);
+    font-size: 12px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    white-space: nowrap;
+  }
+  table.wkdel-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+    color: var(--rhr-text, #1b2230);
+    vertical-align: middle;
+  }
+  table.wkdel-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  table.wkdel-table tbody tr:hover td {
+    background: var(--rhr-surface-hover, #eef1f6);
+  }
+  .wkdel-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wkdel-dates-meta {
+    font-size: 12.5px;
+    color: var(--rhr-text, #1b2230);
+    white-space: nowrap;
+  }
+  .wkdel-reason-meta {
+    font-size: 12px;
+    color: var(--rhr-text-muted, #556070);
+    margin-top: 2px;
+  }
+  button.wkdel-del-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 30px !important;
+    height: 30px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    border: 1px solid color-mix(in srgb, var(--rhr-danger-fg, #a12222) 25%, var(--rhr-border, #d9dee6)) !important;
+    background: var(--rhr-danger-bg, #fbe5e5) !important;
+    color: var(--rhr-danger-fg, #a12222) !important;
+    cursor: pointer;
+  }
+  button.wkdel-del-btn:hover {
+    filter: brightness(0.95);
+  }
+  button.wkdel-del-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+</style>
+
+<div class="wkdel-wrap">
+  <nav class="wkdel-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_leave_approvals), { controller: 'wkleaverequest', action: 'approvals' } %> / <%= l(:label_wk_leave_delegations) %>
+  </nav>
+
+  <div class="wkdel-head">
+    <div class="wkdel-head-left">
+      <div class="wkdel-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_leave_delegations) %></h1>
+        <div class="wkdel-sub">Delegate your leave approvals to a deputy for a specific period.</div>
+      </div>
+    </div>
   </div>
-  <div class="rhr-actions">
-    <%= wk_btn(l(:label_wk_leave_approvals), { controller: 'wkleaverequest', action: 'approvals' }, icon: :check) %>
-  </div>
-</div>
 
-<div class="rhr-alert rhr-alert--info"><%= l(:label_wk_delegation_hint) %></div>
-<%= form_tag({ controller: 'wkleaverequest', action: 'delegation_save' }, :method => :post) do %>
-  <div class="rhr-card">
-    <h2 class="rhr-card-title"><%= l(:label_wk_delegate_my_approvals) %></h2>
-
-    <div class="rhr-field">
-      <label for="delegation_approver_id"><%= l(:label_wk_approver) %></label>
-      <%= select_tag 'delegation[approver_id]',
-            options_for_select(@approvers.map { |u| [u.name, u.id] }, User.current.id) %>
-    </div>
-
-    <div class="rhr-field">
-      <label for="delegation_deputy_id"><%= l(:label_wk_deputy) %></label>
-      <%= select_tag 'delegation[deputy_id]',
-            options_for_select(@deputies.map { |u| [u.name, u.id] }, nil), :include_blank => true, :required => true %>
-    </div>
-
-    <div class="rhr-field">
-      <label for="delegation_starts_on"><%= l(:label_wk_starts_on) %></label>
-      <%= date_field_tag 'delegation[starts_on]', Date.current, :required => true %>
-    </div>
-
-    <div class="rhr-field">
-      <label for="delegation_ends_on"><%= l(:label_wk_ends_on) %></label>
-      <%= date_field_tag 'delegation[ends_on]', Date.current, :required => true %>
-    </div>
-
-    <div class="rhr-field">
-      <label for="delegation_scope"><%= l(:label_wk_scope) %></label>
-      <%= select_tag 'delegation[scope]',
-            options_for_select(WkLeaveDelegation::SCOPES.map { |s| [l("label_wk_delegation_scope_#{s}"), s] }, 'all') %>
-    </div>
-
-    <div class="rhr-field">
-      <label for="delegation_reason"><%= l(:label_wk_reason) %></label>
-      <%= text_area_tag 'delegation[reason]', nil, :rows => 3, :cols => 50 %>
-    </div>
+  <div class="wkdel-info" role="note">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+    </svg>
+    <span><%= l(:label_wk_delegation_hint) %></span>
   </div>
 
-  <div class="rhr-actions">
-    <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %>
-      <%= wk_icon(:check) %><span><%= l(:label_wk_create) %></span>
-    <% end %>
-    <%= wk_btn(l(:button_cancel), { controller: 'wkleaverequest', action: 'approvals' }, icon: :close, variant: 'ghost') %>
-  </div>
-<% end %>
+  <%= form_tag({ controller: 'wkleaverequest', action: 'delegations' }, :method => :get, :class => 'wkdel-filters', :role => 'search') do %>
+    <div class="wkdel-search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+      </svg>
+      <%= search_field_tag 'q', @q, :id => 'del-q', :placeholder => 'Search delegations...', 'aria-label' => l(:label_wk_search) %>
+    </div>
+    <div class="wkdel-scope-group">
+      <label for="del-scope"><%= l(:label_wk_scope) %>:</label>
+      <%= select_tag 'scope',
+            options_for_select([[l(:label_wk_all), ''], [l(:label_wk_delegation_scope_all), 'all'], [l(:label_wk_delegation_scope_team), 'team']], @scope_filter.to_s),
+            :id => 'del-scope' %>
+    </div>
+    <div class="wkdel-filter-actions">
+      <button type="submit" class="wkdel-btn wkdel-btn-primary"><%= l(:button_apply) %></button>
+      <%= link_to l(:button_clear), { controller: 'wkleaverequest', action: 'delegations' }, :class => 'wkdel-btn wkdel-btn-secondary' %>
+    </div>
+  <% end %>
 
-<% given = @delegations.select { |d| d.approver_id.to_i == User.current.id } %>
-<% received = @delegations.select { |d| d.deputy_id.to_i == User.current.id } %>
-<div class="rhr-card">
-  <h2 class="rhr-card-title"><%= l(:label_wk_delegated_by_me) %></h2>
-  <% if given.any? %>
-    <table class="rhr-table">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:label_wk_approver) %></th>
-          <th scope="col"><%= l(:label_wk_deputy) %></th>
-          <th scope="col" style="width:120px;"><%= l(:label_wk_starts_on) %></th>
-          <th scope="col" style="width:120px;"><%= l(:label_wk_ends_on) %></th>
-          <th scope="col"><%= l(:label_wk_scope) %></th>
-          <th scope="col"><%= l(:label_wk_reason) %></th>
-          <th scope="col" class="actions"></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% given.each do |d| %>
-          <tr>
-            <td><%= d.approver&.name %></td>
-            <td><%= d.deputy&.name %></td>
-            <td><%= d.starts_on %></td>
-            <td><%= d.ends_on %></td>
-            <td><%= l("label_wk_delegation_scope_#{d.scope}") %></td>
-            <td><%= d.reason %></td>
-            <td class="actions">
-              <%= form_tag({ controller: 'wkleaverequest', action: 'delegation_destroy', id: d.id }, :method => :delete, :style => 'display:inline;') do %>
-                <%= button_tag(:class => 'wk-btn wk-btn-danger wk-btn-icon', :name => nil, :title => l(:button_delete), 'aria-label' => l(:button_delete)) do %>
-                  <%= wk_icon(:trash, 16) %>
+  <div class="wkdel-grid">
+    <!-- Left column: Delegate my approvals -->
+    <div class="wkdel-card wkdel-form-card">
+      <div class="wkdel-card-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9"/>
+          <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </svg>
+        <span><%= l(:label_wk_delegate_my_approvals) %></span>
+      </div>
+      <div class="wkdel-card-body">
+        <%= form_tag({ controller: 'wkleaverequest', action: 'delegation_save' }, :method => :post) do %>
+          <div class="wkdel-form-grid">
+            <div class="wkdel-col-left">
+              <div class="wkdel-field">
+                <label for="delegation_approver_id"><%= l(:label_wk_approver) %><span class="wkdel-req">*</span></label>
+                <%= select_tag 'delegation[approver_id]',
+                      options_for_select(@approvers.map { |u| [u.name, u.id] }, User.current.id),
+                      :id => 'delegation_approver_id',
+                      :required => true %>
+              </div>
+
+              <div class="wkdel-field">
+                <label for="delegation_deputy_id"><%= l(:label_wk_deputy) %><span class="wkdel-req">*</span></label>
+                <%= select_tag 'delegation[deputy_id]',
+                      options_for_select(@deputies.map { |u| [u.name, u.id] }, nil),
+                      :id => 'delegation_deputy_id',
+                      :include_blank => true,
+                      :required => true %>
+              </div>
+
+              <div class="wkdel-field">
+                <label for="delegation_scope"><%= l(:label_wk_scope) %><span class="wkdel-req">*</span></label>
+                <%= select_tag 'delegation[scope]',
+                      options_for_select(WkLeaveDelegation::SCOPES.map { |s| [l("label_wk_delegation_scope_#{s}"), s] }, 'all'),
+                      :id => 'delegation_scope',
+                      :required => true %>
+              </div>
+            </div>
+
+            <div class="wkdel-col-right">
+              <div class="wkdel-dates-row">
+                <div class="wkdel-field">
+                  <label for="delegation_starts_on"><%= l(:label_wk_starts_on) %><span class="wkdel-req">*</span></label>
+                  <%= date_field_tag 'delegation[starts_on]', Date.current, :id => 'delegation_starts_on', :required => true %>
+                </div>
+                <div class="wkdel-field">
+                  <label for="delegation_ends_on"><%= l(:label_wk_ends_on) %><span class="wkdel-req">*</span></label>
+                  <%= date_field_tag 'delegation[ends_on]', Date.current, :id => 'delegation_ends_on', :required => true %>
+                </div>
+              </div>
+
+              <div class="wkdel-field wkdel-field--grow">
+                <label for="delegation_reason"><%= l(:label_wk_reason) %></label>
+                <%= text_area_tag 'delegation[reason]', nil, :id => 'delegation_reason', :rows => 4, :placeholder => 'Enter reason for delegation...' %>
+              </div>
+            </div>
+          </div>
+
+          <div class="wkdel-form-actions">
+            <button type="submit" class="wkdel-btn wkdel-btn-primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              <span><%= l(:label_wk_create) %></span>
+            </button>
+            <%= link_to({ controller: 'wkleaverequest', action: 'approvals' }, :class => 'wkdel-btn wkdel-btn-secondary') do %>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+              <span><%= l(:button_cancel) %></span>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Right column: Delegated by me & Delegated to me -->
+    <div class="wkdel-side">
+      <div class="wkdel-card">
+        <div class="wkdel-card-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span><%= l(:label_wk_delegated_by_me) %> (<%= given.size %>)</span>
+        </div>
+        <% if given.any? %>
+          <div class="wkdel-table-wrap">
+            <table class="wkdel-table">
+              <thead>
+                <tr>
+                  <th scope="col"><%= l(:label_wk_deputy) %></th>
+                  <th scope="col">Dates</th>
+                  <th scope="col"><%= l(:label_wk_scope) %></th>
+                  <th scope="col" style="width:46px;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% given.each do |d| %>
+                  <tr>
+                    <td>
+                      <strong><%= d.deputy&.name %></strong>
+                      <% if d.approver_id.to_i != User.current.id && d.approver %>
+                        <div class="wkdel-reason-meta"><%= l(:label_wk_approver) %>: <%= d.approver.name %></div>
+                      <% end %>
+                      <% if d.reason.present? %>
+                        <div class="wkdel-reason-meta"><%= d.reason %></div>
+                      <% end %>
+                    </td>
+                    <td class="wkdel-dates-meta"><%= d.starts_on %> &ndash; <%= d.ends_on %></td>
+                    <td><span class="wkdel-pill"><%= l("label_wk_delegation_scope_#{d.scope}") %></span></td>
+                    <td style="text-align:right;">
+                      <%= form_tag({ controller: 'wkleaverequest', action: 'delegation_destroy', id: d.id }, :method => :delete, :style => 'display:inline;') do %>
+                        <button type="submit" class="wkdel-del-btn" title="<%= l(:button_delete) %>" aria-label="<%= l(:button_delete) %>">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="3 6 5 6 21 6"/>
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                            <path d="M10 11v6"/><path d="M14 11v6"/>
+                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                          </svg>
+                        </button>
+                      <% end %>
+                    </td>
+                  </tr>
                 <% end %>
-              <% end %>
-            </td>
-          </tr>
+              </tbody>
+            </table>
+          </div>
+        <% else %>
+          <div class="wkdel-card-body wkdel-card-body--compact">
+            <div class="wkdel-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
+                <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+              </svg>
+              <div class="wkdel-empty-title"><%= l(:label_no_data) %></div>
+              <div class="wkdel-empty-sub">You have not delegated your approvals to anyone.</div>
+            </div>
+          </div>
         <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
-</div>
-<div class="rhr-card">
-  <h2 class="rhr-card-title"><%= l(:label_wk_delegated_to_me) %></h2>
-  <% if received.any? %>
-    <table class="rhr-table">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:label_wk_approver) %></th>
-          <th scope="col"><%= l(:label_wk_deputy) %></th>
-          <th scope="col" style="width:120px;"><%= l(:label_wk_starts_on) %></th>
-          <th scope="col" style="width:120px;"><%= l(:label_wk_ends_on) %></th>
-          <th scope="col"><%= l(:label_wk_scope) %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% received.each do |d| %>
-          <tr>
-            <td><%= d.approver&.name %></td>
-            <td><%= d.deputy&.name %></td>
-            <td><%= d.starts_on %></td>
-            <td><%= d.ends_on %></td>
-            <td><%= l("label_wk_delegation_scope_#{d.scope}") %></td>
-          </tr>
+      </div>
+
+      <div class="wkdel-card">
+        <div class="wkdel-card-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span><%= l(:label_wk_delegated_to_me) %> (<%= received.size %>)</span>
+        </div>
+        <% if received.any? %>
+          <div class="wkdel-table-wrap">
+            <table class="wkdel-table">
+              <thead>
+                <tr>
+                  <th scope="col"><%= l(:label_wk_approver) %></th>
+                  <th scope="col">Dates</th>
+                  <th scope="col"><%= l(:label_wk_scope) %></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% received.each do |d| %>
+                  <tr>
+                    <td>
+                      <strong><%= d.approver&.name %></strong>
+                      <% if d.reason.present? %>
+                        <div class="wkdel-reason-meta"><%= d.reason %></div>
+                      <% end %>
+                    </td>
+                    <td class="wkdel-dates-meta"><%= d.starts_on %> &ndash; <%= d.ends_on %></td>
+                    <td><span class="wkdel-pill"><%= l("label_wk_delegation_scope_#{d.scope}") %></span></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        <% else %>
+          <div class="wkdel-card-body wkdel-card-body--compact">
+            <div class="wkdel-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
+                <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+              </svg>
+              <div class="wkdel-empty-title"><%= l(:label_no_data) %></div>
+              <div class="wkdel-empty-sub">No one has delegated their approvals to you.</div>
+            </div>
+          </div>
         <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
+      </div>
+    </div>
+  </div>
 </div>

@@ -1,6 +1,8 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkworkforce/tabs', locals: { :active => 'reports' } %>
-<%= render partial: 'wkworkforce/filters', locals: { action: 'report_show', slug: @report.slug.split('wf_').last,
-      fields: %i[organization branch project manager employee employment_type] } %>
-<%= render partial: 'wkhrreport/report' %>
+<%= render partial: 'wkhrreport/report', locals: {
+      index_url: { controller: 'wkworkforce', action: 'reports' },
+      index_label: l(:label_wk_workforce_reports),
+      show_url: { controller: 'wkworkforce', action: 'report_show', slug: @report.slug.delete_prefix('wf_') }
+    } %>

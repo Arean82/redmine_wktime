@@ -1,104 +1,179 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'invoice', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
-<h2><%= controller.getEditHeaderLabel %></h2>
-<% hash_status = { 'o'  => l(:label_open_issues), 'c' =>  l(:label_closed_issues) } %>
-	<%
-		selectedPTId = @payment.blank? ? nil : @payment.payment_type_id
-		totalAmount = nil
-		currency = nil
-		orgCurrency = nil
-		if @payment.blank?
-			parentType = params[:related_to]
-			parentId = params[:related_parent]
-			projectId = params[:project_id]
-			isDisable = false
-			unless @accInvoices.blank?
-				totalInvAmount = @accInvoices.to_a.sum(&:total_invoice_amount)
-				totalPaidAmount = @accInvoices.to_a.sum(&:total_paid_amount)
-				currency = @accInvoices[0]&.invoice_items[0]&.currency
-				orgCurrency = @accInvoices[0]&.invoice_items[0]&.original_currency
-				totalSubAmount = totalInvAmount - totalPaidAmount
-				totalAmount = totalSubAmount if totalSubAmount > 0
-			end
-		else
-			parentType = @payment.parent_type
-			parentId = @payment.parent_id
-			projectId = nil
-			isDisable = true
-			creditIssued = isCreditIssued(@payment.id)
-			totalAmount = @payment.payment_items.current_items.sum(:amount)
-			currency = @payment.payment_items.current_items[0].currency
-			orgCurrency = @payment.payment_items.current_items[0].original_currency
-		end
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= javascript_include_tag 'invoice', :plugin => "erpmine" %>
+<%= javascript_include_tag 'index', :plugin => "erpmine" %>
+<%
+  selectedPTId = @payment.blank? ? nil : @payment.payment_type_id
+  orgCurrency = nil
+  if @payment.blank?
+    parentType = params[:related_to]
+    parentId = params[:related_parent]
+    projectId = params[:project_id]
+    isDisable = false
+    orgCurrency = @accInvoices[0]&.invoice_items[0]&.original_currency unless @accInvoices.blank?
+  else
+    parentType = @payment.parent_type
+    parentId = @payment.parent_id
+    projectId = nil
+    isDisable = true
+    orgCurrency = @payment.payment_items.current_items[0]&.original_currency
+  end
 
-		paytotalAmount = 0
-		payList = nil
-		if !@accInvoices.blank?
-			payList = @accInvoices
-		elsif !@payment.blank?
-			payList = @payment.payment_items.current_items
-		end
-		unless payList.blank?
-			payList.each do |entry|
-				if entry.class.name == 'WkInvoice'
-					invoiceAmount = entry.invoice_items.sum(:original_amount)
-					paidAmount = entry.payment_items.current_items.sum(:original_amount)
-					next unless invoiceAmount - paidAmount > 0 && invoiceAmount > 0
-					currentPaidAmt = invoiceAmount - paidAmount
-				else
-					currentPaidAmt = entry.original_amount
-				end
-				paytotalAmount = paytotalAmount + currentPaidAmt unless currentPaidAmt.blank?
-			end
-		end
-	%>
+  paytotalAmount = 0
+  payList = @accInvoices.presence || (@payment.present? ? @payment.payment_items.current_items : nil)
+  if payList.present?
+    payList.each do |entry|
+      if entry.class.name == 'WkInvoice'
+        invoiceAmount = entry.invoice_items.sum(:original_amount)
+        paidAmount = entry.payment_items.current_items.sum(:original_amount)
+        next unless invoiceAmount - paidAmount > 0 && invoiceAmount > 0
+        currentPaidAmt = invoiceAmount - paidAmount
+      else
+        currentPaidAmt = entry.original_amount
+      end
+      paytotalAmount += currentPaidAmt unless currentPaidAmt.blank?
+    end
+  end
 
-	<%= form_tag({:controller => controller_name, :action => 'edit', :tab => controller_name}, :method => :get, :id => 'invoice_form') do %>
-		<table>
-			<%= hidden_field_tag "load_payment", true %>
-			<tr>
-			<%= render partial: "wkpaymententity/payment_filter", locals: { projectId: projectId, parentType: parentType, parentId: parentId, needBlankAcc: false, showProject: false, isDisable: isDisable }%>
-			<th scope="row" align="left"><%= l(:label_total) %></th>
-			<td align="left" style="padding-left:40px;"> <%= orgCurrency.to_s + " " + paytotalAmount.to_s %> </td>
-			</tr>
+  activeProjects = Project.where("#{Project.table_name}.status not in(#{Project::STATUS_CLOSED},#{Project::STATUS_ARCHIVED})").order('name')
+  accArr = options_for_wktime_account(false, controller.getOrderAccountType, controller.additionalAccountType)
+  acc_type = (parentType == "WkCrmContact" || params[:related_to] == "WkCrmContact") ? controller.getOrderContactType : controller.getOrderAccountType
+  if !parentId.blank? && !parentType.blank?
+    accArr = relatedValues(parentType, parentId, acc_type, false, controller.additionalContactType, controller.additionalAccountType)
+  elsif !params[:related_parent].blank? && params[:related_to]
+    accArr = relatedValues(params[:related_to], params[:related_parent], acc_type, false, controller.additionalContactType, controller.additionalAccountType)
+  end
+%>
+<script type="text/javascript">
+  actRelatedUrl = "<%= url_for(:controller => 'wkcrm', :action => 'get_act_related_ids', :additionalContactType => controller.additionalContactType, :additionalAccountType => controller.additionalAccountType) %>";
+  paymentUrl = "<%= url_for(:controller => 'wkpaymententity', :action => 'get_billable_proj_ids') %>";
+</script>
+<style>
+  .wkpe-page-wrap { margin: 4px 0 14px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #0f172a; }
+  .wkpe-heading { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; }
+  .wkpe-heading h1 { margin: 0; font-size: 22px; font-weight: 700; color: #0f172a; border: 0; padding: 0; }
+  .wkpe-card {
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+    overflow: hidden; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkpe-card-head {
+    background: #dceafe; border-bottom: 1px solid #cbd5e1; padding: 10px 18px;
+    font-size: 14px; font-weight: 700; color: #1e3a8a;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .wkpe-total-pill {
+    display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+    background: #fff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 12.5px; font-weight: 700;
+  }
+  .wkpe-card-body { padding: 14px 18px; }
+  .wkpe-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
+  @media (max-width: 720px) { .wkpe-grid-3 { grid-template-columns: 1fr; } }
+  .wkpe-span-3 { grid-column: 1 / -1; }
+  .wkpe-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .wkpe-f label { font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wkpe-f input[type="text"],
+  .wkpe-f input[type="date"],
+  .wkpe-f select,
+  .wkpe-f textarea {
+    width: 100%; max-width: 100%; height: 35px; padding: 0 10px;
+    border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13px; color: #0f172a;
+    background: #fff; box-sizing: border-box; font-family: inherit;
+  }
+  .wkpe-f select:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+  .wkpe-f textarea { height: auto; min-height: 62px; padding: 8px 10px; resize: vertical; }
+  .wkpe-f input:focus, .wkpe-f select:focus, .wkpe-f textarea:focus {
+    outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wkpe-empty { padding: 24px 16px; text-align: center; color: #64748b; font-size: 13px; }
+  .wkpe-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+  a.wkpe-btn-cancel {
+    display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px;
+    border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a !important;
+    font-size: 13.5px; font-weight: 600; text-decoration: none !important; box-sizing: border-box;
+  }
+  a.wkpe-btn-cancel:hover { background: #f8fafc; border-color: #94a3b8; }
+  input[type="submit"].wkpe-btn-save {
+    height: 36px; padding: 0 20px; border-radius: 8px; border: 1px solid #1d4ed8;
+    background: #1d4ed8; color: #fff !important; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; box-sizing: border-box; box-shadow: none;
+  }
+  input[type="submit"].wkpe-btn-save:hover { background: #1e40af; border-color: #1e40af; }
+  input[type="submit"].wkpe-btn-save:disabled { background: #94a3b8; border-color: #94a3b8; cursor: not-allowed; }
+</style>
 
-	<% end %>
-	<%= form_tag({:controller => controller_name, :action => 'update'}, :method => :post, :id => 'query_form') do %>
+<div class="wkpe-page-wrap">
+  <div class="wkpe-heading">
+    <h1><%= controller.getEditHeaderLabel %></h1>
+  </div>
 
-			<tr>
-				<th scope="row" align="left"><%= l(:label_payment_date) %></th>
-				<td align="left" style="padding-left:40px;"><%=h date_field_tag('payment_date',@payment.blank? ? Date.today : @payment.payment_date, :size => 10, :required => true) %> <%= calendar_for('payment_date') %></td>
-				<th scope="col" align="left"><%= l(:label_payment_type) %></th>
-				<td align="left" style="padding-left:40px;">
-					<%=h select_tag('payment_type_id', options_for_select(options_for_enum_select('PT', selectedPTId, false)),:required => true, data: { wk_action: 'set-value', wk_target: 'hidden_pay_type_id' }) %>
-					<%= hidden_field_tag "payment_type_id", selectedPTId, id: "hidden_pay_type_id" %>
-				</td>
-				<th scope="col" align="left"><%= l(:label_reference_number) %></th>
-				<td align="left" style="padding-left:40px;"><%=h text_field_tag("reference_number",@payment.blank? ? '' : @payment.reference_number, :maxlength => 255) %> </td>
-			</tr>
-			<tr>
-				<th scope="row" align="left"><%= l(:field_description) %></th>
-				<td colspan=4 align="left" style="padding-left:40px;"><%=h text_area_tag("description",@payment.blank? ? '' : @payment.description, :maxlength => 255, :style => "width:600px; height:60px;") %> </td>
-			</tr>
-		</table>
-		<% if !@accInvoices.blank? %>
-			<%= hidden_field_tag "related_to", @accInvoices[0].parent_type %>
-			<%= hidden_field_tag "related_parent", @accInvoices[0].parent_id %>
-			<%= render :partial => 'wkpaymententity/edit_payment', locals: { itemsList:@accInvoices } %>
-		<% elsif !@payment.blank? %>
-			<%= hidden_field_tag "related_to", @payment.parent_type %>
-			<%= hidden_field_tag "related_parent", @payment.parent_id %>
-			<%= hidden_field_tag "payment_id", @payment.id %>
-			<%= render :partial => 'wkpaymententity/edit_payment', locals: { itemsList:@payment.payment_items.current_items } %>
-		<% else %>
-			<br/>
-			<h2 ><%= controller.getItemLabel  %></h2> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-			<label><b><%= l(:label_no_data) %></b></label>
-		<% end %>
-	<% end %>
+  <section class="wkpe-card">
+    <div class="wkpe-card-head">
+      <span><%= controller.getEditHeaderLabel %></span>
+      <span class="wkpe-total-pill"><%= l(:label_total) %>: <%= orgCurrency.to_s %> <%= "%.2f" % paytotalAmount.to_f %></span>
+    </div>
+    <div class="wkpe-card-body">
+      <%= form_tag({ :controller => controller_name, :action => 'edit', :tab => controller_name }, :method => :get, :id => 'invoice_form') do %>
+        <%= hidden_field_tag "load_payment", true %>
+        <div class="wkpe-grid-3" style="margin-bottom:12px;">
+          <div class="wkpe-f">
+            <label for="related_to"><%= l(:field_type) %></label>
+            <%= select_tag('related_to', options_for_parent_select(parentType), :id => 'related_to', :data => { :wk_action => 'act-related-dd', :wk_user => User.current.id, :wk_parent_project => false, :wk_blank_type => false, :wk_account => controller.getOrderAccountType, :wk_contact => controller.getOrderContactType, :wk_flag => true }, :disabled => isDisable) %>
+          </div>
+          <div class="wkpe-f">
+            <label for="related_parent"><%= l(:field_name) %></label>
+            <%= select_tag('related_parent', options_for_select(accArr, :selected => parentId.nil? ? accArr : parentId), :id => 'related_parent', :data => { :wk_action => 'parent-changed-submit', :wk_user => User.current.id }, :disabled => isDisable) %>
+          </div>
+          <div class="wkpe-f">
+            <label><%= l(:label_total) %></label>
+            <input type="text" value="<%= [orgCurrency.to_s.presence, "%.2f" % paytotalAmount.to_f].compact.join(' ') %>" disabled="disabled" />
+          </div>
+        </div>
+      <% end %>
+
+      <%= form_tag({ :controller => controller_name, :action => 'update' }, :method => :post, :id => 'query_form') do %>
+        <div class="wkpe-grid-3">
+          <div class="wkpe-f">
+            <label for="payment_date"><%= l(:label_payment_date) %> <span style="color:#dc2626;">*</span></label>
+            <%= date_field_tag('payment_date', @payment.blank? ? Date.today : @payment.payment_date, :id => 'payment_date', :required => true) %>
+          </div>
+          <div class="wkpe-f">
+            <label for="payment_type_id"><%= l(:label_payment_type) %> <span style="color:#dc2626;">*</span></label>
+            <%= select_tag('payment_type_id', options_for_select(options_for_enum_select('PT', selectedPTId, false)), :id => 'payment_type_id', :required => true, data: { wk_action: 'set-value', wk_target: 'hidden_pay_type_id' }) %>
+            <%= hidden_field_tag "payment_type_id", selectedPTId, id: "hidden_pay_type_id" %>
+          </div>
+          <div class="wkpe-f">
+            <label for="reference_number"><%= l(:label_reference_number) %></label>
+            <%= text_field_tag("reference_number", @payment.blank? ? '' : @payment.reference_number, :id => 'reference_number', :maxlength => 255) %>
+          </div>
+          <div class="wkpe-f wkpe-span-3">
+            <label for="description"><%= l(:field_description) %></label>
+            <%= text_area_tag("description", @payment.blank? ? '' : @payment.description, :id => 'description', :maxlength => 255) %>
+          </div>
+        </div>
+
+        <% if !@accInvoices.blank? %>
+          <%= hidden_field_tag "related_to", @accInvoices[0].parent_type %>
+          <%= hidden_field_tag "related_parent", @accInvoices[0].parent_id %>
+          <div style="margin-top:16px;"><%= render :partial => 'wkpaymententity/edit_payment', locals: { itemsList: @accInvoices } %></div>
+        <% elsif !@payment.blank? %>
+          <%= hidden_field_tag "related_to", @payment.parent_type %>
+          <%= hidden_field_tag "related_parent", @payment.parent_id %>
+          <%= hidden_field_tag "payment_id", @payment.id %>
+          <div style="margin-top:16px;"><%= render :partial => 'wkpaymententity/edit_payment', locals: { itemsList: @payment.payment_items.current_items } %></div>
+        <% else %>
+          <div class="wkpe-empty" style="margin-top:14px;border:1px dashed #cbd5e1;border-radius:8px;background:#f8fafc;">
+            <strong><%= controller.getItemLabel %></strong> &mdash; <%= l(:label_no_data) %>
+          </div>
+          <div class="wkpe-foot">
+            <%= link_to l(:button_cancel), { :controller => controller_name, :action => 'index', :tab => controller_name }, :class => 'wkpe-btn-cancel' %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+</div>
+
 <script>
-	$(document).ready(function(){
-		$('#hidden_pay_type_id').val($('#payment_type_id').val());
-	})
+  $(document).ready(function() {
+    $('#hidden_pay_type_id').val($('#payment_type_id').val());
+  });
 </script>

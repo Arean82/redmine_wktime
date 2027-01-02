@@ -3,26 +3,57 @@ class WkhrdocumentController < WkbaseController
   include WktimeHelper
 
   before_action :require_login
-  before_action :check_hr_document_perm
+  before_action :check_hr_document_perm, :except => [:index, :show, :download]
 
   def index
+    @can_manage_docs = validateERPPermission('A_EMP') || validateERPPermission('A_ATTEND')
     @categories = WkHrDocumentCategory.order(:name).to_a
-    @users = User.active.order(:firstname, :lastname).to_a
+    @doc_categories_active = @categories.select(&:active)
+    @users = @can_manage_docs ? User.active.order(:firstname, :lastname).to_a : [User.current]
+    @departments = WkCrmEnumeration.where(:enum_type => 'DP').pluck(:id, :name).to_h
+    @department_list = @can_manage_docs ? WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a : []
     @q = params[:q].to_s.strip
-    @employee_id = params[:employee_id].presence
+    @employee_id = @can_manage_docs ? params[:employee_id].presence : User.current.id.to_s
+    @department_id = @can_manage_docs ? params[:department_id].presence : nil
     @category_id = params[:category_id].presence
     @status = params[:status].presence
-    scope = WkHrDocument.includes(:user, :category).recent
+    @confidentiality = params[:confidentiality].presence
+    @visible_to_employee = params[:visible_to_employee].presence
+    @requires_ack = params[:requires_acknowledgement].presence
+    @expires_from = params[:expires_from].presence
+    @expires_to = params[:expires_to].presence
+    base_scope = @can_manage_docs ? WkHrDocument.all : WkHrDocument.where(:user_id => User.current.id, :visible_to_employee => true)
+    scope = base_scope.includes(:user, :category).recent
     if @q.present?
       needle = @q.downcase
-      ids = @users.select do |u|
+      user_ids = @users.select do |u|
         u.name.to_s.downcase.include?(needle) || u.login.to_s.downcase.include?(needle) ||
           u.mail.to_s.downcase.include?(needle)
       end.map(&:id)
-      scope = scope.where(:user_id => ids)
+      like_val = "%#{needle}%"
+      if user_ids.any?
+        scope = scope.where('LOWER(title) LIKE ? OR LOWER(COALESCE(description, \'\')) LIKE ? OR LOWER(COALESCE(file_name, \'\')) LIKE ? OR user_id IN (?)', like_val, like_val, like_val, user_ids)
+      else
+        scope = scope.where('LOWER(title) LIKE ? OR LOWER(COALESCE(description, \'\')) LIKE ? OR LOWER(COALESCE(file_name, \'\')) LIKE ?', like_val, like_val, like_val)
+      end
     end
     scope = scope.where(:user_id => @employee_id) if @employee_id.present?
+    if @department_id.present?
+      dept_user_ids = WkUser.where(:department_id => @department_id).pluck(:user_id)
+      scope = scope.where(:user_id => dept_user_ids)
+    end
     scope = scope.where(:category_id => @category_id) if @category_id.present?
+    scope = scope.where(:confidentiality => @confidentiality) if @confidentiality.present? && WkHrDocument::CONFIDENTIALITY.include?(@confidentiality)
+    scope = scope.where(:visible_to_employee => (@visible_to_employee == '1')) if @visible_to_employee.present?
+    scope = scope.where(:requires_acknowledgement => (@requires_ack == '1')) if @requires_ack.present?
+    if @expires_from.present?
+      ef = (Date.parse(@expires_from) rescue nil)
+      scope = scope.where('expires_on >= ?', ef) if ef.present?
+    end
+    if @expires_to.present?
+      et = (Date.parse(@expires_to) rescue nil)
+      scope = scope.where('expires_on <= ?', et) if et.present?
+    end
     case @status
     when 'expired' then scope = scope.where('expires_on IS NOT NULL AND expires_on < ?', Date.current)
     when 'expiring' then scope = scope.where(:expires_on => Date.current..(Date.current + 30))
@@ -32,12 +63,17 @@ class WkhrdocumentController < WkbaseController
     @document_count = scope.count
     @pages = Paginator.new @document_count, per_page_option, params['page']
     @documents = scope.limit(@pages.per_page).offset(@pages.offset).to_a
-    @departments = WkCrmEnumeration.where(:enum_type => 'DP').pluck(:id, :name).to_h
     @user_departments = WkUser.where(:user_id => @documents.map(&:user_id)).pluck(:user_id, :department_id).to_h
+    @kpi_total = base_scope.count
+    @kpi_expiring = base_scope.where(:expires_on => Date.current..(Date.current + 30)).count
+    @kpi_expired = base_scope.where('expires_on IS NOT NULL AND expires_on < ?', Date.current).count
+    @kpi_unack = base_scope.where(:requires_acknowledgement => true).count
   end
 
   def new
-    @document = WkHrDocument.new(:confidentiality => 'normal', :visible_to_employee => true)
+    @document = WkHrDocument.new(:user_id => params[:user_id].presence, :confidentiality => 'normal', :visible_to_employee => true)
+    @lock_user = (params[:lock_user].to_s == '1' && @document.user_id.present?)
+    @return_to = safe_return_to
     load_form_options
   end
 
@@ -47,6 +83,8 @@ class WkhrdocumentController < WkbaseController
       render_403
       return
     end
+    @lock_user = (params[:lock_user].to_s == '1')
+    @return_to = safe_return_to
     load_form_options
   end
 
@@ -57,7 +95,9 @@ class WkhrdocumentController < WkbaseController
       return
     end
     attrs = params[:document] || {}
-    document.user_id = attrs[:user_id]
+    @lock_user = (params[:lock_user].to_s == '1')
+    @return_to = safe_return_to
+    document.user_id = attrs[:user_id] unless @lock_user && document.persisted?
     document.category_id = attrs[:category_id].presence
     document.title = attrs[:title]
     document.issued_on = attrs[:issued_on].presence
@@ -70,7 +110,11 @@ class WkhrdocumentController < WkbaseController
     if document.save
       store_version(document) if params[:document].present? && params[:document][:file].present?
       flash[:notice] = l(:notice_successful_update)
-      redirect_to action: 'index'
+      if @return_to.present?
+        redirect_to @return_to
+      else
+        redirect_to action: 'index'
+      end
     else
       flash[:error] = document.errors.full_messages.join('<br>')
       @document = document
@@ -83,6 +127,10 @@ class WkhrdocumentController < WkbaseController
   def download
     document = WkHrDocument.find_by(:id => params[:id])
     if document.nil?
+      render_403
+      return
+    end
+    unless validateERPPermission('A_EMP') || validateERPPermission('A_ATTEND') || (document.user_id == User.current.id && document.visible_to_employee?)
       render_403
       return
     end
@@ -108,13 +156,25 @@ class WkhrdocumentController < WkbaseController
       render_404
       return
     end
+    unless validateERPPermission('A_EMP') || validateERPPermission('A_ATTEND') || (@document.user_id == User.current.id && @document.visible_to_employee?)
+      render_403
+      return
+    end
     @category = @document.category_id.present? ? WkHrDocumentCategory.find_by(:id => @document.category_id) : nil
     @versions = WkHrDocumentVersion.where(:document_id => @document.id).recent.to_a
     @attachment = @document.attachment_id.present? ? Attachment.find_by(:id => @document.attachment_id) : nil
   end
 
   def categories
-    @categories = WkHrDocumentCategory.order(:name).to_a
+    @q = params[:q].to_s.strip
+    @active_filter = params[:active].presence
+    scope = WkHrDocumentCategory.order(:name)
+    scope = scope.where(:active => (@active_filter == '1')) if @active_filter.present?
+    @categories = scope.to_a
+    if @q.present?
+      needle = @q.downcase
+      @categories = @categories.select { |c| c.name.to_s.downcase.include?(needle) || c.code.to_s.downcase.include?(needle) }
+    end
   end
 
   def category_new
@@ -200,5 +260,10 @@ class WkhrdocumentController < WkbaseController
     @users = User.active.order(:firstname, :lastname).to_a
     @categories = WkHrDocumentCategory.where(:active => true).order(:name).to_a
     @versions = @document.present? && @document.persisted? ? WkHrDocumentVersion.where(:document_id => @document.id).recent.to_a : []
+  end
+
+  def safe_return_to
+    ret = params[:return_to].to_s
+    ret.present? && ret.start_with?('/') && !ret.start_with?('//') ? ret : nil
   end
 end

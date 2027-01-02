@@ -13,12 +13,27 @@ class WkonboardingController < WkbaseController
 
   before_action :require_login
   before_action :load_target_user
-  before_action :check_admin_perm, :only => [:save, :destroy, :seed_template, :template_task_save, :template_task_add, :template_new, :template_edit, :templates, :checklist_new, :checklist_start, :checklist_cancel]
+  before_action :check_admin_perm, :only => [:save, :destroy, :seed_template, :template_task_save, :template_task_add, :template_task_duplicate, :template_task_destroy, :template_new, :template_edit, :templates, :checklists, :checklist_new, :checklist_start, :checklist_cancel]
 
   def index
     @include_finished = params[:include_finished].to_s == '1'
-    @tasks = WkOnboardingTask.for_user(@user.id)
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
+    @category_filter = params[:category].presence
+    all_tasks = WkOnboardingTask.for_user(@user.id)
+    @categories = all_tasks.map { |t| t.category.to_s }.reject(&:blank?).uniq.sort
+    @total_count = all_tasks.size
+    @pending_count = all_tasks.count { |t| %w[pending in_progress].include?(t.status.to_s) }
+    @completed_count = all_tasks.count { |t| t.status.to_s == 'completed' }
+    @overdue_count = all_tasks.count { |t| %w[pending in_progress].include?(t.status.to_s) && t.due_date.present? && t.due_date < Date.current }
+    @tasks = all_tasks
     @tasks = @tasks.reject { |t| %w[completed skipped cancelled].include?(t.status) } unless @include_finished
+    @tasks = @tasks.select { |t| t.status == @status_filter } if @status_filter.present?
+    @tasks = @tasks.select { |t| t.category.to_s == @category_filter } if @category_filter.present?
+    if @q.present?
+      needle = @q.downcase
+      @tasks = @tasks.select { |t| t.name.to_s.downcase.include?(needle) || t.category.to_s.downcase.include?(needle) }
+    end
     @total = @tasks.size
     @completed = @tasks.count { |t| t.status == 'completed' }
     @progress = @total.zero? ? 0 : (@completed * 100 / @total)
@@ -65,6 +80,8 @@ class WkonboardingController < WkbaseController
       return
     end
     @tasks = WkOnboardingTask.where(:user_id => @user.id).order(:position, :id).to_a
+    @templates = WkOnboardingTemplate.active.order(:name).to_a
+    @users = User.active.order(:firstname, :lastname).to_a
   end
 
   # Cancels a checklist: every task still open is marked cancelled and kept for
@@ -84,11 +101,25 @@ class WkonboardingController < WkbaseController
     end
     WkHrAuditLog.record!('onboarding.checklist_cancelled', @user, { :cancelled => count })
     flash[:notice] = l(:notice_wk_onboarding_cancelled, :count => count)
-    redirect_to action: 'checklists'
+    ret = safe_return_to
+    if ret.present?
+      redirect_to ret
+    else
+      redirect_to action: 'checklists'
+    end
   end
 
   def templates
-    @templates = WkOnboardingTemplate.order(:name).to_a
+    @q = params[:q].to_s.strip
+    @active_filter = params[:active].presence
+    scope = WkOnboardingTemplate.order(:name)
+    scope = scope.where(:active => (@active_filter == '1')) if @active_filter.present?
+    @templates = scope.to_a
+    if @q.present?
+      needle = @q.downcase
+      @templates = @templates.select { |t| t.name.to_s.downcase.include?(needle) }
+    end
+    load_template_options
   end
 
   def template_new
@@ -151,9 +182,46 @@ class WkonboardingController < WkbaseController
     redirect_to action: 'template_edit', id: template.id
   end
 
+  def template_task_duplicate
+    template = WkOnboardingTemplate.find_by(:id => params[:template_id])
+    if template.nil?
+      render_403
+      return
+    end
+    rows = template.task_rows
+    index = params[:row].to_i
+    if rows[index].present?
+      rows.insert(index + 1, rows[index].dup)
+      template.tasks = rows.map { |r| WkOnboardingTemplate.serialise_task_row(r) }.join("\n")
+      template.save
+      flash[:notice] = l(:notice_successful_update)
+    end
+    redirect_to action: 'template_edit', id: template.id
+  end
+
+  def template_task_destroy
+    template = WkOnboardingTemplate.find_by(:id => params[:template_id])
+    if template.nil?
+      render_403
+      return
+    end
+    rows = template.task_rows
+    index = params[:row].to_i
+    if index >= 0 && index < rows.size
+      rows.delete_at(index)
+      template.tasks = rows.map { |r| WkOnboardingTemplate.serialise_task_row(r) }.join("\n")
+      template.save
+      flash[:notice] = l(:notice_successful_delete)
+    end
+    redirect_to action: 'template_edit', id: template.id
+  end
+
   def checklist_new
     @templates = WkOnboardingTemplate.active.order(:name).to_a
     @users = User.active.order(:firstname, :lastname).to_a
+    @selected_employee_id = params[:employee_id].presence || params[:user_id].presence
+    @lock_user = (params[:lock_user].to_s == '1' && @selected_employee_id.present?)
+    @return_to = safe_return_to
   end
 
   # Starts a checklist for an employee from a template.
@@ -168,7 +236,12 @@ class WkonboardingController < WkbaseController
     anchor_date = params[:anchor_date].presence || params[:reference_date].presence || Date.current
     created = WkOnboardingTemplate.create_tasks_for(template, employee, anchor_date, User.current.id)
     flash[:notice] = l(:notice_wk_onboarding_seeded, :count => created)
-    redirect_to action: 'checklist', user_id: employee.id
+    ret = safe_return_to
+    if ret.present?
+      redirect_to ret
+    else
+      redirect_to action: 'checklist', user_id: employee.id
+    end
   end
 
   # One onboarding task: mark it done or skipped and store the comment.
@@ -197,7 +270,12 @@ class WkonboardingController < WkbaseController
     else
       flash[:error] = task.errors.full_messages.join('<br>')
     end
-    redirect_to action: 'checklist', user_id: @user.id
+    ret = safe_return_to
+    if ret.present?
+      redirect_to ret
+    else
+      redirect_to action: 'checklist', user_id: @user.id
+    end
   end
 
   def save_template
@@ -288,7 +366,7 @@ class WkonboardingController < WkbaseController
   def seed_template
     template = WkOnboardingTemplate.active.order(:id).first&.tasks.to_s
     if template.strip.empty?
-      template = (Setting.plugin_redmine_wktime['wktime_onboarding_template'] rescue nil).to_s
+      template = (Setting.plugin_erpmine['wktime_onboarding_template'] rescue nil).to_s
     end
     if template.strip.empty?
       flash[:error] = l(:error_wk_onboarding_no_template)
@@ -330,5 +408,10 @@ class WkonboardingController < WkbaseController
 
   def check_admin_perm
     render_403 unless validateERPPermission('A_EMP')
+  end
+
+  def safe_return_to
+    ret = params[:return_to].to_s
+    ret.present? && ret.start_with?('/') && !ret.start_with?('//') ? ret : nil
   end
 end

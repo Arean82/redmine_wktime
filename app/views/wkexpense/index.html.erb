@@ -7,9 +7,16 @@
   <%= render partial: 'wkexpense/tabs', locals: { :current => 'overview' } %>
 
   <div class="wkte-head">
-    <div>
-      <h1><%= l(:label_expenses) %></h1>
-      <p class="wkte-sub">Track claims, advances and reimbursements in one place.</p>
+    <div class="wkte-title-row">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"></path>
+        <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
+        <path d="M12 17.5v-11"></path>
+      </svg>
+      <div>
+        <h1><%= l(:label_expenses) %></h1>
+        <p class="wkte-sub">Track claims, advances and reimbursements in one place.</p>
+      </div>
     </div>
     <div class="wkte-actions">
       <button type="button" class="wkte-btn wkte-btn--primary" data-wkte-open="wkte-claim-dialog">
@@ -17,6 +24,24 @@
       </button>
     </div>
   </div>
+  <%= form_tag({ controller: 'wkexpense', action: 'index' }, :method => :get, :role => 'search') do %>
+    <div class="wkte-panel">
+      <div class="wkte-filters">
+        <div class="wkte-field" style="flex:1 1 220px;">
+          <label for="exp-q"><%= l(:label_wk_search) %></label>
+          <%= search_field_tag 'q', @q, :id => 'exp-q', :placeholder => 'Search claims...' %>
+        </div>
+        <div class="wkte-field" style="flex:0 1 200px;">
+          <label for="exp-status"><%= l(:field_status) %></label>
+          <%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Draft', 'draft'], ['Submitted', 'submitted'], ['Approved', 'approved'], ['Partially paid', 'partially_paid'], ['Paid', 'paid'], ['Rejected', 'rejected']], @status_filter.to_s), :id => 'exp-status' %>
+        </div>
+        <div class="wkte-actions">
+          <button type="submit" class="wkte-btn wkte-btn--primary"><%= l(:button_apply) %></button>
+          <%= link_to l(:button_clear), { controller: 'wkexpense', action: 'index' }, :class => 'wkte-btn' %>
+        </div>
+      </div>
+    </div>
+  <% end %>
 
   <div class="wkte-cards" role="list">
     <div class="wkte-metric" role="listitem">

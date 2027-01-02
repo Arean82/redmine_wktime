@@ -1,33 +1,110 @@
-<div class="autoscroll">
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-	<table class="wk-list-table">
-		<thead>
-			<tr>
-				<%= sort_header_tag('contract_number', :caption => l(:label_contract_number), class: "lbl-txt-align") %>
-				<%= sort_header_tag('type', :caption => l(:field_type), class: "lbl-txt-align") %>
-				<%= sort_header_tag('name', :caption => l(:field_name), class: "lbl-txt-align") %>
-				<%= sort_header_tag('project', :caption => l(:label_project), class: "lbl-txt-align") %>
-				<%= sort_header_tag('start_date', :caption => l(:label_start_date), class: "lbl-txt-align") %>
-				<%= sort_header_tag('end_date', :caption => l(:label_end_date), class: "lbl-txt-align") %>
-				<th scope="col"></th>
-			</tr>
-		</thead>
-		<tbody>
-			<% @contract_entries.each do |entry| %>
-				<tr>
-					  <td class="lbl-txt-align"><%=h entry.contract_number %></td>
-					  <td class="lbl-txt-align"><%=h entry.parent_type == 'WkAccount' ? 'Account' : 'Contact' %></td>
-					  <td class="lbl-txt-align"><%= entry.parent && link_to(entry.parent.name, {:controller => controller.controller_name, :action => 'edit', :contract_id => entry.id, id: entry.id}, :title => l(:button_edit)) %></td>
-					  <td class="lbl-txt-align"><%=h entry.project.blank? ? "" : entry.project.name %></td>
-					  <td class="lbl-txt-align"><%=h entry.start_date %></td>
-					  <td class="lbl-txt-align"><%=h entry.end_date %></td>
-					  <td align="center">
-						  <%= link_to sprite_icon('edit'), {:controller => controller.controller_name, :action => 'edit', :contract_id => entry.id, id: entry.id}, :title => l(:button_edit) %> <%= link_to sprite_icon('del'), {:controller => controller.controller_name, :action => 'destroy', :contract_id => entry.id, id: entry.id, :tab => controller.controller_name},  :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete) %>
-					  </td>
-				</tr>
-			<% end %>
-		</tbody>
-	</table>
-</div>
+<% today = Date.today %>
+<style>
+  .wkct-table-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkct-table-scroll { overflow-x: auto; }
+  table.wkct-table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13px; }
+  table.wkct-table thead th {
+    background: #dceafe; color: #1e3a8a; font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.02em; text-align: left;
+    padding: 11px 14px; border-bottom: 1px solid #cbd5e1; white-space: nowrap;
+  }
+  table.wkct-table thead th a { color: #1e3a8a; text-decoration: none; }
+  table.wkct-table thead th a:hover { text-decoration: underline; }
+  table.wkct-table thead th a.sort { display: inline-flex; align-items: center; gap: 4px; padding: 0 18px 0 0; background-repeat: no-repeat !important; background-position: right center !important; background-color: transparent !important; }
+  table.wkct-table thead th a.sort:has(svg) { background-image: none !important; padding: 0 !important; }
+  table.wkct-table thead th a.sort svg.icon-svg { width: 14px; height: 14px; flex-shrink: 0; }
+  table.wkct-table tbody td { padding: 11px 14px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: middle; }
+  table.wkct-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkct-table tbody tr:hover td { background: #f8fafc; }
+  .wkct-name-link { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+  .wkct-name-link:hover { color: #1e40af; text-decoration: underline; }
+  .wkct-pill {
+    display: inline-flex; align-items: center; padding: 3px 10px;
+    border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+  }
+  .wkct-pill--account { background: #eff6ff; color: #1e40af; }
+  .wkct-pill--contact { background: #f5f3ff; color: #6d28d9; }
+  .wkct-pill--active { background: #dcfce7; color: #166534; }
+  .wkct-pill--expiring { background: #fef3c7; color: #92400e; }
+  .wkct-pill--expired { background: #fee2e2; color: #991b1b; }
+  .wkct-pill--locked { background: #f1f5f9; color: #334155; }
+  .wkct-row-actions { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  a.wkct-act-edit {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    border-radius: 6px; background: #eff6ff; border: 1px solid #dbeafe; color: #1d4ed8; text-decoration: none;
+  }
+  a.wkct-act-edit:hover { background: #dbeafe; }
+  a.wkct-act-del {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    border-radius: 6px; background: #fef2f2; border: 1px solid #fee2e2; color: #dc2626; text-decoration: none;
+  }
+  a.wkct-act-del:hover { background: #fee2e2; }
+</style>
 
-<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+<div class="wkct-table-card">
+  <div class="wkct-table-scroll">
+    <table class="wkct-table">
+      <thead>
+        <tr>
+          <%= sort_header_tag('contract_number', :caption => l(:label_contract_number)) %>
+          <%= sort_header_tag('type', :caption => l(:field_type)) %>
+          <%= sort_header_tag('name', :caption => l(:field_name)) %>
+          <%= sort_header_tag('project', :caption => l(:label_project)) %>
+          <%= sort_header_tag('start_date', :caption => l(:label_start_date)) %>
+          <%= sort_header_tag('end_date', :caption => l(:label_end_date)) %>
+          <th scope="col"><%= l(:field_status) %></th>
+          <th scope="col" style="width:84px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @contract_entries.each do |entry| %>
+          <%
+            is_account = (entry.parent_type == 'WkAccount')
+            edit_url = { :controller => controller.controller_name, :action => 'edit', :contract_id => entry.id, id: entry.id }
+            edit_title = "#{l(:label_edit_contract)}: #{entry.contract_number.presence || entry.parent&.name}"
+            if entry.is_locked
+              st_label, st_cls = l(:label_wk_locked), 'wkct-pill--locked'
+            elsif entry.end_date.present? && entry.end_date < today
+              st_label, st_cls = 'Expired', 'wkct-pill--expired'
+            elsif entry.end_date.present? && entry.end_date <= today + 30
+              st_label, st_cls = 'Expiring soon', 'wkct-pill--expiring'
+            else
+              st_label, st_cls = 'Active', 'wkct-pill--active'
+            end
+          %>
+          <tr>
+            <td><strong><%= entry.contract_number.presence || '—' %></strong></td>
+            <td><span class="wkct-pill <%= is_account ? 'wkct-pill--account' : 'wkct-pill--contact' %>"><%= is_account ? 'Account' : 'Contact' %></span></td>
+            <td><%= entry.parent ? link_to(entry.parent.name, edit_url, :title => l(:button_edit), :class => 'wkct-name-link', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: '/wkcontract' }) : '—' %></td>
+            <td><%= entry.project.present? ? entry.project.name : '—' %></td>
+            <td><%= entry.start_date.present? ? entry.start_date : '—' %></td>
+            <td><%= entry.end_date.present? ? entry.end_date : '—' %></td>
+            <td><span class="wkct-pill <%= st_cls %>"><%= st_label %></span></td>
+            <td>
+              <div class="wkct-row-actions">
+                <%= link_to(edit_url, :title => l(:button_edit), :class => 'wkct-act-edit', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: '/wkcontract' }) do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
+                <% end %>
+                <%= link_to({ :controller => controller.controller_name, :action => 'destroy', :contract_id => entry.id, id: entry.id, :tab => controller.controller_name }, :data => { :confirm => l(:text_are_you_sure) }, :method => :delete, :title => l(:button_delete), :class => 'wkct-act-del') do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  </svg>
+                <% end %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

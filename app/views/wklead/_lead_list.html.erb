@@ -1,5 +1,5 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <style>
   .wkld-table-card {
     background: #fff;
@@ -152,7 +152,7 @@
             <td><input type="checkbox" class="wk-crm-bulk-cb" name="ids[]" value="<%= entry.id %>" /></td>
             <% if controller.is_referral %>
               <td><%=h entry.contact.location_id.blank? ? "–" : entry.contact&.location&.name %></td>
-              <td><%= link_to entry.contact&.name, {:action => 'edit', :lead_id => entry.id, :address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit), :class => 'wkld-name-link' %></td>
+              <td><%= link_to entry.contact&.name, {:action => 'edit', :lead_id => entry.id, :address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit), :class => 'wkld-name-link', :data => { wkcrm_modal: '1', wkcrm_title: "#{l(:button_edit)}: #{entry.contact&.name}", wkcrm_list_path: '/wklead' } %></td>
               <td><span class="wkld-status-pill is-<%= entry.status %>"><%=h getLeadStatusHash[entry.status] %></span></td>
               <td><%= entry&.candidate&.degree %></td>
               <td><%= entry&.candidate&.pass_out %></td>
@@ -163,18 +163,18 @@
                 </td>
               <% end %>
             <% else %>
-              <td><%= link_to entry.contact&.name, {:action => 'edit', :lead_id => entry.id, :address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit), :class => 'wkld-name-link' %></td>
+              <td><%= link_to entry.contact&.name, {:action => 'edit', :lead_id => entry.id, :address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit), :class => 'wkld-name-link', :data => { wkcrm_modal: '1', wkcrm_title: "#{l(:button_edit)}: #{entry.contact&.name}", wkcrm_list_path: '/wklead' } %></td>
               <td><span class="wkld-status-pill is-<%= entry.status %>"><%=h getLeadStatusHash[entry.status] %></span></td>
               <td><%=h entry.account.blank? ? "–" : entry.account.name %></td>
               <td><%=h entry.contact&.location_id.blank? ? "–" : entry.contact&.location&.name %></td>
               <td><%=h entry.contact&.address.blank? ? "–" : entry.contact&.address&.work_phone %></td>
               <td><%=h entry.contact&.address.blank? ? "–" : entry.contact&.address&.email %></td>
-              <td><%=h entry.created_by_user&.name(:firstname_lastname) %></td>
+              <td><%=h (entry.updated_by_user || entry.created_by_user)&.name(:firstname_lastname) %></td>
               <td><%=h entry.updated_at.localtime.strftime("%Y-%m-%d %H:%M:%S") %></td>
             <% end %>
             <td>
               <div class="wkld-row-actions">
-                <%= link_to({:action => 'edit', :lead_id => entry.id, :address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit), :class => 'wkld-act-edit') do %>
+                <%= link_to({:action => 'edit', :lead_id => entry.id, :address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit), :class => 'wkld-act-edit', :data => { wkcrm_modal: '1', wkcrm_title: "#{l(:button_edit)}: #{entry.contact&.name}", wkcrm_list_path: '/wklead' }) do %>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 20h9"></path>
                     <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>

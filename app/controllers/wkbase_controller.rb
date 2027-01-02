@@ -56,6 +56,11 @@ class WkbaseController < ApplicationController
 		render json: { user: user.as_json(only: [:id, :login, :firstname, :lastname, :mail, :admin]).merge(api_key: user.api_key) }
 	end
 
+	def board_view
+		session[:wk_board_view] = params[:view] == 'table' ? 'table' : 'board'
+		head :no_content
+	end
+
 	def update_clockinout
 		lastAttnEntries = findLastAttnEntry(true)
 		@lastAttnEntry = lastAttnEntries[0] if !lastAttnEntries.blank?
@@ -93,9 +98,25 @@ class WkbaseController < ApplicationController
 		wkAddress.email = params[:email]
 		wkAddress.website = params[:website]
 		wkAddress.department = params[:department]
-		if isChecked('crm_save_geo_location') && params[:save_current_location].to_i  == 1
-			wkAddress.longitude = params[:longitude]
-			wkAddress.latitude = params[:latitude]
+		if params[:coords_editable].to_s == '1'
+			lat_raw = params[:latitude].to_s.strip
+			lon_raw = params[:longitude].to_s.strip
+			if lat_raw.blank? && lon_raw.blank?
+				wkAddress.latitude = nil
+				wkAddress.longitude = nil
+			else
+				lat_val, lon_val = WktimeHelper.parse_lat_lon(lat_raw, lon_raw)
+				if lat_val && lon_val
+					wkAddress.latitude = lat_val
+					wkAddress.longitude = lon_val
+				end
+			end
+		elsif isChecked('crm_save_geo_location') && params[:save_current_location].to_i == 1
+			lat_val, lon_val = WktimeHelper.parse_lat_lon(params[:latitude], params[:longitude])
+			if lat_val && lon_val
+				wkAddress.longitude = lon_val
+				wkAddress.latitude = lat_val
+			end
 		end
 		if wkAddress.valid?
 			wkAddress.save
@@ -124,7 +145,7 @@ class WkbaseController < ApplicationController
 		addr = (IPAddr.new(request.remote_ip) rescue nil)
 		return nil if addr.nil? || addr.loopback? || addr.private? || addr.link_local?
 		path = ENV['WKTIME_GEOIP_DB'].presence ||
-		       Rails.root.join('plugins', 'redmine_wktime', 'db', 'geoip', 'dbip-country-lite.mmdb').to_s
+		       Rails.root.join('plugins', 'erpmine', 'db', 'geoip', 'dbip-country-lite.mmdb').to_s
 		return nil unless File.exist?(path)
 		result = MaxMindDB.new(path).lookup(addr.to_s)
 		(result.found? ? result.country.name : nil).presence
@@ -193,7 +214,7 @@ class WkbaseController < ApplicationController
 		wkpermissons = WkPermission.getPermissions
 		settings = {}
 		languageFiles = []
-		Dir["plugins/redmine_wktime/config/locales/*"].each do |path|
+		Dir["plugins/erpmine/config/locales/*"].each do |path|
 			languageFiles << File.basename(path, ".yml")
 		end
 
@@ -210,7 +231,7 @@ class WkbaseController < ApplicationController
 		end
 
 		permissons = (wkpermissons || []).map{ |perm| perm.short_name }
-		Setting.plugin_redmine_wktime.each{ |key, val| settings[key] = val if val != "" }
+		Setting.plugin_erpmine.each{ |key, val| settings[key] = val if val != "" }
 		configs = {
 			permissions: permissons,
 			logEditPermission: getEditLogPermission,

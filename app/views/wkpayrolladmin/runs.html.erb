@@ -1,4 +1,4 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayrolladmin/payroll_tabs', locals: { :current => 'runs' } %>
 <style>
@@ -186,6 +186,9 @@
         <span style="width:28px;height:28px;border-radius:6px;background:#1d4ed8;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;" aria-hidden="true">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
         </span>
+        <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+          <%= link_to l(:label_payroll), { controller: 'wkpayroll', action: 'index' } %> / <%= l(:label_wk_payroll_runs) %>
+        </nav>
         <h1><%= l(:label_wk_payroll_runs) %></h1>
       </div>
       <div class="wkpr-count"><%= @runs.size %> runs</div>
@@ -195,6 +198,12 @@
       <span><%= l(:label_wk_payroll_admin) %></span>
     <% end %>
   </div>
+  <%= form_tag({ controller: 'wkpayrolladmin', action: 'runs' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search', :style => 'margin:0 0 12px;') do %>
+    <div class="rhr-field"><label for="pr-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'pr-q' %></div>
+    <div class="rhr-field"><label for="pr-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Draft', 'draft'], ['Approved', 'approved'], ['Paid', 'paid']], @status_filter.to_s), :id => 'pr-status' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkpayrolladmin', action: 'runs' }, :class => 'rhr-btn' %>
+  <% end %>
 
   <% if @periods.any? %>
     <div class="wkpr-card">

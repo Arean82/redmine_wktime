@@ -19,8 +19,16 @@ module WkexpenseHelper
 	include QueriesHelper
 
 	def options_for_currency
-		#method valid_languages - defined in i18n.rb
-		valid_languages.map {|lang| [ll(lang.to_s, 'number.currency.format.unit'), ll(lang.to_s,'number.currency.format.unit')]}.uniq
+		settings = Setting.plugin_erpmine || {}
+		custom = settings['wktime_custom_currencies'].to_s.split(',').map(&:strip).reject(&:blank?)
+		base = settings['wktime_currency'].to_s.strip
+		list = if custom.any?
+			custom
+		else
+			WkExCurrencyRate.default_currencies_list.split(',').map(&:strip).reject(&:blank?)
+		end
+		list.unshift(base) if base.present? && !list.include?(base)
+		list.uniq.map { |unit| [unit, unit] }
 	end
 
 	def render_wkexpense_breadcrumb

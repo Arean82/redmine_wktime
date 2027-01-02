@@ -1,5 +1,5 @@
-<%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'invoice', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'index', :plugin => "erpmine" %>
+<%= javascript_include_tag 'invoice', :plugin => "erpmine" %>
 <script type="text/javascript">
 	actRelatedUrl="<%= "#{url_for(:controller => "wkcrm", :action => 'get_act_related_ids', :additionalContactType => controller.additionalContactType, :additionalAccountType => controller.additionalAccountType)}" %>";
 	accountUrl="<%= "#{url_for(:controller => "wkinvoice", :action => 'get_account_proj_ids')}" %>";
@@ -41,7 +41,7 @@
 <%# end %>
 <tr>
 	<th scope="row" align="left"><%= l(:field_currency) %></th>
-	<td style="padding-left:40px;"> <%=h select_tag("inv_currency",options_for_select(wkexpense_helper.options_for_currency, :selected => Setting.plugin_redmine_wktime['wktime_currency'])) %></td>
+	<td style="padding-left:40px;"> <%=h select_tag("inv_currency",options_for_select(wkexpense_helper.options_for_currency, :selected => Setting.plugin_erpmine['wktime_currency'])) %></td>
 </tr>
 <tr>
 	<th scope="row" align="left"><%= l(:label_start_date) %></th>

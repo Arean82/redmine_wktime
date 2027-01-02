@@ -1,0 +1,237 @@
+<%
+  colours = %w[blue green teal amber orange red violet slate]
+  default_order = local_assigns[:default_order] || (@stages.present? ? @stages.map(&:sort_order).max.to_i + 5 : 5)
+  create_url = url_for(controller: 'wkrecruitment', action: 'stage_save')
+  update_base_url = url_for(controller: 'wkrecruitment', action: 'stage_save', id: '__ID__')
+%>
+<style>
+  dialog.wkrs-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(560px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    z-index: 10000;
+  }
+  dialog.wkrs-dlg *, dialog.wkrs-dlg *::before, dialog.wkrs-dlg *::after { box-sizing: border-box; }
+  dialog.wkrs-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkrs-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkrs-dlg::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px); }
+
+  .wkrs-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+    flex: 0 0 auto;
+  }
+  .wkrs-head h2 {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 17.5px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-on-primary, #fff) !important;
+    line-height: 1.2 !important;
+  }
+  .wkrs-close {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--rhr-on-primary, #fff);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .wkrs-close:hover { background: rgba(255, 255, 255, 0.16); }
+
+  .wkrs-body {
+    display: block;
+    padding: 18px 20px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    scrollbar-gutter: stable;
+  }
+  .wkrs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px 16px;
+  }
+  @media (max-width: 560px) { .wkrs-grid { grid-template-columns: 1fr; } }
+  .wkrs-span-2 { grid-column: span 2; }
+  @media (max-width: 560px) { .wkrs-span-2 { grid-column: auto; } }
+  .wkrs-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .wkrs-f label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+  }
+  .wkrs-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkrs-hint { font-size: 11.5px; color: var(--rhr-text-muted, #556070); }
+  .wkrs-f input[type="text"],
+  .wkrs-f input[type="number"],
+  .wkrs-f select {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 7px 10px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+  }
+  .wkrs-f input:disabled {
+    background: var(--rhr-surface-alt, #f1f5f9) !important;
+    color: var(--rhr-text-muted, #64748b) !important;
+    cursor: not-allowed;
+  }
+  .wkrs-foot {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--rhr-border, #e5e9f0);
+    background: var(--rhr-surface-alt, #f8fafc);
+    flex: 0 0 auto;
+  }
+</style>
+
+<dialog id="wkrs-stage-dialog" class="wkrs-dlg" aria-labelledby="wkrs-dlg-title">
+  <div class="wkrs-head">
+    <h2 id="wkrs-dlg-title"><%= l(:label_wk_new_stage) %></h2>
+    <button type="button" class="wkrs-close" id="wkrs-dlg-close" aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <%= form_tag(create_url, :method => :post, :id => 'wkrs-stage-form',
+               :data => { :create_url => create_url, :update_base_url => update_base_url, :default_order => default_order }) do %>
+    <%= hidden_field_tag '_method', 'post', :id => 'wkrs-http-method' %>
+    <div class="wkrs-body">
+      <div class="wkrs-grid">
+        <div class="wkrs-f">
+          <label for="wkrs-name"><%= l(:field_name) %><span class="wkrs-req" id="wkrs-name-req">*</span></label>
+          <%= text_field_tag 'stage[name]', nil, :id => 'wkrs-name', :required => true, :maxlength => 100 %>
+          <span class="wkrs-hint" id="wkrs-name-hint" style="display:none;">Name cannot be changed after creation.</span>
+        </div>
+        <div class="wkrs-f">
+          <label for="wkrs-code"><%= l(:field_wk_leave_type_code) %><span class="wkrs-req" id="wkrs-code-req">*</span></label>
+          <%= text_field_tag 'stage[code]', nil, :id => 'wkrs-code', :required => true, :maxlength => 30 %>
+          <span class="wkrs-hint" id="wkrs-code-hint" style="display:none;">Code cannot be changed after creation.</span>
+        </div>
+        <div class="wkrs-f">
+          <label for="wkrs-kind"><%= l(:label_wk_rec_kind) %></label>
+          <%= select_tag 'stage[stage_kind]', options_for_select(WkRecruitmentStage::KINDS.map { |k| [l(:"label_wk_rec_kind_display_#{k}", :default => k.capitalize), k] }, 'screening'), :id => 'wkrs-kind' %>
+        </div>
+        <div class="wkrs-f">
+          <label for="wkrs-color"><%= l(:field_wk_leave_type_color) %></label>
+          <%= select_tag 'stage[color]', options_for_select(colours.map { |c| [l("label_wk_rep_colour_#{c}", :default => c.capitalize), c] }, 'blue'), :id => 'wkrs-color' %>
+        </div>
+        <div class="wkrs-f">
+          <label for="wkrs-order"><%= l(:label_wk_order) %></label>
+          <%= number_field_tag 'stage[sort_order]', default_order, :id => 'wkrs-order', :min => 0, :max => 9999 %>
+        </div>
+        <div class="wkrs-f">
+          <label for="wkrs-status"><%= l(:field_status) %></label>
+          <%= select_tag 'stage[status]', options_for_select([[l(:label_wk_status_active), 'active'], [l(:label_wk_leave_type_status_inactive), 'inactive']], 'active'), :id => 'wkrs-status' %>
+        </div>
+      </div>
+    </div>
+    <div class="wkrs-foot">
+      <button type="button" class="rhr-btn rhr-btn--ghost" id="wkrs-dlg-cancel"><%= l(:button_cancel) %></button>
+      <button type="submit" class="rhr-btn rhr-btn--primary" id="wkrs-dlg-submit"><%= l(:button_add) %></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+(function() {
+  var dlg = document.getElementById('wkrs-stage-dialog');
+  var form = document.getElementById('wkrs-stage-form');
+  if (!dlg || !form) return;
+
+  var titleEl = document.getElementById('wkrs-dlg-title');
+  var submitEl = document.getElementById('wkrs-dlg-submit');
+  var methodEl = document.getElementById('wkrs-http-method');
+  var nameEl = document.getElementById('wkrs-name');
+  var nameReq = document.getElementById('wkrs-name-req');
+  var nameHint = document.getElementById('wkrs-name-hint');
+  var codeEl = document.getElementById('wkrs-code');
+  var codeReq = document.getElementById('wkrs-code-req');
+  var codeHint = document.getElementById('wkrs-code-hint');
+  var newTitle = <%= raw l(:label_wk_new_stage).to_json %>;
+  var editPrefix = <%= raw (l(:button_edit) + ': ').to_json %>;
+  var addLabel = <%= raw l(:button_add).to_json %>;
+  var saveLabel = <%= raw l(:button_save).to_json %>;
+
+  function openStageDialog(data) {
+    var isEdit = !!(data && data.id);
+    if (isEdit) {
+      form.action = form.dataset.updateBaseUrl.replace('__ID__', encodeURIComponent(data.id));
+      methodEl.value = 'patch';
+      titleEl.textContent = editPrefix + (data.name || data.code || '');
+      submitEl.textContent = saveLabel;
+      nameEl.disabled = true;
+      nameEl.required = false;
+      nameReq.style.display = 'none';
+      nameHint.style.display = '';
+      codeEl.disabled = true;
+      codeEl.required = false;
+      codeReq.style.display = 'none';
+      codeHint.style.display = '';
+    } else {
+      form.action = form.dataset.createUrl;
+      methodEl.value = 'post';
+      titleEl.textContent = newTitle;
+      submitEl.textContent = addLabel;
+      nameEl.disabled = false;
+      nameEl.required = true;
+      nameReq.style.display = '';
+      nameHint.style.display = 'none';
+      codeEl.disabled = false;
+      codeEl.required = true;
+      codeReq.style.display = '';
+      codeHint.style.display = 'none';
+    }
+    var d = data || {};
+    document.getElementById('wkrs-name').value = d.name || '';
+    codeEl.value = d.code || '';
+    document.getElementById('wkrs-kind').value = d.stage_kind || 'screening';
+    document.getElementById('wkrs-color').value = d.color || 'blue';
+    document.getElementById('wkrs-order').value = isEdit ? (d.sort_order !== undefined && d.sort_order !== null ? d.sort_order : 0) : form.dataset.defaultOrder;
+    document.getElementById('wkrs-status').value = d.status || 'active';
+    dlg.showModal();
+  }
+
+  document.addEventListener('click', function(e) {
+    var openBtn = e.target.closest('[data-wkrs-open]');
+    if (openBtn) {
+      e.preventDefault();
+      var payload = null;
+      if (openBtn.dataset.stage) {
+        try { payload = JSON.parse(openBtn.dataset.stage); } catch (_) { payload = null; }
+      }
+      openStageDialog(payload);
+    }
+  });
+
+  document.getElementById('wkrs-dlg-close').addEventListener('click', function() { dlg.close(); });
+  document.getElementById('wkrs-dlg-cancel').addEventListener('click', function() { dlg.close(); });
+  dlg.addEventListener('click', function(e) { if (e.target === dlg) dlg.close(); });
+})();
+</script>

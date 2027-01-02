@@ -1,26 +1,43 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
 <% show_on_map = session[controller_name].try(:[], :show_on_map) %>
-<div class="autoscroll">
-
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-	<table class="wk-list-table" style="width:<%= !show_on_map ? "100%" : "35%" %>; float:left;">
+<style>
+  .wkloc-split { display: grid; grid-template-columns: minmax(340px, 40%) minmax(0, 1fr); gap: 0; align-items: stretch; }
+  .wkloc-split__table { min-width: 0; overflow-x: auto; border-right: 1px solid #e2e8f0; }
+  .wkloc-split__map { min-width: 0; padding: 12px 14px 14px; background: #f8fafc; }
+  .wkloc-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+  .wkloc-badge--blue { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  .wkloc-badge--green { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+  .wkloc-badge--muted { color: #94a3b8; font-weight: 500; }
+  @media (max-width: 960px) {
+    .wkloc-split { grid-template-columns: 1fr; }
+    .wkloc-split__table { border-right: 0; border-bottom: 1px solid #e2e8f0; }
+  }
+</style>
+<div class="wkinv-table-card">
+<% if show_on_map %>
+  <div class="wkloc-split">
+    <div class="wkloc-split__table">
+<% else %>
+  <div class="autoscroll">
+<% end %>
+	<table class="wk-list-table">
 		<thead>
 			<tr>
-				<th scope="col" class="lbl-txt-align" style="<%= show_on_map ? 'width:30%' : '' %>"><%= l(:field_name) %></th>
-				<% if !show_on_map %>
+				<th scope="col" class="lbl-txt-align"><%= l(:field_name) %></th>
+				<% unless show_on_map %>
 					<th scope="col" class="lbl-txt-align"><%= l(:field_parent_location) %></th>
 				<% end %>
-				<th scope="col" class="lbl-txt-align" style="<%= show_on_map ? 'width:30%' : '' %>"><%= l(:field_type) %></th>
-				<% if !show_on_map %>
-					<th scope="col" class="lbl-txt-align"><%= l(:label_account_address1)   %></th>
+				<th scope="col" class="lbl-txt-align"><%= l(:field_type) %></th>
+				<% unless show_on_map %>
+					<th scope="col" class="lbl-txt-align"><%= l(:label_account_address1) %></th>
 				<% end %>
-				<th scope="col" class="lbl-txt-align" style="<%= show_on_map ? 'width:15%' : '' %>"><%= l(:label_city) %></th>
-				<th scope="col" class="lbl-txt-align" style="<%= show_on_map ? 'width:15%' : '' %>"><%= l(:label_state) %></th>
-				<% if !show_on_map %>
-					<th scope="col" class="lbl-txt-align"><%= l(:field_is_default)   %></th>
-					<th scope="col" class="lbl-txt-align"><%= l(:label_main_location)   %></th>
+				<th scope="col" class="lbl-txt-align"><%= l(:label_city) %></th>
+				<th scope="col" class="lbl-txt-align"><%= l(:label_state) %></th>
+				<% unless show_on_map %>
+					<th scope="col" style="text-align:center;"><%= l(:field_is_default) %></th>
+					<th scope="col" style="text-align:center;"><%= l(:label_main_location) %></th>
 				<% end %>
-				<th scope="col"  style='<%= show_on_map ? "width:10%" : "" %>'></th>
+				<th scope="col" style="text-align:center;width:82px;">Actions</th>
 			</tr>
 		</thead>
 		<tbody>
@@ -30,37 +47,62 @@
 			<% confirm_msg = entry.leaf? ? l(:text_are_you_sure) : l(:text_location_destroy_cascade) %>
 			<tr class="location-row" data-location-id="<%= entry.id %>" data-ancestor-ids="<%= ancestors %>">
 				<td class="lbl-txt-align">
-					<span style="display:inline-block; width:<%= depth * 18 %>px;"></span>
-					<% if entry.leaf? %>
-						<span class="wk-loc-toggle-spacer" style="display:inline-block; width:18px;"></span>
-					<% else %>
-						<a href="javascript:void(0)" class="wk-loc-toggle" data-location-id="<%= entry.id %>" data-collapsed="0" style="display:inline-block; width:18px; height:18px; line-height:16px; text-align:center; text-decoration:none; font-weight:bold; font-size:14px; border:1px solid #1976d2; border-radius:50%; background:#fff; color:#1976d2;">&minus;</a>
-					<% end %>
-					<%= link_to entry.name, {:controller => controller_name, :action => 'edit', :location_id => entry.id, id: entry.id, :tab => 'wklocation'}, :title => l(:button_edit) %>
+					<span style="display:inline-flex;align-items:center;gap:6px;">
+						<% if depth > 0 %>
+							<span style="display:inline-block;width:<%= depth * 18 %>px;flex:0 0 auto;"></span>
+						<% end %>
+						<% if entry.leaf? %>
+							<span class="wk-loc-toggle-spacer" style="display:inline-block;width:18px;flex:0 0 auto;"></span>
+						<% else %>
+							<a href="javascript:void(0)" class="wk-loc-toggle" data-location-id="<%= entry.id %>" data-collapsed="0" style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:0 0 auto;text-decoration:none;font-weight:700;font-size:13px;border:1px solid #93c5fd;border-radius:50%;background:#eff6ff;color:#1d4ed8;">&minus;</a>
+						<% end %>
+						<%= link_to entry.name, {:controller => controller_name, :action => 'edit', :location_id => entry.id, id: entry.id, :tab => 'wklocation'}, :class => 'wkinv-name-link', :data => { wkcrm_modal: '1', wkcrm_title: "#{l(:button_edit)}: #{entry.name}", wkcrm_list_path: '/wklocation' } %>
+					</span>
 				</td>
-				<% if !show_on_map %>
+				<% unless show_on_map %>
 					<td class="lbl-txt-align"><%=h entry.parent&.name %></td>
 				<% end %>
-				<td class="lbl-txt-align"><%=h entry.location_type.name unless entry.location_type.blank?  %></td>
-				<% if !show_on_map %>
-					<td class="lbl-txt-align"><%=h entry.address.blank? ? nil : entry.address.address1  %></td>
+				<td class="lbl-txt-align"><%=h entry.location_type.name unless entry.location_type.blank? %></td>
+				<% unless show_on_map %>
+					<td class="lbl-txt-align"><%=h entry.address.blank? ? nil : entry.address.address1 %></td>
 				<% end %>
-				<td class="lbl-txt-align"><%=h entry.address.blank? ? nil : entry.address.city  %></td>
-				<td class="lbl-txt-align"><%=h entry.address.blank? ? nil : entry.address.state  %></td>
-				<% if !show_on_map %>
-					<td class="lbl-txt-align"><%=h  checked_image entry.is_default?  %></td>
-					<td class="lbl-txt-align"><%=h  checked_image entry.is_main?  %></td>
+				<td class="lbl-txt-align"><%=h entry.address.blank? ? nil : entry.address.city %></td>
+				<td class="lbl-txt-align"><%=h entry.address.blank? ? nil : entry.address.state %></td>
+				<% unless show_on_map %>
+					<td style="text-align:center;">
+						<% if entry.is_default? %>
+							<span class="wkloc-badge wkloc-badge--blue"><%= l(:field_is_default) %></span>
+						<% else %>
+							<span class="wkloc-badge--muted">&mdash;</span>
+						<% end %>
+					</td>
+					<td style="text-align:center;">
+						<% if entry.is_main? %>
+							<span class="wkloc-badge wkloc-badge--green"><%= l(:label_main_location) %></span>
+						<% else %>
+							<span class="wkloc-badge--muted">&mdash;</span>
+						<% end %>
+					</td>
 				<% end %>
-				<td class="lbl-txt-align"><%= link_to sprite_icon('edit'), {:controller => controller_name, :action => 'edit', :location_id => entry.id, id: entry.id, :tab => 'wklocation'}, :title => l(:button_edit) %>
-								<%= link_to sprite_icon('del'), {:controller => controller_name, :action => 'destroy', :location_id => entry.id, id: entry.id, :tab => 'wklocation'},  :data => {:confirm => confirm_msg}, :method => :delete, :title => l(:button_delete) %></td>
+				<td style="text-align:center;">
+					<span class="wkinv-act-btns">
+						<%= link_to sprite_icon('edit'), {:controller => controller_name, :action => 'edit', :location_id => entry.id, id: entry.id, :tab => 'wklocation'}, 'aria-label' => l(:button_edit), :class => 'wkinv-act-edit', :data => { wkcrm_modal: '1', wkcrm_title: "#{l(:button_edit)}: #{entry.name}", wkcrm_list_path: '/wklocation' } %>
+						<%= link_to sprite_icon('del'), {:controller => controller_name, :action => 'destroy', :location_id => entry.id, id: entry.id, :tab => 'wklocation'}, :data => {:confirm => confirm_msg}, :method => :delete, 'aria-label' => l(:button_delete), :class => 'wkinv-act-del' %>
+					</span>
+				</td>
 			</tr>
 		<% end %>
 		</tbody>
 	</table>
-
-	<% if show_on_map %>
-		<%= render partial: "wkgeolocation/show_on_map", locals: { entries: @locationObj, model: "address", height: '94%', width: '64%'} %>
-	<% end %>
+<% if show_on_map %>
+    </div>
+    <div class="wkloc-split__map">
+      <%= render partial: "wkgeolocation/show_on_map", locals: { entries: @locationObj, model: "address", height: '520px', width: '100%' } %>
+    </div>
+  </div>
+<% else %>
+  </div>
+<% end %>
 </div>
 
 <%= render 'wklocation/tree_toggle_js' %>

@@ -1,8 +1,11 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 
 <div class="rhr-topbar">
   <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_attendance_setup), { controller: 'wkattendanceadmin', action: 'index' } %> / <%= l(:label_wk_attendance_corrections) %>
+    </nav>
     <h2><%= l(:label_wk_attendance_corrections) %></h2>
     <div class="rhr-muted rhr-small"><%= @pending_count %> <%= l(:label_wk_pending_corrections) %></div>
   </div>
@@ -20,6 +23,12 @@
 </div>
 
 <div class="rhr-card">
+  <%= form_tag({ controller: 'wkattendanceadmin', action: 'corrections' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin-bottom:12px;') do %>
+    <%= hidden_field_tag 'state', @state %>
+    <div class="rhr-field"><label for="aac-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'aac-q' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkattendanceadmin', action: 'corrections', state: @state }, :class => 'rhr-btn' %>
+  <% end %>
   <% if @corrections.any? %>
     <table class="rhr-table">
       <thead>

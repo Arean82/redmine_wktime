@@ -5,18 +5,18 @@ require_relative '../wktime_test_helper'
 # Redmine plugin so any MCP client connects by URL + token.
 class WkmcpTest < WktimePagesTestCase
   def setup
-    @previous = Setting.plugin_redmine_wktime
+    @previous = Setting.plugin_erpmine
     @token = 'test-mcp-token-1234'
     set_mcp(true, @token)
   end
 
   def teardown
-    Setting.plugin_redmine_wktime = @previous || {}
+    Setting.plugin_erpmine = @previous || {}
   end
 
   def set_mcp(enabled, token)
-    current = Setting.plugin_redmine_wktime.is_a?(Hash) ? Setting.plugin_redmine_wktime : {}
-    Setting.plugin_redmine_wktime = current.merge(
+    current = Setting.plugin_erpmine.is_a?(Hash) ? Setting.plugin_erpmine : {}
+    Setting.plugin_erpmine = current.merge(
       'wktime_mcp_enabled' => enabled ? '1' : '0',
       'wktime_mcp_token' => token
     )
@@ -148,7 +148,7 @@ class WkmcpTest < WktimePagesTestCase
     admin = create_test_user('mcp_admin', true)
     sign_in(admin)
 
-    get '/settings/plugin/redmine_wktime'
+    get '/settings/plugin/erpmine'
 
     assert_response :success
     assert_includes response.body, 'settings[wktime_mcp_enabled]'
@@ -175,7 +175,7 @@ class WkmcpTest < WktimePagesTestCase
     ensure_builtin_groups
     sign_in(create_test_user('mcp_save_admin', true))
 
-    post '/settings/plugin/redmine_wktime',
+    post '/settings/plugin/erpmine',
          :params => { :settings => { 'wktime_mcp_enabled' => '1', 'wktime_mcp_token' => '' } }
 
     assert_response :redirect

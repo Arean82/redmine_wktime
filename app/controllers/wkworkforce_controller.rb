@@ -29,6 +29,8 @@ class WkworkforceController < WkbaseController
     @summary = WkPlannerCapacity.summary(@from, @to, @filters)
     @weekly_trend = WkPlannerCapacity.weekly_trend(@from, @to, @filters)
     @overbooked = WkPlannerCapacity.overbooked_resources(@from, @to, @filters, @summary[:rows])
+    @overbooked_names = User.where(:id => @overbooked.map { |row| row[:user_id] }).pluck(:id, :firstname, :lastname)
+                            .to_h { |id, first, last| [id, "#{first} #{last}"] }
     @logged_by_project = TimeEntry.where(:spent_on => @from..@to).group(:project_id).sum(:hours)
     @actual_hours = @logged_by_project.values.sum.to_f.round(2)
     @project_allocation = WkPlannerCapacity.project_allocation(@from, @to, @filters).map do |row|
@@ -155,6 +157,8 @@ class WkworkforceController < WkbaseController
     @period = PERIODS.include?(params[:period].to_s) ? params[:period].to_s : 'weekly'
     @availability = AVAILABILITY.include?(params[:availability].to_s) ? params[:availability].to_s : nil
     @department_id = params[:department_id].presence
+    @organization_id = params[:organization_id].presence
+    @location_id = params[:location_id].presence
     @employment_type = params[:employment_type].presence
     @employee_id = params[:employee_id].presence
     @project_id = params[:project_id].presence
@@ -162,10 +166,12 @@ class WkworkforceController < WkbaseController
     @alloc_status = params[:alloc_status].presence
     @conflict_status = params[:conflict_status].presence
     @departments = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a
+    @organizations = WkCrmEnumeration.where(:enum_type => 'DP', :department_id => nil).order(:name).to_a
+    @locations = WkLocation.order(:name).to_a
     @employees = User.active.order(:firstname, :lastname).limit(300).to_a
     @projects = Project.active.order(:name).limit(300).to_a
-    @org_names = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).pluck(:name)
-    @branches = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).pluck(:name)
+    @org_names = @departments.map(&:name)
+    @branches = @locations.map(&:name)
     @managers = User.active.order(:firstname, :lastname).limit(100).to_a
   end
 
@@ -178,8 +184,21 @@ class WkworkforceController < WkbaseController
 
   def wf_employee_ids
     ids = nil
+    if @organization_id.present?
+      org_num = Integer(@organization_id, 10) rescue nil
+      dp_ids = org_num ? department_scope_ids(org_num) : WkCrmEnumeration.where(:enum_type => 'DP', :name => @organization_id).pluck(:id)
+      org_users = dp_ids.empty? ? [] : WkUser.where(:department_id => dp_ids).pluck(:user_id)
+      ids = ids.nil? ? org_users : (ids & org_users)
+    end
+    if @location_id.present?
+      loc_num = Integer(@location_id, 10) rescue nil
+      loc_ids = loc_num ? [loc_num] : WkLocation.where(:name => @location_id).pluck(:id)
+      loc_users = loc_ids.empty? ? [] : WkUser.where(:location_id => loc_ids).pluck(:user_id)
+      ids = ids.nil? ? loc_users : (ids & loc_users)
+    end
     if @department_id.present?
-      ids = WkUser.where(:department_id => @department_id).pluck(:user_id)
+      dp = WkUser.where(:department_id => @department_id).pluck(:user_id)
+      ids = ids.nil? ? dp : (ids & dp)
     end
     if @employment_type.present?
       et = WkUser.where(:employment_type => @employment_type).pluck(:user_id)
@@ -197,7 +216,7 @@ class WkworkforceController < WkbaseController
     @allocations = WkWorkforceAllocation.includes(:project, :employee).recent.to_a
     @allocations = @allocations.select { |a| a.status == @alloc_status } if @alloc_status.present?
     ids = wf_employee_ids
-    @allocations = @allocations.select { |a| ids.include?(a.employee_id.to_i) } if ids.present?
+    @allocations = @allocations.select { |a| ids.include?(a.employee_id.to_i) } unless ids.nil?
     @allocations = @allocations.select { |a| a.project_id.to_s == @project_id.to_s } if @project_id.present?
     @allocations = @allocations.select { |a| a.employee_id.to_s == @employee_id.to_s } if @employee_id.present?
     @allocations = @allocations.select { |a| a.start_on <= @to && (a.end_on.nil? || a.end_on >= @from) }
@@ -277,7 +296,14 @@ class WkworkforceController < WkbaseController
     end
     if allocation.save
       flash[:notice] = l(:notice_successful_update)
-      redirect_to action: 'allocations'
+      rt = params[:return_to].to_s
+      if rt == 'planning'
+        redirect_to action: 'planning'
+      elsif rt == 'allocation_show'
+        redirect_to action: 'allocation_show', id: allocation.id
+      else
+        redirect_to action: 'allocations'
+      end
     else
       flash[:error] = allocation.errors.full_messages.join('<br>')
       @allocation = allocation
@@ -300,21 +326,44 @@ class WkworkforceController < WkbaseController
     @fully_allocated_ids = []
     @underutilized_ids = []
     ids = wf_employee_ids
-    @employees = User.active.order(:firstname, :lastname).to_a
-    @employees = @employees.select { |e| ids.include?(e.id) } if ids.present?
-    @employees = @employees.select { |e| e.id.to_s == @employee_id.to_s } if @employee_id.present?
-    weeks = [((@to - @from).to_i + 1) / 7.0, 1.0].max
+    emp_scope = User.active.includes(:wk_user => [:department, :position]).order(:firstname, :lastname)
+    emp_scope = ids.empty? ? emp_scope.none : emp_scope.where(:id => ids) unless ids.nil?
+    emp_scope = emp_scope.where(:id => @employee_id) if @employee_id.present?
+    @avail_employees = emp_scope.to_a
+    emp_ids = @avail_employees.map(&:id)
+    parent_ids = @avail_employees.map(&:parent_id).compact.uniq
+    @manager_names = parent_ids.empty? ? {} : User.where(:id => parent_ids).pluck(:id, :firstname, :lastname)
+                                                  .to_h { |id, f, l| [id, "#{f} #{l}"] }
+
+    weeks_count = [((@to - @from).to_i + 1) / 7.0, 1.0].max
+    @weeks = availability_weeks
+    win_start = [@from, @weeks.first].compact.min
+    win_end = [@to, (@weeks.last ? @weeks.last + 6 : @to)].compact.max
+
+    allocs_by_emp = {}
+    leave_by_emp = {}
+    if emp_ids.any?
+      alloc_scope = WkWorkforceAllocation.where(:employee_id => emp_ids)
+                                         .where.not(:status => 'cancelled')
+                                         .where('start_on <= ? AND (end_on IS NULL OR end_on >= ?)', win_end, win_start)
+      alloc_scope = alloc_scope.where(:project_id => @project_id) if @project_id.present?
+      allocs_by_emp = alloc_scope.to_a.group_by(&:employee_id)
+      leave_by_emp = WkLeaveReq.get_all.where(:user_id => emp_ids, :wk_statuses => { :status => 'A' })
+                               .where('wk_leave_reqs.start_date <= ? AND wk_leave_reqs.end_date >= ?', win_end, win_start)
+                               .to_a.group_by(&:user_id)
+    end
+
     @rows = []
-    @weekly = []
-    @employees.each do |emp|
-      allocations = WkWorkforceAllocation.where(:employee_id => emp.id).to_a.select do |a|
-        a.start_on <= @to && (a.end_on.nil? || a.end_on >= @from)
-      end
-      allocated = allocations.sum { |a| hours_for(a, @from, @to) }.round(2)
-      leave = leave_hours_for(emp.id)
-      capacity = weeks * @weekly_hours
+    @avail_employees.each do |emp|
+      emp_allocs = allocs_by_emp[emp.id] || []
+      emp_leaves = leave_by_emp[emp.id] || []
+      period_allocs = emp_allocs.select { |a| a.start_on <= @to && (a.end_on.nil? || a.end_on >= @from) }
+      period_leaves = emp_leaves.select { |r| r.start_date.to_date <= @to && r.end_date.to_date >= @from }
+      allocated = period_allocs.sum { |a| hours_for(a, @from, @to) }.round(2)
+      leave = period_leaves.sum { |r| WkLeaveRule.request_days(r).to_f * 8.0 }.round(2)
+      capacity = weeks_count * @weekly_hours
       remaining = [capacity - allocated - leave, 0].max
-      availability = capacity.zero? ? 0.0 : (remaining / capacity * 100.0).round(1)
+      avail_pct = capacity.zero? ? 0.0 : (remaining / capacity * 100.0).round(1)
       status = if allocated > capacity
                  :overallocated
                elsif allocated >= capacity * @fully_allocated_percent / 100.0
@@ -327,10 +376,18 @@ class WkworkforceController < WkbaseController
       @fully_allocated_ids << emp.id if status == :fully_allocated
       @underutilized_ids << emp.id if status == :available
       next if @availability.present? && @availability != status.to_s
-      @rows << { :employee => emp, :allocated => allocated, :leave => leave, :capacity => capacity,
-                 :remaining => remaining, :availability => availability, :status => status }
+      weekly_pcts = @weeks.map do |w|
+        w_end = w + 6
+        w_alloc = emp_allocs.select { |a| a.start_on <= w_end && (a.end_on.nil? || a.end_on >= w) }
+                            .sum { |a| hours_for(a, w, w_end) }
+        w_leave = emp_leaves.select { |r| r.start_date.to_date <= w_end && r.end_date.to_date >= w }
+                            .sum { |r| WkLeaveRule.request_days(r).to_f * 8.0 }
+        w_rem = [@weekly_hours - w_alloc - w_leave, 0].max
+        (@weekly_hours.zero? ? 0.0 : (w_rem / @weekly_hours * 100.0)).round(0)
+      end
+      @rows << { :employee => emp, :allocated => allocated, :leave => leave, :capacity => capacity.round(1),
+                 :remaining => remaining, :availability => avail_pct, :status => status, :weekly => weekly_pcts }
     end
-    @weeks = availability_weeks
   end
 
   def leave_hours_for(user_id)
@@ -354,27 +411,34 @@ class WkworkforceController < WkbaseController
     lookahead = workforce_setting('wf_conflict_lookahead_days', 30).to_i
     lookahead = 30 if lookahead <= 0
     @to = @from + lookahead if params[:to].blank?
-    @kind = params[:kind].presence
+    @kind = params[:kind].presence || @conflict_status
     @severity = params[:severity].presence
     @state = params[:state].presence
     scope = WkWorkforceConflict.open.includes(:employee, :project).order(:id => :desc)
     @conflicts = scope.limit(200).to_a
-    @conflicts = @conflicts.select { |c| c.kind == @conflict_status } if @conflict_status.present?
+    @conflicts = @conflicts.select { |c| c.kind == @kind } if @kind.present?
     @conflicts = @conflicts.select { |c| c.severity == @severity } if @severity.present?
     @conflicts = @conflicts.select { |c| c.state == @state } if @state.present?
     ids = wf_employee_ids
-    @conflicts = @conflicts.select { |c| ids.include?(c.employee_id.to_i) } if ids.present?
+    @conflicts = @conflicts.select { |c| ids.include?(c.employee_id.to_i) } unless ids.nil?
     @conflicts = @conflicts.select { |c| c.project_id.to_s == @project_id.to_s } if @project_id.present?
     @conflicts = @conflicts.select { |c| c.employee_id.to_s == @employee_id.to_s } if @employee_id.present?
-    @detected = detect_conflicts(@from, @to)
+    @detected = 0
+    @conflict_kpis = {
+      :total => @conflicts.size,
+      :critical => @conflicts.count { |c| c.severity == 'critical' },
+      :warning => @conflicts.count { |c| c.severity == 'warning' },
+      :info => @conflicts.count { |c| c.severity == 'info' }
+    }
   end
 
   # The "Check now" button: runs the detectors for the current range.
   def conflicts_check
     load_wf_filters
-    detect_conflicts(@from, @to)
-    flash[:notice] = l(:notice_wk_wf_conflicts_checked)
-    redirect_to controller: 'wkworkforce', action: 'conflicts', from: @from, to: @to
+    found = detect_conflicts(@from, @to)
+    flash[:notice] = "#{l(:notice_wk_wf_conflicts_checked)} (#{found} #{l(:label_wk_wf_detected)})"
+    redirect_to controller: 'wkworkforce', action: 'conflicts', from: @from, to: @to,
+                kind: params[:kind].presence, severity: params[:severity].presence
   end
 
   # Runs every conflict detector for the range.
@@ -405,11 +469,10 @@ class WkworkforceController < WkbaseController
   # Active employees with no allocation in the range.
   def detect_unallocated(from, to)
     found = 0
-    User.active.order(:id).each do |emp|
-      allocations = WkWorkforceAllocation.where(:employee_id => emp.id).to_a.select do |a|
-        a.start_on <= to && (a.end_on.nil? || a.end_on >= from)
-      end
-      next if allocations.any?
+    allocated_ids = WkWorkforceAllocation.where.not(:status => 'cancelled')
+                                         .where('start_on <= ? AND (end_on IS NULL OR end_on >= ?)', to, from)
+                                         .pluck(:employee_id).uniq
+    User.active.where.not(:id => allocated_ids).order(:id).each do |emp|
       next if WkWorkforceConflict.exists?(:employee_id => emp.id, :kind => 'unallocated', :state => 'open',
                                           :from_date => from, :to_date => to)
       conflict = WkWorkforceConflict.create(:employee_id => emp.id, :kind => 'unallocated', :severity => 'info',
@@ -426,15 +489,15 @@ class WkworkforceController < WkbaseController
     found = 0
     weeks = [(to - from).to_i + 1, 1].max / 7.0
     capacity = weeks * 40.0
-    User.active.order(:id).each do |emp|
-      allocations = WkWorkforceAllocation.where(:employee_id => emp.id).to_a.select do |a|
-        a.start_on <= to && (a.end_on.nil? || a.end_on >= from)
-      end
+    allocs_by_emp = WkWorkforceAllocation.where.not(:status => 'cancelled')
+                                         .where('start_on <= ? AND (end_on IS NULL OR end_on >= ?)', to, from)
+                                         .to_a.group_by(&:employee_id)
+    allocs_by_emp.each do |emp_id, allocations|
       hours = allocations.sum { |a| hours_for(a, from, to) }.to_f
       next if hours <= capacity
-      next if WkWorkforceConflict.exists?(:employee_id => emp.id, :kind => 'over_hours', :state => 'open',
+      next if WkWorkforceConflict.exists?(:employee_id => emp_id, :kind => 'over_hours', :state => 'open',
                                           :from_date => from, :to_date => to)
-      conflict = WkWorkforceConflict.create(:employee_id => emp.id, :kind => 'over_hours', :severity => 'warning',
+      conflict = WkWorkforceConflict.create(:employee_id => emp_id, :kind => 'over_hours', :severity => 'warning',
                                             :state => 'open', :from_date => from, :to_date => to,
                                             :note => l(:note_wk_wf_over_hours, :hours => hours.round(1),
                                                         :capacity => capacity.round(1)))
@@ -447,11 +510,14 @@ class WkworkforceController < WkbaseController
   # Approved leave that overlaps a live allocation.
   def detect_leave_conflicts(from, to)
     found = 0
-    WkWorkforceAllocation.where(:status => %w[planned active]).to_a.each do |alloc|
-      next unless alloc.start_on <= to && (alloc.end_on.nil? || alloc.end_on >= from)
-      requests = WkLeaveReq.get_all.where(:user_id => alloc.employee_id, :wk_statuses => { :status => 'A' })
-                               .where('wk_leave_reqs.start_date <= ? AND wk_leave_reqs.end_date >= ?', to, from).to_a
-      requests.each do |request|
+    live_allocs = WkWorkforceAllocation.where(:status => %w[planned confirmed])
+                                       .where('start_on <= ? AND (end_on IS NULL OR end_on >= ?)', to, from).to_a
+    return 0 if live_allocs.empty?
+    leave_by_emp = WkLeaveReq.get_all.where(:user_id => live_allocs.map(&:employee_id).uniq, :wk_statuses => { :status => 'A' })
+                             .where('wk_leave_reqs.start_date <= ? AND wk_leave_reqs.end_date >= ?', to, from)
+                             .to_a.group_by(&:user_id)
+    live_allocs.each do |alloc|
+      (leave_by_emp[alloc.employee_id] || []).each do |request|
         overlap_from = [request.start_date.to_date, alloc.start_on, from].compact.max
         overlap_to = [request.end_date.to_date, alloc.end_on, to].compact.min
         next if overlap_to < overlap_from
@@ -496,18 +562,19 @@ class WkworkforceController < WkbaseController
     low = workforce_setting('wf_low_logged_percent', 0).to_f
     return 0 if low <= 0
     found = 0
-    User.active.order(:id).each do |emp|
-      allocations = WkWorkforceAllocation.where(:employee_id => emp.id).to_a.select do |a|
-        a.start_on <= to && (a.end_on.nil? || a.end_on >= from)
-      end
+    allocs_by_emp = WkWorkforceAllocation.where.not(:status => 'cancelled')
+                                         .where('start_on <= ? AND (end_on IS NULL OR end_on >= ?)', to, from)
+                                         .to_a.group_by(&:employee_id)
+    logged_by_emp = TimeEntry.where(:spent_on => from..to).group(:user_id).sum(:hours)
+    allocs_by_emp.each do |emp_id, allocations|
       planned = allocations.sum { |a| hours_for(a, from, to) }.to_f
       next if planned <= 0
-      logged = TimeEntry.where(:user_id => emp.id, :spent_on => from..to).sum(:hours).to_f
+      logged = logged_by_emp[emp_id].to_f
       percent = logged / planned * 100.0
       next if percent >= low
-      next if WkWorkforceConflict.exists?(:employee_id => emp.id, :kind => 'low_logged', :state => 'open',
+      next if WkWorkforceConflict.exists?(:employee_id => emp_id, :kind => 'low_logged', :state => 'open',
                                           :from_date => from, :to_date => to)
-      conflict = WkWorkforceConflict.create(:employee_id => emp.id, :kind => 'low_logged', :severity => 'warning',
+      conflict = WkWorkforceConflict.create(:employee_id => emp_id, :kind => 'low_logged', :severity => 'warning',
                                             :state => 'open', :from_date => from, :to_date => to,
                                             :note => l(:note_wk_wf_low_logged, :percent => percent.round(1)))
       notify_conflict(conflict) if workforce_setting('wf_notify_conflicts', nil).to_s == '1'
@@ -518,15 +585,16 @@ class WkworkforceController < WkbaseController
 
   def detect_overallocations(from, to)
     found = 0
-    User.active.order(:id).each do |emp|
-      allocations = WkWorkforceAllocation.where(:employee_id => emp.id).to_a.select do |a|
-        a.start_on <= to && (a.end_on.nil? || a.end_on >= from)
-      end
+    tolerance = workforce_setting('wf_overallocation_tolerance', 0).to_f
+    allocs_by_emp = WkWorkforceAllocation.where.not(:status => 'cancelled')
+                                         .where('start_on <= ? AND (end_on IS NULL OR end_on >= ?)', to, from)
+                                         .to_a.group_by(&:employee_id)
+    allocs_by_emp.each do |emp_id, allocations|
       percent = allocations.sum { |a| a.allocation_percent.to_f }
-      next if percent <= 100 + workforce_setting('wf_overallocation_tolerance', 0).to_f
-      unless WkWorkforceConflict.exists?(:employee_id => emp.id, :kind => 'overallocation', :state => 'open',
+      next if percent <= 100 + tolerance
+      unless WkWorkforceConflict.exists?(:employee_id => emp_id, :kind => 'overallocation', :state => 'open',
                                         :from_date => from, :to_date => to)
-        conflict = WkWorkforceConflict.create(:employee_id => emp.id, :kind => 'overallocation', :severity => 'warning',
+        conflict = WkWorkforceConflict.create(:employee_id => emp_id, :kind => 'overallocation', :severity => 'warning',
                                               :state => 'open', :from_date => from, :to_date => to,
                                               :note => "Allocated #{percent.round(2)}%")
         notify_conflict(conflict) if workforce_setting('wf_notify_conflicts', nil).to_s == '1'
@@ -544,6 +612,15 @@ class WkworkforceController < WkbaseController
     project_ids = @projects_workload.map { |w| w[:project].id }
     @allocation_counts = WkWorkforceAllocation.where(:project_id => project_ids).group(:project_id).count
     @time_entry_counts = TimeEntry.where(:project_id => project_ids).group(:project_id).count
+    total_est = @projects_workload.sum { |w| w[:estimated].to_f }
+    total_spent = @projects_workload.sum { |w| w[:spent].to_f }
+    @workload_kpis = {
+      :projects => @projects_workload.size,
+      :assigned_employees => project_ids.empty? ? 0 : WkWorkforceAllocation.where(:project_id => project_ids).where.not(:status => 'cancelled').distinct.count(:employee_id),
+      :estimated => total_est.round(1),
+      :spent => total_spent.round(1),
+      :completion => total_est.zero? ? 0.0 : (total_spent / total_est * 100.0).round(1)
+    }
     @hours_by_user = TimeEntry.where(:spent_on => @from..@to).group(:user_id).sum(:hours)
     top_contributors = @hours_by_user.sort_by { |_, h| -h.to_f }.first(20)
     names = User.where(:id => top_contributors.map(&:first)).pluck(:id, :firstname, :lastname)
@@ -551,12 +628,24 @@ class WkworkforceController < WkbaseController
     @employee_contributions = top_contributors.map { |uid, h| { :name => names[uid], :hours => h.to_f.round(1) } }
     @department_contributions = department_hours(@hours_by_user)
     @weeks = availability_weeks
-    @trend = @weeks.map do |w|
-      week_end = w + 6
-      planned = WkWorkforceAllocation.all.to_a.select { |a| a.start_on <= week_end && (a.end_on.nil? || a.end_on >= w) }
-                                 .sum { |a| hours_for(a, w, week_end) }
-      actual = TimeEntry.where(:spent_on => w..week_end).sum(:hours).to_f
-      { :week => w, :planned => planned.round(1), :actual => actual.round(1) }
+    if @weeks.any?
+      trend_start = @weeks.first
+      trend_end = @weeks.last + 6
+      trend_allocs = WkWorkforceAllocation.where.not(:status => 'cancelled')
+                                          .where('start_on <= ? AND (end_on IS NULL OR end_on >= ?)', trend_end, trend_start).to_a
+      trend_allocs = trend_allocs.select { |a| a.project_id == @project.id } if @project.present?
+      trend_entries = TimeEntry.where(:spent_on => trend_start..trend_end)
+      trend_entries = trend_entries.where(:project_id => @project.id) if @project.present?
+      hours_by_day = trend_entries.group(:spent_on).sum(:hours)
+      @trend = @weeks.map do |w|
+        week_end = w + 6
+        planned = trend_allocs.select { |a| a.start_on <= week_end && (a.end_on.nil? || a.end_on >= w) }
+                              .sum { |a| hours_for(a, w, week_end) }
+        actual = (w..week_end).sum { |d| hours_by_day[d].to_f }
+        { :week => w, :planned => planned.round(1), :actual => actual.round(1) }
+      end
+    else
+      @trend = []
     end
     @rows = @projects_workload.map { |w| { :employee => nil } }
   end
@@ -641,36 +730,129 @@ class WkworkforceController < WkbaseController
 
   def planning
     load_wf_filters
-    @date = (params[:date].presence || Date.current.to_s).to_date
+    @date = parse_wf_date(params[:date], Date.current)
     @span = (params[:span].presence || 30).to_i
     @span = 30 if @span <= 0
-    @weeks = ((@date .. @date + @span.days).step(7).to_a)
-    @employees = User.active.order(:firstname, :lastname).to_a
+    @span = 365 if @span > 365
+    @weeks = (@date..(@date + @span.days)).step(7).to_a
+    range_start = @weeks.first || @date
+    range_end = (@weeks.last || @date) + 6
+
+    @organization_id = params[:organization_id].presence
+    @location_id = params[:location_id].presence
+    @organizations = WkCrmEnumeration.where(:enum_type => 'DP', :department_id => nil).order(:name).to_a
+    @locations = WkLocation.order(:name).to_a
+
+    # Keep @employees intact for the filter dropdown; filter @plan_employees for the grid.
+    allowed_ids = wf_employee_ids
+    if @organization_id.present?
+      org_num = Integer(@organization_id, 10) rescue nil
+      dp_ids = org_num ? department_scope_ids(org_num) : WkCrmEnumeration.where(:enum_type => 'DP', :name => @organization_id).pluck(:id)
+      org_user_ids = dp_ids.empty? ? [] : WkUser.where(:department_id => dp_ids).pluck(:user_id)
+      allowed_ids = allowed_ids.nil? ? org_user_ids : (allowed_ids & org_user_ids)
+    end
+    if @location_id.present?
+      loc_num = Integer(@location_id, 10) rescue nil
+      loc_ids = loc_num ? [loc_num] : WkLocation.where(:name => @location_id).pluck(:id)
+      loc_user_ids = loc_ids.empty? ? [] : WkUser.where(:location_id => loc_ids).pluck(:user_id)
+      allowed_ids = allowed_ids.nil? ? loc_user_ids : (allowed_ids & loc_user_ids)
+    end
+    if @employee_id.present?
+      emp_id = Integer(@employee_id, 10) rescue nil
+      emp_ids = emp_id ? [emp_id] : []
+      allowed_ids = allowed_ids.nil? ? emp_ids : (allowed_ids & emp_ids)
+    end
+
+    emp_scope = User.active.order(:firstname, :lastname)
+    if allowed_ids.nil?
+      @plan_employees = emp_scope.to_a
+    elsif allowed_ids.empty?
+      @plan_employees = []
+    else
+      @plan_employees = emp_scope.where(:id => allowed_ids).to_a
+    end
+
+    # Batch-load allocations overlapping the displayed window (avoids N+1).
+    plan_emp_ids = @plan_employees.map(&:id)
+    allocs_by_emp = {}
+    if plan_emp_ids.any?
+      alloc_scope = WkWorkforceAllocation
+        .where(:employee_id => plan_emp_ids)
+        .where.not(:status => 'cancelled')
+        .where('start_on <= ? AND (end_on IS NULL OR end_on >= ?)', range_end, range_start)
+      if @project_id.present?
+        alloc_scope = alloc_scope.where(:project_id => @project_id)
+      end
+      allocs_by_emp = alloc_scope.to_a.group_by(&:employee_id)
+    end
+
+    if @project_id.present?
+      @plan_employees = @plan_employees.select { |emp| (allocs_by_emp[emp.id] || []).any? }
+    end
+
     @commitments = {}
-    @employees.each do |emp|
+    @plan_employees.each do |emp|
+      emp_allocs = allocs_by_emp[emp.id] || []
       @commitments[emp.id] = @weeks.map do |w|
-        WkWorkforceAllocation.where(:employee_id => emp.id).to_a.select do |a|
-          a.start_on <= w + 6 && (a.end_on.nil? || a.end_on >= w)
+        week_end = w + 6
+        emp_allocs.select do |a|
+          a.start_on <= week_end && (a.end_on.nil? || a.end_on >= w)
         end.sum { |a| a.allocation_percent.to_f }
       end
     end
+
+    @new_allocation = WkWorkforceAllocation.new(
+      :start_on => @date,
+      :end_on => @date + 6,
+      :allocation_mode => 'percent',
+      :status => 'planned'
+    )
+    @users = @employees
   end
 
   def departments
     load_wf_filters
-    @employees = User.active.order(:firstname, :lastname).to_a
-    @departments = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a
     ids = wf_employee_ids
-    @employees = @employees.select { |e| ids.include?(e.id) } if ids.present?
+    emp_scope = User.active.includes(:wk_user => :department).order(:firstname, :lastname)
+    emp_scope = ids.empty? ? emp_scope.none : emp_scope.where(:id => ids) unless ids.nil?
+    emp_scope = emp_scope.where(:id => @employee_id) if @employee_id.present?
+    @dept_employees = emp_scope.to_a
+    emp_ids = @dept_employees.map(&:id)
+    @departments = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a
     weeks = [((@to - @from).to_i + 1) / 7.0, 1.0].max
     tolerance = workforce_setting('wf_overallocation_tolerance', 0).to_f
     low = workforce_setting('wf_underutilized_percent', 50).to_f
+    @weeks = availability_weeks
+
+    @months = []
+    cursor = Date.current.beginning_of_month - 3.months
+    7.times do
+      @months << cursor
+      cursor = cursor.next_month
+    end
+    win_start = [@from, @weeks.first, @months.first].compact.min
+    win_end = [@to, (@weeks.last ? @weeks.last + 6 : @to), @months.last.end_of_month].compact.max
+
+    all_allocs = WkWorkforceAllocation.where.not(:status => 'cancelled')
+                                      .where('start_on <= ? AND (end_on IS NULL OR end_on >= ?)', win_end, win_start)
+    all_allocs = all_allocs.where(:project_id => @project_id) if @project_id.present?
+    all_allocs = all_allocs.to_a
+    allocs_by_emp = all_allocs.group_by(&:employee_id)
+
+    leave_by_emp = emp_ids.empty? ? {} : WkLeaveReq.get_all.where(:user_id => emp_ids, :wk_statuses => { :status => 'A' })
+                                                   .where('wk_leave_reqs.start_date <= ? AND wk_leave_reqs.end_date >= ?', @to, @from)
+                                                   .to_a.group_by(&:user_id)
+    logged_by_emp = emp_ids.empty? ? {} : TimeEntry.where(:user_id => emp_ids, :spent_on => @from..@to).group(:user_id).sum(:hours)
+    logged_by_proj_emp = emp_ids.empty? ? {} : TimeEntry.where(:user_id => emp_ids, :spent_on => @from..@to).group(:project_id, :user_id).sum(:hours)
+    project_names = Project.where(:id => all_allocs.map(&:project_id).compact.uniq).pluck(:id, :name).to_h
+
     @rows = []
     @metrics = []
+    @project_contribution = []
     @departments.each do |dept|
-      user_ids = WkUser.where(:department_id => dept.id).pluck(:user_id)
-      staff = @employees.select { |e| user_ids.include?(e.id) }
+      staff = @dept_employees.select { |e| e.wk_user&.department_id == dept.id }
       next if staff.empty?
+      staff_ids = staff.map(&:id)
       allocated = 0.0
       logged = 0.0
       leave = 0.0
@@ -678,14 +860,15 @@ class WkworkforceController < WkbaseController
       available = 0
       over = 0
       under = 0
+      per_project = Hash.new(0.0)
       staff.each do |emp|
-        alloc = WkWorkforceAllocation.where(:employee_id => emp.id).to_a.select do |a|
-          a.start_on <= @to && (a.end_on.nil? || a.end_on >= @from)
-        end.sum { |a| hours_for(a, @from, @to) }
+        emp_allocs = (allocs_by_emp[emp.id] || []).select { |a| a.start_on <= @to && (a.end_on.nil? || a.end_on >= @from) }
+        alloc = emp_allocs.sum { |a| hours_for(a, @from, @to) }
+        emp_allocs.each { |a| per_project[a.project_id] += hours_for(a, @from, @to) if a.project_id }
         cap = weeks * 40.0
-        lv = leave_hours_for(emp.id)
+        lv = (leave_by_emp[emp.id] || []).sum { |r| WkLeaveRule.request_days(r).to_f * 8.0 }.round(2)
         allocated += alloc
-        logged += TimeEntry.where(:user_id => emp.id, :spent_on => @from..@to).sum(:hours).to_f
+        logged += logged_by_emp[emp.id].to_f
         leave += lv
         on_leave += 1 if lv > 0
         available += 1 if alloc < cap
@@ -701,36 +884,32 @@ class WkworkforceController < WkbaseController
       @rows << { :department => dept, :employees => staff.size, :allocated => allocated.round(2),
                  :capacity => capacity.round(2), :available => (capacity - allocated).round(2),
                  :utilization => capacity.zero? ? 0.0 : ((allocated / capacity) * 100).round(2) }
+      per_project.each do |pid, hours|
+        proj_logged = staff_ids.sum { |uid| logged_by_proj_emp[[pid, uid]].to_f }
+        @project_contribution << { :department => dept, :project => project_names[pid].to_s,
+                                   :allocated => hours.round(1), :logged => proj_logged.round(1) }
+      end
     end
-    # Monthly workload trend: the last three and the next three months.
-    @months = []
-    cursor = Date.current.beginning_of_month - 3.months
-    7.times do
-      @months << cursor
-      cursor = cursor.next_month
-    end
+
+    monthly_logged = TimeEntry.where(:spent_on => @months.first..@months.last.end_of_month).group(:spent_on).sum(:hours)
     @monthly = @months.map do |m|
       month_start = m
       month_end = m.end_of_month
-      alloc = WkWorkforceAllocation.all.to_a.select do |a|
-        a.start_on <= month_end && (a.end_on.nil? || a.end_on >= month_start)
-      end.sum { |a| hours_for(a, month_start, month_end) }
-      logged = TimeEntry.where(:spent_on => month_start..month_end).sum(:hours).to_f
+      alloc = all_allocs.select { |a| a.start_on <= month_end && (a.end_on.nil? || a.end_on >= month_start) }
+                        .sum { |a| hours_for(a, month_start, month_end) }
+      logged = (month_start..month_end).sum { |d| monthly_logged[d].to_f }
       { :month => m, :allocated => alloc.round(1), :logged => logged.round(1) }
     end
-    @project_contribution = @departments.map do |dept|
-      user_ids = WkUser.where(:department_id => dept.id).pluck(:user_id)
-      per_project = Hash.new(0.0)
-      WkWorkforceAllocation.where(:employee_id => user_ids).to_a.each do |a|
-        per_project[a.project_id] += hours_for(a, @from, @to)
+
+    @emp_week_pct = {}
+    @dept_employees.each do |emp|
+      emp_allocs = allocs_by_emp[emp.id] || []
+      @emp_week_pct[emp.id] = @weeks.map do |w|
+        w_end = w + 6
+        emp_allocs.select { |a| a.start_on <= w_end && (a.end_on.nil? || a.end_on >= w) }
+                  .sum { |a| a.allocation_percent.to_f }.round
       end
-      per_project.map do |pid, hours|
-        logged = TimeEntry.where(:project_id => pid, :user_id => user_ids, :spent_on => @from..@to).sum(:hours).to_f
-        { :department => dept, :project => Project.where(:id => pid).pluck(:name).first.to_s,
-          :allocated => hours.round(1), :logged => logged.round(1) }
-      end
-    end.flatten
-    @weeks = availability_weeks
+    end
   end
 
   def settings
@@ -751,37 +930,52 @@ class WkworkforceController < WkbaseController
     load_wf_filters
     weeks = [((@to - @from).to_i + 1) / 7.0, 1.0].max
     ids = wf_employee_ids
-    @employees = User.active.order(:firstname, :lastname).to_a
-    @employees = @employees.select { |e| ids.include?(e.id) } if ids.present?
-    @employees = @employees.select { |e| e.id.to_s == @employee_id.to_s } if @employee_id.present?
-    @rows = @employees.map do |emp|
-      allocated = WkWorkforceAllocation.where(:employee_id => emp.id).to_a.select do |a|
-        a.start_on <= @to && (a.end_on.nil? || a.end_on >= @from)
-      end.sum { |a| hours_for(a, @from, @to) }
-      logged = TimeEntry.where(:user_id => emp.id, :spent_on => @from..@to).sum(:hours).to_f
-      estimated = Issue.open.where(:assigned_to_id => emp.id).sum(:estimated_hours).to_f
+    emp_scope = User.active.includes(:wk_user => :department).order(:firstname, :lastname)
+    emp_scope = ids.empty? ? emp_scope.none : emp_scope.where(:id => ids) unless ids.nil?
+    emp_scope = emp_scope.where(:id => @employee_id) if @employee_id.present?
+    @ts_employees = emp_scope.to_a
+    emp_ids = @ts_employees.map(&:id)
+
+    alloc_scope = WkWorkforceAllocation.where.not(:status => 'cancelled')
+                                       .where('start_on <= ? AND (end_on IS NULL OR end_on >= ?)', @to, @from)
+    alloc_scope = alloc_scope.where(:project_id => @project_id) if @project_id.present?
+    all_allocs = alloc_scope.to_a
+    allocs_by_emp = all_allocs.group_by(&:employee_id)
+
+    logged_scope = TimeEntry.where(:spent_on => @from..@to)
+    logged_scope = logged_scope.where(:project_id => @project_id) if @project_id.present?
+    logged_by_emp = emp_ids.empty? ? {} : logged_scope.where(:user_id => emp_ids).group(:user_id).sum(:hours)
+    est_by_emp = emp_ids.empty? ? {} : Issue.open.where(:assigned_to_id => emp_ids).group(:assigned_to_id).sum(:estimated_hours)
+
+    @rows = @ts_employees.map do |emp|
+      allocated = (allocs_by_emp[emp.id] || []).sum { |a| hours_for(a, @from, @to) }
+      logged = logged_by_emp[emp.id].to_f
+      estimated = est_by_emp[emp.id].to_f
       capacity = weeks * 40.0
       ratio = allocated.zero? ? 0.0 : (logged / allocated * 100.0).round(1)
       { :employee => emp, :estimated => estimated.round(1), :allocated => allocated.round(1), :logged => logged.round(1),
         :remaining => [estimated - logged, 0].max.round(1), :ratio => ratio,
         :overtime => [logged - capacity, 0].max.round(1) }
     end
+
     low = workforce_setting('wf_low_logged_percent', 60).to_f
     high = workforce_setting('wf_high_logged_percent', 120).to_f
     @exceeding = @rows.select { |r| high > 0 && r[:ratio] >= high }
     @low_logged = @rows.select { |r| low > 0 && r[:ratio] <= low }
-    @projects_over = Project.active.to_a.map do |project|
-      estimated = Issue.where(:project_id => project.id).sum(:estimated_hours).to_f
-      spent = TimeEntry.where(:project_id => project.id, :spent_on => @from..@to).sum(:hours).to_f
-      planned = WkWorkforceAllocation.where(:project_id => project.id).to_a.select do |a|
-        a.start_on <= @to && (a.end_on.nil? || a.end_on >= @from)
-      end.sum { |a| hours_for(a, @from, @to) }
+
+    active_projects = Project.active.order(:name).to_a
+    active_proj_ids = active_projects.map(&:id)
+    est_by_proj = active_proj_ids.empty? ? {} : Issue.where(:project_id => active_proj_ids).group(:project_id).sum(:estimated_hours)
+    spent_by_proj = active_proj_ids.empty? ? {} : TimeEntry.where(:project_id => active_proj_ids, :spent_on => @from..@to).group(:project_id).sum(:hours)
+    allocs_by_proj = all_allocs.group_by(&:project_id)
+    @projects_over = active_projects.map do |project|
+      estimated = est_by_proj[project.id].to_f
+      spent = spent_by_proj[project.id].to_f
+      planned = (allocs_by_proj[project.id] || []).sum { |a| hours_for(a, @from, @to) }
       { :project => project, :estimated => estimated.round(1), :spent => spent.round(1), :planned => planned.round(1) }
     end
     @projects_exceeded = @projects_over.select { |p| p[:estimated] > 0 && p[:spent] > p[:estimated] }
     @projects_insufficient = @projects_over.select { |p| p[:planned] > 0 && p[:spent] < p[:planned] * 0.6 }
-    @entries = TimeEntry.visible.order(:spent_on => :desc).limit(200).to_a
-    @projects = Project.active.order(:name).to_a
   end
 
   # One project with its workforce allocations.
@@ -793,19 +987,24 @@ class WkworkforceController < WkbaseController
     end
     load_wf_filters
     @allocations = WkWorkforceAllocation.where(:project_id => @project.id).includes(:employee).order(:start_on).to_a
+    emp_ids = @allocations.map(&:employee_id).uniq
+    all_emp_allocs = emp_ids.empty? ? {} : WkWorkforceAllocation.where(:employee_id => emp_ids)
+                                                                .where.not(:status => 'cancelled')
+                                                                .where('start_on <= ? AND (end_on IS NULL OR end_on >= ?)', @to, @from)
+                                                                .to_a.group_by(&:employee_id)
+    leave_by_emp = emp_ids.empty? ? {} : WkLeaveReq.get_all.where(:user_id => emp_ids, :wk_statuses => { :status => 'A' })
+                                                   .where('wk_leave_reqs.start_date <= ? AND wk_leave_reqs.end_date >= ?', @to, @from)
+                                                   .to_a.group_by(&:user_id)
+    weeks = [((@to - @from).to_i + 1) / 7.0, 1.0].max
+    capacity = weeks * 40.0
     @team = @allocations.group_by(&:employee_id).map do |employee_id, list|
       planned = list.sum { |a| hours_for(a, @from, @to) }
-      all_planned = WkWorkforceAllocation.where(:employee_id => employee_id).to_a.select do |a|
-        a.start_on <= @to && (a.end_on.nil? || a.end_on >= @from)
-      end.sum { |a| hours_for(a, @from, @to) }
-      weeks = [((@to - @from).to_i + 1) / 7.0, 1.0].max
-      capacity = weeks * 40.0
-      { :employee => User.find_by(:id => employee_id), :roles => list.map(&:role_name).reject(&:blank?).uniq.join(', '),
+      all_planned = (all_emp_allocs[employee_id] || []).sum { |a| hours_for(a, @from, @to) }
+      leave_days = (leave_by_emp[employee_id] || []).sum { |r| WkLeaveRule.request_days(r).to_f }
+      { :employee => list.first.employee, :roles => list.map(&:role_name).reject(&:blank?).uniq.join(', '),
         :allocations => list.size, :planned => planned.round(1),
         :utilization => capacity.zero? ? 0.0 : (all_planned / capacity * 100.0).round(1),
-        :leave_days => WkLeaveReq.get_all.where(:user_id => employee_id, :wk_statuses => { :status => 'A' })
-                          .where('wk_leave_reqs.start_date <= ? AND wk_leave_reqs.end_date >= ?', @to, @from).to_a
-                          .sum { |r| WkLeaveRule.request_days(r).to_f } }
+        :leave_days => leave_days }
     end
   end
 
@@ -817,18 +1016,14 @@ class WkworkforceController < WkbaseController
       render_404
       return
     end
-    @as_of = Date.current
-    @from = Date.current.beginning_of_month
-    @to = Date.current.end_of_month
-    @department_id = nil
-    @location_id = nil
-    @ctx = { :as_of => @as_of, :from => @from, :to => @to, :department_id => nil, :location_id => nil }
+    @as_of = parse_wf_date(params[:as_of], Date.current)
+    @from = parse_wf_date(params[:from], Date.current.beginning_of_month)
+    @to = parse_wf_date(params[:to], Date.current.end_of_month)
+    @ctx = { :as_of => @as_of, :from => @from, :to => @to, :department_id => @department_id, :location_id => @location_id }
     WkHrReport.reset_cache!
     @rows = WkHrReport.rows(@report, @ctx)
-    @departments = WkCrmEnumeration.where(:enum_type => 'DP').order(:name).to_a
-    @locations = WkLocation.order(:name).to_a
-    @department_name = nil
-    @location_name = nil
+    @department_name = @department_id.present? ? @departments.find { |d| d.id.to_s == @department_id.to_s }&.name : nil
+    @location_name = @location_id.present? ? @locations.find { |l| l.id.to_s == @location_id.to_s }&.name : nil
     render :template => 'wkworkforce/report_show'
   end
 
@@ -839,8 +1034,9 @@ class WkworkforceController < WkbaseController
 
   def projects
     @projects = Project.active.order(:name).to_a
+    allocs_by_proj = WkWorkforceAllocation.where(:project_id => @projects.map(&:id)).to_a.group_by(&:project_id)
     @rows = @projects.map do |project|
-      allocations = WkWorkforceAllocation.where(:project_id => project.id).to_a
+      allocations = allocs_by_proj[project.id] || []
       { :project => project, :allocations => allocations.size,
         :employees => allocations.map(&:employee_id).uniq.size,
         :allocated_percent => allocations.sum { |a| a.allocation_percent.to_f }.round(2),
@@ -922,21 +1118,28 @@ class WkworkforceController < WkbaseController
   # weighted by the workforce settings (defaults 40 / 40 / 20). Employees at
   # 100 % allocation are left out.
   def recommended_employees
-    employees = User.active.order(:firstname, :lastname).to_a
+    employees = User.active.includes(:wk_user => [:department, :position]).order(:firstname, :lastname).to_a
+    emp_ids = employees.map(&:id)
+    return [] if emp_ids.empty?
+    allocs_by_emp = WkWorkforceAllocation.where(:employee_id => emp_ids)
+                                         .where.not(:status => 'cancelled')
+                                         .where('start_on <= ? AND (end_on IS NULL OR end_on >= ?)', @to, @from)
+                                         .to_a.group_by(&:employee_id)
+    skills_by_emp = WkSkill.where(:user_id => emp_ids).pluck(:user_id, :skill_set_id).group_by(&:first)
+    availability_weight = workforce_setting('wf_match_weight_availability', 40).to_f
+    position_weight = workforce_setting('wf_match_weight_position', 40).to_f
+    skill_weight = workforce_setting('wf_match_weight_skills', 20).to_f
+
     scored = employees.map do |emp|
-      allocated = WkWorkforceAllocation.where(:employee_id => emp.id).to_a.select do |a|
-        a.start_on <= @to && (a.end_on.nil? || a.end_on >= @from)
-      end.sum { |a| a.allocation_percent.to_f }
+      allocated = (allocs_by_emp[emp.id] || []).sum { |a| a.allocation_percent.to_f }
       next nil if allocated >= 100
       availability = [100 - allocated, 0].max
-      wk = WkUser.find_by(:user_id => emp.id)
-      next nil if @department_id.present? && wk.present? && wk.department_id.to_s != @department_id.to_s
+      wk = emp.wk_user
+      next nil if @department_id.present? && wk&.department_id.to_s != @department_id.to_s
       position_match = @role_id.present? && wk.present? && wk.position_id.to_i == @role_id.to_i
-      has_skills = WkSkill.where(:user_id => emp.id).exists?
-      has_skills &&= WkSkill.where(:user_id => emp.id, :skill_set_id => @skill_id).exists? if @skill_id.present?
-      availability_weight = workforce_setting('wf_match_weight_availability', 40).to_f
-      position_weight = workforce_setting('wf_match_weight_position', 40).to_f
-      skill_weight = workforce_setting('wf_match_weight_skills', 20).to_f
+      emp_skill_ids = (skills_by_emp[emp.id] || []).map(&:last)
+      has_skills = emp_skill_ids.any?
+      has_skills &&= emp_skill_ids.include?(@skill_id.to_i) if @skill_id.present?
       score = (availability * availability_weight / 100.0) +
               (position_match ? position_weight : 0.0) +
               (has_skills ? skill_weight : 0.0)

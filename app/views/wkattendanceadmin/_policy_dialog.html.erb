@@ -1,0 +1,377 @@
+<%
+  return_to = local_assigns[:return_to] || 'index'
+  dlg_locations = local_assigns[:locations] || @locations || []
+  save_url = url_for(controller: 'wkattendanceadmin', action: 'policy_save')
+%>
+<style>
+  dialog.wkattp-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(740px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    z-index: 10000;
+  }
+  dialog.wkattp-dlg *, dialog.wkattp-dlg *::before, dialog.wkattp-dlg *::after { box-sizing: border-box; }
+  dialog.wkattp-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkattp-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkattp-dlg::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px); }
+
+  .wkattp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+    flex: 0 0 auto;
+  }
+  .wkattp-head h2 {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 17.5px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-on-primary, #fff) !important;
+    line-height: 1.2 !important;
+  }
+  .wkattp-close {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--rhr-on-primary, #fff);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .wkattp-close:hover { background: rgba(255, 255, 255, 0.16); }
+
+  .wkattp-body {
+    display: block;
+    padding: 18px 20px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    scrollbar-gutter: stable;
+  }
+  .wkattp-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px 16px;
+  }
+  @media (max-width: 600px) { .wkattp-grid { grid-template-columns: 1fr; } }
+  .wkattp-span-2 { grid-column: span 2; }
+  @media (max-width: 600px) { .wkattp-span-2 { grid-column: auto; } }
+  .wkattp-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .wkattp-f label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+  }
+  .wkattp-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkattp-hint { font-size: 11.5px; color: var(--rhr-text-muted, #556070); }
+  .wkattp-f input[type="text"],
+  .wkattp-f input[type="number"],
+  .wkattp-f select,
+  .wkattp-f textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+  }
+  .wkattp-f input[type="text"],
+  .wkattp-f input[type="number"],
+  .wkattp-f select:not([multiple]) { height: 36px !important; padding: 0 10px !important; }
+  .wkattp-f select:not([multiple]) { appearance: auto !important; -webkit-appearance: menulist !important; padding-right: 22px !important; }
+  .wkattp-f select[multiple] { min-height: 68px; padding: 5px 7px !important; }
+  .wkattp-f textarea { min-height: 64px; padding: 7px 10px !important; resize: vertical; }
+  .wkattp-f input:disabled,
+  .wkattp-f input[readonly] {
+    background: var(--rhr-surface-2, #f1f5f9) !important;
+    border-color: var(--rhr-border, #d9dee6) !important;
+    color: var(--rhr-text-muted, #64748b) !important;
+    cursor: not-allowed;
+  }
+  .wkattp-checks {
+    display: flex;
+    align-items: center;
+    gap: 14px 24px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+  .wkattp-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--rhr-text, #1b2230);
+    cursor: pointer;
+    margin: 0 !important;
+  }
+  .wkattp-check input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--rhr-primary, #2f4fbf);
+  }
+  .wkattp-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 13px 20px;
+    border-top: 1px solid var(--rhr-border, #e5e9f0);
+    background: var(--rhr-surface-2, #f8fafc);
+    flex: 0 0 auto;
+  }
+  .wkattp-dlg .rhr-btn {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+</style>
+
+<dialog id="wkattp-dialog" class="wkattp-dlg" aria-labelledby="wkattp-title"
+        data-new-title="<%= l(:label_wk_new_policy) %>"
+        data-edit-prefix="<%= l(:button_edit) %>"
+        data-create-label="<%= l(:label_wk_create) %>"
+        data-save-label="<%= l(:button_save) %>">
+  <%= form_tag(save_url, :method => :post, :id => 'wkattp-form') do %>
+    <%= hidden_field_tag 'id', '', :id => 'wkattp-id' %>
+    <%= hidden_field_tag 'return_to', return_to %>
+
+    <div class="wkattp-head">
+      <h2 id="wkattp-title"><%= l(:label_wk_new_policy) %></h2>
+      <button type="button" class="wkattp-close" data-wkattp-close aria-label="<%= l(:button_close) %>">&times;</button>
+    </div>
+
+    <div class="wkattp-body">
+      <div class="wkattp-grid">
+        <div class="wkattp-f">
+          <label for="wkattp-name"><%= l(:field_wk_policy_name) %><span class="wkattp-req">*</span></label>
+          <%= text_field_tag 'policy[name]', '', :id => 'wkattp-name', :required => true, :maxlength => 100 %>
+        </div>
+        <div class="wkattp-f">
+          <label for="wkattp-code"><%= l(:label_wk_code) %><span class="wkattp-req">*</span></label>
+          <%= text_field_tag 'policy[code]', '', :id => 'wkattp-code', :required => true, :maxlength => 30 %>
+        </div>
+        <div class="wkattp-f">
+          <label for="wkattp-status"><%= l(:field_status) %></label>
+          <%= select_tag 'policy[status]', options_for_select([['Active', 'active'], ['Inactive', 'inactive']], 'active'), :id => 'wkattp-status' %>
+        </div>
+        <div class="wkattp-f">
+          <label for="wkattp-period"><%= l(:label_wk_timesheet_period) %></label>
+          <%= select_tag 'policy[period_kind]', options_for_select([
+                [l(:label_wk_period_weekly), 'weekly'],
+                [l(:label_wk_period_semi_monthly), 'semi_monthly'],
+                [l(:label_wk_period_monthly), 'monthly']], 'monthly'), :id => 'wkattp-period' %>
+        </div>
+        <div class="wkattp-f">
+          <label for="wkattp-round"><%= l(:label_wk_round_clock_times) %></label>
+          <%= select_tag 'policy[round_to_minutes]', options_for_select([
+                [l(:label_wk_round_none), 0], [l(:label_wk_round_5), 5], [l(:label_wk_round_10), 10],
+                [l(:label_wk_round_15), 15], [l(:label_wk_round_30), 30]], 0), :id => 'wkattp-round' %>
+        </div>
+        <div class="wkattp-f">
+          <label for="wkattp-ot"><%= l(:label_wk_overtime_after) %></label>
+          <%= text_field_tag 'policy[overtime_after_hours]', '', :id => 'wkattp-ot' %>
+          <span class="wkattp-hint"><%= l(:label_wk_overtime_after_hint) %></span>
+        </div>
+        <div class="wkattp-f">
+          <label for="wkattp-grace"><%= l(:field_wk_grace_minutes) %></label>
+          <%= number_field_tag 'policy[grace_minutes]', 0, :id => 'wkattp-grace', :min => 0, :max => 240 %>
+        </div>
+        <div class="wkattp-f">
+          <label for="wkattp-autoclose"><%= l(:field_wk_auto_close_hours) %></label>
+          <%= number_field_tag 'policy[auto_close_hours]', '', :id => 'wkattp-autoclose', :min => 0, :max => 48 %>
+        </div>
+        <div class="wkattp-f">
+          <label for="wkattp-break-after"><%= l(:label_wk_automatic_break_after) %></label>
+          <%= text_field_tag 'policy[break_after_hours]', '', :id => 'wkattp-break-after' %>
+        </div>
+        <div class="wkattp-f">
+          <label for="wkattp-break"><%= l(:label_wk_break_length) %></label>
+          <%= number_field_tag 'policy[break_minutes]', 0, :id => 'wkattp-break', :min => 0, :max => 240 %>
+          <span class="wkattp-hint"><%= l(:label_wk_break_length_hint) %></span>
+        </div>
+        <div class="wkattp-f">
+          <label for="wkattp-te"><%= l(:label_wk_redmine_time_entries) %></label>
+          <%= select_tag 'policy[time_entries_mode]', options_for_select([
+                [l(:label_wk_time_entries_off), 'off'],
+                [l(:label_wk_time_entries_show), 'show']], 'off'), :id => 'wkattp-te' %>
+        </div>
+        <div class="wkattp-f">
+          <label for="wkattp-locs"><%= l(:label_wk_location) %></label>
+          <%= hidden_field_tag 'policy[location_ids][]', '' %>
+          <%= select_tag 'policy[location_ids][]', options_for_select(dlg_locations.map { |loc| [loc.name, loc.id] }), :id => 'wkattp-locs', :multiple => true, :size => 3 %>
+        </div>
+        <div class="wkattp-f wkattp-span-2">
+          <div class="wkattp-checks">
+            <label class="wkattp-check" for="wkattp-web">
+              <%= hidden_field_tag 'policy[web_clock]', '0' %>
+              <%= check_box_tag 'policy[web_clock]', '1', true, :id => 'wkattp-web' %>
+              <span><%= l(:label_wk_browser_clock_in) %></span>
+            </label>
+            <label class="wkattp-check" for="wkattp-appr">
+              <%= hidden_field_tag 'policy[period_approval]', '0' %>
+              <%= check_box_tag 'policy[period_approval]', '1', true, :id => 'wkattp-appr' %>
+              <span><%= l(:label_wk_timesheets_need_approval) %></span>
+            </label>
+          </div>
+        </div>
+        <div class="wkattp-f wkattp-span-2">
+          <label for="wkattp-desc"><%= l(:label_wk_description) %></label>
+          <%= text_area_tag 'policy[description]', '', :id => 'wkattp-desc', :rows => 2, :maxlength => 2000 %>
+        </div>
+      </div>
+    </div>
+
+    <div class="wkattp-foot">
+      <button type="button" class="rhr-btn rhr-btn--ghost" data-wkattp-close><%= l(:button_cancel) %></button>
+      <button type="submit" class="rhr-btn rhr-btn--primary" id="wkattp-submit"><%= l(:label_wk_create) %></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+(function() {
+  var dlg = document.getElementById('wkattp-dialog');
+  if (!dlg) return;
+  var titleEl = document.getElementById('wkattp-title');
+  var submitBtn = document.getElementById('wkattp-submit');
+  var idEl = document.getElementById('wkattp-id');
+  var nameEl = document.getElementById('wkattp-name');
+  var codeEl = document.getElementById('wkattp-code');
+  var statusEl = document.getElementById('wkattp-status');
+  var periodEl = document.getElementById('wkattp-period');
+  var roundEl = document.getElementById('wkattp-round');
+  var otEl = document.getElementById('wkattp-ot');
+  var graceEl = document.getElementById('wkattp-grace');
+  var autoCloseEl = document.getElementById('wkattp-autoclose');
+  var breakAfterEl = document.getElementById('wkattp-break-after');
+  var breakEl = document.getElementById('wkattp-break');
+  var teEl = document.getElementById('wkattp-te');
+  var locsEl = document.getElementById('wkattp-locs');
+  var webEl = document.getElementById('wkattp-web');
+  var apprEl = document.getElementById('wkattp-appr');
+  var descEl = document.getElementById('wkattp-desc');
+
+  var newTitle = dlg.getAttribute('data-new-title');
+  var editPrefix = dlg.getAttribute('data-edit-prefix');
+  var createLabel = dlg.getAttribute('data-create-label');
+  var saveLabel = dlg.getAttribute('data-save-label');
+
+  function setMulti(sel, csv) {
+    if (!sel) return;
+    var vals = (csv || '').split(',').map(function(v) { return v.trim(); }).filter(Boolean);
+    Array.prototype.forEach.call(sel.options, function(opt) {
+      opt.selected = vals.indexOf(opt.value) !== -1;
+    });
+  }
+
+  function openDlg(trigger) {
+    var mode = trigger.getAttribute('data-wkattp-mode') || 'new';
+    if (mode === 'edit') {
+      var pname = trigger.getAttribute('data-name') || '';
+      titleEl.textContent = pname ? (editPrefix + ': ' + pname) : editPrefix;
+      submitBtn.textContent = saveLabel;
+      idEl.value = trigger.getAttribute('data-id') || '';
+      nameEl.value = pname;
+      nameEl.disabled = true;
+      nameEl.required = false;
+      codeEl.value = trigger.getAttribute('data-code') || '';
+      codeEl.disabled = true;
+      codeEl.required = false;
+      statusEl.value = trigger.getAttribute('data-status') || 'active';
+      periodEl.value = trigger.getAttribute('data-period') || 'monthly';
+      roundEl.value = trigger.getAttribute('data-round') || '0';
+      otEl.value = trigger.getAttribute('data-ot') || '';
+      graceEl.value = trigger.getAttribute('data-grace') || '0';
+      autoCloseEl.value = trigger.getAttribute('data-autoclose') || '';
+      breakAfterEl.value = trigger.getAttribute('data-break-after') || '';
+      breakEl.value = trigger.getAttribute('data-break') || '0';
+      teEl.value = trigger.getAttribute('data-te') === '1' ? 'show' : 'off';
+      setMulti(locsEl, trigger.getAttribute('data-location-ids') || '');
+      webEl.checked = trigger.getAttribute('data-web') === '1';
+      apprEl.checked = trigger.getAttribute('data-appr') === '1';
+      descEl.value = trigger.getAttribute('data-description') || '';
+    } else {
+      titleEl.textContent = newTitle;
+      submitBtn.textContent = createLabel;
+      idEl.value = '';
+      nameEl.value = '';
+      nameEl.disabled = false;
+      nameEl.required = true;
+      codeEl.value = '';
+      codeEl.disabled = false;
+      codeEl.required = true;
+      statusEl.value = 'active';
+      periodEl.value = 'monthly';
+      roundEl.value = '0';
+      otEl.value = '';
+      graceEl.value = '0';
+      autoCloseEl.value = '';
+      breakAfterEl.value = '';
+      breakEl.value = '0';
+      teEl.value = 'off';
+      setMulti(locsEl, '');
+      webEl.checked = true;
+      apprEl.checked = true;
+      descEl.value = '';
+    }
+    if (dlg.parentNode !== document.body) document.body.appendChild(dlg);
+    if (typeof dlg.showModal === 'function') {
+      if (!dlg.open) dlg.showModal();
+    } else {
+      dlg.setAttribute('open', 'open');
+    }
+    if (mode === 'new') nameEl.focus();
+  }
+
+  function closeDlg() {
+    if (typeof dlg.close === 'function' && dlg.open) {
+      dlg.close();
+    } else {
+      dlg.removeAttribute('open');
+    }
+  }
+
+  document.querySelectorAll('[data-wkattp-open]').forEach(function(el) {
+    el.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      openDlg(el);
+    });
+  });
+  document.querySelectorAll('[data-wkattp-close]').forEach(function(btn) {
+    btn.addEventListener('click', closeDlg);
+  });
+  dlg.addEventListener('click', function(ev) {
+    if (ev.target === dlg) closeDlg();
+  });
+})();
+</script>

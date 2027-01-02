@@ -1,6 +1,6 @@
-<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'planner', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'planner_extras', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-planner', :plugin => "erpmine" %>
+<%= javascript_include_tag 'planner', :plugin => "erpmine" %>
+<%= javascript_include_tag 'planner_extras', :plugin => "erpmine" %>
 <style>
   /* A ghost booking is a placeholder: it carries neither an issue nor a project. */
   .rp-item.rp-ghost { border: 1px dashed rgba(255, 255, 255, .85); }
@@ -109,7 +109,7 @@
           <div class="rp-header-resource"><%= l(:field_user) %></div>
           <div class="rp-header-timeline" style="grid-template-columns: repeat(<%= @dates.size %>, minmax(75px, 1fr));">
             <% @dates.each do |date| %>
-              <div class="rp-header-cell<%= ' rp-today' if date == Date.current %><%= ' rp-weekend' if date.cwday >= 6 %>"><%= date.strftime('%a, %b %d') %></div>
+              <div class="rp-header-cell<%= ' rp-today' if date == Date.current %><%= ' rp-weekend' if WkLeaveRule.non_working_week_days.include?(date.cwday) %>"><%= date.strftime('%a, %b %d') %></div>
             <% end %>
           </div>
         </div>

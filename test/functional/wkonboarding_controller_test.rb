@@ -57,7 +57,7 @@ class WkonboardingControllerTest < ActionController::TestCase
   def test_seed_from_template_creates_tasks
     grant_emp_permission(@admin)
     @request.session[:user_id] = @admin.id
-    Setting.plugin_redmine_wktime = (Setting.plugin_redmine_wktime || {}).merge(
+    Setting.plugin_erpmine = (Setting.plugin_erpmine || {}).merge(
       'wktime_onboarding_template' => "Collect ID|HR\nSet up laptop|IT"
     )
     assert_difference('WkOnboardingTask.count', 2) do

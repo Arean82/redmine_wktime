@@ -1,7 +1,8 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
 <% typeHash = { 'C'  => l(:label_txn_contra), 'P' =>  l(:label_txn_payment),  } %>
 <% wkaccounting_helper = Object.new.extend(WkaccountingHelper) %>
-<% ledgerType = wkaccounting_helper.getLedgerTypeHash %>
+<% ledgerType = wkaccounting_helper.getLedgerTypeHash
+   default_currency = Setting.plugin_erpmine['wktime_currency'].to_s %>
 <div class="wkacc-table-wrap">
 <table class="wkacc-table">
   <thead>
@@ -14,11 +15,12 @@
   </thead>
    <tbody>
 	<% @ledgers.each do |entry| %>
+		<% display_cur = (entry.ledger_type == 'SY' ? default_currency : entry.currency).presence || default_currency %>
 		<tr>
-		    <td class="lbl-txt-align"><%= link_to entry.name, {:controller => controller.controller_name, :action => 'edit', :ledger_id => entry.id, id: entry.id, :tab => controller.controller_name}, :title => l(:button_edit), :data => { :wkldg_edit => true, :ledger_id => entry.id, :ledger_name => entry.name, :ledger_type => entry.ledger_type, :ledger_balance => entry.opening_balance, :ledger_currency => entry.currency } %></td>
+		    <td class="lbl-txt-align"><%= link_to entry.name, {:controller => controller.controller_name, :action => 'edit', :ledger_id => entry.id, id: entry.id, :tab => controller.controller_name}, :title => l(:button_edit), :data => { :wkldg_edit => true, :ledger_id => entry.id, :ledger_name => entry.name, :ledger_type => entry.ledger_type, :ledger_balance => entry.opening_balance, :ledger_currency => display_cur } %></td>
 			<td class="lbl-txt-align"><%=h ledgerType[entry.ledger_type] %></td>
-		<!--	<td class="lbl-txt-align"><%= entry.currency %>&nbsp;<%=h  html_hours("%.2f" % (entry.opening_balance.blank? ? 0 : entry.opening_balance) )  %></td> -->
-			<td class="lbl-txt-align"><%= link_to sprite_icon('edit'), {:controller => controller.controller_name, :action => 'edit', :ledger_id => entry.id, id: entry.id, :tab => controller.controller_name},   :title => l(:button_edit), :data => { :wkldg_edit => true, :ledger_id => entry.id, :ledger_name => entry.name, :ledger_type => entry.ledger_type, :ledger_balance => entry.opening_balance, :ledger_currency => entry.currency } %>
+		<!--	<td class="lbl-txt-align"><%= display_cur %>&nbsp;<%=h  html_hours("%.2f" % (entry.opening_balance.blank? ? 0 : entry.opening_balance) )  %></td> -->
+			<td class="lbl-txt-align"><%= link_to sprite_icon('edit'), {:controller => controller.controller_name, :action => 'edit', :ledger_id => entry.id, id: entry.id, :tab => controller.controller_name},   :title => l(:button_edit), :data => { :wkldg_edit => true, :ledger_id => entry.id, :ledger_name => entry.name, :ledger_type => entry.ledger_type, :ledger_balance => entry.opening_balance, :ledger_currency => display_cur } %>
 			<% if validateERPPermission("A_ACC_PRVLG") && entry.ledger_type != 'SY' %>
 				<%= link_to sprite_icon('del'), {:controller => controller.controller_name, :action => 'destroy', :ledger_id => entry.id, id: entry.id, :tab => controller.controller_name},  :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete) %>
 			<% end %>

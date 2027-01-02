@@ -1,5 +1,29 @@
-<%= title l(:label_asset) %>
-<%= render partial: "wkproduct/render_inventory_tabs" %>
+<% html_title l(:label_asset) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
 <%= hidden_field_tag 'back_url', url_for(:controller => params[:controller], :action => params[:action]) %>
-
-<%= render :partial => 'wkproductitem/product_item_index'%>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+        <line x1="8" y1="21" x2="16" y2="21"></line>
+        <line x1="12" y1="17" x2="12" y2="21"></line>
+      </svg>
+      <div>
+        <h1><%= l(:label_asset) %></h1>
+        <p class="wkinv-subtitle">Manage company assets, assignments, availability, and disposal status.</p>
+      </div>
+    </div>
+    <div class="wkinv-actions">
+      <%= link_to url_for(:controller => controller_name, :action => 'edit', :newItem => true),
+                  :class => 'wkinv-btn-new',
+                  :data => { wkcrm_modal: '1', wkcrm_title: controller.newItemLabel, wkcrm_list_path: "/#{controller_name}" } do %>
+        <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+        <span><%= controller.newItemLabel %></span>
+      <% end %>
+    </div>
+  </div>
+  <%= render partial: "wkproduct/render_inventory_tabs" %>
+  <%= render :partial => 'wkproductitem/product_item_index' %>
+</div>

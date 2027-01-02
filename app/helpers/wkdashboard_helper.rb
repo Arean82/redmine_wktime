@@ -23,7 +23,7 @@ module WkdashboardHelper
 
   def get_graphs_yaml_path
 		permittedfiles = []
-		ymlFiles = Dir["plugins/redmine_wktime/lib/wkdashboard/*.rb"].map{ |file| file }
+		ymlFiles = Dir["plugins/erpmine/lib/wkdashboard/*.rb"].map{ |file| file }
 		ymlFiles.each do |file|
 			fileName = File.basename(file).split("_").first
 			nonPermChart = !['graph001', 'graph002', 'graph003', 'graph004', 'graph005', 'graph006'].include?(fileName)
@@ -51,8 +51,8 @@ module WkdashboardHelper
   end
 
   def showDashboard
-		!Setting.plugin_redmine_wktime['wktime_enable_dashboards_module'].blank? &&
-			Setting.plugin_redmine_wktime['wktime_enable_dashboards_module'].to_i == 1
+		!Setting.plugin_erpmine['wktime_enable_dashboards_module'].blank? &&
+			Setting.plugin_erpmine['wktime_enable_dashboards_module'].to_i == 1
   end
 
   # Currency figure for the dashboard cards (the old view-local lambda).

@@ -1,12 +1,24 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
   <div class="rhr-topbar">
-    <div><h1><%= l(:label_wk_webhooks) %></h1></div>
+    <div>
+      <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to 'HR (Admin)', { controller: 'wkleaveadmin', action: 'index' } %> / <%= l(:label_wk_webhooks) %>
+      </nav>
+      <h1><%= l(:label_wk_webhooks) %></h1>
+    </div>
     <div class="rhr-actions">
       <%= link_to url_for(controller: 'wkwebhooks', action: 'new'), class: 'rhr-btn rhr-btn--primary' do %>
         <svg aria-hidden="true" focusable="false" class="rhr-icon"><use href="#rhr-i-plus" /></svg><%= l(:label_wk_new_webhook) %>
       <% end %>
     </div>
   </div>
+  <%= form_tag({ controller: 'wkwebhooks', action: 'index' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+    <div class="rhr-field"><label for="wh-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'wh-q' %></div>
+    <div class="rhr-field"><label for="wh-active"><%= l(:field_active) %></label><%= select_tag 'active', options_for_select([[l(:label_wk_all), ''], [l(:general_text_Yes), '1'], [l(:general_text_No), '0']], @active_filter.to_s), :id => 'wh-active' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkwebhooks', action: 'index' }, :class => 'rhr-btn' %>
+  <% end %>
   <% unless @enabled %>
     <div class="rhr-alert rhr-alert--warning" role="status"><%= l(:label_wk_webhooks_off) %></div>
   <% end %>

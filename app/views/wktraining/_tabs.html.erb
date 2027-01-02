@@ -1,6 +1,6 @@
 <% current = local_assigns[:current].to_s %>
 <nav class="rhr-tabs" aria-label="<%= l(:label_wk_training) %>">
-  <%= link_to l(:label_wk_training_tab_my), { controller: 'wktraining', action: 'index' },
+  <%= link_to l(:label_wk_training_tab_my), '/wkuser/training',
               'aria-current': (current == 'my' ? 'page' : nil) %>
   <%= link_to l(:label_wk_training_tab_catalog), { controller: 'wktraining', action: 'catalog' },
               'aria-current': (current == 'catalog' ? 'page' : nil) %>

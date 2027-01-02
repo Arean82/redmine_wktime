@@ -1,67 +1,76 @@
-
 <% survey_helper = Object.new.extend(WksurveyHelper) %>
 <% reviewers = survey_helper.getReportingUsers %>
+<% show_pdf_col = !survey_helper.showSurveyResult(params) %>
 <% if @survey.recur %>
-    <% response_grp = survey_helper.getResponseGroup(params[:survey_id]).insert(0, [""], ["ALL"]) %>
-    <div>
-    <%= form_tag({:controller => @survey_ctrl, :action => 'survey_response'}, :method => :get, :id => 'response_form') do %>
-        <%= hidden_field_tag('survey_id', params[:survey_id]) %>
-        <%= hidden_field_tag('surveyForID', params[:surveyForID]) %>
-        <%= hidden_field_tag('surveyForType', params[:surveyForType]) %>
-        <p>
-            <b><%= l(:label_clos_responses) %></b>&nbsp;
-            <%= select_tag('groupName', options_for_select(response_grp,
-                selected: params[:groupName].present? ? params[:groupName] : response_grp[0]), data: { wk_action: 'submit-form-id', wk_form: 'response_form' }) %>
-            <%= link_to sprite_icon('checked', l(:button_apply)), '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, class: 'icon icon-checked' %>
-        </p>
-    <% end %>
+  <% response_grp = survey_helper.getResponseGroup(params[:survey_id]).insert(0, [""], ["ALL"]) %>
+  <%= form_tag({:controller => @survey_ctrl, :action => 'survey_response'}, :method => :get, :id => 'response_form', :class => 'wkinv-filter-card') do %>
+    <%= hidden_field_tag('survey_id', params[:survey_id]) %>
+    <%= hidden_field_tag('surveyForID', params[:surveyForID]) %>
+    <%= hidden_field_tag('surveyForType', params[:surveyForType]) %>
+    <div class="wkinv-filter-row">
+      <div class="wkinv-f">
+        <label for="groupName"><%= l(:label_clos_responses) %></label>
+        <%= select_tag('groupName', options_for_select(response_grp,
+            selected: params[:groupName].present? ? params[:groupName] : response_grp[0]), :id => 'groupName', data: { wk_action: 'submit-form-id', wk_form: 'response_form' }) %>
+      </div>
+      <button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
     </div>
+  <% end %>
 <% end %>
-<div>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<div class="wkinv-table-card">
+<div class="autoscroll">
 <table class="wk-list-table">
+  <thead>
     <tr>
-        <th scope="col">#</th>
-        <%= call_hook(:survey_response_list_header, survey: @survey, show_survey_result: survey_helper.showSurveyResult(params), position: :start) %>
-        <th scope="col" class="lbl-txt-align"><%= controller.ItemLabel %></th>
-        <%= sort_header_tag('Response_status', :caption => l(:label_response_status)) %>
-        <%= sort_header_tag('Response_By', :caption => l(:label_response_by)) %>
-        <%= sort_header_tag('Response_date', :caption => l(:label_response_date)) %>
-        <%= sort_header_tag('Cls_Resp_date', :caption => l(:label_clos_responses)) %>
-        <% if @survey.use_points %>
-          <th scope="col" class="lbl-txt-align"><%= l(:label_points) %></th>
-        <% end %>
-        <%= call_hook(:survey_response_list_header, survey: @survey, show_survey_result: survey_helper.showSurveyResult(params), position: :end) %>
+      <th scope="col">#</th>
+      <%= call_hook(:survey_response_list_header, survey: @survey, show_survey_result: survey_helper.showSurveyResult(params), position: :start) %>
+      <th scope="col" class="lbl-txt-align"><%= controller.ItemLabel %></th>
+      <%= sort_header_tag('Response_status', :caption => l(:label_response_status)) %>
+      <%= sort_header_tag('Response_By', :caption => l(:label_response_by)) %>
+      <%= sort_header_tag('Response_date', :caption => l(:label_response_date)) %>
+      <%= sort_header_tag('Cls_Resp_date', :caption => l(:label_clos_responses)) %>
+      <% if @survey.use_points %>
+        <th scope="col" class="lbl-txt-align"><%= l(:label_points) %></th>
+      <% end %>
+      <%= call_hook(:survey_response_list_header, survey: @survey, show_survey_result: survey_helper.showSurveyResult(params), position: :end) %>
+      <% if show_pdf_col %>
+        <th scope="col" style="text-align:center;">Actions</th>
+      <% end %>
     </tr>
+  </thead>
+  <tbody>
     <% @response_entries.each_with_index do |entry, index| %>
       <% if User.current.id == entry.user_id || (reviewers.include? entry.user_id) || @survey_perm %>
         <% urlhash = { :survey_id => entry.survey_id, :surveyForType => entry.survey_for_type, :surveyForID => entry.survey_for_id, response_id: entry.id } %>
         <tr>
-            <td class="lbl-txt-align"><%= index+1 %></td>
-            <%= call_hook(:survey_response_list_row, survey: @survey, entry: entry, show_survey_result: survey_helper.showSurveyResult(params), position: :start) %>
-            <td class="lbl-txt-align">
-              <% if (@survey.is_review && (reviewers.include? entry.user_id) && entry.status != 'O') || User.current.id == entry.user_id %>
-                <%= link_to entry.name, url_for(get_survey_url(urlhash, params, "survey")) %>
-              <% else %>
-                <%= entry.name %>
-              <% end %>
+          <td class="lbl-txt-align"><%= index + 1 %></td>
+          <%= call_hook(:survey_response_list_row, survey: @survey, entry: entry, show_survey_result: survey_helper.showSurveyResult(params), position: :start) %>
+          <td class="lbl-txt-align">
+            <% if (@survey.is_review && (reviewers.include? entry.user_id) && entry.status != 'O') || User.current.id == entry.user_id %>
+              <%= link_to entry.name, url_for(get_survey_url(urlhash, params, "survey")), class: 'wkinv-name-link' %>
+            <% else %>
+              <%= entry.name %>
+            <% end %>
+          </td>
+          <td class="lbl-txt-align"><%= survey_helper.getResponseStatus.invert[entry.status] %></td>
+          <td class="lbl-txt-align"><%= "#{entry.firstname} #{entry.lastname}".strip %></td>
+          <td class="lbl-txt-align"><%= entry.status_date.strftime("%Y-%m-%d") %></td>
+          <td class="lbl-txt-align"><%= entry.group_name if entry.group_name.present? %></td>
+          <% if @survey.use_points %>
+            <td class="lbl-txt-align"><%= entry.total_points.to_f %></td>
+          <% end %>
+          <%= call_hook(:survey_response_list_row, survey: @survey, entry: entry, show_survey_result: survey_helper.showSurveyResult(params), position: :end) %>
+          <% if show_pdf_col %>
+            <td style="text-align:center;">
+              <%= link_to sprite_icon('download', l(:button_pdf)), url_for(controller: controller_name, action: "export", survey_id: entry.survey_id, surveyForType: entry.survey_for_type, surveyForID: entry.survey_for_id, response_id: entry.id, format: 'pdf'),
+                      class: 'wkinv-act-edit', title: l(:button_pdf) %>
             </td>
-            <td class="lbl-txt-align"><%= survey_helper.getResponseStatus.invert[entry.status] %></td>
-            <td class="lbl-txt-align"><%= entry.firstname + " " + entry.lastname %></td>
-            <td class="lbl-txt-align"><%= entry.status_date.strftime("%Y-%m-%d") %></</td>
-            <td class="lbl-txt-align"><%= entry.group_name if entry.group_name.present? %></td>
-            <% if @survey.use_points %>
-              <td class="lbl-txt-align"><%= entry.total_points.to_f%></td>
-            <% end %>
-            <%= call_hook(:survey_response_list_row, survey: @survey, entry: entry, show_survey_result: survey_helper.showSurveyResult(params), position: :end) %>
-            <% if !survey_helper.showSurveyResult(params) %>
-              <th scope="row">
-                <%= link_to sprite_icon('download', l(:button_pdf)), url_for(controller: controller_name, action: "export", survey_id: entry.survey_id, surveyForType: entry.survey_for_type, surveyForID: entry.survey_for_id, response_id: entry.id, format: 'pdf'),
-                        class: 'icon-only icon-download', title: l(:button_pdf) %>
-              </th>
-            <% end %>
+          <% end %>
         </tr>
       <% end %>
     <% end %>
+  </tbody>
 </table>
+</div>
 </div>

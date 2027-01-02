@@ -4,7 +4,7 @@ require File.expand_path('../../test_helper', __FILE__)
 # (ERPmine's own OpenAI-compatible endpoint). No AI plugin is named.
 class WktimeAiBridgeTest < ActiveSupport::TestCase
   def setup
-    @original = Setting.plugin_redmine_wktime.is_a?(Hash) ? Setting.plugin_redmine_wktime : {}
+    @original = Setting.plugin_erpmine.is_a?(Hash) ? Setting.plugin_erpmine : {}
     stub_setting({})
   end
 
@@ -128,12 +128,12 @@ class WktimeAiBridgeTest < ActiveSupport::TestCase
                             'wktime_ai_mcp_url' => '', 'wktime_ai_mcp_token' => '',
                             'wktime_ai_url' => '', 'wktime_ai_api_key' => '',
                             'wktime_ai_model' => '').merge(values)
-    Setting.define_singleton_method(:plugin_redmine_wktime) { merged }
+    Setting.define_singleton_method(:plugin_erpmine) { merged }
   end
 
   def restore_setting
     original = @original
-    Setting.define_singleton_method(:plugin_redmine_wktime) { original }
+    Setting.define_singleton_method(:plugin_erpmine) { original }
   end
 
   def stub_chat(client, reply)

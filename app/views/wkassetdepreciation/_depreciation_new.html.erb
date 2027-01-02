@@ -1,41 +1,45 @@
 <%= error_messages_for 'time_entry' %>
 <%= back_url_hidden_field_tag %>
 <script type="text/javascript">
-	no_asset = '<%=l(:label_no_asset_current_product) %>';
+	no_asset = '<%= l(:label_no_asset_current_product) %>';
 	assetUrl="<%= "#{url_for(:controller => "wklogmaterial", :action => 'modify_product_dd')}" %>";
 	productAssetUrl="<%= "#{url_for(controller: "wkasset", action: 'get_product_asset', newDepr: 'true')}" %>";
 </script>
 <%
-logmaterial_helper = Object.new.extend(WklogmaterialHelper)
-productArr = logmaterial_helper.getProductArray(WkProduct, '', 'A', false)
-productId = productArr.blank? ? 0 : productArr[0][1]
-assetItemArr = controller.getInventoryAssetItems(productId, 'A', false, true)
+	logmaterial_helper = Object.new.extend(WklogmaterialHelper)
+	productArr = logmaterial_helper.getProductArray(WkProduct, '', 'A', false)
+	productId = productArr.blank? ? 0 : productArr[0][1]
+	assetItemArr = controller.getInventoryAssetItems(productId, 'A', false, true)
 %>
-<table>
-	<%=h hidden_field_tag('new_depreciation', true) %>
-	<tr>
-		<th scope="row" align="right" ><%= l(:label_product) %></th>
-		<td align="left">
-			<%=h select_tag('product_id', options_for_select(productArr, :selected => (productId.blank? ? productArr : productId) ), :style => "width:155px;", :data => { :wk_action => 'product-asset-changed', :wk_user => User.current.id, :wk_require => false }, :required => true) %>
-		</td>
-	<tr>
-	<tr>
-		<th scope="row" align="right" ><%= l(:label_asset) %></th>
-		<td align="left">
-			<%=h select_tag('inventory_item_id', options_for_select(assetItemArr), :style => "width:155px;", :required => true) %>
-		</td>
-	<tr>
-	<tr>
-		<th scope="row" align="right"><%= l(:label_start_date) %></th>
-		<td align="left"><%=h date_field_tag('from', Date.today.to_s, :size => 10) %> <%= calendar_for('from') %></td>
-	</tr>
-	<tr>
-		<th scope="row" align="right"><%= l(:label_end_date) %></th>
-		<td align="left"><%=h date_field_tag('to', ((Date.today + 1.month)-1).to_s, :size => 10) %> <%= calendar_for('to') %></td>
-	</tr>
-</table>
-<% if productArr.length > 0 %>
-	<%= submit_tag l(:button_continue), :id => 'wktime_add' , :data => { :wk_action => 'validate-member' }%>
-<% else %>
-	<%= submit_tag l(:button_continue), :id => 'wktime_add' %>
-<% end %>
+<%= hidden_field_tag('new_depreciation', true) %>
+<div class="wkinv-form-card">
+	<h3><%= l(:label_details) %></h3>
+	<div class="wkinv-form-grid wkinv-form-grid--2">
+		<div class="wkinv-ff">
+			<label for="product_id"><%= l(:label_product) %></label>
+			<%= select_tag('product_id', options_for_select(productArr, :selected => (productId.blank? ? productArr : productId)), :data => { :wk_action => 'product-asset-changed', :wk_user => User.current.id, :wk_require => false }, :required => true) %>
+		</div>
+		<div class="wkinv-ff">
+			<label for="inventory_item_id"><%= l(:label_asset) %></label>
+			<%= select_tag('inventory_item_id', options_for_select(assetItemArr), :required => true) %>
+		</div>
+		<div class="wkinv-ff">
+			<label for="from"><%= l(:label_start_date) %></label>
+			<%= date_field_tag('from', Date.today.to_s, :size => 10) %>
+			<%= calendar_for('from') %>
+		</div>
+		<div class="wkinv-ff">
+			<label for="to"><%= l(:label_end_date) %></label>
+			<%= date_field_tag('to', ((Date.today + 1.month) - 1).to_s, :size => 10) %>
+			<%= calendar_for('to') %>
+		</div>
+	</div>
+</div>
+<div class="wkinv-form-actions">
+	<%= link_to l(:button_cancel), url_for(:controller => 'wkassetdepreciation', :action => 'index', :tab => 'wkassetdepreciation'), :class => 'wkinv-btn-cancel' %>
+	<% if productArr.length > 0 %>
+		<%= submit_tag l(:button_continue), :id => 'wktime_add', :class => 'wkinv-btn-save', :data => { :wk_action => 'validate-member' } %>
+	<% else %>
+		<%= submit_tag l(:button_continue), :id => 'wktime_add', :class => 'wkinv-btn-save' %>
+	<% end %>
+</div>

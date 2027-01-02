@@ -1,69 +1,77 @@
-
 <%
 unless controller_name == "wksurvey"
-    @all_surveys = surveyList(params)
+  @all_surveys = surveyList(params)
 end
-
-if params[:isIssue]
-    style = "list issues odd-even"
-else
-    style = "list time-entries"
-end
-points =  showSurveyPoints(params,nil)
-label =  getSurveyLabel(params)
+show_points_col = showSurveyPoints(params, nil)[:show_points].present?
+show_result_col = showSurveyResult(params)
+label = getSurveyLabel(params)
+use_modal = (controller_name == "wksurvey" && params[:isIssue].blank?)
+list_path = action_name == "user_survey" ? "/wksurvey/user_survey" : "/wksurvey"
 %>
-<table class="<%= style %>">
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<div class="wkinv-table-card">
+<div class="autoscroll">
+<table class="wk-list-table">
+  <thead>
     <tr>
-        <th scope="col">#</th>
-        <% if ["index", "user_survey"].include? action_name %>
-            <%= sort_header_tag('survey', :caption => label["header"] || l(:label_survey), class: "lbl-txt-align") %>
-            <%= sort_header_tag('status', :caption => l(:field_status)) %>
-        <% else %>
-            <th scope="col" class="lbl-txt-align"><%= label["header"] || l(:label_survey) %></th>
-            <th scope="col"><%= l(:field_status) %></th>
-        <% end %>
-        <% if points[:show_points].present? %>
-            <th scope="col"><%= l(:label_points) %></th>
-        <% end %>
-        <th scope="col"></th>
+      <th scope="col">#</th>
+      <% if ["index", "user_survey"].include? action_name %>
+        <%= sort_header_tag('survey', :caption => label["header"] || l(:label_survey), class: "lbl-txt-align") %>
+        <%= sort_header_tag('status', :caption => l(:field_status)) %>
+      <% else %>
+        <th scope="col" class="lbl-txt-align"><%= label["header"] || l(:label_survey) %></th>
+        <th scope="col"><%= l(:field_status) %></th>
+      <% end %>
+      <% if show_points_col %>
+        <th scope="col"><%= l(:label_points) %></th>
+      <% end %>
+      <th scope="col" style="text-align:center;">Actions</th>
     </tr>
+  </thead>
+  <tbody>
     <% @all_surveys.each_with_index do |entry, index| %>
-        <% points =  showSurveyPoints(params,entry.id) %>
-        <% urlhash = { :survey_id => entry.id, :surveyForType => entry.survey_for_type, :surveyForID => entry.survey_for_id, id: entry.id} %>
-        <% surveyLink = get_survey_with_userGroup(entry.id, false) %>
-        <% params["surveyForID"] = entry.survey_for_id %>
-        <%= call_hook(:resident_evaluation, params: params, link: url_for(get_survey_url(urlhash, params, "survey"))) %>
-        <tr>
-            <td><%=h index+1 %></td>
-            <td class="lbl-txt-align">
-                <% if surveyLink.blank? || (@surveyForID.blank? && !@surveyForType.blank? && showSurveyLink(params, entry)) %>
-                    <%=h entry.name %>
-                <% else %>
-                    <%=h link_to entry.name, url_for(get_survey_url(urlhash, params, "survey")), id: "survey_link_#{entry.id.to_s}"%>
-                <% end %>
-            </td>
-            <td class="colorcode-bg-setup col-status-<%= entry.status %>"><%=h getSurveyStatus.invert[entry.status] %></td>
-            <% if points[:show_points].present? && points[:id].present? %>
-                <td class="colorcode-bg-setup col-status-<%= entry.status %>"><% if entry.use_points %><%=h h entry.total_points.to_f  %><% end %></td>
+      <% row_points = showSurveyPoints(params, entry.id) %>
+      <% urlhash = { :survey_id => entry.id, :surveyForType => entry.survey_for_type, :surveyForID => entry.survey_for_id, id: entry.id } %>
+      <% surveyLink = get_survey_with_userGroup(entry.id, false) %>
+      <% row_params = params.dup; row_params["surveyForID"] = entry.survey_for_id %>
+      <% edit_url = url_for(get_survey_url(urlhash, row_params, "edit")) %>
+      <% edit_title = "#{controller.editItemLabel}: #{entry.name}" %>
+      <%= call_hook(:resident_evaluation, params: row_params, link: url_for(get_survey_url(urlhash, row_params, "survey"))) %>
+      <tr>
+        <td><%= index + 1 %></td>
+        <td class="lbl-txt-align">
+          <% if surveyLink.blank? || (@surveyForID.blank? && !@surveyForType.blank? && showSurveyLink(row_params, entry)) %>
+            <%= entry.name %>
+          <% else %>
+            <%= link_to entry.name, url_for(get_survey_url(urlhash, row_params, "survey")), id: "survey_link_#{entry.id}", class: 'wkinv-name-link' %>
+          <% end %>
+        </td>
+        <td class="colorcode-bg-setup col-status-<%= entry.status %>"><%= getSurveyStatus.invert[entry.status] %></td>
+        <% if show_points_col %>
+          <td class="colorcode-bg-setup col-status-<%= entry.status %>"><% if row_points[:id].present? && entry.use_points %><%= entry.total_points.to_f %><% end %></td>
+        <% end %>
+        <td style="text-align:center;">
+          <span class="wkinv-act-btns">
+            <% if !entry.hide_response && (["O", "C"].include? entry.status) %>
+              <%= link_to sprite_icon('list'),
+                  url_for(get_survey_url(urlhash, row_params, "survey_response")), :title => label["response"] || l(:label_survey_response), :class => 'wkinv-act-edit' %>
             <% end %>
-            <td class="lbl-txt-align">
-                <% if !entry.hide_response && (["O","C"].include? entry.status) %>
-                    <%= link_to sprite_icon('list'),
-                        url_for(get_survey_url(urlhash, params, "survey_response")), :title => label["response"] || l(:label_survey_response) %>&emsp;
-                <% else %>&emsp;&emsp;&nbsp;
-                <% end %>
-                <% if ((entry.status == "O" && @survey_perm) || entry.status == "C" || getResponseGroup(entry.id).present?) && showSurveyResult(params) %>
-                    <%= link_to sprite_icon('stats'), url_for(get_survey_url(urlhash, params, "survey_result")),
-                        :title => l(:label_survey_result) %>&emsp;
-                <% else %><%= showSurveyResult(params) ? "&emsp;&emsp;&nbsp;".html_safe : "" %>
-                <% end %>
-                <% if @survey_perm && params[:isIssue].blank? %>
-                    <%= link_to sprite_icon('edit'), url_for(get_survey_url(urlhash, params, "edit")),
-                        :title => l(:button_edit) %>&emsp;
-                    <%= link_to sprite_icon('del'), url_for(get_survey_url(urlhash, params, "destroy")),
-                        :data => {:confirm => l(:text_are_you_sure)}, method: "delete", :title => l(:button_delete) %>
-                <% end %>
-            </td>
-        </tr>
+            <% if ((entry.status == "O" && @survey_perm) || entry.status == "C" || getResponseGroup(entry.id).present?) && show_result_col %>
+              <%= link_to sprite_icon('stats'), url_for(get_survey_url(urlhash, row_params, "survey_result")),
+                  :title => l(:label_survey_result), :class => 'wkinv-act-edit' %>
+            <% end %>
+            <% if @survey_perm && params[:isIssue].blank? %>
+              <%= link_to sprite_icon('edit'), edit_url,
+                  :title => l(:button_edit), :class => 'wkinv-act-edit',
+                  :data => (use_modal ? { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: list_path } : {}) %>
+              <%= link_to sprite_icon('del'), url_for(get_survey_url(urlhash, row_params, "destroy")),
+                  :data => {:confirm => l(:text_are_you_sure)}, method: "delete", :title => l(:button_delete), :class => 'wkinv-act-del' %>
+            <% end %>
+          </span>
+        </td>
+      </tr>
     <% end %>
+  </tbody>
 </table>
+</div>
+</div>

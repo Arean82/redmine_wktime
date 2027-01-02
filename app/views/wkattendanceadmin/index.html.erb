@@ -1,88 +1,318 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<% period_labels = { 'weekly' => l(:label_wk_period_weekly), 'biweekly' => l(:label_wk_period_biweekly),
-                     'monthly' => l(:label_wk_period_monthly) } %>
+<%
+  period_labels = {
+    'weekly' => l(:label_wk_period_weekly),
+    'biweekly' => l(:label_wk_period_biweekly),
+    'semi_monthly' => l(:label_wk_period_semi_monthly),
+    'monthly' => l(:label_wk_period_monthly)
+  }
+  loc_map = @location_names || {}
+  assign_policies = @all_policies || @policies || []
+%>
+<style>
+  .wkaa-wrap {
+    margin: 4px 0 32px;
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkaa-wrap *, .wkaa-wrap *::before, .wkaa-wrap *::after { box-sizing: border-box; }
+  .wkaa-crumb { font-size: 13px; color: var(--rhr-text-muted, #556070); margin: 0 0 10px; }
+  .wkaa-crumb a { color: var(--rhr-primary, #2f4fbf) !important; text-decoration: none; font-weight: 600; }
+  .wkaa-crumb a:hover { text-decoration: underline; }
+  .wkaa-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 0 0 16px; }
+  .wkaa-head-left { display: flex; align-items: center; gap: 14px; min-width: 240px; }
+  .wkaa-head-icon {
+    width: 46px; height: 46px; border-radius: 12px;
+    background: var(--rhr-primary-soft, #e8edfb); color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .wkaa-head-icon svg { width: 22px; height: 22px; }
+  .wkaa-head h1 { margin: 0 !important; padding: 0 !important; border: 0 !important; font-size: 24px !important; font-weight: 800 !important; line-height: 1.15 !important; }
+  .wkaa-sub { margin: 3px 0 0; font-size: 13px; color: var(--rhr-text-muted, #556070); }
+  .wkaa-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wkaa-wrap .rhr-btn {
+    height: 36px; min-height: 36px; line-height: 1; padding: 0 14px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border-radius: 8px; font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  }
+  .wkaa-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 0 0 16px; }
+  .wkaa-kpi {
+    display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 12px;
+    background: var(--rhr-surface, #fff); border: 1px solid var(--rhr-border, #d9dee6);
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.05));
+    text-decoration: none; color: inherit;
+  }
+  .wkaa-kpi-ico { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .wkaa-kpi-ico svg { width: 19px; height: 19px; }
+  .wkaa-kpi-ico--blue { background: var(--rhr-primary-soft, #e8edfb); color: var(--rhr-primary, #2f4fbf); }
+  .wkaa-kpi-ico--warn { background: var(--rhr-warning-bg, #fdf1dc); color: var(--rhr-warning-fg, #8a4b00); }
+  .wkaa-kpi-ico--green { background: var(--rhr-success-bg, #e3f4ea); color: var(--rhr-success-fg, #17663a); }
+  .wkaa-kpi-val { font-size: 21px; font-weight: 800; color: var(--rhr-text, #1b2230); line-height: 1.1; }
+  .wkaa-kpi-lbl { font-size: 12px; font-weight: 600; color: var(--rhr-text-muted, #556070); margin-top: 2px; }
+  .wkaa-filter-card {
+    background: var(--rhr-surface, #fff); border: 1px solid var(--rhr-border, #d9dee6); border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.05));
+    padding: 13px 16px; margin: 0 0 16px; display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;
+  }
+  .wkaa-f { display: flex; flex-direction: column; gap: 4px; flex: 1 1 180px; min-width: 150px; }
+  .wkaa-f label { font-size: 12px; font-weight: 700; color: var(--rhr-text-muted, #556070); margin: 0 !important; }
+  .wkaa-f input[type="search"], .wkaa-f input[type="date"], .wkaa-f select {
+    width: 100% !important; height: 36px !important; padding: 0 10px !important; margin: 0 !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important; border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important; color: var(--rhr-text, #1b2230) !important; font-size: 13px !important;
+  }
+  .wkaa-f select { appearance: auto !important; -webkit-appearance: menulist !important; padding-right: 22px !important; }
+  .wkaa-card {
+    background: var(--rhr-surface, #fff); border: 1px solid var(--rhr-border, #d9dee6); border-radius: 12px;
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.05)); overflow: hidden; margin: 0 0 16px;
+  }
+  .wkaa-card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 13px 18px; border-bottom: 1px solid var(--rhr-border, #e5e9f0);
+  }
+  .wkaa-card-title { margin: 0 !important; padding: 0 !important; border: 0 !important; font-size: 15.5px !important; font-weight: 700 !important; display: flex; align-items: center; gap: 8px; }
+  .wkaa-pill-cnt { padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--rhr-primary-soft, #e8edfb); color: var(--rhr-primary, #2f4fbf); }
+  .wkaa-card-body { padding: 14px 18px; }
+  .wkaa-table-wrap { overflow-x: auto; }
+  .wkaa-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .wkaa-table thead th {
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 8%, var(--rhr-surface, #fff));
+    color: var(--rhr-text, #1b2230); font-size: 12px; font-weight: 700; text-align: left;
+    padding: 11px 14px; border-bottom: 1px solid var(--rhr-border, #d9dee6); white-space: nowrap;
+  }
+  .wkaa-table tbody td, .wkaa-table tbody th[scope="row"] { padding: 10px 14px; border-bottom: 1px solid var(--rhr-border, #eaedf2); vertical-align: middle; text-align: left; }
+  .wkaa-table tbody tr:last-child td, .wkaa-table tbody tr:last-child th { border-bottom: 0; }
+  .wkaa-table tbody tr:hover { background: var(--rhr-surface-2, #f8fafc); }
+  .wkaa-table .actions { text-align: right; white-space: nowrap; }
+  .wkaa-sub-line { display: block; font-size: 11.5px; color: var(--rhr-text-muted, #556070); font-weight: 400; margin-top: 2px; }
+  .wkaa-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .wkaa-badge--active { background: var(--rhr-success-bg, #e3f4ea); color: var(--rhr-success-fg, #17663a); }
+  .wkaa-badge--inactive { background: var(--rhr-surface-2, #f1f5f9); color: var(--rhr-text-muted, #475569); }
+  .wkaa-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .wkaa-icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+    border-radius: 7px; border: 1px solid var(--rhr-border, #dbeafe); background: var(--rhr-primary-soft, #eff6ff);
+    color: var(--rhr-primary, #1d4ed8); cursor: pointer; text-decoration: none;
+  }
+  .wkaa-icon-btn--del { border-color: #fee2e2; background: #fef2f2; color: #dc2626; }
+  .wkaa-icon-btn--del:hover { background: #fee2e2; }
+  .wkaa-note { margin: 10px 18px 14px; font-size: 12.5px; color: var(--rhr-text-muted, #556070); }
+  .wkaa-assign-list { list-style: none; margin: 0 0 14px; padding: 0; border: 1px solid var(--rhr-border, #e5e9f0); border-radius: 10px; overflow: hidden; }
+  .wkaa-assign-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--rhr-border, #f1f5f9); font-size: 13.5px; }
+  .wkaa-assign-list li:last-child { border-bottom: 0; }
+  .wkaa-assign-form { border-top: 1px solid var(--rhr-border, #e5e9f0); padding-top: 14px; margin-top: 6px; }
+  .wkaa-assign-grid { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .wkaa-empty { text-align: center; padding: 30px 18px; color: var(--rhr-text-muted, #556070); font-size: 13.5px; }
+</style>
 
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_attendance_setup) %></h1></div>
-  <div class="rhr-actions">
-    <%= link_to url_for(controller: 'wkhrimport', action: 'attendance_new'), class: 'rhr-btn' do %><%= wk_icon(:upload) %><span><%= l(:label_wk_import_attendance) %></span><% end %>
-    <%= link_to url_for(controller: 'wkattendanceadmin', action: 'policies', new: '1'), class: 'rhr-btn rhr-btn--primary' do %><%= wk_icon(:plus) %><span><%= l(:label_wk_new_policy) %></span><% end %>
+<div class="wkaa-wrap">
+  <nav class="wkaa-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to 'HR (Admin)', { controller: 'wkleaveadmin', action: 'index' } %> / <%= l(:label_wk_attendance_setup) %>
+  </nav>
+
+  <div class="wkaa-head">
+    <div class="wkaa-head-left">
+      <div class="wkaa-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_attendance_setup) %></h1>
+        <p class="wkaa-sub">Manage attendance policies, assignments and attendance imports.</p>
+      </div>
+    </div>
+    <div class="wkaa-actions">
+      <%= link_to url_for(controller: 'wkattendanceadmin', action: 'import_attendance'), class: 'rhr-btn rhr-btn--ghost' do %>
+        <%= wk_icon(:upload) %><span><%= l(:label_wk_import_attendance) %></span>
+      <% end %>
+      <%= link_to url_for(controller: 'wkattendanceadmin', action: 'policies', new: '1'), class: 'rhr-btn rhr-btn--primary', data: { wkattp_open: '1', wkattp_mode: 'new' } do %>
+        <%= wk_icon(:plus) %><span><%= l(:label_wk_new_policy) %></span>
+      <% end %>
+    </div>
   </div>
+
+  <div class="wkaa-kpis">
+    <div class="wkaa-kpi">
+      <div class="wkaa-kpi-ico wkaa-kpi-ico--blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></div>
+      <div><div class="wkaa-kpi-val"><%= @policy_count %></div><div class="wkaa-kpi-lbl"><%= l(:label_wk_attendance_policies) %></div></div>
+    </div>
+    <%= link_to({ controller: 'wkattendanceadmin', action: 'corrections' }, class: 'wkaa-kpi') do %>
+      <div class="wkaa-kpi-ico wkaa-kpi-ico--warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg></div>
+      <div><div class="wkaa-kpi-val"><%= @correction_count %></div><div class="wkaa-kpi-lbl">Pending corrections</div></div>
+    <% end %>
+    <div class="wkaa-kpi">
+      <div class="wkaa-kpi-ico wkaa-kpi-ico--green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
+      <div><div class="wkaa-kpi-val"><%= @today_count %></div><div class="wkaa-kpi-lbl">Entries today</div></div>
+    </div>
+  </div>
+
+  <%= form_tag({ controller: 'wkattendanceadmin', action: 'index' }, :method => :get, :class => 'wkaa-filter-card', :role => 'search') do %>
+    <div class="wkaa-f" style="flex:2 1 240px;">
+      <label for="aa-q"><%= l(:label_wk_search) %></label>
+      <%= search_field_tag 'q', @q, :id => 'aa-q', :placeholder => 'Search by policy name or code...' %>
+    </div>
+    <div class="wkaa-f" style="max-width:200px;">
+      <label for="aa-status"><%= l(:field_status) %></label>
+      <%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Active', 'active'], ['Inactive', 'inactive']], @status_filter.to_s), :id => 'aa-status' %>
+    </div>
+    <div class="wkaa-actions">
+      <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+      <%= link_to l(:button_clear), { controller: 'wkattendanceadmin', action: 'index' }, :class => 'rhr-btn rhr-btn--ghost' %>
+    </div>
+  <% end %>
+
+  <section class="wkaa-card" aria-labelledby="rhr-att-pol-h">
+    <div class="wkaa-card-head">
+      <h2 id="rhr-att-pol-h" class="wkaa-card-title">
+        <span><%= l(:label_wk_attendance_policies) %></span>
+        <span class="wkaa-pill-cnt"><%= @policies.size %></span>
+      </h2>
+    </div>
+    <% if @policies.any? %>
+      <div class="wkaa-table-wrap">
+        <table class="wkaa-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= l(:field_wk_policy_name) %></th>
+              <th scope="col"><%= l(:label_wk_timesheet_period) %></th>
+              <th scope="col"><%= l(:label_wk_round_clock_times_to) %></th>
+              <th scope="col"><%= l(:label_wk_overtime_after_hours_per_day) %></th>
+              <th scope="col"><%= l(:label_wk_redmine_time_entries) %></th>
+              <th scope="col"><%= l(:label_wk_location) %></th>
+              <th scope="col"><%= l(:field_status) %></th>
+              <th scope="col" class="actions"><%= l(:label_wk_actions) %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @policies.each do |p| %>
+              <% edit_data = {
+                   wkattp_open: '1', wkattp_mode: 'edit', id: p.id,
+                   name: p.name.to_s, code: p.code.to_s, status: p.status.to_s,
+                   period: p.timesheet_period.to_s, round: p.round_to_minutes.to_i.to_s,
+                   ot: p.overtime_after_hours.to_s, grace: p.grace_minutes.to_i.to_s,
+                   autoclose: p.auto_close_hours.to_s, break_after: p.break_after_hours.to_s,
+                   break: p.break_minutes.to_i.to_s, te: (p.redmine_time_entries? ? '1' : '0'),
+                   location_ids: p.location_id_list.join(','),
+                   web: (p.web_clock? ? '1' : '0'), appr: (p.period_approval? ? '1' : '0'),
+                   description: p.description.to_s
+                 }
+                 loc_str = p.location_id_list.map { |id| loc_map[id] }.compact.join(', ') %>
+              <tr>
+                <th scope="row">
+                  <%= link_to p.name, { controller: 'wkattendanceadmin', action: 'policies', id: p.id }, data: edit_data %>
+                  <% if p.code.present? %><span class="wkaa-sub-line"><%= p.code %></span><% end %>
+                </th>
+                <td><%= period_labels[p.timesheet_period.to_s] || p.timesheet_period %><span class="wkaa-sub-line"><%= p.period_approval? ? l(:label_wk_with_approval) : l(:label_wk_without_approval) %></span></td>
+                <td><%= p.round_to_minutes.to_i > 0 ? l(:label_wk_round_n_minutes, :count => p.round_to_minutes.to_i) : l(:label_wk_round_none) %></td>
+                <td><%= p.overtime_after_hours.present? ? "#{p.overtime_after_hours} h" : l(:label_wk_overtime_above_expected) %></td>
+                <td><%= p.redmine_time_entries? ? l(:label_wk_time_entries_shown) : l(:label_wk_time_entries_off) %></td>
+                <td><%= loc_str.presence || l(:label_wk_all) %></td>
+                <td>
+                  <span class="wkaa-badge wkaa-badge--<%= p.status == 'active' ? 'active' : 'inactive' %>">
+                    <span class="wkaa-dot"></span><%= p.status == 'active' ? l(:label_wk_status_active) : p.status.to_s.capitalize %>
+                  </span>
+                </td>
+                <td class="actions">
+                  <%= link_to({ controller: 'wkattendanceadmin', action: 'policies', id: p.id }, class: 'wkaa-icon-btn', title: l(:button_edit), 'aria-label' => l(:button_edit), data: edit_data) do %>
+                    <%= wk_icon(:edit, 15) %>
+                  <% end %>
+                  <%= form_tag({ controller: 'wkattendanceadmin', action: 'policy_destroy', id: p.id }, :method => :delete, :style => 'display:inline;margin:0;') do %>
+                    <%= hidden_field_tag 'return_to', 'index' %>
+                    <button type="submit" class="wkaa-icon-btn wkaa-icon-btn--del" title="<%= l(:button_delete) %>" aria-label="<%= l(:button_delete) %>" data-confirm="<%= l(:text_are_you_sure) %>">
+                      <%= wk_icon(:trash, 15) %>
+                    </button>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <p class="wkaa-note"><%= l(:label_wk_no_policy_default_rules) %></p>
+    <% else %>
+      <div class="wkaa-empty"><%= l(:label_no_data) %></div>
+    <% end %>
+  </section>
+
+  <section class="wkaa-card" aria-labelledby="rhr-att-asg-h">
+    <div class="wkaa-card-head">
+      <h2 id="rhr-att-asg-h" class="wkaa-card-title"><%= l(:label_wk_where_policies_apply) %></h2>
+    </div>
+    <div class="wkaa-card-body">
+      <p class="wkaa-sub" style="margin:0 0 12px;"><%= l(:label_wk_where_policies_apply_hint) %></p>
+      <% if @assignments.any? %>
+        <ul class="wkaa-assign-list">
+          <% @assignments.each do |a| %>
+            <li>
+              <span>
+                <strong><%= a.policy&.name %></strong> &rarr; <%= a.target_label %>
+                <% if a.effective_from.present? %>
+                  <span class="wkaa-sub-line" style="display:inline;margin-left:8px;">
+                    <%= a.effective_from.strftime('%m/%d/%Y') %> &ndash; <%= a.effective_to.present? ? a.effective_to.strftime('%m/%d/%Y') : l(:label_wk_open_ended) %>
+                  </span>
+                <% end %>
+              </span>
+              <%= button_to l(:label_wk_end), { controller: 'wkattendanceadmin', action: 'policy_end', id: a.id },
+                            :method => :post, :class => 'rhr-btn rhr-btn--ghost', :data => { :confirm => l(:text_are_you_sure) } %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="wkaa-sub" style="margin:0 0 12px;"><%= l(:label_no_data) %></p>
+      <% end %>
+
+      <div class="wkaa-assign-form">
+        <h3 style="margin:0 0 10px;font-size:14.5px;font-weight:700;"><%= l(:label_wk_assign_a_policy) %></h3>
+        <% if assign_policies.empty? %>
+          <p class="wkaa-sub">Create an attendance policy first before assigning it.</p>
+        <% else %>
+          <%= form_tag({ controller: 'wkattendanceadmin', action: 'policy_assign' }, :method => :post, :id => 'rhr-att-assign') do %>
+            <div class="wkaa-assign-grid">
+              <div class="wkaa-f">
+                <label for="asg_policy"><%= l(:label_wk_policy) %></label>
+                <%= select_tag 'policy_id', options_from_collection_for_select(assign_policies, :id, :name), :id => 'asg_policy' %>
+              </div>
+              <div class="wkaa-f">
+                <label for="asg_kind"><%= l(:label_wk_applies_to) %></label>
+                <%= select_tag 'assignment[target_kind]', options_for_select([[l(:field_department), 'department'], [l(:field_location), 'location'], [l(:label_wk_whole_organization), 'organization']]), :id => 'asg_kind' %>
+              </div>
+              <div class="wkaa-f" id="asg_dept_wrap">
+                <label for="asg_dept"><%= l(:field_department) %></label>
+                <%= select_tag 'assignment[department_id]', options_for_select([['—', '']] + @departments.map { |d| [d.name, d.id] }), :id => 'asg_dept' %>
+              </div>
+              <div class="wkaa-f" id="asg_loc_wrap">
+                <label for="asg_loc"><%= l(:field_location) %></label>
+                <%= select_tag 'assignment[location_id]', options_for_select([['—', '']] + @locations.map { |x| [x.name, x.id] }), :id => 'asg_loc' %>
+              </div>
+              <div class="wkaa-f" style="max-width:180px;">
+                <label for="asg_from"><%= l(:label_wk_from) %></label>
+                <%= date_field_tag 'assignment[effective_from]', Date.current, :id => 'asg_from', :required => true %>
+              </div>
+              <div>
+                <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:label_wk_assign) %></button>
+              </div>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </section>
 </div>
 
-<section class="rhr-card" aria-labelledby="rhr-att-pol-h">
-  <h2 id="rhr-att-pol-h"><%= l(:label_wk_attendance_policies) %></h2>
-  <% if @policies.any? %>
-    <div class="rhr-table-wrap">
-      <table class="rhr-table">
-        <thead><tr>
-          <th scope="col"><%= l(:field_wk_policy_name) %></th>
-          <th scope="col"><%= l(:label_wk_timesheet_period) %></th>
-          <th scope="col" class="rhr-hide-sm"><%= l(:label_wk_round_clock_times_to) %></th>
-          <th scope="col" class="rhr-hide-sm"><%= l(:label_wk_overtime_after_hours_per_day) %></th>
-          <th scope="col" class="rhr-hide-sm"><%= l(:label_wk_redmine_time_entries) %></th>
-          <th scope="col"><%= l(:field_status) %></th>
-          <th scope="col"><span class="rhr-visually-hidden"><%= l(:label_wk_actions) %></span></th>
-        </tr></thead>
-        <tbody>
-          <% @policies.each do |p| %>
-            <tr>
-              <th scope="row"><%= p.name %></th>
-              <td><%= period_labels[p.timesheet_period.to_s] || p.timesheet_period %><%= p.period_approval? ? " · #{l(:label_wk_with_approval)}" : " · #{l(:label_wk_without_approval)}" %></td>
-              <td class="rhr-hide-sm"><%= p.round_to_minutes.to_i > 0 ? l(:label_wk_round_n_minutes, :count => p.round_to_minutes.to_i) : l(:label_wk_round_none) %></td>
-              <td class="rhr-hide-sm"><%= p.overtime_after_hours.present? ? "#{p.overtime_after_hours.to_s} h" : l(:label_wk_overtime_above_expected) %></td>
-              <td class="rhr-hide-sm"><%= p.redmine_time_entries? ? l(:label_wk_time_entries_shown) : l(:label_wk_time_entries_off) %></td>
-              <td><span class="rhr-pill rhr-att-pill rhr-att-pill--<%= p.status == 'active' ? 'success' : 'neutral' %>"><%= p.status == 'active' ? l(:label_wk_status_active) : p.status %></span></td>
-              <td><%= link_to l(:button_edit), { controller: 'wkattendanceadmin', action: 'policies', id: p.id }, class: 'rhr-btn rhr-btn--sm' %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-    <p class="rhr-small rhr-muted"><%= l(:label_wk_no_policy_default_rules) %></p>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
-</section>
+<%= render partial: 'wkattendanceadmin/policy_dialog', locals: { return_to: 'index', locations: @locations } %>
 
-<section class="rhr-card" aria-labelledby="rhr-att-asg-h">
-  <h2 id="rhr-att-asg-h"><%= l(:label_wk_where_policies_apply) %></h2>
-  <p class="rhr-small rhr-muted"><%= l(:label_wk_where_policies_apply_hint) %></p>
-  <% if @assignments.any? %>
-    <ul class="rhr-list">
-      <% @assignments.each do |a| %>
-        <li>
-          <span><strong><%= a.policy&.name %></strong> &rarr; <%= a.target_label %>
-            <% if a.effective_from.present? %> &middot; <%= a.effective_from.strftime('%m/%d/%Y') %> &ndash; <%= a.effective_to.present? ? a.effective_to.strftime('%m/%d/%Y') : l(:label_wk_open_ended) %><% end %></span>
-          <%= button_to({ controller: 'wkattendanceadmin', action: 'policy_end', id: a.id }, method: :post, class: 'button_to',
-                        data: { confirm: l(:text_are_you_sure) }, form: { class: 'button_to' },
-                        params: {}) do %>
-            <button class="rhr-btn rhr-btn--sm rhr-btn--ghost" type="submit"><%= l(:label_wk_end) %></button>
-          <% end %>
-        </li>
-      <% end %>
-    </ul>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
-
-  <h3><%= l(:label_wk_assign_a_policy) %></h3>
-  <%= form_tag({ controller: 'wkattendanceadmin', action: 'policy_assign' }, :method => :post, :class => 'rhr-form', :id => 'rhr-att-assign') do %>
-    <div class="rhr-fields">
-      <div class="rhr-field"><label for="asg_policy"><%= l(:label_wk_policy) %></label>
-        <%= select_tag 'policy_id', options_from_collection_for_select(@policies, :id, :name), :id => 'asg_policy' %></div>
-      <div class="rhr-field"><label for="asg_kind"><%= l(:label_wk_applies_to) %></label>
-        <%= select_tag 'assignment[target_kind]', options_for_select([[l(:field_department), 'department'], [l(:field_location), 'location'], [l(:label_wk_whole_organization), 'organization']]), :id => 'asg_kind' %></div>
-      <div class="rhr-field"><label for="asg_dept"><%= l(:field_department) %></label>
-        <%= select_tag 'assignment[department_id]', options_for_select([['—', '']] + @departments.map { |d| [d.name, d.id] }), :id => 'asg_dept' %>
-        <div class="rhr-hint"><%= l(:label_wk_asg_department_hint) %></div></div>
-      <div class="rhr-field"><label for="asg_loc"><%= l(:field_location) %></label>
-        <%= select_tag 'assignment[location_id]', options_for_select([['—', '']] + @locations.map { |x| [x.name, x.id] }), :id => 'asg_loc' %>
-        <div class="rhr-hint"><%= l(:label_wk_asg_location_hint) %></div></div>
-      <div class="rhr-field"><label for="asg_from" class="rhr-required"><%= l(:label_wk_from) %></label>
-        <%= date_field_tag 'assignment[effective_from]', Date.current, :id => 'asg_from', :required => true %></div>
-    </div>
-    <div class="rhr-form-actions"><button type="submit" class="rhr-btn"><%= l(:label_wk_assign) %></button></div>
-  <% end %>
-</section>
+<script>
+(function() {
+  var kindEl = document.getElementById('asg_kind');
+  var deptWrap = document.getElementById('asg_dept_wrap');
+  var locWrap = document.getElementById('asg_loc_wrap');
+  if (!kindEl) return;
+  function syncTarget() {
+    var v = kindEl.value;
+    if (deptWrap) deptWrap.style.display = (v === 'department') ? '' : 'none';
+    if (locWrap) locWrap.style.display = (v === 'location') ? '' : 'none';
+  }
+  kindEl.addEventListener('change', syncTarget);
+  syncTarget();
+})();
+</script>

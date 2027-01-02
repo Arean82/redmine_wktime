@@ -37,7 +37,7 @@ class WkHrWebhook < ApplicationRecord
   # "Webhooks" box on the plugin settings page; an installation that still has
   # the older wk_setting row keeps working until the box is saved.
   def self.enabled?
-    settings = Setting.plugin_redmine_wktime || {}
+    settings = Setting.plugin_erpmine || {}
     return settings['wktime_hr_webhooks'].to_s == '1' if settings.key?('wktime_hr_webhooks')
     WkSetting.where(:name => 'wktime_hr_webhooks_enabled').pluck(:value).first.to_s == '1'
   end

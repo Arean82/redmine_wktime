@@ -1,6 +1,10 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
   <div class="rhr-topbar">
     <div>
+      <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> / <%= l(:label_public_holiday) %>
+      </nav>
       <h1><%= l(:label_public_holiday) %> <%= @year %></h1>
       <div class="rhr-muted rhr-small"><%= l(:label_wk_holiday_calendars) %>: <%= @calendars.map(&:name).join(', ') %></div>
     </div>
@@ -9,6 +13,12 @@
     </div>
   </div>
   <%= render partial: "wkholidayadmin/tabs" %>
+  <%= form_tag({ controller: 'wkholidayadmin', action: 'holidays' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+    <%= hidden_field_tag 'year', @year %>
+    <div class="rhr-field"><label for="hh-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'hh-q' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkholidayadmin', action: 'holidays', year: @year }, :class => 'rhr-btn' %>
+  <% end %>
   <section class="rhr-card">
     <% if @holidays.any? %>
       <div class="rhr-table-wrap">

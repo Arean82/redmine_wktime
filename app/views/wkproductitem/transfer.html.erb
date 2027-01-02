@@ -1,110 +1,45 @@
-<%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
-<%= form_tag({:controller => 'wkproductitem', :action => 'update_transfer'}, :method => :post, :id => 'query_form') do %>
-	<h2><b><%=l(:label_transfer) %></b></h2>
-	<div id="product_item_form">
-		<%=h hidden_field_tag('product_item_id', @transferItem.product_item_id) %>
-		<%=h hidden_field_tag('transfer_item_id', @transferItem.id) %>
-		<% productItem = @transferItem.product_item %>
-		<div class="splitcontent">
-			<div class="splitcontentleft">
-				<fieldset class="box tabular">
-					<legend><%=l(:label_product_item)%></legend>
-					<table width='100%'>
-						<tr>
-							<th scope="row" align="left" width='30%'><%= l(:label_product) %></th>
-							<td align="left" width='70%'>
-								<%=h productItem.product.name %>
-							</td>
-						</tr>
-						<tr>
-							<th scope="row" align="left"><%= l(:label_brand) %></th>
-							<td align="left">
-								<%=h productItem.brand.name unless productItem.brand.blank?  %>
-							</td>
-						</tr>
-						<tr>
-							<th scope="row" align="left"><%= l(:label_model) %></th>
-							<td align="left">
-								<%=h productItem.product_model.name unless productItem.product_model.blank? %>
-							</td>
-						</tr>
-						<tr>
-							<th scope="row" align="left"><%= l(:label_part_number) %></th>
-							<td align="left">
-								<%=h productItem.part_number %>
-							</td>
-						</tr>
-					</table>
-				</fieldset>
-			</div>
-			<%= render :partial => 'wkproductitem/edit_inventory', locals: {invntItem: @transferItem, isTransfer: true}%>
-		</div>
-		<div class="splitcontent">
-			<div class="splitcontentleft">
-			<fieldset class="box tabular">
-				<legend><%=l(:label_inventory)%></legend>
-				<table width='100%'>
-					<tr>
-						<th scope="row" align="left"><%= l(:label_serial_number) %></th>
-						<td align="left">
-							<%=h @transferItem.serial_number %>
-						</td>
-					</tr>
-					<tr>
-						<th scope="row" align="left"><%= l(:field_currency) %></th>
-						<td align="left">
-							<%=h @transferItem.currency %>
-						</td>
-					</tr>
-					<tr>
-						<th scope="row" align="left"><%= l(:label_cost_price) %></th>
-						<td align="left">
-							<%=h @transferItem.cost_price %>
-						</td>
-					</tr>
-					<tr>
-						<th scope="row" align="left"><%= l(:label_over_head_price) %></th>
-						<td align="left">
-							<%=h @transferItem.over_head_price %>
-						</td>
-					</tr>
-					<tr>
-						<th scope="row" align="left"><%= l(:label_selling_price) %></th>
-						<td align="left">
-							<%=h @transferItem.selling_price %>
-						</td>
-					</tr>
-					<tr>
-						<th scope="row" align="left"><%= l(:label_available_quantity) %></th>
-						<td align="left" >
-							<%=h @transferItem.available_quantity %>
-						</td>
-					</tr>
-					<tr>
-						<th scope="row" align="left"><%= l(:label_uom) %></th>
-						<td align="left">
-							<%=h @transferItem.uom.short_desc unless @transferItem.uom.blank? %>
-						</td>
-					</tr>
-					<tr>
-						<th scope="row" align="left"><%= l(:field_location) %></th>
-						<td align="left">
-							<%=h @transferItem.location.blank? ? nil : @transferItem.location.name %>
-						</td>
-					</tr>
-					<tr>
-						<th scope="row" align="left"><%= l(:field_notes) %></th>
-						<td align="left"><%=h @transferItem.notes %></td>
-					</tr>
-				</table>
-			</fieldset>
-			</div>
-			<div class="splitcontentright">
-			</div>
-		</div>
-	</div>
-	<div style="clear:left;"></div>
-		<div align='center'>
-			<%= submit_tag l(:label_transfer) ,:id => 'wkproductitem_transfer'%>
-		</div>
-<% end %>
+<%= javascript_include_tag 'index', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-form-wrap">
+  <h2 class="wkinv-form-heading"><b><%= l(:label_transfer) %></b></h2>
+  <%= form_tag({:controller => 'wkproductitem', :action => 'update_transfer'}, :method => :post, :id => 'query_form') do %>
+    <%= hidden_field_tag('product_item_id', @transferItem.product_item_id) %>
+    <%= hidden_field_tag('transfer_item_id', @transferItem.id) %>
+    <% productItem = @transferItem.product_item %>
+    <div id="product_item_form">
+      <div class="wkinv-form-card">
+        <h3><%= l(:label_product_item) %></h3>
+        <div class="wkinv-form-grid wkinv-form-grid--2">
+          <div class="wkinv-ff"><label><%= l(:label_product) %></label><div style="padding:6px 0;font-weight:600;"><%= productItem.product.name %></div></div>
+          <div class="wkinv-ff"><label><%= l(:label_brand) %></label><div style="padding:6px 0;"><%= productItem.brand&.name %></div></div>
+          <div class="wkinv-ff"><label><%= l(:label_model) %></label><div style="padding:6px 0;"><%= productItem.product_model&.name %></div></div>
+          <div class="wkinv-ff"><label><%= l(:label_part_number) %></label><div style="padding:6px 0;"><%= productItem.part_number %></div></div>
+        </div>
+      </div>
+
+      <div class="wkinv-form-card">
+        <h3><%= l(:label_inventory) %></h3>
+        <div class="wkinv-form-grid">
+          <div class="wkinv-ff"><label><%= l(:label_serial_number) %></label><div style="padding:6px 0;"><%= @transferItem.serial_number %></div></div>
+          <div class="wkinv-ff"><label><%= l(:field_currency) %></label><div style="padding:6px 0;"><%= @transferItem.currency %></div></div>
+          <div class="wkinv-ff"><label><%= l(:label_cost_price) %></label><div style="padding:6px 0;"><%= @transferItem.cost_price %></div></div>
+          <div class="wkinv-ff"><label><%= l(:label_over_head_price) %></label><div style="padding:6px 0;"><%= @transferItem.over_head_price %></div></div>
+          <div class="wkinv-ff"><label><%= l(:label_selling_price) %></label><div style="padding:6px 0;"><%= @transferItem.selling_price %></div></div>
+          <div class="wkinv-ff"><label><%= l(:label_available_quantity) %></label><div style="padding:6px 0;font-weight:700;"><%= @transferItem.available_quantity %></div></div>
+          <div class="wkinv-ff"><label><%= l(:label_uom) %></label><div style="padding:6px 0;"><%= @transferItem.uom&.short_desc %></div></div>
+          <div class="wkinv-ff"><label><%= l(:field_location) %></label><div style="padding:6px 0;"><%= @transferItem.location&.name %></div></div>
+          <div class="wkinv-ff"><label><%= l(:field_notes) %></label><div style="padding:6px 0;"><%= @transferItem.notes %></div></div>
+        </div>
+      </div>
+
+      <div class="wkinv-form-card">
+        <%= render :partial => 'wkproductitem/edit_inventory', locals: {invntItem: @transferItem, isTransfer: true} %>
+        <div style="clear:both;"></div>
+      </div>
+    </div>
+    <div class="wkinv-form-actions">
+      <%= link_to l(:button_cancel), url_for(:controller => 'wkproductitem', :action => 'index', :tab => 'wkproductitem'), :class => 'wkinv-btn-cancel' %>
+      <%= submit_tag l(:label_transfer), :id => 'wkproductitem_transfer', :class => 'wkinv-btn-save' %>
+    </div>
+  <% end %>
+</div>

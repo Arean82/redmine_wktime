@@ -1,4 +1,4 @@
-<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-planner', :plugin => "erpmine" %>
 <style>
   .rp-lv { max-width: 100%; }
   .rp-lv-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -88,12 +88,20 @@
 
 <div class="rp-lv">
   <%= render partial: 'wkplanner/section_nav' %>
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_planner_dashboard), { controller: 'wkplanner', action: 'index' } %> / <%= l(:label_wk_planner_leave_approvals) %>
+  </nav>
   <div class="rp-lv-head">
     <h2><%= l(:label_wk_planner_leave_approvals) %></h2>
     <div class="rp-lv-actions">
       <%= link_to l(:label_wk_planner_my_leave), { controller: 'wkplanner', action: 'leave' }, :class => 'rp-lv-btn ghost' %>
     </div>
   </div>
+  <%= form_tag({ controller: 'wkplanner', action: 'leave_approvals' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin:0 0 12px;') do %>
+    <div class="rhr-field"><label for="plva-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'plva-q' %></div>
+    <button type="submit" class="rp-lv-btn"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkplanner', action: 'leave_approvals' }, :class => 'rp-lv-btn ghost' %>
+  <% end %>
 
   <table class="rp-lv-table">
     <thead>

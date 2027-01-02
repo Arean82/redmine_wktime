@@ -1,4 +1,5 @@
-<% default_cur = (@currency_unit.to_s.strip.length == 3 ? @currency_unit.to_s.strip.upcase : 'EUR') %>
+<% default_cur = WkExCurrencyRate.default_currency_iso %>
+<% cur_options = WkExCurrencyRate.configured_iso_codes %>
 <dialog id="wkte-claim-dialog" class="wkte-dialog" aria-labelledby="wkte-claim-dlg-title">
   <%= form_tag({ controller: 'wkexpenseadmin', action: 'claim_save' }, :method => :post) do %>
     <div class="wkte-dialog-head">
@@ -20,7 +21,7 @@
         </div>
         <div class="wkte-field">
           <label for="claim_line_currency"><%= l(:field_currency) %></label>
-          <%= select_tag 'line[currency]', options_for_select(%w[EUR USD GBP], default_cur), :id => 'claim_line_currency' %>
+          <%= select_tag 'line[currency]', options_for_select(cur_options, default_cur), :id => 'claim_line_currency' %>
         </div>
         <div class="wkte-field">
           <label for="claim_line_spent_on"><%= l(:label_date) %> *</label>

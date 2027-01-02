@@ -1,7 +1,7 @@
-<%= javascript_include_tag 'wkpayroll', :plugin => "redmine_wktime" %>
+<%= javascript_include_tag 'wkpayroll', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkpayroll/tabs', locals: { :current => 'user_settings' } %>
-<% settingCurreny = Setting.plugin_redmine_wktime['wktime_currency'] %>
+<% settingCurreny = Setting.plugin_erpmine['wktime_currency'] %>
 <%
 	userId = params[:user_id]
 	isdisabled = true

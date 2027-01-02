@@ -1,6 +1,6 @@
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%
-  default_view = (Setting.plugin_redmine_wktime || {})['wktime_employee_default_view'].presence || 'table'
+  default_view = (Setting.plugin_erpmine || {})['wktime_employee_default_view'].presence || 'table'
   view_mode = params[:view].present? ? (params[:view] == 'cards' ? 'cards' : 'table') : default_view
   base_params = {
     controller: 'wkuser', action: 'directory',
@@ -365,6 +365,9 @@
 </style>
 
 <div class="wkdir-wrap">
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= l(:label_wk_directory) %>
+  </nav>
   <div class="wkdir-head">
     <div class="wkdir-title-group">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -387,9 +390,6 @@
         <%= link_to({ controller: 'wkuser', action: 'employee_new' }, class: 'wkdir-btn wkdir-btn--primary') do %>
           <span aria-hidden="true">+</span><span><%= l(:label_wk_new_employee) %></span>
         <% end %>
-      <% end %>
-      <%= link_to({ controller: 'wkuser', action: 'org_chart' }, class: 'wkdir-btn') do %>
-        <span><%= l(:label_org_chart) %></span>
       <% end %>
     </div>
   </div>

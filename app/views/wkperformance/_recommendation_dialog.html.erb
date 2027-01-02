@@ -1,0 +1,217 @@
+<%
+  dlg_users = local_assigns[:users] || @users || []
+  dlg_cycles = local_assigns[:cycles] || @cycles || []
+  create_url = url_for(controller: 'wkperformance', action: 'recommendation_save')
+  update_base_url = url_for(controller: 'wkperformance', action: 'recommendation_save', id: '__ID__')
+%>
+<style>
+  dialog.wkpr-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(560px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    z-index: 10000;
+  }
+  dialog.wkpr-dlg *, dialog.wkpr-dlg *::before, dialog.wkpr-dlg *::after { box-sizing: border-box; }
+  dialog.wkpr-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkpr-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkpr-dlg::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px); }
+
+  .wkpr-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+    flex: 0 0 auto;
+  }
+  .wkpr-head h2 {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 17.5px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-on-primary, #fff) !important;
+    line-height: 1.2 !important;
+  }
+  .wkpr-close {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--rhr-on-primary, #fff);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .wkpr-close:hover { background: rgba(255, 255, 255, 0.16); }
+
+  .wkpr-body {
+    display: block;
+    padding: 18px 20px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    scrollbar-gutter: stable;
+  }
+  .wkpr-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px 16px;
+  }
+  @media (max-width: 560px) { .wkpr-grid { grid-template-columns: 1fr; } }
+  .wkpr-span-2 { grid-column: span 2; }
+  @media (max-width: 560px) { .wkpr-span-2 { grid-column: auto; } }
+  .wkpr-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .wkpr-f label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+  }
+  .wkpr-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkpr-hint { font-size: 11.5px; color: var(--rhr-text-muted, #556070); }
+  .wkpr-f select,
+  .wkpr-f textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 7px 10px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+  }
+  .wkpr-f select:disabled {
+    background: var(--rhr-surface-alt, #f1f5f9) !important;
+    color: var(--rhr-text-muted, #64748b) !important;
+    cursor: not-allowed;
+  }
+  .wkpr-f textarea { resize: vertical; min-height: 76px; }
+  .wkpr-foot {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--rhr-border, #e5e9f0);
+    background: var(--rhr-surface-alt, #f8fafc);
+    flex: 0 0 auto;
+  }
+</style>
+
+<dialog id="wkpr-rec-dialog" class="wkpr-dlg" aria-labelledby="wkpr-dlg-title">
+  <div class="wkpr-head">
+    <h2 id="wkpr-dlg-title"><%= l(:label_wk_new_recommendation) %></h2>
+    <button type="button" class="wkpr-close" id="wkpr-dlg-close" aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <%= form_tag(create_url, :method => :post, :id => 'wkpr-rec-form',
+               :data => { :create_url => create_url, :update_base_url => update_base_url }) do %>
+    <%= hidden_field_tag '_method', 'post', :id => 'wkpr-http-method' %>
+    <div class="wkpr-body">
+      <div class="wkpr-grid">
+        <div class="wkpr-f wkpr-span-2">
+          <label for="wkpr-employee"><%= l(:label_employee) %><span class="wkpr-req" id="wkpr-emp-req">*</span></label>
+          <%= select_tag 'recommendation[employee_id]', options_for_select(dlg_users.map { |u| [u.name, u.id] }), :id => 'wkpr-employee', :required => true %>
+          <span class="wkpr-hint" id="wkpr-emp-hint" style="display:none;">Employee and review cycle cannot be changed after creation.</span>
+        </div>
+        <div class="wkpr-f wkpr-span-2">
+          <label for="wkpr-cycle"><%= l(:label_wk_perf_cycle) %></label>
+          <%= select_tag 'recommendation[cycle_id]', options_for_select(dlg_cycles.map { |c| [c.name, c.id] }), :include_blank => true, :id => 'wkpr-cycle' %>
+        </div>
+        <div class="wkpr-f">
+          <label for="wkpr-outcome"><%= l(:label_wk_perf_outcome) %></label>
+          <%= select_tag 'recommendation[outcome]', options_for_select(WkPerformanceRecommendation::OUTCOMES.map { |o| [o.upcase == 'PIP' ? 'PIP' : o.capitalize, o] }, 'none'), :id => 'wkpr-outcome' %>
+        </div>
+        <div class="wkpr-f">
+          <label for="wkpr-status"><%= l(:field_status) %></label>
+          <%= select_tag 'recommendation[status]', options_for_select(WkPerformanceRecommendation::STATUSES.map { |s| [s.capitalize, s] }, 'draft'), :id => 'wkpr-status' %>
+        </div>
+        <div class="wkpr-f wkpr-span-2">
+          <label for="wkpr-notes"><%= l(:label_wk_note) %></label>
+          <%= text_area_tag 'recommendation[notes]', nil, :id => 'wkpr-notes', :rows => 3 %>
+        </div>
+      </div>
+    </div>
+    <div class="wkpr-foot">
+      <button type="button" class="rhr-btn rhr-btn--ghost" id="wkpr-dlg-cancel"><%= l(:button_cancel) %></button>
+      <button type="submit" class="rhr-btn rhr-btn--primary" id="wkpr-dlg-submit"><%= l(:button_save) %></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+(function() {
+  var dlg = document.getElementById('wkpr-rec-dialog');
+  var form = document.getElementById('wkpr-rec-form');
+  if (!dlg || !form) return;
+
+  var titleEl = document.getElementById('wkpr-dlg-title');
+  var methodEl = document.getElementById('wkpr-http-method');
+  var empEl = document.getElementById('wkpr-employee');
+  var empReq = document.getElementById('wkpr-emp-req');
+  var empHint = document.getElementById('wkpr-emp-hint');
+  var cycleEl = document.getElementById('wkpr-cycle');
+  var newTitle = <%= raw l(:label_wk_new_recommendation).to_json %>;
+  var editPrefix = <%= raw (l(:button_edit) + ': ').to_json %>;
+
+  function openRecDialog(data) {
+    var isEdit = !!(data && data.id);
+    if (isEdit) {
+      form.action = form.dataset.updateBaseUrl.replace('__ID__', encodeURIComponent(data.id));
+      methodEl.value = 'patch';
+      titleEl.textContent = editPrefix + (data.employee_name || '');
+      empEl.disabled = true;
+      empEl.required = false;
+      empReq.style.display = 'none';
+      empHint.style.display = '';
+      cycleEl.disabled = true;
+    } else {
+      form.action = form.dataset.createUrl;
+      methodEl.value = 'post';
+      titleEl.textContent = newTitle;
+      empEl.disabled = false;
+      empEl.required = true;
+      empReq.style.display = '';
+      empHint.style.display = 'none';
+      cycleEl.disabled = false;
+    }
+    var d = data || {};
+    if (d.employee_id !== undefined && d.employee_id !== null) empEl.value = String(d.employee_id);
+    cycleEl.value = (d.cycle_id !== undefined && d.cycle_id !== null) ? String(d.cycle_id) : '';
+    document.getElementById('wkpr-outcome').value = d.outcome || 'none';
+    document.getElementById('wkpr-status').value = d.status || 'draft';
+    document.getElementById('wkpr-notes').value = d.notes || '';
+    dlg.showModal();
+  }
+
+  document.addEventListener('click', function(e) {
+    var openBtn = e.target.closest('[data-wkpr-open]');
+    if (openBtn) {
+      e.preventDefault();
+      var payload = null;
+      if (openBtn.dataset.rec) {
+        try { payload = JSON.parse(openBtn.dataset.rec); } catch (_) { payload = null; }
+      }
+      openRecDialog(payload);
+    }
+  });
+  document.getElementById('wkpr-dlg-close').addEventListener('click', function() { dlg.close(); });
+  document.getElementById('wkpr-dlg-cancel').addEventListener('click', function() { dlg.close(); });
+  dlg.addEventListener('click', function(e) { if (e.target === dlg) dlg.close(); });
+})();
+</script>

@@ -324,7 +324,7 @@ class WkplannerController < WkbaseController
         months = (date.year - start_date.year) * 12 + (date.month - start_date.month)
         next unless (months % interval).zero?
       end
-      next if skip_weekends && date.cwday >= 6
+      next if skip_weekends && WkLeaveRule.non_working_week_days.include?(date.cwday)
       next if skip_holidays && WkLeaveRule.public_holiday_dates(booking.user_id, date, date).any?
 
       copy = WkResourceBooking.new(booking.attributes.except('id', 'created_at', 'updated_at', 'series_id'))
@@ -405,7 +405,7 @@ class WkplannerController < WkbaseController
   # setting, else the Dashboard.
   def planner_landing_key
     choice = User.current.pref[:wk_planner_landing].to_s
-    choice = ((Setting.plugin_redmine_wktime || {})['wktime_planner_landing'] || 'dashboard').to_s if choice.empty?
+    choice = ((Setting.plugin_erpmine || {})['wktime_planner_landing'] || 'dashboard').to_s if choice.empty?
     LANDINGS.include?(choice) ? choice : 'dashboard'
   end
   helper_method :planner_landing_key
@@ -672,7 +672,7 @@ class WkplannerController < WkbaseController
     @users.each do |user|
       cells = @dates.map do |date|
         cell = @grid[user.id][date]
-        { :weekend => date.cwday >= 6, :today => date == Date.current,
+        { :weekend => WkLeaveRule.non_working_week_days.include?(date.cwday), :today => date == Date.current,
           :over => cell[:band] == 'overbooked',
           :hours => (cell[:capacity].to_f > 0 && cell[:booked].to_f > 0 ? "#{cell_hours(cell[:booked])}h" : nil),
           :title => "#{date.strftime('%m/%d/%Y')} | #{short_hours(cell[:booked])}h / #{short_hours(cell[:capacity])}h" }

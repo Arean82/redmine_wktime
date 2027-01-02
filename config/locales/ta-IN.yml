@@ -1360,3 +1360,21 @@ ta-IN:
   label_date_from: "From"
   label_date_to: "To"
   field_spent_type: "Spent Type"
+  # Added from upstream ERPmine 5.2
+  wk_status_partially_submitted: பகுதியளவு சமர்ப்பிக்கப்பட்டது
+  wk_status_partially_approved: பகுதியளவு அங்கீகரிக்கப்பட்டது
+  wk_status_partially_rejected: பகுதியளவு நிராகரிக்கப்பட்டது
+  label_wk_project_total: திட்டத்தின் மொத்தம்
+  label_quick_create_error: "புதிய மதிப்பை உருவாக்க முடியவில்லை."
+  label_quick_required_error: "தேவையான புலங்களை நிரப்பவும்."
+  label_new_uom: "புதிய அளவீட்டு அலகு"
+  label_save_add_item: "Save & Add Item"
+  error_product_save_failed: "Could not save the product."
+  label_variants: "மாறுபாடுகள்"
+  label_new_variant_value: "புதிய %{group}"
+  error_invalid_variant_attributes: "இந்த தயாரிப்பின் ஒவ்வொரு பண்புக் குழுவிலிருந்தும் அதிகபட்சம் ஒரு மதிப்பைத் தேர்ந்தெடுக்கவும்."
+  label_brands: அடையாளங்கள்
+  label_download_docx: DOCX
+  label_select_docx_template: DOCX வார்ப்புருவைத் தேர்ந்தெடுக்கவும்
+  error_account_contact_blank: "கணக்கு மற்றும் தொடர்புகள் காலியாக இருக்கக்கூடாது."
+  warn_reload_order_items: "இந்த விவரங்களை மாற்றினால் பொருள் வரிசைகள் மீண்டும் ஏற்றப்படும். தொடரவா?"

@@ -1,35 +1,40 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<h2><%= l(:label_depreciation) %></h2>
-<%= form_tag({:controller => "wkassetdepreciation", :action => 'update'}, :method => :post, :id => 'query_form') do %>
-	<fieldset class="box tabular" >
-	<legend><%= l(:label_details) %></legend>
-	<%=h hidden_field_tag('depreciation_id', @depreciation.blank? ? nil : @depreciation.id) %>
-	<%=h hidden_field_tag('inventory_item_id', @depreciation.blank? ? nil : @depreciation.inventory_item_id) %>
-	<%=h hidden_field_tag('currency', @depreciation.blank? ? nil : @depreciation.currency) %>
-	<table >
-		<tr>
-			<th scope="row" align="left"><%= l(:label_asset) + " " + l(:field_name) %></th>
-			<td align="left" style="padding-left:50px;"><%=h @asset.asset_property.blank? ? "" : @asset.asset_property.name %> </td></tr>
-		</tr>
-		<tr>
-			<th scope="row" align="left"><%= l(:label_product) %></th>
-			<td align="left" style="padding-left:50px;">
-				<%=h @asset.product_item.blank? ? "" : @asset.product_item.product.name %>
-			</td>
-		</tr>
-		<tr>
-			<th scope="row" align="left"><%= l(:label_depreciation_date) %></th>
-			<td align="left" style="padding-left:50px;"><%=h date_field_tag('depreciation_date', (@depreciation.blank? ? Date.today.to_s : @depreciation.depreciation_date.to_s), :size => 10) %> <%= calendar_for('depreciation_date') %></td>
-		</tr>
-		<tr>
-			<th scope="row" align="left"><%= l(:label_previous_value) %></th>
-			<td align="left" style="padding-left:50px;"><label align='left'><b><%= @depreciation.currency unless @depreciation.blank? %></b></label><%= text_field_tag "actual_amount",  @depreciation.blank? ? '' : @depreciation.actual_amount %></td>
-		</tr>
-		<tr>
-			<th scope="row" align="left"><%= l(:label_depreciation) %></th>
-			<td align="left" style="padding-left:50px;"><label align='left'><b><%= @depreciation.currency unless @depreciation.blank? %></b></label><%= text_field_tag "depreciation_amount",  @depreciation.blank? ? '' : @depreciation.depreciation_amount %></td>
-		</tr>
-	</table>
-</fieldset>
-	<%= submit_tag l(:button_save), :class => "small", :name => nil %>
-<% end %>
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-form-wrap">
+  <h2 class="wkinv-form-heading"><%= l(:label_depreciation) %></h2>
+  <%= form_tag({:controller => "wkassetdepreciation", :action => 'update'}, :method => :post, :id => 'query_form') do %>
+    <%= hidden_field_tag('depreciation_id', @depreciation.blank? ? nil : @depreciation.id) %>
+    <%= hidden_field_tag('inventory_item_id', @depreciation.blank? ? nil : @depreciation.inventory_item_id) %>
+    <%= hidden_field_tag('currency', @depreciation.blank? ? nil : @depreciation.currency) %>
+    <div class="wkinv-form-card">
+      <h3><%= l(:label_details) %></h3>
+      <div class="wkinv-form-grid wkinv-form-grid--2">
+        <div class="wkinv-ff">
+          <label><%= l(:label_asset) + " " + l(:field_name) %></label>
+          <div style="padding:7px 0;font-weight:600;"><%= @asset.asset_property.blank? ? "" : @asset.asset_property.name %></div>
+        </div>
+        <div class="wkinv-ff">
+          <label><%= l(:label_product) %></label>
+          <div style="padding:7px 0;font-weight:600;"><%= @asset.product_item.blank? ? "" : @asset.product_item.product.name %></div>
+        </div>
+        <div class="wkinv-ff">
+          <label for="depreciation_date"><%= l(:label_depreciation_date) %></label>
+          <%= date_field_tag('depreciation_date', (@depreciation.blank? ? Date.today.to_s : @depreciation.depreciation_date.to_s), :size => 10) %>
+          <%= calendar_for('depreciation_date') %>
+        </div>
+        <div class="wkinv-ff">
+          <label for="actual_amount"><%= l(:label_previous_value) %><%= " (#{@depreciation.currency})" if @depreciation.present? && @depreciation.currency.present? %></label>
+          <%= text_field_tag "actual_amount", @depreciation.blank? ? '' : @depreciation.actual_amount %>
+        </div>
+        <div class="wkinv-ff">
+          <label for="depreciation_amount"><%= l(:label_depreciation) %><%= " (#{@depreciation.currency})" if @depreciation.present? && @depreciation.currency.present? %></label>
+          <%= text_field_tag "depreciation_amount", @depreciation.blank? ? '' : @depreciation.depreciation_amount %>
+        </div>
+      </div>
+    </div>
+    <div class="wkinv-form-actions">
+      <%= link_to l(:button_cancel), url_for(:controller => 'wkassetdepreciation', :action => 'index', :tab => 'wkassetdepreciation'), :class => 'wkinv-btn-cancel' %>
+      <%= submit_tag l(:button_save), :class => 'wkinv-btn-save', :name => nil %>
+    </div>
+  <% end %>
+</div>

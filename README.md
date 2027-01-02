@@ -96,7 +96,7 @@ For more information on features, please refer to the user guide
 
 - Run the following command for db migration
   ```sh
-  bundle exec rake redmine:plugins:migrate NAME=redmine_wktime RAILS_ENV=production
+  bundle exec rake redmine:plugins:migrate NAME=erpmine RAILS_ENV=production
   ```
 
 - Run the following command to load default data
@@ -104,7 +104,7 @@ For more information on features, please refer to the user guide
   bundle exec rake erpmine:load_default_data RAILS_ENV=production
   ```
 
-- Please make sure public/plugin_asset/redmine_wktime has proper access.
+- Please make sure public/plugin_asset/erpmine has proper access.
 
 - For rufus-scheduler to work, the rails application should be up all the time.
   If an apache passenger module is used then make sure the following settings are made
@@ -116,7 +116,7 @@ For more information on features, please refer to the user guide
 
 - When uninstalling the plugin, be sure to remove the db changes by running
   ```sh
-  bundle exec rake redmine:plugins:migrate NAME=redmine_wktime VERSION=0 RAILS_ENV=production
+  bundle exec rake redmine:plugins:migrate NAME=erpmine VERSION=0 RAILS_ENV=production
   ```
 
 ## Compatibility Matrix
@@ -151,7 +151,7 @@ For more information on features, please refer to the user guide
 Run the plugin migrations after updating:
 
 ```sh
-bundle exec rake redmine:plugins:migrate NAME=redmine_wktime RAILS_ENV=production
+bundle exec rake redmine:plugins:migrate NAME=erpmine RAILS_ENV=production
 ```
 
 Closing the scrap parity gaps that the full scan of the 982 scraped pages listed:
@@ -201,7 +201,7 @@ Closing the scrap parity gaps that the full scan of the 982 scraped pages listed
 Run the plugin migrations after updating:
 
 ```sh
-bundle exec rake redmine:plugins:migrate NAME=redmine_wktime RAILS_ENV=production
+bundle exec rake redmine:plugins:migrate NAME=erpmine RAILS_ENV=production
 ```
 
 - **Leave status column:** added `wk_leave_reqs.status` (latest `wk_statuses.status`, kept in sync on every status change); existing rows are backfilled by the migration.
@@ -250,7 +250,7 @@ Completing the "Added Enterprise Enhancements" items that were previously schema
 Run the plugin migrations to create the new tables/columns:
 
 ```sh
-bundle exec rake redmine:plugins:migrate NAME=redmine_wktime RAILS_ENV=production
+bundle exec rake redmine:plugins:migrate NAME=erpmine RAILS_ENV=production
 ```
 
 - **Organization** (`GET /wkuser/organization`, `A_EMP`): manage Departments (`DP`), Positions (`PS`), Job Grades (`JG`) and Cost Centers (`CC`) with inline create/update/delete; Locations and Skills show live data. Deleting an org unit that is assigned to employees is blocked. Employees are assigned position/job grade/cost center on the employee form (`wk_users.position_id`, `job_grade_id`, `cost_center_id`).
@@ -548,7 +548,7 @@ handled (and run in CI) separately:
 ```sh
 RAILS_ENV=test bundle exec rake wktime:test:erpmine   # test/hr without the planner files
 RAILS_ENV=test bundle exec rake wktime:test:planner   # planner_*_test.rb and the planner parity test
-RAILS_ENV=test bundle exec rails test plugins/redmine_wktime/test/hr   # both at once
+RAILS_ENV=test bundle exec rails test plugins/erpmine/test/hr   # both at once
 ```
 
 `lib/tasks/wktime_test.rake` defines the two tasks: `erpmine` runs `test/hr/*_test.rb`
@@ -559,9 +559,9 @@ the Redmine root.
 `.github/workflows/ci.yml` runs the same two tasks as two separate jobs
 (`suite: [erpmine, planner]`) against Redmine 7.0-stable on Ruby 3.3 with a
 PostgreSQL 16 service: it checks out Redmine, links the plugin into
-`redmine/plugins/redmine_wktime`, writes `config/database.yml` for postgres,
+`redmine/plugins/erpmine`, writes `config/database.yml` for postgres,
 installs the gems (Redmine's Gemfile loads `plugins/*/Gemfile`, so the plugin's own gems
-come along), runs `db:create db:migrate` then `redmine:plugins:migrate NAME=redmine_wktime`,
+come along), runs `db:create db:migrate` then `redmine:plugins:migrate NAME=erpmine`,
 and finally `rake wktime:test:<suite>`.
 
 `RAILS_ENV=test` is required: the plugin's helper boots `config/environment`, which otherwise boots the development
@@ -578,8 +578,8 @@ RAILS_ENV=test bundle exec rake wktime:test_db:prepare
 
 `db:drop`, `db:create` and `db:migrate` do the work; `db:migrate` loads `db/schema.rb`, which already holds the plugin tables.
 Because those tables arrive from the schema dump, the plugin migration versions are recorded afterwards as
-`wktime:test_db:mark_migrated` does (they are stored as `<version>-redmine_wktime`, the same rows production has), so
-`RAILS_ENV=test bundle exec rake redmine:plugins:migrate NAME=redmine_wktime` is a no-op instead of failing on `DuplicateTable`.
+`wktime:test_db:mark_migrated` does (they are stored as `<version>-erpmine`, the same rows production has), so
+`RAILS_ENV=test bundle exec rake redmine:plugins:migrate NAME=erpmine` is a no-op instead of failing on `DuplicateTable`.
 `pgroonga` must already be installed in the cluster (a superuser creates it once); without it `db:migrate` fails on
 `CREATE EXTENSION`.
 

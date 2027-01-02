@@ -125,7 +125,8 @@ class WkPlannerProjectCalendar < ApplicationRecord
   # True when the project works on the date.
   def working?(date)
     day = date.to_date
-    return false if non_working_weekdays.include?(self.class.iso_weekday(day))
+    nwdays = non_working_weekdays.empty? ? WkLeaveRule.non_working_week_days : non_working_weekdays
+    return false if nwdays.include?(self.class.iso_weekday(day))
     return false if holidays.include?(day)
     recurring_holidays.none? { |entry| same_month_day?(entry, day) }
   end

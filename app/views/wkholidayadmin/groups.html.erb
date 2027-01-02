@@ -1,5 +1,5 @@
 <% html_title l(:label_wk_holiday_groups) %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: "wkholidayadmin/tabs" %>
 
@@ -539,11 +539,14 @@
         <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
       </svg>
       <div>
+        <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+          <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> / <%= l(:label_wk_holiday_groups) %>
+        </nav>
         <h1><%= l(:label_wk_holiday_groups) %></h1>
         <p class="wkhg-subtitle"><%= l(:label_wk_holiday_groups_hint) %></p>
       </div>
     </div>
-    <%= link_to({ controller: 'wkholidayadmin', action: 'group_new' }, class: 'wkhg-btn-primary', id: 'wkhg-open-new') do %>
+    <%= link_to({ controller: 'wkholidayadmin', action: 'group_new' }, class: 'wkhg-btn-primary', id: 'wkhg-open-new', data: { wkhgd_open: '1', wkhgd_mode: 'new' }) do %>
       <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
       <span><%= l(:label_wk_new_holiday_group) %></span>
     <% end %>
@@ -597,11 +600,22 @@
         <tbody id="wkhg-tbody">
           <% @groups.each_with_index do |g, idx| %>
             <% status_key = g.active? ? 'active' : 'inactive' %>
+            <% members_json = g.members.sort_by(&:id).map { |m| { id: m.id, name: m.user&.name.to_s, start_date: m.start_date&.to_s.to_s, end_date: m.end_date&.to_s.to_s } }.to_json %>
+            <% edit_data = {
+                 wkhgd_open: '1',
+                 wkhgd_mode: 'edit',
+                 id: g.id,
+                 name: g.name.to_s,
+                 code: g.code.to_s,
+                 description: g.description.to_s,
+                 active: (g.active? ? '1' : '0'),
+                 members: members_json
+               } %>
             <tr class="wkhg-row"
                 data-search="<%= "#{g.name} #{g.code}".downcase %>"
                 data-status="<%= status_key %>">
               <td class="wkhg-idx"><%= idx + 1 %></td>
-              <td><%= link_to g.name, { controller: 'wkholidayadmin', action: 'group_edit', id: g.id }, class: 'wkhg-name-link' %></td>
+              <td><%= link_to g.name, { controller: 'wkholidayadmin', action: 'group_edit', id: g.id }, class: 'wkhg-name-link', data: edit_data %></td>
               <td><%= g.code.presence || '–' %></td>
               <td><%= l(:label_wk_current_members, count: g.current_members.size) %></td>
               <td>
@@ -611,7 +625,7 @@
               </td>
               <td>
                 <div class="wkhg-actions">
-                  <%= link_to({ controller: 'wkholidayadmin', action: 'group_edit', id: g.id }, class: 'wkhg-act-edit', title: l(:button_edit), 'aria-label' => l(:button_edit)) do %>
+                  <%= link_to({ controller: 'wkholidayadmin', action: 'group_edit', id: g.id }, class: 'wkhg-act-edit', title: l(:button_edit), 'aria-label' => l(:button_edit), data: edit_data) do %>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M12 20h9"></path>
                       <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
@@ -744,73 +758,4 @@
 })();
 </script>
 
-<dialog id="wkhg-new-dialog" class="wkhg-dialog" aria-labelledby="wkhg-new-title">
-  <div class="wkhg-dialog-head">
-    <h2 id="wkhg-new-title"><%= l(:label_wk_new_holiday_group) %></h2>
-    <button type="button" class="wkhg-dialog-close" id="wkhg-close-new" aria-label="<%= l(:button_close) %>">&times;</button>
-  </div>
-  <%= form_tag({ controller: 'wkholidayadmin', action: 'group_save' }, method: :post, id: 'wkhg-new-form') do %>
-    <div class="wkhg-modal-field">
-      <label for="wkhg_group_name"><%= l(:field_name) %><span class="wkhg-req">*</span></label>
-      <%= text_field_tag 'group[name]', '', id: 'wkhg_group_name', required: true, class: 'wkhg-input wkhg-modal-name' %>
-    </div>
-    <div class="wkhg-modal-field">
-      <label for="wkhg_group_code"><%= l(:field_code) %><span class="wkhg-req">*</span></label>
-      <div class="wkhg-code-row">
-        <%= text_field_tag 'group[code]', '', id: 'wkhg_group_code', required: true, class: 'wkhg-input' %>
-        <span class="wkhg-hint"><%= l(:label_wk_holiday_group_code_hint) %></span>
-      </div>
-    </div>
-    <div class="wkhg-modal-field">
-      <label for="wkhg_group_description"><%= l(:field_description) %></label>
-      <%= text_area_tag 'group[description]', '', id: 'wkhg_group_description', rows: 3, class: 'wkhg-textarea' %>
-    </div>
-    <div class="wkhg-dialog-actions">
-      <button type="submit" class="wkhg-modal-create"><%= l(:button_create) %></button>
-      <button type="button" class="wkhg-modal-cancel" id="wkhg-cancel-new"><%= l(:button_cancel) %></button>
-    </div>
-  <% end %>
-</dialog>
-
-<script>
-(function () {
-  var openBtn = document.getElementById('wkhg-open-new');
-  var dlg = document.getElementById('wkhg-new-dialog');
-  var closeBtn = document.getElementById('wkhg-close-new');
-  var cancelBtn = document.getElementById('wkhg-cancel-new');
-  var form = document.getElementById('wkhg-new-form');
-  var nameInput = document.getElementById('wkhg_group_name');
-  if (!openBtn || !dlg) return;
-
-  function setBgDisabled(disabled) {
-    document.body.classList.toggle('wkhg-modal-open', disabled);
-    var bg = document.querySelector('.wkhg-wrap');
-    if (bg) {
-      if (disabled) { bg.setAttribute('inert', ''); } else { bg.removeAttribute('inert'); }
-    }
-  }
-  function closeDlg() {
-    if (typeof dlg.close === 'function' && dlg.open) {
-      dlg.close();
-    } else {
-      dlg.removeAttribute('open');
-      setBgDisabled(false);
-    }
-  }
-  openBtn.addEventListener('click', function (e) {
-    e.preventDefault();
-    if (form) form.reset();
-    if (dlg.parentNode !== document.body) { document.body.appendChild(dlg); }
-    setBgDisabled(true);
-    if (typeof dlg.showModal === 'function') {
-      if (!dlg.open) dlg.showModal();
-    } else {
-      dlg.setAttribute('open', 'open');
-    }
-    if (nameInput) nameInput.focus();
-  });
-  dlg.addEventListener('close', function () { setBgDisabled(false); });
-  if (closeBtn) closeBtn.addEventListener('click', closeDlg);
-  if (cancelBtn) cancelBtn.addEventListener('click', closeDlg);
-})();
-</script>
+<%= render partial: 'wkholidayadmin/group_dialog', locals: { users: @users, return_to: 'groups' } %>

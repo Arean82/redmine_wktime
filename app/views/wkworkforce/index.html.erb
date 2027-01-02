@@ -1,12 +1,27 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-
-<div class="rhr-topbar">
-  <div>
-    <h1><%= l(:label_wk_workforce_overview) %></h1>
-  </div>
-</div>
-
 <%= render partial: 'wkworkforce/tabs', locals: { :active => 'index' } %>
+
+<div class="wkwf-wrap">
+  <nav class="wkwf-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_workforce_overview) %>
+  </nav>
+  <div class="wkwf-head">
+    <div class="wkwf-head-left">
+      <div class="wkwf-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_workforce_overview) %></h1>
+        <p class="wkwf-sub"><%= @from.strftime('%Y-%m-%d') %> &ndash; <%= @to.strftime('%Y-%m-%d') %></p>
+      </div>
+    </div>
+  </div>
 
 <details class="rwf-filters-box">
   <summary><%= rhr_icon(:filter) %><%= l(:label_wk_wf_filters) %> &middot; <%= @from.strftime('%m/%d/%Y') %> &ndash; <%= @to.strftime('%m/%d/%Y') %></summary>
@@ -21,7 +36,7 @@
     </div>
     <div class="rhr-field">
       <label for="wf_period"><%= l(:label_wk_view) %></label>
-      <%= select_tag 'period', options_for_select([['day', l(:label_wk_wf_period_day)], ['week', l(:label_wk_wf_period_week)], ['month', l(:label_wk_wf_period_month)]], @period), :id => 'wf_period' %>
+      <%= select_tag 'period', options_for_select(WkworkforceController::PERIODS.map { |v| [l("label_wk_period_#{v}"), v] }, @period), :id => 'wf_period' %>
     </div>
     <div class="rhr-field">
       <label for="wf_organization"><%= l(:label_wk_organization) %></label>
@@ -62,19 +77,19 @@
   <%= link_to({ controller: 'wkworkforce', action: 'availability' }, :class => 'rwf-kpi rwf-kpi--link') do %>
     <span class="rhr-stat"><%= @kpis[:total] %></span><span class="rhr-stat-label"><%= l(:label_wk_wf_total_employees) %></span>
   <% end %>
-  <%= link_to({ controller: 'wkworkforce', action: 'availability' }, :class => 'rwf-kpi rwf-kpi--success rwf-kpi--link') do %>
+  <%= link_to({ controller: 'wkworkforce', action: 'availability', availability: 'available', from: @from, to: @to }, :class => 'rwf-kpi rwf-kpi--success rwf-kpi--link') do %>
     <span class="rhr-stat"><%= @kpis[:available] %></span><span class="rhr-stat-label"><%= l(:label_wk_wf_available_employees) %></span>
   <% end %>
-  <%= link_to({ controller: 'wkworkforce', action: 'allocations' }, :class => 'rwf-kpi rwf-kpi--link') do %>
+  <%= link_to({ controller: 'wkworkforce', action: 'allocations', from: @from, to: @to }, :class => 'rwf-kpi rwf-kpi--link') do %>
     <span class="rhr-stat"><%= @kpis[:assigned] %></span><span class="rhr-stat-label"><%= l(:label_wk_wf_assigned_projects) %></span>
   <% end %>
-  <%= link_to({ controller: 'wkworkforce', action: 'availability' }, :class => 'rwf-kpi rwf-kpi--warning rwf-kpi--link') do %>
+  <%= link_to({ controller: 'wkworkforce', action: 'availability', from: @from, to: @to }, :class => 'rwf-kpi rwf-kpi--warning rwf-kpi--link') do %>
     <span class="rhr-stat"><%= @kpis[:on_leave] %></span><span class="rhr-stat-label"><%= l(:label_wk_wf_leave_in_period) %></span>
   <% end %>
-  <%= link_to({ controller: 'wkworkforce', action: 'availability' }, :class => 'rwf-kpi rwf-kpi--link') do %>
+  <%= link_to({ controller: 'wkworkforce', action: 'availability', availability: 'overallocated', from: @from, to: @to }, :class => 'rwf-kpi rwf-kpi--link') do %>
     <span class="rhr-stat"><%= @kpis[:overallocated] %></span><span class="rhr-stat-label"><%= l(:label_wk_wf_overallocated) %></span>
   <% end %>
-  <%= link_to({ controller: 'wkworkforce', action: 'availability' }, :class => 'rwf-kpi rwf-kpi--link') do %>
+  <%= link_to({ controller: 'wkworkforce', action: 'availability', availability: 'available', from: @from, to: @to }, :class => 'rwf-kpi rwf-kpi--link') do %>
     <span class="rhr-stat"><%= @kpis[:underutilized] %></span><span class="rhr-stat-label"><%= l(:label_wk_wf_underutilized) %></span><span class="rwf-kpi-hint"><%= l(:label_wk_wf_underutilized_hint) %></span>
   <% end %>
   <%= link_to({ controller: 'wkworkforce', action: 'workload' }, :class => 'rwf-kpi rwf-kpi--info rwf-kpi--link') do %>
@@ -202,7 +217,7 @@
           <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col" class="rhr-num"><%= l(:label_wk_planner_utilization) %></th><th scope="col" class="rhr-num"><%= l(:label_wk_shortage_days) %></th></tr></thead>
           <tbody>
             <% @overbooked.each do |row| %>
-              <tr><td><%= User.where(:id => row[:user_id]).first&.name %></td><td class="rhr-num"><%= row[:utilization] %></td><td class="rhr-num"><%= row[:shortage_days] %></td></tr>
+              <tr><td><%= @overbooked_names[row[:user_id]] %></td><td class="rhr-num"><%= row[:utilization] %></td><td class="rhr-num"><%= row[:shortage_days] %></td></tr>
             <% end %>
           </tbody>
         </table>
@@ -242,4 +257,5 @@
       <p class="nodata"><%= l(:label_no_data) %></p>
     <% end %>
   </section>
+</div>
 </div>

@@ -1,24 +1,115 @@
+<% html_title l(:label_wk_holiday_recalculations) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-  <div class="rhr-topbar">
+<%= render partial: "wkholidayadmin/tabs" %>
+<%
+  counts = @recalc_counts || {}
+  pending_n = counts['pending'].to_i
+  applied_n = counts['applied'].to_i
+  dismissed_n = counts['dismissed'].to_i
+%>
+<style>
+  .wkhr-wrap { margin: 6px 0 24px; color: var(--rhr-text, #0f172a); }
+  .wkhr-head-band {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin: 6px 0 14px;
+  }
+  .wkhr-title-row { display: flex; align-items: center; gap: 12px; }
+  .wkhr-title-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 12%, var(--rhr-surface, #fff));
+    color: var(--rhr-primary, #2f4fbf); flex: 0 0 auto;
+  }
+  .wkhr-title-row h1 { margin: 0; padding: 0; border: 0; font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--rhr-text, #0f172a); }
+  .wkhr-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 720px) { .wkhr-kpis { grid-template-columns: 1fr; } }
+  .wkhr-kpi {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    border-radius: 12px; border: 1px solid var(--rhr-border, #e2e8f0);
+    background: var(--rhr-surface, #fff);
+  }
+  .wkhr-kpi-val { font-size: 20px; font-weight: 800; line-height: 1.1; color: var(--rhr-text, #0f172a); }
+  .wkhr-kpi-lbl { font-size: 12px; color: var(--rhr-text-muted, #64748b); }
+  .wkhr-kpi-icon { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .wkhr-kpi--amber .wkhr-kpi-icon { background: #fffbeb; color: #d97706; }
+  .wkhr-kpi--green .wkhr-kpi-icon { background: #f0fdf4; color: #16a34a; }
+  .wkhr-kpi--slate .wkhr-kpi-icon { background: #f1f5f9; color: #475569; }
+  .wkhr-table-card {
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #dbe4f0);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .wkhr-card-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--rhr-border, #e2e8f0);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .wkhr-card-head h2 { margin: 0; padding: 0; border: 0; font-size: 15px; font-weight: 700; color: var(--rhr-text, #0f172a); }
+  .wkhr-table-card .rhr-table thead th {
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 9%, var(--rhr-surface, #fff));
+    color: var(--rhr-text, #0f172a);
+    border-bottom: 1px solid color-mix(in srgb, var(--rhr-primary, #2f4fbf) 18%, var(--rhr-border, #cbd5e1));
+  }
+  .wkhr-empty { padding: 32px 20px; text-align: center; color: var(--rhr-text-muted, #64748b); }
+</style>
+
+<div class="wkhr-wrap">
+  <div class="wkhr-head-band">
     <div>
-      <h1><%= l(:label_wk_holiday_recalculations) %></h1>
-      <div class="rhr-muted rhr-small"><%= l(:label_wk_holiday_recalculations_hint) %></div>
+      <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> / <%= l(:label_wk_holiday_recalculations) %>
+      </nav>
+      <div class="wkhr-title-row">
+        <span class="wkhr-title-icon"><%= wk_icon(:refresh, 22) %></span>
+        <div>
+          <h1><%= l(:label_wk_holiday_recalculations) %></h1>
+          <div class="rhr-muted rhr-small"><%= l(:label_wk_holiday_recalculations_hint) %></div>
+        </div>
+      </div>
     </div>
   </div>
-  <%= render partial: "wkholidayadmin/tabs" %>
-  <section class="rhr-card">
+
+  <div class="wkhr-kpis">
+    <div class="wkhr-kpi wkhr-kpi--amber">
+      <span class="wkhr-kpi-icon"><%= wk_icon(:clock, 18) %></span>
+      <div><div class="wkhr-kpi-val"><%= pending_n %></div><div class="wkhr-kpi-lbl">Pending</div></div>
+    </div>
+    <div class="wkhr-kpi wkhr-kpi--green">
+      <span class="wkhr-kpi-icon"><%= wk_icon(:check, 18) %></span>
+      <div><div class="wkhr-kpi-val"><%= applied_n %></div><div class="wkhr-kpi-lbl">Applied</div></div>
+    </div>
+    <div class="wkhr-kpi wkhr-kpi--slate">
+      <span class="wkhr-kpi-icon"><%= wk_icon(:close, 18) %></span>
+      <div><div class="wkhr-kpi-val"><%= dismissed_n %></div><div class="wkhr-kpi-lbl">Dismissed</div></div>
+    </div>
+  </div>
+
+  <%= form_tag({ controller: 'wkholidayadmin', action: 'recalculations' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+    <div class="rhr-field"><label for="hrc-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'hrc-q', :placeholder => 'Employee name...' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkholidayadmin', action: 'recalculations' }, :class => 'rhr-btn' %>
+  <% end %>
+
+  <section class="wkhr-table-card">
+    <div class="wkhr-card-head">
+      <h2>Pending recalculations (<%= @pending.size %>)</h2>
+    </div>
     <% if @pending.any? %>
       <div class="rhr-table-wrap">
         <table class="rhr-table">
           <thead><tr>
             <th scope="col"><%= l(:label_user) %></th>
-            <th scope="col"><%= l(:field_date) %></th>
-            <th scope="col" class="actions"></th>
+            <th scope="col" style="width:160px;"><%= l(:field_date) %></th>
+            <th scope="col" class="actions" style="width:190px;"><%= l(:label_wk_actions) %></th>
           </tr></thead>
           <tbody>
             <% @pending.each do |r| %>
               <tr>
-                <td><%= r.user&.name %></td>
+                <td><strong><%= r.user&.name.presence || '—' %></strong></td>
                 <td><%= r.holiday_date %></td>
                 <td class="actions">
                   <%= form_tag({ controller: 'wkholidayadmin', action: 'recalculation_decide', id: r.id }, method: :post, style: 'display:inline;') do %>
@@ -32,23 +123,35 @@
         </table>
       </div>
     <% else %>
-      <p class="nodata"><%= l(:label_wk_no_recalculations) %></p>
+      <div class="wkhr-empty"><%= l(:label_wk_no_recalculations) %></div>
     <% end %>
   </section>
-  <section class="rhr-card">
-    <h2 class="rhr-card-title"><%= l(:label_wk_recent_decisions) %></h2>
+
+  <section class="wkhr-table-card">
+    <div class="wkhr-card-head">
+      <h2><%= l(:label_wk_recent_decisions) %> (<%= @decided.size %>)</h2>
+    </div>
     <% if @decided.any? %>
       <div class="rhr-table-wrap">
         <table class="rhr-table">
-          <thead><tr><th scope="col"><%= l(:label_user) %></th><th scope="col"><%= l(:field_date) %></th><th scope="col"><%= l(:field_status) %></th></tr></thead>
+          <thead><tr>
+            <th scope="col"><%= l(:label_user) %></th>
+            <th scope="col" style="width:160px;"><%= l(:field_date) %></th>
+            <th scope="col" style="width:140px;"><%= l(:field_status) %></th>
+          </tr></thead>
           <tbody>
             <% @decided.each do |r| %>
-              <tr><td><%= r.user&.name %></td><td><%= r.holiday_date %></td><td><%= r.status %></td></tr>
+              <tr>
+                <td><strong><%= r.user&.name.presence || '—' %></strong></td>
+                <td><%= r.holiday_date %></td>
+                <td><span class="rhr-pill rhr-pill--<%= r.status == 'applied' ? 'success' : 'neutral' %>"><%= r.status.to_s.capitalize %></span></td>
+              </tr>
             <% end %>
           </tbody>
         </table>
       </div>
     <% else %>
-      <p class="nodata"><%= l(:label_no_data) %></p>
+      <div class="wkhr-empty"><%= l(:label_no_data) %></div>
     <% end %>
   </section>
+</div>

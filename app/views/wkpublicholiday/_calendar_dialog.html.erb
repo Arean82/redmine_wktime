@@ -1,0 +1,425 @@
+<%
+  cal_return_to = local_assigns[:return_to] || 'calendars'
+  cal_locations = local_assigns[:locations] || @locations || []
+  create_url = url_for(:controller => 'wkpublicholiday', :action => 'calendar_save')
+  new_title = l(:label_wk_new_holiday_calendar)
+  edit_title = l(:label_wk_edit)
+  default_year = Date.current.year
+%>
+<style>
+  dialog.wkhcd-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(760px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  }
+  dialog.wkhcd-dlg *, dialog.wkhcd-dlg *::before, dialog.wkhcd-dlg *::after { box-sizing: border-box; }
+  dialog.wkhcd-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkhcd-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkhcd-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+
+  .wkhcd-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+    flex: 0 0 auto;
+  }
+  .wkhcd-head h2 {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 17.5px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-on-primary, #fff) !important;
+    line-height: 1.2 !important;
+  }
+  .wkhcd-close {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--rhr-on-primary, #fff);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .wkhcd-close:hover { background: rgba(255, 255, 255, 0.16); }
+
+  .wkhcd-body {
+    display: block;
+    padding: 18px 20px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    scrollbar-gutter: stable;
+  }
+  .wkhcd-section {
+    flex: 0 0 auto;
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 0 0 14px;
+  }
+  .wkhcd-section:last-child { margin-bottom: 0; }
+  .wkhcd-sec-title {
+    margin: 0 !important;
+    padding: 8px 14px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--rhr-border, #e5e9f0) !important;
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 8%, var(--rhr-surface, #fff));
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  .wkhcd-sec-body { padding: 12px 14px; }
+  .wkhcd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+  }
+  .wkhcd-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 620px) {
+    .wkhcd-grid, .wkhcd-grid--3 { grid-template-columns: 1fr; }
+  }
+  .wkhcd-span-2 { grid-column: span 2; }
+  .wkhcd-span-3 { grid-column: span 3; }
+  @media (max-width: 620px) { .wkhcd-span-2, .wkhcd-span-3 { grid-column: auto; } }
+  .wkhcd-f {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .wkhcd-f label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+  }
+  .wkhcd-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkhcd-f input[type="text"],
+  .wkhcd-f input[type="number"],
+  .wkhcd-f input[type="date"],
+  .wkhcd-f select,
+  .wkhcd-f textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+  }
+  .wkhcd-f input[type="text"],
+  .wkhcd-f input[type="number"],
+  .wkhcd-f input[type="date"] {
+    height: 36px !important;
+    padding: 0 10px !important;
+  }
+  .wkhcd-f select[multiple] {
+    min-height: 70px;
+    padding: 5px 7px !important;
+  }
+  .wkhcd-f textarea {
+    min-height: 64px;
+    padding: 7px 10px !important;
+    resize: vertical;
+  }
+  .wkhcd-f input:focus,
+  .wkhcd-f select:focus,
+  .wkhcd-f textarea:focus {
+    outline: none !important;
+    border-color: var(--rhr-focus, #2f4fbf) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent) !important;
+  }
+  .wkhcd-days {
+    display: flex;
+    align-items: center;
+    gap: 14px 18px;
+    flex-wrap: wrap;
+  }
+  .wkhcd-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--rhr-text, #1b2230);
+    cursor: pointer;
+    margin: 0 !important;
+  }
+  .wkhcd-check input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--rhr-primary, #2f4fbf);
+  }
+  .wkhcd-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 13px 20px;
+    border-top: 1px solid var(--rhr-border, #e5e9f0);
+    background: var(--rhr-surface-2, #f8fafc);
+    flex: 0 0 auto;
+  }
+  .wkhcd-foot .rhr-btn {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+</style>
+
+<dialog id="wkhcd-dialog" class="wkhcd-dlg" aria-labelledby="wkhcd-title"
+        data-create-url="<%= create_url %>"
+        data-new-title="<%= new_title %>"
+        data-edit-title="<%= edit_title %>"
+        data-default-year="<%= default_year %>"
+        data-create-label="<%= l(:label_wk_create) %>"
+        data-save-label="<%= l(:button_save) %>">
+  <%= form_tag(create_url, :method => :post, :id => 'wkhcd-form') do %>
+    <input type="hidden" name="_method" id="wkhcd-method" value="post" />
+    <%= hidden_field_tag 'return_to', cal_return_to %>
+    <%= hidden_field_tag 'calendar[working_days_submitted]', '1' %>
+
+    <div class="wkhcd-head">
+      <h2 id="wkhcd-title"><%= new_title %></h2>
+      <button type="button" class="wkhcd-close" data-wkhcd-close aria-label="<%= l(:button_close) %>">&times;</button>
+    </div>
+
+    <div class="wkhcd-body">
+      <section class="wkhcd-section">
+        <h3 class="wkhcd-sec-title"><%= l(:label_wk_holiday_calendar) %></h3>
+        <div class="wkhcd-sec-body">
+          <div class="wkhcd-grid wkhcd-grid--3">
+            <div class="wkhcd-f wkhcd-span-2">
+              <label for="wkhcd-name"><%= l(:field_wk_calendar_name) %><span class="wkhcd-req">*</span></label>
+              <%= text_field_tag 'calendar[name]', nil, :id => 'wkhcd-name', :required => true, :maxlength => 100 %>
+            </div>
+            <div class="wkhcd-f">
+              <label for="wkhcd-code"><%= l(:label_wk_code) %><span class="wkhcd-req">*</span></label>
+              <%= text_field_tag 'calendar[code]', nil, :id => 'wkhcd-code', :required => true, :maxlength => 30 %>
+            </div>
+            <div class="wkhcd-f">
+              <label for="wkhcd-country"><%= l(:label_wk_country_code_field) %></label>
+              <%= text_field_tag 'calendar[country_code]', nil, :id => 'wkhcd-country', :maxlength => 2 %>
+            </div>
+            <div class="wkhcd-f">
+              <label for="wkhcd-region"><%= l(:label_wk_region_code_field) %></label>
+              <%= text_field_tag 'calendar[region_code]', nil, :id => 'wkhcd-region', :maxlength => 10 %>
+            </div>
+            <div class="wkhcd-f">
+              <label for="wkhcd-year"><%= l(:label_year) %></label>
+              <%= number_field_tag 'calendar[year]', default_year, :id => 'wkhcd-year', :min => 1900, :max => 2200 %>
+            </div>
+            <div class="wkhcd-f">
+              <label for="wkhcd-locs"><%= l(:label_wk_location) %></label>
+              <%= select_tag 'calendar[location_ids][]', options_for_select(cal_locations.map { |loc| [loc.name, loc.id] }), :id => 'wkhcd-locs', :multiple => true, :size => 3 %>
+            </div>
+            <div class="wkhcd-f wkhcd-span-2">
+              <label for="wkhcd-desc"><%= l(:label_wk_description) %></label>
+              <%= text_area_tag 'calendar[description]', nil, :id => 'wkhcd-desc', :rows => 2, :placeholder => 'Enter a description...' %>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wkhcd-section">
+        <h3 class="wkhcd-sec-title"><%= l(:label_wk_working_days) %></h3>
+        <div class="wkhcd-sec-body">
+          <div class="wkhcd-days" role="group" aria-label="<%= l(:label_wk_working_days) %>">
+            <% WkHolidayCalendar.day_names.each_with_index do |day, index| %>
+              <label class="wkhcd-check" for="wkhcd-wd-<%= index %>">
+                <%= check_box_tag 'calendar[working_day_list][]', index, index < 5, :id => "wkhcd-wd-#{index}", :data => { :wkhcd_day => index } %>
+                <span><%= day %></span>
+              </label>
+            <% end %>
+          </div>
+        </div>
+      </section>
+
+      <section class="wkhcd-section">
+        <h3 class="wkhcd-sec-title"><%= l(:label_wk_optional_holidays) %></h3>
+        <div class="wkhcd-sec-body">
+          <div class="wkhcd-grid wkhcd-grid--3">
+            <div class="wkhcd-f">
+              <label for="wkhcd-quota"><%= l(:label_wk_optional_holidays_per_year) %></label>
+              <%= number_field_tag 'calendar[optional_holidays_per_year]', nil, :id => 'wkhcd-quota', :min => 0 %>
+            </div>
+            <div class="wkhcd-f">
+              <label for="wkhcd-deadline-days"><%= l(:label_wk_selection_deadline) %></label>
+              <%= number_field_tag 'calendar[selection_deadline_days]', nil, :id => 'wkhcd-deadline-days', :min => 0 %>
+            </div>
+            <div class="wkhcd-f">
+              <label for="wkhcd-deadline-date"><%= l(:label_wk_selection_deadline) %> (<%= l(:label_date) %>)</label>
+              <%= date_field_tag 'calendar[selection_deadline]', nil, :id => 'wkhcd-deadline-date' %>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wkhcd-section">
+        <h3 class="wkhcd-sec-title"><%= l(:label_wk_managed_by) %></h3>
+        <div class="wkhcd-sec-body">
+          <div class="wkhcd-grid">
+            <div class="wkhcd-f">
+              <label for="wkhcd-owner"><%= l(:label_wk_managed_by) %></label>
+              <%= text_field_tag 'calendar[managed_by]', nil, :id => 'wkhcd-owner' %>
+            </div>
+            <div class="wkhcd-f" style="justify-content:flex-end;padding-bottom:8px;">
+              <label class="wkhcd-check" for="wkhcd-active">
+                <%= check_box_tag 'calendar[active]', '1', true, :id => 'wkhcd-active' %>
+                <span><%= l(:label_wk_leave_type_status_active) %></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="wkhcd-foot">
+      <button type="button" class="rhr-btn rhr-btn--ghost" data-wkhcd-close><%= l(:button_cancel) %></button>
+      <button type="submit" class="rhr-btn rhr-btn--primary" id="wkhcd-submit">
+        <span aria-hidden="true">&#10003;</span>
+        <span id="wkhcd-submit-label"><%= l(:label_wk_create) %></span>
+      </button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+(function() {
+  var dlg = document.getElementById('wkhcd-dialog');
+  if (!dlg) return;
+  var form = document.getElementById('wkhcd-form');
+  var methodEl = document.getElementById('wkhcd-method');
+  var titleEl = document.getElementById('wkhcd-title');
+  var submitLbl = document.getElementById('wkhcd-submit-label');
+  var nameEl = document.getElementById('wkhcd-name');
+  var codeEl = document.getElementById('wkhcd-code');
+  var countryEl = document.getElementById('wkhcd-country');
+  var regionEl = document.getElementById('wkhcd-region');
+  var yearEl = document.getElementById('wkhcd-year');
+  var locsEl = document.getElementById('wkhcd-locs');
+  var descEl = document.getElementById('wkhcd-desc');
+  var quotaEl = document.getElementById('wkhcd-quota');
+  var ddlDaysEl = document.getElementById('wkhcd-deadline-days');
+  var ddlDateEl = document.getElementById('wkhcd-deadline-date');
+  var ownerEl = document.getElementById('wkhcd-owner');
+  var activeEl = document.getElementById('wkhcd-active');
+  var dayBoxes = Array.prototype.slice.call(dlg.querySelectorAll('[data-wkhcd-day]'));
+
+  var createUrl = dlg.getAttribute('data-create-url');
+  var newTitle = dlg.getAttribute('data-new-title');
+  var editTitle = dlg.getAttribute('data-edit-title');
+  var defaultYear = dlg.getAttribute('data-default-year');
+  var createLabel = dlg.getAttribute('data-create-label');
+  var saveLabel = dlg.getAttribute('data-save-label');
+
+  function setMultiValues(sel, csv) {
+    if (!sel) return;
+    var vals = (csv || '').split(',').map(function(v) { return v.trim(); }).filter(Boolean);
+    Array.prototype.forEach.call(sel.options, function(opt) {
+      opt.selected = vals.indexOf(opt.value) !== -1;
+    });
+  }
+
+  function openDlg(trigger) {
+    var mode = trigger.getAttribute('data-wkhcd-mode') || 'new';
+    if (mode === 'edit') {
+      form.setAttribute('action', trigger.getAttribute('data-action') || createUrl);
+      if (methodEl) methodEl.value = 'patch';
+      var calName = trigger.getAttribute('data-name') || '';
+      if (titleEl) titleEl.textContent = calName ? (editTitle + ': ' + calName) : editTitle;
+      if (submitLbl) submitLbl.textContent = saveLabel;
+      if (nameEl) nameEl.value = calName;
+      if (codeEl) codeEl.value = trigger.getAttribute('data-code') || '';
+      if (countryEl) countryEl.value = trigger.getAttribute('data-country') || '';
+      if (regionEl) regionEl.value = trigger.getAttribute('data-region') || '';
+      if (yearEl) yearEl.value = trigger.getAttribute('data-year') || defaultYear;
+      setMultiValues(locsEl, trigger.getAttribute('data-location-ids') || '');
+      if (descEl) descEl.value = trigger.getAttribute('data-description') || '';
+      var wd = (trigger.getAttribute('data-working-days') || '').split(',').map(function(v) { return v.trim(); }).filter(Boolean);
+      dayBoxes.forEach(function(cb) {
+        cb.checked = wd.indexOf(cb.getAttribute('data-wkhcd-day')) !== -1;
+      });
+      if (quotaEl) quotaEl.value = trigger.getAttribute('data-quota') || '';
+      if (ddlDaysEl) ddlDaysEl.value = trigger.getAttribute('data-deadline-days') || '';
+      if (ddlDateEl) ddlDateEl.value = trigger.getAttribute('data-deadline-date') || '';
+      if (ownerEl) ownerEl.value = trigger.getAttribute('data-managed-by') || '';
+      if (activeEl) activeEl.checked = trigger.getAttribute('data-active') === '1';
+    } else {
+      form.setAttribute('action', createUrl);
+      if (methodEl) methodEl.value = 'post';
+      if (titleEl) titleEl.textContent = newTitle;
+      if (submitLbl) submitLbl.textContent = createLabel;
+      if (nameEl) nameEl.value = '';
+      if (codeEl) codeEl.value = '';
+      if (countryEl) countryEl.value = '';
+      if (regionEl) regionEl.value = '';
+      if (yearEl) yearEl.value = defaultYear;
+      setMultiValues(locsEl, '');
+      if (descEl) descEl.value = '';
+      dayBoxes.forEach(function(cb) {
+        var idx = parseInt(cb.getAttribute('data-wkhcd-day'), 10);
+        cb.checked = idx >= 0 && idx < 5;
+      });
+      if (quotaEl) quotaEl.value = '';
+      if (ddlDaysEl) ddlDaysEl.value = '';
+      if (ddlDateEl) ddlDateEl.value = '';
+      if (ownerEl) ownerEl.value = '';
+      if (activeEl) activeEl.checked = true;
+    }
+    if (typeof dlg.showModal === 'function') {
+      dlg.showModal();
+    } else {
+      dlg.setAttribute('open', 'open');
+    }
+  }
+
+  function closeDlg() {
+    if (typeof dlg.close === 'function') {
+      dlg.close();
+    } else {
+      dlg.removeAttribute('open');
+    }
+  }
+
+  document.querySelectorAll('[data-wkhcd-open]').forEach(function(el) {
+    el.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      openDlg(el);
+    });
+  });
+  document.querySelectorAll('[data-wkhcd-close]').forEach(function(btn) {
+    btn.addEventListener('click', closeDlg);
+  });
+  dlg.addEventListener('click', function(ev) {
+    if (ev.target === dlg) closeDlg();
+  });
+})();
+</script>

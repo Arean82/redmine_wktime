@@ -33,19 +33,15 @@ module WktimeHrNav
     { :label => 'My profile', :path => '/wkuser/profile', :icon => 'user' },
     { :label => 'Directory', :path => '/wkuser/directory', :icon => 'people' },
     { :label => 'Organization', :path => '/wkuser/organization', :icon => 'org' },
-    { :label => 'My leave', :path => '/wkleaverequest/my_leave', :icon => 'umbrella' },
-    { :label => 'Leave calendar', :path => '/wkleaverequest/calendar', :icon => 'calendar' },
+    { :label => 'Leave', :path => '/wkleaverequest/my_leave', :icon => 'umbrella' },
     { :label => 'My tasks', :path => '/wkuser/onboarding', :icon => 'check-square' },
-    { :label => 'My attendance', :path => '/wkmyattendance', :icon => 'clock' },
-    { :label => 'Attendance requests', :path => '/wkattendance/requests', :icon => 'clipboard' },
-    { :label => 'Approvals', :path => '/wkleaverequest/approvals', :icon => 'check' },
+    { :label => 'Attendance', :path => '/wkmyattendance', :icon => 'clock' },
     { :label => 'Checklists', :path => '/wkonboarding/checklists', :icon => 'list' },
     { :label => 'My payslips', :path => '/wkmypayslip', :icon => 'banknote' },
     { :label => 'Holidays', :path => '/wkpublicholiday', :icon => 'calendar-star' },
     { :label => 'Project & Workforce', :path => '/wkworkforce', :icon => 'briefcase' },
     { :label => 'Announcements', :path => '/wkannouncement', :icon => 'bell' },
     { :label => 'Documents', :path => '/wkhrdocument', :icon => 'file' },
-    { :label => 'Team attendance', :path => '/wkattendanceadmin/team', :icon => 'user-clock' },
     { :label => 'Internal jobs', :path => '/wkrecruitment/jobs', :icon => 'briefcase' },
     { :label => 'Performance', :path => '/wkperformance', :icon => 'target' },
     { :label => 'Recruitment', :path => '/wkrecruitment', :icon => 'briefcase' },
@@ -128,13 +124,13 @@ module WktimeHrNav
   end
 
   def self.top_layout?
-    (::Setting.plugin_redmine_wktime || {})['wktime_navigation_layout'].to_s == 'top'
+    (::Setting.plugin_erpmine || {})['wktime_navigation_layout'].to_s == 'top'
   end
 
   # The attendance clock of the whole site: the ERPmine header clock (legacy),
   # the HR floating dock (modern) or both.
   def self.attendance_clock_style
-    ((::Setting.plugin_redmine_wktime || {})['wktime_attendance_clock'] || 'legacy').to_s
+    ((::Setting.plugin_erpmine || {})['wktime_attendance_clock'] || 'legacy').to_s
   end
 
   def self.legacy_clock?
@@ -146,11 +142,11 @@ module WktimeHrNav
   end
 
   def self.floating_timer_enabled?
-    ((::Setting.plugin_redmine_wktime || {})['wktime_show_floating_timer'].to_s != '0')
+    ((::Setting.plugin_erpmine || {})['wktime_show_floating_timer'].to_s != '0')
   end
 
   def self.item_allowed?(item, helper)
-    return false if item[:expense] && (::Setting.plugin_redmine_wktime || {})['wktime_enable_expense_module'].to_s != '1'
+    return false if item[:expense] && (::Setting.plugin_erpmine || {})['wktime_enable_expense_module'].to_s != '1'
     case item[:gate]
     when :attendance then helper.showAttendance
     when :shift_scheduling then helper.showShiftScheduling

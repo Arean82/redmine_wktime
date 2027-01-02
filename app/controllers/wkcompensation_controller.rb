@@ -3,9 +3,9 @@ class WkcompensationController < WkbaseController
   include WktimeHelper
 
   before_action :require_login
-  before_action :check_comp_perm
+  before_action :check_comp_perm, :except => [:employee_revisions]
   before_action :check_comp_admin_perm, :only => [:component_save, :component_destroy, :load_example_components, :structure_save,
-                                                  :structure_destroy, :revision_save, :revision_apply]
+                                                  :structure_destroy, :revision_save, :revision_decide, :revision_apply, :rule_packs]
 
   def index
     @component_count = WkCompensationComponent.count
@@ -18,6 +18,22 @@ class WkcompensationController < WkbaseController
     @components = @components.select { |c| c.country_code == @country } if @country.present?
     @structures = WkCompensationStructure.order(:name).to_a
     @users = User.active.order(:firstname, :lastname).to_a
+    @q = params[:q].to_s.strip
+    if @q.present?
+      needle = @q.downcase
+      @matched_users = @users.select do |u|
+        u.name.to_s.downcase.include?(needle) ||
+          u.mail.to_s.downcase.include?(needle) ||
+          u.login.to_s.downcase.include?(needle) ||
+          u.id.to_s == @q
+      end
+      revs = WkCompensationRevision.where(:employee_id => @matched_users.map(&:id)).includes(:structure).recent.to_a
+      @current = {}
+      revs.each { |r| @current[r.employee_id] ||= r }
+    else
+      @matched_users = []
+      @current = {}
+    end
   end
 
   def components
@@ -69,11 +85,13 @@ class WkcompensationController < WkbaseController
       return
     end
     attrs = params[:component] || {}
-    component.code = attrs[:code]
+    if component.new_record?
+      component.code = attrs[:code]
+      component.kind = attrs[:kind].presence || 'earning'
+      component.calculation = attrs[:calculation].presence || 'fixed'
+      component.default_amount = attrs[:default_amount].presence
+    end
     component.name = attrs[:name]
-    component.kind = attrs[:kind].presence || 'earning'
-    component.calculation = attrs[:calculation].presence || 'fixed'
-    component.default_amount = attrs[:default_amount].presence
     component.percent = attrs[:percent].presence
     component.percent_of = attrs[:percent_of]
     component.formula = attrs[:formula]
@@ -93,7 +111,12 @@ class WkcompensationController < WkbaseController
     component.recurring = attrs[:recurring].to_s == '1'
     if component.save
       flash[:notice] = l(:notice_successful_update)
-      redirect_to action: 'components'
+      ret = params[:return_to].to_s
+      if ret.present? && ret.start_with?('/') && !ret.start_with?('//')
+        redirect_to ret
+      else
+        redirect_to action: 'components'
+      end
     else
       flash[:error] = component.errors.full_messages.join('<br>')
       @component = component
@@ -115,7 +138,12 @@ class WkcompensationController < WkbaseController
   end
 
   def structures
-    @structures = WkCompensationStructure.order(:name).to_a
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
+    scope = WkCompensationStructure.order(:name)
+    scope = scope.where(:status => @status_filter) if @status_filter.present?
+    @structures = scope.to_a
+    @structures = @structures.select { |s| s.name.to_s.downcase.include?(@q.downcase) } if @q.present?
   end
 
   def structure_edit
@@ -137,7 +165,7 @@ class WkcompensationController < WkbaseController
     attrs = params[:structure] || {}
     structure.code = attrs[:code]
     structure.name = attrs[:name]
-    structure.currency = attrs[:currency].presence || 'EUR'
+    structure.currency = attrs[:currency].presence || WkExCurrencyRate.default_currency_iso
     structure.country_code = attrs[:country_code].presence
     structure.status = attrs[:status].presence || 'active'
     structure.description = attrs[:description]
@@ -165,7 +193,19 @@ class WkcompensationController < WkbaseController
       redirect_to action: 'employee_revisions', employee_id: params[:employee_id]
       return
     end
-    @users = User.active.order(:firstname, :lastname).to_a
+    @q = params[:q].to_s.strip
+    @all_users = User.active.order(:firstname, :lastname).to_a
+    if @q.present?
+      needle = @q.downcase
+      @users = @all_users.select do |u|
+        u.name.to_s.downcase.include?(needle) ||
+          u.mail.to_s.downcase.include?(needle) ||
+          u.login.to_s.downcase.include?(needle) ||
+          u.id.to_s == @q
+      end
+    else
+      @users = @all_users
+    end
     @revisions = WkCompensationRevision.includes(:structure).recent.limit(200).to_a
     @current = {}
     @revisions.each { |r| @current[r.employee_id] ||= r }
@@ -174,6 +214,10 @@ class WkcompensationController < WkbaseController
   def employee_revisions
     @user = User.find_by(:id => params[:employee_id])
     if @user.nil?
+      render_403
+      return
+    end
+    unless validateERPPermission('A_EMP') || @user.id == User.current.id
       render_403
       return
     end
@@ -195,7 +239,7 @@ class WkcompensationController < WkbaseController
     revision.effective_from = attrs[:effective_from].presence
     revision.pay_basis = attrs[:pay_basis].presence || 'monthly'
     revision.base_amount = attrs[:base_amount].presence
-    revision.currency = attrs[:currency].presence || 'EUR'
+    revision.currency = attrs[:currency].presence || WkExCurrencyRate.default_currency_iso
     revision.hours_per_period = attrs[:hours_per_period].presence
     revision.structure_id = attrs[:structure_id].presence
     revision.payroll_group_id = attrs[:group_id].presence
@@ -208,7 +252,12 @@ class WkcompensationController < WkbaseController
     else
       flash[:error] = revision.errors.full_messages.join('<br>')
     end
-    redirect_to action: 'employee_revisions', employee_id: user.id
+    ret = params[:return_to].to_s
+    if ret.present? && ret.start_with?('/') && !ret.start_with?('//')
+      redirect_to ret
+    else
+      redirect_to action: 'employee_revisions', employee_id: user.id
+    end
   end
 
   def revisions
@@ -216,6 +265,15 @@ class WkcompensationController < WkbaseController
     scope = WkCompensationRevision.includes(:employee, :structure).recent
     scope = scope.where(:status => @status) if @status.present?
     @revisions = scope.limit(200).to_a
+  end
+
+  def rule_packs
+    @q = params[:q].to_s.strip
+    @packs = WkPayrollRulePack.includes(:payroll_group, :lines).ordered.to_a
+    @packs = @packs.select { |p| p.name.to_s.downcase.include?(@q.downcase) } if @q.present?
+    @groups = WkPayrollGroup.order(:name).to_a
+    @countries = WkPayslipCountry.order(:country).to_a
+    @components = WkCompensationComponent.ordered.to_a
   end
 
   # Writes an approved revision into the salary table (basic pay component) and
@@ -295,7 +353,7 @@ class WkcompensationController < WkbaseController
   end
 
   def check_comp_perm
-    render_403 unless validateERPPermission('A_EMP') || validateERPPermission('A_ATTEND') || validateERPPermission('M_BILL')
+    render_403 unless validateERPPermission('A_EMP')
   end
 
   def check_comp_admin_perm

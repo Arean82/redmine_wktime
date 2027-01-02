@@ -44,7 +44,7 @@ class CreateWkAccounting < ActiveRecord::Migration[4.2]
 	# create default ledgers
     ledger = WkLedger.new :name => 'Profit & Loss A/c',
                     :opening_balance => 0,
-					:currency => "€",
+					:currency => (Setting.plugin_erpmine['wktime_currency'].presence || '$'),
                     :ledger_type => 'SY',
                     :owner => 's'
     ledger.save

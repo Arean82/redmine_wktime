@@ -130,7 +130,7 @@ class WkPayrollCalculator
     group = assignment.present? && assignment.payroll_group_id.present? ? WkPayrollGroup.find_by(:id => assignment.payroll_group_id) : nil
     return group.currency if group.respond_to?(:currency) && group.currency.present?
     pack = WkPayrollRulePack.for_group_on(assignment&.payroll_group_id, Date.current)
-    pack.present? && pack.currency.present? ? pack.currency : 'EUR'
+    pack.present? && pack.currency.present? ? pack.currency : WkExCurrencyRate.default_currency_iso
   end
 
   # Components to pay: the rule pack lines of the payroll group, else the lines

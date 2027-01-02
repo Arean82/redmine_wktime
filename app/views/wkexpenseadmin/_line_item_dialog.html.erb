@@ -13,7 +13,7 @@
         <div class="wkte-field"><label for="dlg_line_cat"><%= l(:label_wk_expense_categories) %></label>
           <%= select_tag 'line[category_id]', options_for_select(@categories.map { |c| [c.name, c.id] }), :include_blank => true, :id => 'dlg_line_cat' %></div>
         <div class="wkte-field"><label for="dlg_line_amount"><%= l(:field_wk_amount) %> *</label><%= number_field_tag 'line[amount]', nil, :step => '0.01', :min => '0.01', :required => true, :id => 'dlg_line_amount' %></div>
-        <div class="wkte-field"><label for="dlg_line_currency"><%= l(:field_currency) %></label><%= text_field_tag 'line[currency]', nil, :id => 'dlg_line_currency', :placeholder => 'EUR' %></div>
+        <div class="wkte-field"><label for="dlg_line_currency"><%= l(:field_currency) %></label><%= select_tag 'line[currency]', options_for_select(WkExCurrencyRate.configured_iso_codes, WkExCurrencyRate.default_currency_iso), :id => 'dlg_line_currency' %></div>
         <div class="wkte-field"><label for="dlg_line_merchant"><%= l(:label_wk_merchant) %></label><%= text_field_tag 'line[merchant]', nil, :id => 'dlg_line_merchant' %></div>
         <div class="wkte-field"><label for="dlg_line_receipt_no"><%= l(:label_wk_receipt_no) %></label><%= text_field_tag 'line[receipt_no]', nil, :id => 'dlg_line_receipt_no' %></div>
         <div class="wkte-field"><label for="dlg_line_project"><%= l(:label_wk_project) %></label>

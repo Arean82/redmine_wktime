@@ -1,13 +1,119 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<div class="rhr-topbar">
-  <div><h2><%= @document.title %></h2><div class="rhr-muted rhr-small"><%= @document.user&.name %></div></div>
-  <div class="rhr-actions"><%= wk_btn(l(:button_cancel), { controller: 'wkhrdocument', action: 'index' }, icon: :close, variant: 'ghost') %></div>
-</div>
-<%= form_tag({ controller: 'wkhrdocument', action: 'save', id: @document.id }, :method => :post, :multipart => true) do %>
-  <%= render partial: 'form' %>
-  <div class="rhr-actions">
-    <%= button_tag(:class => 'wk-btn rhr-btn--primary', :name => nil) do %><%= wk_icon(:check) %><span><%= l(:button_save) %></span><% end %>
-    <%= wk_btn(l(:button_cancel), { controller: 'wkhrdocument', action: 'index' }, icon: :close, variant: 'ghost') %>
+<style>
+  .wkdoc-page-shell {
+    max-width: 960px;
+    margin: 14px auto 32px;
+    background: #fff;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+    border: 1px solid #cbd5e1;
+  }
+  .wkdoc-page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 22px;
+    background: #1d4ed8;
+    color: #fff;
+  }
+  .wkdoc-page-head-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .wkdoc-page-head a.wkdoc-page-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    color: #fff !important;
+    text-decoration: none;
+    font-size: 22px;
+    line-height: 1;
+  }
+  .wkdoc-page-head a.wkdoc-page-close:hover { background: rgba(255, 255, 255, 0.18); }
+  .wkdoc-page-body { padding: 18px 22px 20px; }
+  .wkdoc-page-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 16px;
+  }
+  a.wkdoc-pbtn-cancel {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a !important;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  a.wkdoc-pbtn-cancel:hover { background: #f8fafc; }
+  button.wkdoc-pbtn-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 22px;
+    border-radius: 8px;
+    border: 1px solid #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.wkdoc-pbtn-save:hover {
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+    border-color: #1e40af !important;
+  }
+</style>
+<% cancel_url = @return_to.presence || { controller: 'wkhrdocument', action: 'index' } %>
+<nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+  <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= link_to l(:label_wk_documents), cancel_url %> / <%= @document.title %>
+</nav>
+<div class="wkdoc-page-shell">
+  <div class="wkdoc-page-head">
+    <div class="wkdoc-page-head-title">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+      <span><%= @document.title %></span>
+    </div>
+    <%= link_to('&times;'.html_safe, cancel_url, :class => 'wkdoc-page-close', :'aria-label' => l(:button_cancel)) %>
   </div>
-<% end %>
+  <div class="wkdoc-page-body">
+    <%= form_tag({ controller: 'wkhrdocument', action: 'save', id: @document.id }, :method => :post, :multipart => true) do %>
+      <% if @lock_user %>
+        <%= hidden_field_tag 'lock_user', '1' %>
+      <% end %>
+      <% if @return_to.present? %>
+        <%= hidden_field_tag 'return_to', @return_to %>
+      <% end %>
+      <%= render partial: 'form', locals: { embedded: @lock_user } %>
+      <div class="wkdoc-page-foot">
+        <%= link_to(cancel_url, :class => 'wkdoc-pbtn-cancel') do %>
+          <span aria-hidden="true">&times;</span><span><%= l(:button_cancel) %></span>
+        <% end %>
+        <%= button_tag(:type => 'submit', :class => 'wkdoc-pbtn-save', :name => nil) do %>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span><%= l(:button_save) %></span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

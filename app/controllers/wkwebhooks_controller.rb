@@ -7,7 +7,15 @@ class WkwebhooksController < WkbaseController
 
   def index
     return render_403 unless validateERPPermission('A_EMP')
-    @webhooks = WkHrWebhook.order(:name).to_a
+    @q = params[:q].to_s.strip
+    @active_filter = params[:active].presence
+    scope = WkHrWebhook.order(:name)
+    scope = scope.where(:active => (@active_filter == '1')) if @active_filter.present?
+    @webhooks = scope.to_a
+    if @q.present?
+      needle = @q.downcase
+      @webhooks = @webhooks.select { |w| w.name.to_s.downcase.include?(needle) || w.url.to_s.downcase.include?(needle) || w.events.to_s.downcase.include?(needle) }
+    end
     @deliveries = WkHrWebhookDelivery.includes(:webhook).order('id DESC').limit(50).to_a
     @enabled = WkHrWebhook.enabled?
   end

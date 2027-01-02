@@ -1,4 +1,4 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: 'wkleaveadmin/tabs' %>
 
@@ -356,6 +356,9 @@
       <line x1="12" y1="18" x2="12.01" y2="18" />
     </svg>
     <div>
+      <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+        <%= link_to l(:label_wk_leave_setup), { controller: 'wkleaveadmin', action: 'index' } %> / <%= l(:label_wk_leave_calendars) %>
+      </nav>
       <h1><%= l(:label_wk_leave_calendars) %></h1>
       <p class="wklcal-subtitle">Define working days, daily hours and assigned locations.</p>
     </div>

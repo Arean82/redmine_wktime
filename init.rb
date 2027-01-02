@@ -1,5 +1,10 @@
 require_relative 'lib/nested_set/location_nested_set'
 require_relative 'lib/erpmine_mcp_hook'
+require_relative 'lib/proposal_templates/docx_template_registry'
+require_relative 'lib/proposal_templates/docx_template_renderer'
+
+# Plugin webhook form groups ERPmine events by module.
+ActionController::Base.prepend_view_path File.join(__dir__, 'app', 'views')
 
 # Requires every file in lib/load_patch and lib/send_patch, and includes each SendPatch::FooPatch
 Dir[File.join(File.dirname(__FILE__), 'lib', '**', '*.rb')].each do |file|
@@ -45,7 +50,7 @@ module Redmine::MenuManager::MenuHelper
   # only, so the two layouts stay exclusive. Redmine's own header and top menu
   # are not touched.
   def erpmine_hide_main_menu?
-    layout = (Setting.plugin_redmine_wktime || {})['wktime_navigation_layout'].to_s
+    layout = (Setting.plugin_erpmine || {})['wktime_navigation_layout'].to_s
     return false if layout == 'top'
     Object.new.extend(WktimeHelper).rhrDesignControllers.include?(params[:controller].to_s)
   end
@@ -129,18 +134,18 @@ TimeEntry.class_eval do
 	end
 
 	def weekly_timesheet
-		status = Wktime.where(begin_date: (self.spent_on - 6.days)..self.spent_on, user_id: self.user_id)&.first&.status
+		status = wkstatus&.status
+		status ||= Wktime.where(begin_date: (self.spent_on - 6.days)..self.spent_on, user_id: self.user_id)&.first&.status
 
-		if status == 'n'
-			return l(:label_new)
-		elsif status == 'a'
-			return l(:wk_status_approved)
-		elsif status == 's'
-			return l(:wk_status_submitted)
-		elsif status == 'r'
-			return l(:default_issue_status_rejected)
-		else
-			return ""
+		case status
+		when 'n' then l(:label_new)
+		when 's' then l(:wk_status_submitted)
+		when 'a' then l(:wk_status_approved)
+		when 'r' then l(:default_issue_status_rejected)
+		when 'pr' then l(:wk_status_partially_rejected)
+		when 'pa' then l(:wk_status_partially_approved)
+		when 'ps' then l(:wk_status_partially_submitted)
+		else ''
 		end
 	end
 end
@@ -184,12 +189,29 @@ Issue.class_eval do
 	end
 end
 
-Redmine::Plugin.register :redmine_wktime do
+WebhookPayload.register_model(Issue, WebhookPayload.events[:issue] | %w(time_exceeded))
+Wktime.acts_as_webhookable %w(submitted approved rejected)
+Wkexpense.acts_as_webhookable %w(submitted approved rejected)
+WkLeaveReq.acts_as_webhookable %w(requested approved rejected)
+WkContract.acts_as_webhookable %w(signed)
+WkInvoice.acts_as_webhookable %w(generated supplier_received)
+WkPayment.acts_as_webhookable %w(received supplier_sent)
+WkLead.acts_as_webhookable %w(generated converted)
+WkAssetProperty.acts_as_webhookable %w(disposed)
+WkOpportunity.acts_as_webhookable %w(status_changed)
+WkCrmActivity.acts_as_webhookable %w(completed)
+WkRfq.acts_as_webhookable %w(created)
+WkRfqQuote.acts_as_webhookable %w(received)
+WkPoQuote.acts_as_webhookable %w(generated)
+WkShipment.acts_as_webhookable %w(received)
+WkSurvey.acts_as_webhookable %w(closed filled)
+
+Redmine::Plugin.register :erpmine do
   name 'ERPmine'
   author 'Adhi Software Pvt Ltd'
   description 'ERPmine is an ERP for Service Industries. It has the following modules: Time & Expense, Attendance, Payroll, CRM, Billing, Accounting, Purchasing, Inventory, Asset , Reports, Dashboards and Survey'
-  version '5.1.2'
-  url 'https://www.redmine.org/plugins/wk-time'
+  version '5.2'
+  url 'https://www.redmine.org/plugins/erpmine'
   author_url 'http://www.adhisoftware.co.in/'
 
   settings(:partial => 'settings',
@@ -320,10 +342,10 @@ Redmine::Plugin.register :redmine_wktime do
 	 :if => Proc.new { Object.new.extend(WktimeHelper).showPlannerMenu('admin') }
 
 	menu :top_menu, :wkdashboard, { :controller => 'wkdashboard', :action => 'index' }, :caption => :label_erpmine,
-	 :if => Proc.new { ((Setting.plugin_redmine_wktime || {})['wktime_menu_location'] || 'top') == 'top' && Object.new.extend(WktimeHelper).checkViewPermission && ActiveModel::Type::Boolean.new.cast(Object.new.extend(WktimeHelper).show_plugin_name) }
+	 :if => Proc.new { ((Setting.plugin_erpmine || {})['wktime_menu_location'] || 'top') == 'top' && Object.new.extend(WktimeHelper).checkViewPermission && ActiveModel::Type::Boolean.new.cast(Object.new.extend(WktimeHelper).show_plugin_name) }
 
 	menu :admin_menu, :wkdashboard_admin, { :controller => 'wkdashboard', :action => 'index' }, :caption => :label_erpmine,
-	 :if => Proc.new { (Setting.plugin_redmine_wktime || {})['wktime_menu_location'] == 'admin' && Object.new.extend(WktimeHelper).checkViewPermission && ActiveModel::Type::Boolean.new.cast(Object.new.extend(WktimeHelper).show_plugin_name) },
+	 :if => Proc.new { (Setting.plugin_erpmine || {})['wktime_menu_location'] == 'admin' && Object.new.extend(WktimeHelper).checkViewPermission && ActiveModel::Type::Boolean.new.cast(Object.new.extend(WktimeHelper).show_plugin_name) },
 	 :html => {:class => 'icon icon-package'}
 
   	project_module :time_tracking do
@@ -396,4 +418,9 @@ end
 require_relative 'lib/wk_planner_cascade_guard'
 unless Issue.ancestors.include?(WkPlannerCascadeGuard::IssuePatch)
   Issue.send(:prepend, WkPlannerCascadeGuard::IssuePatch)
+end
+
+require_relative 'lib/wk_fx_scheduler'
+Rails.configuration.after_initialize do
+  WkFxScheduler.start!
 end

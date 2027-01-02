@@ -1,69 +1,403 @@
 <% ipCountry ||= false %>
-<fieldset class="box">
-	<legend><%=l(:label_content_information, l(:label_contact))%></legend>
-	<div class="splitcontent">
-		<div class="splitcontentleft">
-			<table>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_work_phone) %></th>
-					<td align="left" style="padding-left:10px;"><%=h text_field_tag("work_phone", address.blank?  ? "" : address.work_phone, :size => 25, :disabled => disable, maxlength: 15) %> </td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_mobile) %></th>
-					<td align="left" style="padding-left:10px;"><%=h text_field_tag("mobile", address.blank?  ? "" : address.mobile, :size => 25, :disabled => disable, maxlength: 15) %> </td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:field_mail) %></th>
-					<td align="left" style="padding-left:10px;"><%=h text_field_tag("email", address.blank?  ? "" : address.email, :size => 25, :disabled => disable, maxlength: 40) %> </td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_fax) %></th>
-					<td align="left" style="padding-left:10px;"><%=h text_field_tag("fax", address.blank?  ? "" : address.fax, :size => 25, :disabled => disable, maxlength: 15) %> </td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_website) %></th>
-					<td align="left" style="padding-left:10px;"><%=h text_field_tag("website", address.blank? ? "" : address.website, :size => 25, :disabled => disable, maxlength: 40) %> </td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_account_address1) %></th>
-					<td align="left" style="padding-left:10px;"><%=h text_field_tag("address1",address.blank?  ? "" : address.address1,:size =>25, :disabled => disable, maxlength: 200) %> </td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_account_address2) %></th>
-					<td align="left" style="padding-left:10px;"><%=h text_field_tag("address2",address.blank?  ? "" : address.address2,:size =>25, :disabled => disable, maxlength: 200) %> </td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_city) %></th>
-					<td align="left" style="padding-left:10px;"><%=h text_field_tag("city", address.blank?  ? "" : address.city,:size =>25, :disabled => disable, maxlength: 30) %> </td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_state) %></th>
-					<td align="left" style="padding-left:10px;"><%=h text_field_tag("state", address.blank?  ? "" : address.state,:size =>25, :disabled => disable, maxlength: 30) %> </td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_country) %></th>
-					<td align="left" style="padding-left:10px;"><%=h text_field_tag("country", address.blank?  ? (disable ? "" : (ipCountry ? defaultCountryByIp : defaultCountry)) : address.country,:size =>25, :disabled => disable, maxlength: 30) %> </td>
-				</tr>
-				<tr>
-					<th scope="row" align="left"><%= l(:label_pin) %></th>
-					<td align="left" style="padding-left:10px;"><%=h text_field_tag("pin", address.blank?  ? "" : address.pin,:size =>25, :maxlength => 16, :disabled => disable) %> </td>
-				</tr>
-			</table>
-		</div>
+<%
+  showMap ||= false
+  showDefault ||= false
+  render_map = (showMap && isChecked("crm_save_geo_location")) || showDefault
+  cur_lat = address.try(:latitude).present? ? address.latitude.to_f.round(6).to_s : ''
+  cur_lon = address.try(:longitude).present? ? address.longitude.to_f.round(6).to_s : ''
+  has_coords = cur_lat.present? && cur_lon.present?
+%>
+<style>
+  .wkinv-contact-section .wkinv-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  .wkinv-contact-section .wkinv-ff { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .wkinv-contact-section .wkinv-ff label { font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; float: none !important; width: auto !important; }
+  .wkinv-contact-section .wkinv-ff input[type="text"],
+  .wkinv-contact-section .wkinv-ff input[type="number"] { width: 100% !important; max-width: 100% !important; min-height: 34px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13px; color: #0f172a; background: #fff; box-sizing: border-box; }
+  .wkinv-geo-panel { margin-top: 16px; padding: 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; }
+  .wkinv-geo-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+  .wkinv-geo-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 150px; min-width: 130px; }
+  .wkinv-geo-field label { font-size: 12px; font-weight: 700; color: #0f172a; margin: 0; float: none !important; width: auto !important; }
+  .wkinv-geo-field input { width: 100%; height: 34px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13px; color: #0f172a; background: #fff; box-sizing: border-box; }
+  .wkinv-geo-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .wkinv-geo-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; color: #0f172a; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .wkinv-geo-btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+  .wkinv-geo-btn--primary { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .wkinv-geo-btn--primary:hover { background: #1e40af; border-color: #1e40af; }
+  .wkinv-geo-hint { margin: 8px 0 0; font-size: 12px; color: #64748b; }
+  .wkinv-geo-map-wrap { margin-top: 10px; display: block; }
+  .wkinv-geo-map-wrap.is-collapsed { display: none; }
+  .wkinv-geo-canvas { width: 100%; height: 420px; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; position: relative; background: #e2e8f0; }
+  @media (max-width: 720px) {
+    .wkinv-contact-section .wkinv-form-grid { grid-template-columns: 1fr; }
+    .wkinv-contact-section .wkinv-ff[style*="span 2"] { grid-column: auto !important; }
+    .wkinv-geo-canvas { height: 320px; }
+  }
+</style>
+<div class="wkinv-contact-section">
+  <h3 style="margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;font-size:14px;font-weight:700;color:#0f172a;"><%= l(:label_content_information, l(:label_contact)) %></h3>
+  <div class="wkinv-form-grid wkinv-form-grid--2">
+    <div class="wkinv-ff">
+      <label for="work_phone"><%= l(:label_work_phone) %></label>
+      <%= text_field_tag("work_phone", address.blank? ? "" : address.work_phone, id: 'work_phone', disabled: disable, maxlength: 15) %>
+    </div>
+    <div class="wkinv-ff">
+      <label for="mobile"><%= l(:label_mobile) %></label>
+      <%= text_field_tag("mobile", address.blank? ? "" : address.mobile, id: 'mobile', disabled: disable, maxlength: 15) %>
+    </div>
+    <div class="wkinv-ff">
+      <label for="email"><%= l(:field_mail) %></label>
+      <%= text_field_tag("email", address.blank? ? "" : address.email, id: 'email', disabled: disable, maxlength: 40) %>
+    </div>
+    <div class="wkinv-ff">
+      <label for="fax"><%= l(:label_fax) %></label>
+      <%= text_field_tag("fax", address.blank? ? "" : address.fax, id: 'fax', disabled: disable, maxlength: 15) %>
+    </div>
+    <div class="wkinv-ff" style="grid-column: span 2;">
+      <label for="website"><%= l(:label_website) %></label>
+      <%= text_field_tag("website", address.blank? ? "" : address.website, id: 'website', disabled: disable, maxlength: 40) %>
+    </div>
+    <div class="wkinv-ff">
+      <label for="address1"><%= l(:label_account_address1) %></label>
+      <%= text_field_tag("address1", address.blank? ? "" : address.address1, id: 'address1', disabled: disable, maxlength: 200) %>
+    </div>
+    <div class="wkinv-ff">
+      <label for="address2"><%= l(:label_account_address2) %></label>
+      <%= text_field_tag("address2", address.blank? ? "" : address.address2, id: 'address2', disabled: disable, maxlength: 200) %>
+    </div>
+    <div class="wkinv-ff">
+      <label for="city"><%= l(:label_city) %></label>
+      <%= text_field_tag("city", address.blank? ? "" : address.city, id: 'city', disabled: disable, maxlength: 30) %>
+    </div>
+    <div class="wkinv-ff">
+      <label for="state"><%= l(:label_state) %></label>
+      <%= text_field_tag("state", address.blank? ? "" : address.state, id: 'state', disabled: disable, maxlength: 30) %>
+    </div>
+    <div class="wkinv-ff">
+      <label for="country"><%= l(:label_country) %></label>
+      <%= text_field_tag("country", address.blank? ? (disable ? "" : (ipCountry ? defaultCountryByIp : defaultCountry)) : address.country, id: 'country', disabled: disable, maxlength: 30) %>
+    </div>
+    <div class="wkinv-ff">
+      <label for="pin"><%= l(:label_pin) %></label>
+      <%= text_field_tag("pin", address.blank? ? "" : address.pin, id: 'pin', maxlength: 16, disabled: disable) %>
+    </div>
+  </div>
 
-		<!-- For  CRM Geolocation -->
-		<%
-			showMap ||= false
-			showDefault ||= false
-		%>
-		<% if showMap && isChecked("crm_save_geo_location") || showDefault %>
-			<div class="splitcontentright">
-				<div id="mapContainer" style="width:300px;height:300px;"></div>
-				<%= render partial: "wkgeolocation/location_map", locals: { locations: [[address.try(:longitude) || "", address.try(:latitude) || ""]] } %>
-				<p style="font-weight: bold; padding-left: 1px">
-					<label><%= check_box_tag("save_current_location", 1) %>  <%= l(:label_save_c_geolocation) %></label>
-				</p>
-			</div>
-		<% end %>
-	</div>
-</fieldset>
+  <% if render_map %>
+    <%= hidden_field_tag('coords_editable', '1') %>
+    <%= hidden_field_tag('save_current_location', has_coords ? '1' : '0', id: 'save_current_location') %>
+    <div class="wkinv-geo-panel" id="wk-loc-map-picker"
+         data-ol-js="<%= javascript_path('plugin_assets/erpmine/ol') %>"
+         data-ol-css="<%= stylesheet_path('plugin_assets/erpmine/ol') %>"
+         data-marker-src="<%= image_path('plugin_assets/erpmine/current_location_marker.png') %>">
+      <div class="wkinv-geo-bar">
+        <div class="wkinv-geo-field">
+          <label for="latitude">Latitude</label>
+          <%= text_field_tag("latitude", cur_lat, id: 'latitude', disabled: disable, placeholder: 'e.g. 12.971599', inputmode: 'decimal', autocomplete: 'off') %>
+        </div>
+        <div class="wkinv-geo-field">
+          <label for="longitude">Longitude</label>
+          <%= text_field_tag("longitude", cur_lon, id: 'longitude', disabled: disable, placeholder: 'e.g. 77.594566', inputmode: 'decimal', autocomplete: 'off') %>
+        </div>
+        <div class="wkinv-geo-btns">
+          <button type="button" class="wkinv-geo-btn" id="wk-geo-toggle-map">Hide Map</button>
+          <% unless disable %>
+            <button type="button" class="wkinv-geo-btn wkinv-geo-btn--primary" id="wk-geo-fetch-addr">Fetch Address</button>
+            <button type="button" class="wkinv-geo-btn" id="wk-geo-use-current">Use Current Location</button>
+            <button type="button" class="wkinv-geo-btn" id="wk-geo-clear">Clear Pin</button>
+          <% end %>
+        </div>
+      </div>
+      <p class="wkinv-geo-hint" id="wk-geo-status">
+        <% if has_coords %>
+          Pinned at <%= cur_lat %>, <%= cur_lon %>. Click map or drag pin to refine.
+        <% else %>
+          Enter exact coordinates, zoom in, and click anywhere on the map to pin the location.
+        <% end %>
+      </p>
+      <div class="wkinv-geo-map-wrap" id="wk-geo-map-wrap">
+        <div class="wkinv-geo-canvas" id="wk-geo-map-canvas"></div>
+      </div>
+    </div>
+
+    <script>
+      (function() {
+        var root = document.getElementById('wk-loc-map-picker');
+        if (!root) return;
+        var latInput = document.getElementById('latitude');
+        var lonInput = document.getElementById('longitude');
+        var flagInput = document.getElementById('save_current_location');
+        var toggleBtn = document.getElementById('wk-geo-toggle-map');
+        var fetchBtn = document.getElementById('wk-geo-fetch-addr');
+        var currentBtn = document.getElementById('wk-geo-use-current');
+        var clearBtn = document.getElementById('wk-geo-clear');
+        var statusEl = document.getElementById('wk-geo-status');
+        var mapWrap = document.getElementById('wk-geo-map-wrap');
+        var mapCanvas = document.getElementById('wk-geo-map-canvas');
+        var isDisabled = <%= disable ? 'true' : 'false' %>;
+        var olJsUrl = root.getAttribute('data-ol-js');
+        var olCssUrl = root.getAttribute('data-ol-css');
+        var markerSrc = root.getAttribute('data-marker-src');
+
+        var map = null;
+        var vectorSource = null;
+        var pinFeature = null;
+        var loadingOl = false;
+
+        function parseCoords() {
+          var lat = parseFloat((latInput.value || '').trim());
+          var lon = parseFloat((lonInput.value || '').trim());
+          if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+            return null;
+          }
+          return [lon, lat];
+        }
+
+        function setStatus(msg) {
+          if (statusEl) statusEl.textContent = msg;
+        }
+
+        function setCoords(lon, lat, panZoom) {
+          var latFixed = Number(lat).toFixed(6);
+          var lonFixed = Number(lon).toFixed(6);
+          latInput.value = latFixed;
+          lonInput.value = lonFixed;
+          if (flagInput) flagInput.value = '1';
+          setStatus('Pinned at ' + latFixed + ', ' + lonFixed + '. Click map or drag pin to refine.');
+          updatePin(lon, lat, panZoom);
+        }
+
+        function updatePin(lon, lat, panZoom) {
+          if (!map || !vectorSource || typeof window.ol === 'undefined') return;
+          var coord = ol.proj.fromLonLat([lon, lat]);
+          if (!pinFeature) {
+            pinFeature = new ol.Feature({ geometry: new ol.geom.Point(coord) });
+            pinFeature.setStyle(new ol.style.Style({
+              image: new ol.style.Icon({ src: markerSrc, anchor: [0.5, 1] })
+            }));
+            vectorSource.addFeature(pinFeature);
+          } else {
+            pinFeature.getGeometry().setCoordinates(coord);
+          }
+          if (panZoom) {
+            var view = map.getView();
+            view.setCenter(coord);
+            if (view.getZoom() < 14) view.setZoom(15);
+          }
+        }
+
+        function clearPin() {
+          latInput.value = '';
+          lonInput.value = '';
+          if (flagInput) flagInput.value = '0';
+          if (pinFeature && vectorSource) {
+            vectorSource.removeFeature(pinFeature);
+            pinFeature = null;
+          }
+          setStatus('Pin cleared. Enter coordinates or click anywhere on the map to set one.');
+        }
+
+        function ensureOlLoaded(cb) {
+          if (typeof window.ol !== 'undefined') { cb(); return; }
+          if (loadingOl) return;
+          loadingOl = true;
+          setStatus('Loading map...');
+          if (olCssUrl && !document.querySelector('link[href="' + olCssUrl + '"]')) {
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = olCssUrl;
+            document.head.appendChild(link);
+          }
+          var existing = document.querySelector('script[src="' + olJsUrl + '"]');
+          if (existing) {
+            existing.addEventListener('load', function() { loadingOl = false; cb(); });
+            return;
+          }
+          var script = document.createElement('script');
+          script.src = olJsUrl;
+          script.async = true;
+          script.onload = function() { loadingOl = false; cb(); };
+          script.onerror = function() { loadingOl = false; setStatus('Failed to load map library.'); };
+          document.head.appendChild(script);
+        }
+
+        function initMap() {
+          if (map) {
+            setTimeout(function() { map.updateSize(); }, 30);
+            return;
+          }
+          var existing = parseCoords();
+          var center = existing ? ol.proj.fromLonLat(existing) : ol.proj.fromLonLat([0, 20]);
+          var zoom = existing ? 15 : 2;
+          vectorSource = new ol.source.Vector();
+          var vectorLayer = new ol.layer.Vector({ source: vectorSource });
+
+          map = new ol.Map({
+            target: mapCanvas,
+            layers: [
+              new ol.layer.Tile({ source: new ol.source.OSM() }),
+              vectorLayer
+            ],
+            view: new ol.View({ center: center, zoom: zoom, maxZoom: 19 })
+          });
+
+          if (existing) {
+            updatePin(existing[0], existing[1], false);
+            setStatus('Pinned at ' + existing[1].toFixed(6) + ', ' + existing[0].toFixed(6) + '. Click map or drag pin to refine.');
+          } else {
+            setStatus('Zoom in and click anywhere on the map to drop a pin.');
+          }
+
+          if (!isDisabled) {
+            map.on('click', function(evt) {
+              var lonLat = ol.proj.toLonLat(evt.coordinate);
+              setCoords(lonLat[0], lonLat[1], false);
+            });
+            if (ol.interaction && ol.interaction.Translate) {
+              var translate = new ol.interaction.Translate({ layers: [vectorLayer] });
+              translate.on('translateend', function(evt) {
+                var f = evt.features && evt.features.item(0);
+                if (!f) return;
+                var lonLat = ol.proj.toLonLat(f.getGeometry().getCoordinates());
+                setCoords(lonLat[0], lonLat[1], false);
+              });
+              map.addInteraction(translate);
+            }
+          }
+          setTimeout(function() { map.updateSize(); }, 50);
+        }
+
+        function notifyResize() {
+          try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+          try { if (window.parent && window.parent !== window) window.parent.dispatchEvent(new Event('resize')); } catch (e) {}
+        }
+
+        toggleBtn.addEventListener('click', function() {
+          var collapsing = !mapWrap.classList.contains('is-collapsed');
+          mapWrap.classList.toggle('is-collapsed', collapsing);
+          toggleBtn.textContent = collapsing ? 'Show Map' : 'Hide Map';
+          if (!collapsing) {
+            ensureOlLoaded(function() {
+              initMap();
+              notifyResize();
+            });
+          } else {
+            notifyResize();
+          }
+        });
+
+        function handleCoordInput() {
+          var c = parseCoords();
+          if (c) {
+            if (flagInput) flagInput.value = '1';
+            setStatus('Pinned at ' + c[1].toFixed(6) + ', ' + c[0].toFixed(6) + '.');
+            updatePin(c[0], c[1], true);
+          } else if (!latInput.value.trim() && !lonInput.value.trim()) {
+            if (flagInput) flagInput.value = '0';
+            if (pinFeature && vectorSource) { vectorSource.removeFeature(pinFeature); pinFeature = null; }
+            setStatus('Enter exact coordinates or click anywhere on the map to set a pin.');
+          }
+        }
+        if (latInput) latInput.addEventListener('change', handleCoordInput);
+        if (lonInput) lonInput.addEventListener('change', handleCoordInput);
+
+        if (clearBtn) clearBtn.addEventListener('click', clearPin);
+        if (fetchBtn) {
+          fetchBtn.addEventListener('click', function() {
+            var c = parseCoords();
+            if (!c) {
+              setStatus('Enter valid Latitude/Longitude or pin a location on the map first.');
+              return;
+            }
+            var lon = c[0];
+            var lat = c[1];
+            fetchBtn.disabled = true;
+            fetchBtn.textContent = 'Fetching...';
+            setStatus('Fetching address for ' + lat.toFixed(6) + ', ' + lon.toFixed(6) + '...');
+            var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=' +
+              encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon);
+            fetch(url, { headers: { 'Accept': 'application/json' } })
+              .then(function(res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+              })
+              .then(function(data) {
+                var a = (data && data.address) ? data.address : {};
+                var line1Parts = [];
+                if (a.house_number) line1Parts.push(a.house_number);
+                if (a.road) line1Parts.push(a.road);
+                var line1 = line1Parts.join(' ');
+                if (!line1) line1 = a.building || a.amenity || a.shop || a.office || a.neighbourhood || a.suburb || '';
+                if (!line1 && data && data.display_name) {
+                  line1 = String(data.display_name).split(',')[0].trim();
+                }
+                var line2Parts = [];
+                if (a.neighbourhood && line1.indexOf(a.neighbourhood) === -1) line2Parts.push(a.neighbourhood);
+                if (a.suburb && line1.indexOf(a.suburb) === -1 && line2Parts.indexOf(a.suburb) === -1) line2Parts.push(a.suburb);
+                if (a.city_district && line2Parts.indexOf(a.city_district) === -1) line2Parts.push(a.city_district);
+                var line2 = line2Parts.join(', ');
+                var city = a.city || a.town || a.village || a.municipality || a.county || '';
+                var state = a.state || a.region || a.state_district || '';
+                var country = a.country || '';
+                var pin = a.postcode || '';
+
+                function setField(id, val) {
+                  var el = document.getElementById(id);
+                  if (el && val) el.value = val;
+                }
+                setField('address1', line1);
+                setField('address2', line2);
+                setField('city', city);
+                setField('state', state);
+                setField('country', country);
+                setField('pin', pin);
+
+                if (data && data.display_name) {
+                  setStatus('Address updated from map: ' + data.display_name);
+                } else {
+                  setStatus('No address details found for those coordinates.');
+                }
+              })
+              .catch(function(err) {
+                setStatus('Could not fetch address: ' + (err && err.message ? err.message : 'network error'));
+              })
+              .then(function() {
+                fetchBtn.disabled = false;
+                fetchBtn.textContent = 'Fetch Address';
+              });
+          });
+        }
+        if (currentBtn) {
+          currentBtn.addEventListener('click', function() {
+            if (!navigator.geolocation) {
+              setStatus('Geolocation is not supported in this browser.');
+              return;
+            }
+            setStatus('Detecting current location...');
+            navigator.geolocation.getCurrentPosition(function(pos) {
+              setCoords(pos.coords.longitude, pos.coords.latitude, true);
+              if (mapWrap.classList.contains('is-collapsed')) {
+                toggleBtn.click();
+              }
+            }, function(err) {
+              setStatus('Could not detect location: ' + (err && err.message ? err.message : 'permission denied'));
+            }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+          });
+        }
+
+        // Load map asynchronously right after first paint so the popup opens
+        // instantly while the map is still visible without an extra click.
+        var bootMap = function() {
+          ensureOlLoaded(function() {
+            initMap();
+            notifyResize();
+          });
+        };
+        if (window.requestAnimationFrame) {
+          window.requestAnimationFrame(function() { setTimeout(bootMap, 0); });
+        } else {
+          setTimeout(bootMap, 0);
+        }
+      })();
+    </script>
+  <% end %>
+</div>

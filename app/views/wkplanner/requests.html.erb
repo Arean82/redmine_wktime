@@ -1,12 +1,20 @@
-<%= stylesheet_link_tag 'wk-planner', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'planner', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-planner', :plugin => "erpmine" %>
+<%= javascript_include_tag 'planner', :plugin => "erpmine" %>
 <%= render :partial => 'wkplanner/report_styles' %>
 
 <div class="rp-cap">
   <%= render partial: 'wkplanner/section_nav' %>
+  <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_wk_planner_dashboard), { controller: 'wkplanner', action: 'index' } %> / <%= l(:label_wk_planner_requests) %>
+  </nav>
   <div class="rp-cap-head">
     <h2><%= l(:label_wk_planner_requests) %></h2>
   </div>
+  <%= form_tag({ controller: 'wkplanner', action: 'planner_requests' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin:0 0 12px;') do %>
+    <div class="rhr-field"><label for="prq-status"><%= l(:field_status) %></label><%= select_tag 'status', options_for_select([[l(:label_wk_all), ''], ['Submitted', 'S'], ['Approved', 'A'], ['Rejected', 'R']], @status_filter.to_s), :id => 'prq-status' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkplanner', action: 'planner_requests' }, :class => 'rhr-btn' %>
+  <% end %>
 
   <div class="rp-cap-cards">
     <div class="rp-cap-card"><div class="lbl"><%= l(:label_wk_planner_request_my) %></div>

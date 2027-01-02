@@ -1,7 +1,12 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h2><%= l(:label_wk_employee_work_calendars) %></h2><div class="rhr-muted rhr-small"><%= @rows.size %> <%= @rows.size == 1 ? "calendar" : "calendars" %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_holiday_setup), { controller: 'wkholidayadmin', action: 'index' } %> / <%= l(:label_wk_employee_work_calendars) %>
+    </nav>
+    <h2><%= l(:label_wk_employee_work_calendars) %></h2><div class="rhr-muted rhr-small"><%= @rows.size %> <%= @rows.size == 1 ? "calendar" : "calendars" %></div>
+  </div>
   <div class="rhr-actions">
     <%= wk_btn(l(:label_wk_holiday_assignments), { controller: 'wkholidayadmin', action: 'assignments' }, icon: :chevron) %>
   </div>
@@ -21,6 +26,11 @@
 </div>
 
 <div class="rhr-card">
+  <%= form_tag({ controller: 'wkholidayadmin', action: 'work_calendars' }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin-bottom:12px;') do %>
+    <div class="rhr-field"><label for="hwc-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'hwc-q' %></div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wkholidayadmin', action: 'work_calendars' }, :class => 'rhr-btn' %>
+  <% end %>
   <% if @rows.any? %>
     <div class="rhr-table-wrap">
     <table class="rhr-table">

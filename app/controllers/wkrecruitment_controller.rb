@@ -131,8 +131,13 @@ class WkrecruitmentController < WkbaseController
 
   # Internal job board: open requisitions that accept internal applications.
   def board
+    @q = params[:q].to_s.strip
     @requisitions = WkRecruitmentRequisition.where(:status => 'open', :allow_internal_applications => true)
                                             .includes(:department, :location, :hiring_manager).recent.to_a
+    if @q.present?
+      needle = @q.downcase
+      @requisitions = @requisitions.select { |r| r.title.to_s.downcase.include?(needle) || r.department&.name.to_s.downcase.include?(needle) }
+    end
     applied_ids = WkRecruitmentApplication.joins(:candidate)
                                           .where(:wk_recruitment_candidates => { :source => 'internal' })
                                           .pluck(:requisition_id)
@@ -168,11 +173,13 @@ class WkrecruitmentController < WkbaseController
   # Internal jobs: open requisitions shared on the internal job board, and for
   # recruiters the open ones that are not on the board yet.
   def jobs
+    @q = params[:q].to_s.strip
     @open_jobs = WkRecruitmentRequisition.where(:status => 'open', :allow_internal_applications => true)
                                          .includes(:department, :location).order(:title).to_a
+    @open_jobs = @open_jobs.select { |r| r.title.to_s.downcase.include?(@q.downcase) } if @q.present?
     @unposted = if validateERPPermission('A_EMP')
-                  WkRecruitmentRequisition.where(:status => 'open', :allow_internal_applications => false)
-                                          .order(:title).to_a
+                  rows = WkRecruitmentRequisition.where(:status => 'open', :allow_internal_applications => false).order(:title).to_a
+                  @q.present? ? rows.select { |r| r.title.to_s.downcase.include?(@q.downcase) } : rows
                 else
                   []
                 end
@@ -503,21 +510,30 @@ class WkrecruitmentController < WkbaseController
   end
 
   def stages
+    @q = params[:q].to_s.strip
     @stages = WkRecruitmentStage.ordered.to_a
+    @stages = @stages.select { |s| s.name.to_s.downcase.include?(@q.downcase) || s.code.to_s.downcase.include?(@q.downcase) } if @q.present?
+    @stage_app_counts = WkRecruitmentApplication.group(:stage_id).count
   end
 
   def stage_save
     stage = params[:id].present? ? WkRecruitmentStage.find_by(:id => params[:id]) : WkRecruitmentStage.new
     if stage.nil?
-      render_403
+      render_404
       return
     end
-    stage.name = params[:stage][:name]
-    stage.code = params[:stage][:code]
-    stage.stage_kind = params[:stage][:stage_kind].presence || 'screening'
-    stage.color = params[:stage][:color]
-    stage.sort_order = params[:stage][:sort_order].presence || 0
-    stage.status = params[:stage][:status].presence || 'active'
+    attrs = params[:stage] || {}
+    if stage.new_record?
+      stage.name = attrs[:name]
+      stage.code = attrs[:code].to_s.strip
+      stage.stage_kind = attrs[:stage_kind].presence || 'screening'
+      stage.status = WkRecruitmentStage::STATUSES.include?(attrs[:status].to_s) ? attrs[:status].to_s : 'active'
+    else
+      stage.stage_kind = attrs[:stage_kind] if attrs.key?(:stage_kind) && WkRecruitmentStage::KINDS.include?(attrs[:stage_kind].to_s)
+      stage.status = attrs[:status] if attrs.key?(:status) && WkRecruitmentStage::STATUSES.include?(attrs[:status].to_s)
+    end
+    stage.color = attrs[:color] if attrs.key?(:color)
+    stage.sort_order = attrs[:sort_order].presence || 0 if attrs.key?(:sort_order)
     if stage.save
       flash[:notice] = l(:notice_successful_update)
     else
@@ -541,7 +557,15 @@ class WkrecruitmentController < WkbaseController
 
   # Interview schedule: one row per interview booked against an application.
   def interviews
-    @interviews = WkRecruitmentInterview.includes(:application => [:candidate, :requisition]).ordered.limit(300).to_a
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
+    scope = WkRecruitmentInterview.includes(:application => [:candidate, :requisition]).ordered
+    scope = scope.where(:status => @status_filter) if @status_filter.present?
+    @interviews = scope.limit(300).to_a
+    if @q.present?
+      needle = @q.downcase
+      @interviews = @interviews.select { |i| i.candidate_name.to_s.downcase.include?(needle) || i.application&.requisition&.title.to_s.downcase.include?(needle) }
+    end
     @interview = params[:id].present? ? WkRecruitmentInterview.find_by(:id => params[:id]) : WkRecruitmentInterview.new
     @applications = WkRecruitmentApplication.includes(:candidate, :requisition).order(:id => :desc).limit(300).to_a
   end
@@ -583,7 +607,15 @@ class WkrecruitmentController < WkbaseController
   end
 
   def approvals
-    @approvals = WkRecruitmentApproval.includes(:requisition, :approver).order(:id => :desc).limit(200).to_a
+    @q = params[:q].to_s.strip
+    @status_filter = params[:status].presence
+    scope = WkRecruitmentApproval.includes(:requisition, :approver).order(:id => :desc)
+    scope = scope.where(:status => @status_filter) if @status_filter.present?
+    @approvals = scope.limit(200).to_a
+    if @q.present?
+      needle = @q.downcase
+      @approvals = @approvals.select { |a| a.requisition&.title.to_s.downcase.include?(needle) || a.approver&.name.to_s.downcase.include?(needle) }
+    end
   end
 
   def approval_decide

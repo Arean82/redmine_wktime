@@ -1,5 +1,5 @@
 <% html_title l(:label_lead_plural) %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <style>
   .wkld-wrap {
     margin: 6px 0 24px;
@@ -67,7 +67,7 @@
 <div class="wkld-wrap">
   <div class="wkld-topbar">
     <div class="wkld-heading">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
         <circle cx="9" cy="7" r="4"></circle>
         <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
@@ -78,7 +78,9 @@
         <p class="wkld-subtitle">Track and manage potential customers.</p>
       </div>
     </div>
-    <%= link_to url_for(:controller => controller_name, :action => 'edit', id: nil), :class => 'wkld-btn-new' do %>
+    <%= link_to url_for(:controller => controller_name, :action => 'edit', id: nil),
+                :class => 'wkld-btn-new',
+                :data => { wkcrm_modal: '1', wkcrm_title: l(:label_new_item, l(:label_lead)), wkcrm_list_path: '/wklead' } do %>
       <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
       <span><%= l(:label_new_item, l(:label_lead)) %></span>
     <% end %>
@@ -90,3 +92,4 @@
 
   <%= render :partial => 'lead_index' %>
 </div>
+<%= render partial: 'wkbase/crm_modal' %>

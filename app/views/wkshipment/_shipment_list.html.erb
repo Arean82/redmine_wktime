@@ -1,33 +1,42 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<% list_path = "/#{controller.controller_name}" %>
+<div class="wkinv-table-card">
 <div class="autoscroll">
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
 <table class="wk-list-table">
   <thead>
-         <tr>
-				<%= sort_header_tag('serial_number', :caption => l(:label_serial_number), class: "lbl-txt-align") %>
-				<%= sort_header_tag('shipment_name', :caption => l(:field_name), class: "lbl-txt-align") %>
-				<%= sort_header_tag('shipment_date', :caption => l(:label_shipment_date), class: "lbl-txt-align") %>
-				<th scope="col" class="lbl-txt-align"><%= l(:field_amount) %></th>
-				<th scope="col"></th>
-         </tr>
+    <tr>
+      <%= sort_header_tag('serial_number', :caption => l(:label_serial_number), class: "lbl-txt-align") %>
+      <%= sort_header_tag('shipment_name', :caption => l(:field_name), class: "lbl-txt-align") %>
+      <%= sort_header_tag('shipment_date', :caption => l(:label_shipment_date), class: "lbl-txt-align") %>
+      <th scope="col" class="lbl-txt-align"><%= l(:field_amount) %></th>
+      <th scope="col" style="text-align:center;">Actions</th>
+    </tr>
   </thead>
-   <tbody>
-		<% @shipmentEntries.each do |entry| %>
-		 <tr class="<%= cycle("odd", "even") %>" >
-		    <td class="lbl-txt-align"><%= entry.serial_number  %></td>
-			<!-- <td class="lbl-txt-align"><%# =h entry.parent_type == 'WkAccount' ? 'Account' : 'Contact'  %></td> -->
-			<td class="lbl-txt-align"><%= link_to entry&.parent&.name, {:controller => controller.controller_name, :action => 'edit', :shipment_id => entry.id, id: entry.id, :tab => controller.controller_name}, :title => l(:button_edit)  %></td>
-			<td class="lbl-txt-align"><%= entry.shipment_date  %></td>
-			<td class="lbl-txt-align"><%= entry.inventory_items.shipment_item[0].currency unless entry.inventory_items.shipment_item[0].blank?%> <%= html_hours("%.2f" % entry.inventory_items.shipment_item.sum('(total_quantity*cost_price)+over_head_price'))  %></td>
-			<td class="lbl-txt-align">
-				<%= link_to sprite_icon('edit'), {:controller => controller.controller_name, :action => 'edit', :shipment_id => entry.id, id: entry.id, :tab => controller.controller_name},
-                                       :title => l(:button_edit) %>
-					<% if controller.hasDeletePermission %>
-						<%= link_to sprite_icon('del'), {:controller => controller.controller_name, :action => 'destroy', :shipment_id => entry.id, id: entry.id, :tab => controller.controller_name},  :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete) %>
-					 <% end %>
-			</td>
-		 </tr>
-	   <% end %>
-   </tbody>
+  <tbody>
+    <% @shipmentEntries.each do |entry| %>
+      <% edit_url = {:controller => controller.controller_name, :action => 'edit', :shipment_id => entry.id, id: entry.id, :tab => controller.controller_name} %>
+      <% edit_title = "#{l(:button_edit)}: #{entry&.parent&.name || entry.serial_number}" %>
+      <tr>
+        <td class="lbl-txt-align"><%= entry.serial_number %></td>
+        <td class="lbl-txt-align">
+          <%= link_to(entry&.parent&.name.to_s.presence || entry.serial_number.to_s.presence || "##{entry.id}", edit_url, :title => l(:button_edit), :class => 'wkinv-name-link', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: list_path }) %>
+        </td>
+        <td class="lbl-txt-align"><%= entry.shipment_date %></td>
+        <td class="lbl-txt-align">
+          <% ship_items = entry.inventory_items.shipment_item %>
+          <%= ship_items[0].currency unless ship_items[0].blank? %> <%= html_hours("%.2f" % ship_items.sum('(total_quantity*cost_price)+over_head_price')) %>
+        </td>
+        <td style="text-align:center;">
+          <span class="wkinv-act-btns">
+            <%= link_to sprite_icon('edit'), edit_url, :title => l(:button_edit), :class => 'wkinv-act-edit', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: list_path } %>
+            <% if controller.hasDeletePermission %>
+              <%= link_to sprite_icon('del'), {:controller => controller.controller_name, :action => 'destroy', :shipment_id => entry.id, id: entry.id, :tab => controller.controller_name}, :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete), :class => 'wkinv-act-del' %>
+            <% end %>
+          </span>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
 </table>
 </div>
-<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+</div>

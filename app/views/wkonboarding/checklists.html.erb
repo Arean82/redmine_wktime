@@ -1,6 +1,12 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_onboarding_checklists) %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_onboarding_checklists) %>
+    </nav>
+    <h1><%= l(:label_wk_onboarding_checklists) %></h1>
+  </div>
 </div>
 
 <%= form_tag({ controller: 'wkonboarding', action: 'checklists' }, :method => :get, :class => 'rhr-filters', :role => 'search') do %>

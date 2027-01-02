@@ -1,48 +1,106 @@
-<div style="display: flex; justify-content: space-between; align-items: center;">
-  <h2><%= controller.contactLbl %></h2>
-	<% if @conEditEntry.present? && showBilling && validateERPPermission("M_BILL") && @conEditEntry&.has_billable_projects? %>
-		<% balance_amt = WkCrmContact.total_invoice_payable_for("WkCrmContact", @conEditEntry.id, 'I') %>
-		<p style="color: red; font-weight: bold;font-size: large;"><%= l(:wk_field_balance) %> : <%= number_to_currency(balance_amt[:amount], unit: balance_amt[:currency].present? ? balance_amt[:currency] : number_currency_format_unit) %></p>
-	<% end %>
-</div>
+<% html_title controller.contactLbl %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<style>
+  .wkle-page-wrap { margin: 4px 0 18px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #0f172a; }
+  .wkle-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 4px 0 14px; flex-wrap: wrap; }
+  .wkle-heading-left { display: flex; align-items: center; gap: 12px; }
+  .wkle-heading h1 { margin: 0; font-size: 22px; font-weight: 700; color: #0f172a; line-height: 1.2; border: 0; padding: 0; }
+  .wkle-balance { padding: 5px 12px; border-radius: 999px; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; font-size: 13px; font-weight: 700; }
+  .wkle-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  @media (max-width: 900px) { .wkle-grid { grid-template-columns: 1fr; } }
+  .wkle-page-wrap fieldset.box {
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+    padding: 0 0 14px; margin: 0; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); overflow: hidden;
+  }
+  .wkle-page-wrap fieldset.box > legend {
+    width: 100%; box-sizing: border-box; display: block; background: #dceafe;
+    border-bottom: 1px solid #cbd5e1; padding: 9px 18px; margin: 0 0 12px;
+    font-size: 14px; font-weight: 700; color: #1e3a8a; float: left;
+  }
+  .wkle-page-wrap fieldset.box > table,
+  .wkle-page-wrap fieldset.box > .splitcontent { clear: both; padding: 0 18px; box-sizing: border-box; }
+  .wkle-page-wrap fieldset.box .splitcontentleft,
+  .wkle-page-wrap fieldset.box .splitcontentright { float: none; width: 100%; padding: 0; }
+  .wkle-page-wrap fieldset.box table { width: 100%; border-collapse: separate; border-spacing: 0 8px; margin: 0; }
+  .wkle-page-wrap fieldset.box th {
+    width: 140px; font-size: 13px; font-weight: 700; color: #0f172a;
+    text-align: left; vertical-align: middle; padding: 4px 10px 4px 0;
+  }
+  .wkle-page-wrap fieldset.box td { padding: 0 !important; vertical-align: middle; }
+  .wkle-page-wrap fieldset.box input[type="text"],
+  .wkle-page-wrap fieldset.box select,
+  .wkle-page-wrap fieldset.box textarea {
+    height: 35px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 7px;
+    font-size: 13px; color: #0f172a; background: #fff; box-sizing: border-box;
+    font-family: inherit; max-width: 100%; width: 100%;
+  }
+  .wkle-page-wrap fieldset.box textarea { height: auto; min-height: 64px; padding: 8px 10px; resize: vertical; }
+  .wkle-page-wrap fieldset.box input:focus,
+  .wkle-page-wrap fieldset.box select:focus,
+  .wkle-page-wrap fieldset.box textarea:focus {
+    outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  .wkle-name-pair { display: flex; align-items: center; gap: 8px; width: 100%; }
+  .wkle-name-pair select#salutation { flex: 0 0 84px; width: 84px; margin: 0; }
+  .wkle-name-pair input#first_name { flex: 1 1 auto; width: auto; min-width: 0; margin: 0; }
+  .wkle-rel-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+  .wkle-rel-row select#related_to { flex: 0 0 120px; width: 120px; }
+  .wkle-rel-row select#related_parent { flex: 1 1 auto; min-width: 0; }
+  .wkle-rel-row .wkle-rel-as { font-size: 12.5px; font-weight: 700; color: #475569; flex: 0 0 auto; }
+  .wkle-rel-row select#relationship_id { flex: 1 1 auto; min-width: 0; }
+  .wkle-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+  a.wkle-btn-cancel {
+    display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 18px;
+    border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a !important;
+    font-size: 13.5px; font-weight: 600; text-decoration: none !important; box-sizing: border-box;
+  }
+  a.wkle-btn-cancel:hover { background: #f8fafc; border-color: #94a3b8; }
+  input[type="submit"].wkle-btn-primary {
+    height: 38px; padding: 0 22px; background: #1d4ed8; border: 1px solid #1d4ed8;
+    border-radius: 8px; color: #fff !important; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; box-sizing: border-box; box-shadow: none;
+  }
+  input[type="submit"].wkle-btn-primary:hover { background: #1e40af; border-color: #1e40af; }
+</style>
 
-<%= form_tag({:controller => controller_name, :action => 'update'}, :method => :post, :id => 'query_form') do %>
-<%= hidden_field_tag 'contact_id', @conEditEntry.blank? ? "" : @conEditEntry.id %>
-<%= hidden_field_tag('address_id', @conEditEntry.blank? ? "" : @conEditEntry.address_id) %>
-<div id="account_form">
-	<% addressObj =  @conEditEntry.blank? ?  nil : @conEditEntry.address  %>
-	<div class="splitcontent">
-		<div class="splitcontentleft">
-			<%= render partial: "wklead/lead_info", locals: { contactObj: @conEditEntry.blank? ? nil : @conEditEntry, leadObj: nil, accountObj: nil, isAccount: false, isContact: true }%>
-		</div>
-		<div class="splitcontentright">
-			<%= render partial: "wklead/contact_info", locals: { address: addressObj, :disable => false, showMap: true }%>
-		</div>
-	</div>
-<div style="clear:both;"></div>
-<div>
-	<%= submit_tag l(:button_save) ,:id => 'wkcontact_save'%>
-	<%= call_hook(:view_additional_lead_info, { moveInObj: @conEditEntry }) unless @conEditEntry.blank? %> 
-	
-</div>
+<div class="wkle-page-wrap">
+  <div class="wkle-heading">
+    <div class="wkle-heading-left">
+      <h1><%= controller.contactLbl %></h1>
+    </div>
+    <% if @conEditEntry.present? && showBilling && validateERPPermission("M_BILL") && @conEditEntry&.has_billable_projects? %>
+      <% balance_amt = WkCrmContact.total_invoice_payable_for("WkCrmContact", @conEditEntry.id, 'I') %>
+      <span class="wkle-balance"><%= l(:wk_field_balance) %>: <%= number_to_currency(balance_amt[:amount], unit: balance_amt[:currency].present? ? balance_amt[:currency] : number_currency_format_unit) %></span>
+    <% end %>
+  </div>
 
-<% end %>
-<% unless @conEditEntry.blank? %>
-	</br>
-	<div>
-		<%= render partial: "wkcrm/accordion_section", locals: { currentObj: @conEditEntry }%>
-	</div>
-	<div>
-		<%= render partial: "wkcrmnotes/notes", locals: { noteable: @conEditEntry }%>
-	</div>
-	<div>
-		<%= render partial: "wkcrmcontactissues/issues", locals: { contact: @conEditEntry }%>
-	</div>
-	<div>
-		<%= render partial: "wkcrmphotos/photo", locals: { contact: @conEditEntry }%>
-	</div>
-	<div>
-		<%= render partial: "wkcrmtags/tags", locals: { taggable: @conEditEntry }%>
-	</div>
-<% end %>
+  <%= form_tag({ :controller => controller_name, :action => 'update' }, :method => :post, :id => 'query_form') do %>
+    <%= hidden_field_tag 'contact_id', @conEditEntry.blank? ? "" : @conEditEntry.id %>
+    <%= hidden_field_tag 'address_id', @conEditEntry.blank? ? "" : @conEditEntry.address_id %>
+    <div id="account_form">
+      <% addressObj = @conEditEntry.blank? ? nil : @conEditEntry.address %>
+      <div class="wkle-grid">
+        <div>
+          <%= render partial: "wklead/lead_info", locals: { contactObj: @conEditEntry.blank? ? nil : @conEditEntry, leadObj: nil, accountObj: nil, isAccount: false, isContact: true } %>
+        </div>
+        <div>
+          <%= render partial: "wklead/contact_info", locals: { address: addressObj, :disable => false, showMap: true } %>
+        </div>
+      </div>
+
+      <div class="wkle-actions">
+        <%= link_to l(:button_cancel), { :controller => controller_name, :action => 'index', :tab => controller_name }, :class => 'wkle-btn-cancel' %>
+        <%= submit_tag l(:button_save), :id => 'wkcontact_save', :class => 'wkle-btn-primary' %>
+      </div>
+      <%= call_hook(:view_additional_lead_info, { moveInObj: @conEditEntry }) unless @conEditEntry.blank? %>
+    </div>
+  <% end %>
+
+  <% unless @conEditEntry.blank? %>
+    <div style="margin-top:14px;"><%= render partial: "wkcrm/accordion_section", locals: { currentObj: @conEditEntry } %></div>
+    <div><%= render partial: "wkcrmnotes/notes", locals: { noteable: @conEditEntry } %></div>
+    <div><%= render partial: "wkcrmcontactissues/issues", locals: { contact: @conEditEntry } %></div>
+    <div><%= render partial: "wkcrmphotos/photo", locals: { contact: @conEditEntry } %></div>
+    <div><%= render partial: "wkcrmtags/tags", locals: { taggable: @conEditEntry } %></div>
+  <% end %>
 </div>

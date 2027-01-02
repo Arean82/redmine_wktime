@@ -90,7 +90,7 @@ class WkInvoice < ApplicationRecord
   # Uses deterministic string operations (no regular expressions).
   def render_template(template = nil)
     template = template.to_s
-    template = Setting.plugin_redmine_wktime['wktime_invoice_template'].to_s if template.blank?
+    template = Setting.plugin_erpmine['wktime_invoice_template'].to_s if template.blank?
     return '' if template.blank?
 
     result = template.dup

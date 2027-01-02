@@ -6,7 +6,7 @@
   <%= link_to l(:label_wk_comp_tab_revisions), { controller: 'wkcompensation', action: 'revisions' },
               :'aria-current' => (current == 'wkcompensation#revisions' ? 'page' : nil) %>
   <% if admin %>
-    <%= link_to l(:label_wk_comp_tab_rule_packs), { controller: 'wkpayrolladmin', action: 'rule_packs' },
-                :'aria-current' => (current == 'wkpayrolladmin#rule_packs' ? 'page' : nil) %>
+    <%= link_to l(:label_wk_comp_tab_rule_packs), { controller: 'wkcompensation', action: 'rule_packs' },
+                :'aria-current' => (current == 'wkcompensation#rule_packs' ? 'page' : nil) %>
   <% end %>
 </nav>

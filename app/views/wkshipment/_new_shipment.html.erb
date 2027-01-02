@@ -1,19 +1,21 @@
-<%= javascript_include_tag 'index', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'invoice', :plugin => "redmine_wktime" %>
-<script type="text/javascript"> 
+<%= javascript_include_tag 'index', :plugin => "erpmine" %>
+<%= javascript_include_tag 'invoice', :plugin => "erpmine" %>
+<script type="text/javascript">
 	actRelatedUrl="<%= "#{url_for(:controller => "wkcrm", :action => 'get_act_related_ids', :additionalContactType => controller.additionalContactType, :additionalAccountType => controller.additionalAccountType)}" %>";
 	accountUrl="<%= "#{url_for(:controller => "wkinvoice", :action => 'get_account_proj_ids')}" %>";
 	siUrl="<%= "#{url_for(:controller => controller_name, :action => 'get_supplier_invoices')}" %>";
 </script>
 <%= form_tag({:controller => controller_name, :action => 'edit'}, :method => :get, :id => 'query_form') do %>
-<%=h hidden_field_tag("new_shipment",   true )  %>
-<%= render partial: "wkbilling/index_filters", locals: { :contact_id => nil, :account_id => 1, :filter_session => 2, :project_id => nil, :pjtChanged => false, :isapply => false, :isproject => false, :isAll => false, :blankOptionForPjt => false, :blankForActDD => false, :blankForContactDD => false, :rfq_id => nil, :needQuotePoDD => true, :isFilter => false, :loadSIDD => true } %>
-<div style="clear:both;"></div>
-<table>
-<tr>
-	<th scope="row" align="left"><label><%= l(:label_populate_items) %></label></th>
-	<td style="padding-left:40px;"><%= check_box_tag('populate_items', 1, false ) %></td>
-</tr>
-</table>
-<%= submit_tag l(:button_continue), :data => { :wk_action => 'submit-new-invoice', :wk_acc_billing => false },  :hidden => false, :id => 'new_invoice' %>
+	<%= hidden_field_tag("new_shipment", true) %>
+	<div class="wkinv-form-card">
+		<h3><%= l(:label_details) %></h3>
+		<%= render partial: "wkbilling/index_filters", locals: { :contact_id => nil, :account_id => 1, :filter_session => 2, :project_id => nil, :pjtChanged => false, :isapply => false, :isproject => false, :isAll => false, :blankOptionForPjt => false, :blankForActDD => false, :blankForContactDD => false, :rfq_id => nil, :needQuotePoDD => true, :isFilter => false, :loadSIDD => true } %>
+		<div style="clear:both;margin-top:12px;">
+			<label class="wkinv-chk"><%= check_box_tag('populate_items', 1, false) %> <%= l(:label_populate_items) %></label>
+		</div>
+	</div>
+	<div class="wkinv-form-actions">
+		<%= link_to l(:button_cancel), url_for(:controller => controller_name, :action => 'index', :tab => controller_name), :class => 'wkinv-btn-cancel' %>
+		<%= submit_tag l(:button_continue), :data => { :wk_action => 'submit-new-invoice', :wk_acc_billing => false }, :hidden => false, :id => 'new_invoice', :class => 'wkinv-btn-save' %>
+	</div>
 <% end %>

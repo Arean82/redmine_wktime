@@ -1,27 +1,149 @@
-
 <%= hidden_field_tag 'back_url', url_for(:controller => params[:controller], :action => params[:action]) %>
-	<%= form_tag({:controller => "wkcontract", :action => 'index', :tab => controller_name}, :method => :get, :id =>
-     'query_form') do %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-		<div class="wk-filter-bar" style="display:block;">
-			<div style="float:right">
-				<%= link_to sprite_icon('add', l(:label_new_contract)), url_for(:controller => controller_name, :action => 'edit'), :class => 'icon icon-add' %>
-			</div>
-			<%= hidden_field_tag "searchlist", controller_name %>
-			<%=h hidden_field_tag('tab', "wkcontract") %>
-			<%	contactId =session[controller_name].try(:[], :contact_id)
-				accountId =session[controller_name].try(:[], :account_id)
-				filterSession =session[controller_name].try(:[], :polymorphic_filter)
-				projid =session[controller_name].try(:[], :project_id) %>
-			<%= render partial: "wkbilling/index_filters", locals: { :contact_id => contactId, :account_id => accountId, :filter_session => filterSession, :project_id => projid, :pjtChanged => false, :isapply => true, :isproject => true, :isAll => true, :blankOptionForPjt => false, :blankForActDD => true, :blankForContactDD => true, :isFilter => true, :loadSIDD => false } %>
-		</div>
-	<% end %>
+<%
+  entries = @contract_entries || []
+  today = Date.today
+  active_n = entries.count { |e| e.start_date.present? && e.start_date <= today && (e.end_date.blank? || e.end_date >= today) }
+  expiring_n = entries.count { |e| e.end_date.present? && e.end_date >= today && e.end_date <= today + 30 }
+  locked_n = entries.count { |e| e.is_locked }
+  contactId = session[controller_name].try(:[], :contact_id)
+  accountId = session[controller_name].try(:[], :account_id)
+  filterSession = session[controller_name].try(:[], :polymorphic_filter)
+  projid = session[controller_name].try(:[], :project_id)
+%>
+<style>
+  .wkct-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 14px;
+  }
+  @media (max-width: 900px) { .wkct-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .wkct-kpis { grid-template-columns: 1fr; } }
+  .wkct-kpi {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    border-radius: 10px; border: 1px solid #cbd5e1; background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wkct-kpi-icon { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .wkct-kpi--blue .wkct-kpi-icon { background: #eff6ff; color: #2563eb; }
+  .wkct-kpi--green .wkct-kpi-icon { background: #f0fdf4; color: #16a34a; }
+  .wkct-kpi--amber .wkct-kpi-icon { background: #fffbeb; color: #d97706; }
+  .wkct-kpi--slate .wkct-kpi-icon { background: #f1f5f9; color: #475569; }
+  .wkct-kpi-val { font-size: 20px; font-weight: 800; line-height: 1.1; color: #0f172a; }
+  .wkct-kpi-lbl { font-size: 12px; color: #64748b; }
 
-<% if  @contract_entries.present? %>
- 	<%= render :partial => 'wkcontract/contract_list'%>
-	<% other_formats_links do |f| %>
-  	<%= f.link_to_with_query_parameters 'CSV', {} %>
-	<% end %>
+  .wkct-filter-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 0 0 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .wkct-filter-card select {
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0f172a;
+    background: #fff;
+  }
+  .wkct-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  button.wkct-btn-apply {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    background: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 7px;
+    color: #fff !important;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+  button.wkct-btn-apply:hover { background: #1e40af; border-color: #1e40af; }
+  a.wkct-btn-clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  a.wkct-btn-clear:hover { background: #f8fafc; border-color: #94a3b8; text-decoration: none; }
+  .wkct-empty-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 36px 20px;
+    text-align: center;
+  }
+</style>
+
+<div class="wkct-kpis">
+  <div class="wkct-kpi wkct-kpi--blue">
+    <span class="wkct-kpi-icon"><%= wk_icon(:file, 18) %></span>
+    <div><div class="wkct-kpi-val"><%= @entry_count.to_i %></div><div class="wkct-kpi-lbl"><%= l(:label_contracts) %></div></div>
+  </div>
+  <div class="wkct-kpi wkct-kpi--green">
+    <span class="wkct-kpi-icon"><%= wk_icon(:check, 18) %></span>
+    <div><div class="wkct-kpi-val"><%= active_n %></div><div class="wkct-kpi-lbl">Active (this page)</div></div>
+  </div>
+  <div class="wkct-kpi wkct-kpi--amber">
+    <span class="wkct-kpi-icon"><%= wk_icon(:clock, 18) %></span>
+    <div><div class="wkct-kpi-val"><%= expiring_n %></div><div class="wkct-kpi-lbl">Expiring 30d (this page)</div></div>
+  </div>
+  <div class="wkct-kpi wkct-kpi--slate">
+    <span class="wkct-kpi-icon"><%= wk_icon(:lock, 18) %></span>
+    <div><div class="wkct-kpi-val"><%= locked_n %></div><div class="wkct-kpi-lbl"><%= l(:label_wk_locked) %> (this page)</div></div>
+  </div>
+</div>
+
+<%= form_tag({:controller => "wkcontract", :action => 'index', :tab => controller_name}, :method => :get, :id => 'query_form') do %>
+  <%= hidden_field_tag "searchlist", controller_name %>
+  <%= hidden_field_tag 'tab', "wkcontract" %>
+  <div class="wkct-filter-card">
+    <%= render partial: "wkbilling/index_filters", locals: { :contact_id => contactId, :account_id => accountId, :filter_session => filterSession, :project_id => projid, :pjtChanged => false, :isapply => false, :isproject => true, :isAll => true, :blankOptionForPjt => false, :blankForActDD => true, :blankForContactDD => true, :isFilter => true, :loadSIDD => false } %>
+    <div class="wkct-filter-actions">
+      <button type="submit" class="wkct-btn-apply">&#10003; <%= l(:button_apply) %></button>
+      <%= link_to({ tab: controller_name, clear: true }, :class => 'wkct-btn-clear') do %>
+        <span>&#8635; <%= l(:button_clear) %></span>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+
+<% if entries.present? %>
+  <%= render :partial => 'wkcontract/contract_list' %>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;">
+    <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+    <% other_formats_links do |f| %>
+      <%= f.link_to_with_query_parameters 'CSV', {} %>
+    <% end %>
+  </div>
 <% else %>
-	<p class="nodata"><%= l(:label_no_data) %></p>
+  <div class="wkct-empty-card">
+    <p class="nodata" style="margin:0 0 12px;"><%= l(:label_no_data) %></p>
+    <%= link_to url_for(:controller => controller_name, :action => 'edit'),
+                :class => 'wkct-btn-new',
+                :data => { wkcrm_modal: '1', wkcrm_title: l(:label_new_contract), wkcrm_list_path: '/wkcontract' } do %>
+      <span aria-hidden="true">+</span><span><%= l(:label_new_contract) %></span>
+    <% end %>
+  </div>
 <% end %>

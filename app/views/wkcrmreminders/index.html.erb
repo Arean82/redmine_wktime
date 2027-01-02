@@ -1,58 +1,91 @@
-<%= title l(:label_wk_crm_reminders) %>
-<%= render partial: "wkcrm/render_crm_tabs" %>
+<% html_title l(:label_wk_crm_reminders) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+      </svg>
+      <div>
+        <h1><%= l(:label_wk_crm_reminders) %></h1>
+        <p class="wkinv-subtitle">Follow up on due and upcoming CRM reminders.</p>
+      </div>
+    </div>
+  </div>
+  <%= render partial: "wkcrm/render_crm_tabs" %>
+  <%= form_tag({ controller: 'wkcrmreminders', action: 'index' }, :method => :get, :class => 'wkinv-filter-card', :role => 'search') do %>
+    <div class="wkinv-filter-row">
+      <div class="wkinv-f">
+        <label for="crem-q"><%= l(:label_wk_search) %></label>
+        <%= search_field_tag 'q', @q, :id => 'crem-q', :placeholder => 'Search reminders...' %>
+      </div>
+      <button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+      <%= link_to({ controller: 'wkcrmreminders', action: 'index' }, :class => 'wkinv-btn-clear') do %><span>&#8635; <%= l(:button_clear) %></span><% end %>
+    </div>
+  <% end %>
 
-<div class="wk-crm-reminders" id="wk-crm-reminders">
-  <h3><%= l(:label_wk_crm_reminders_due) %></h3>
-  <% if @due.any? %>
-    <table class="list">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:field_subject) %></th>
-          <th scope="col"><%= l(:field_assigned_to) %></th>
-          <th scope="col"><%= l(:label_wk_crm_reminder_on) %></th>
-          <th scope="col"></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @due.each do |activity| %>
-          <tr>
-            <td><%= activity.name %></td>
-            <td><%= activity.assigned_user&.name %></td>
-            <td><%= activity.reminder_on %></td>
-            <td>
-              <%= form_tag({ :controller => 'wkcrmreminders', :action => 'done', :id => activity.id }, :method => :post, :style => 'display:inline;') do %>
-                <%= submit_tag l(:button_wk_crm_reminder_done), :class => 'wk-btn wk-btn-sm' %>
+  <div class="wk-crm-reminders" id="wk-crm-reminders">
+    <div class="wkinv-form-card">
+      <h3><%= l(:label_wk_crm_reminders_due) %></h3>
+      <% if @due.any? %>
+        <div class="wkinv-table-card">
+          <table class="wk-list-table">
+            <thead>
+              <tr>
+                <th scope="col"><%= l(:field_subject) %></th>
+                <th scope="col"><%= l(:field_assigned_to) %></th>
+                <th scope="col"><%= l(:label_wk_crm_reminder_on) %></th>
+                <th scope="col" style="text-align:center;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @due.each do |activity| %>
+                <tr>
+                  <td><%= activity.name %></td>
+                  <td><%= activity.assigned_user&.name %></td>
+                  <td><%= activity.reminder_on %></td>
+                  <td style="text-align:center;">
+                    <%= form_tag({ :controller => 'wkcrmreminders', :action => 'done', :id => activity.id }, :method => :post, :style => 'display:inline;margin:0;') do %>
+                      <%= submit_tag l(:button_wk_crm_reminder_done), :class => 'wkinv-btn-apply', :style => 'height:28px;padding:0 12px;font-size:12px;' %>
+                    <% end %>
+                  </td>
+                </tr>
               <% end %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <p class="nodata" style="margin:0;"><%= l(:label_no_data) %></p>
+      <% end %>
+    </div>
 
-  <h3><%= l(:label_wk_crm_reminders_upcoming) %></h3>
-  <% if @upcoming.any? %>
-    <table class="list">
-      <thead>
-        <tr>
-          <th scope="col"><%= l(:field_subject) %></th>
-          <th scope="col"><%= l(:field_assigned_to) %></th>
-          <th scope="col"><%= l(:label_wk_crm_reminder_on) %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @upcoming.each do |activity| %>
-          <tr>
-            <td><%= activity.name %></td>
-            <td><%= activity.assigned_user&.name %></td>
-            <td><%= activity.reminder_on %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
+    <div class="wkinv-form-card">
+      <h3><%= l(:label_wk_crm_reminders_upcoming) %></h3>
+      <% if @upcoming.any? %>
+        <div class="wkinv-table-card">
+          <table class="wk-list-table">
+            <thead>
+              <tr>
+                <th scope="col"><%= l(:field_subject) %></th>
+                <th scope="col"><%= l(:field_assigned_to) %></th>
+                <th scope="col"><%= l(:label_wk_crm_reminder_on) %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @upcoming.each do |activity| %>
+                <tr>
+                  <td><%= activity.name %></td>
+                  <td><%= activity.assigned_user&.name %></td>
+                  <td><%= activity.reminder_on %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <p class="nodata" style="margin:0;"><%= l(:label_no_data) %></p>
+      <% end %>
+    </div>
+  </div>
 </div>

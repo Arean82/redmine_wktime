@@ -22,8 +22,8 @@ class DelegatedActionsTest < WktimePagesTestCase
     ensure_issue_fixtures
     @admin = sign_in(create_test_user('delegated_actions_admin', true))
     %w[A_EMP A_ATTEND V_REPORT A_PAYRL ADM_ERP A_PLANNER A_SKILL M_BILL].each { |p| grant_erp_permission(@admin, p) }
-    @previous_settings = Setting.plugin_redmine_wktime || {}
-    Setting.plugin_redmine_wktime = @previous_settings.merge(@previous_settings.keys.grep(/enable/).map { |k| [k, '1'] }.to_h)
+    @previous_settings = Setting.plugin_erpmine || {}
+    Setting.plugin_erpmine = @previous_settings.merge(@previous_settings.keys.grep(/enable/).map { |k| [k, '1'] }.to_h)
                                             .merge('wktime_enable_skills_module' => '1')
     @location = WkLocation.create!(:name => 'Render check location', :location_type_id => create_enum('LT', 'Office').id)
     category = WkProductCategory.find_or_create_by!(:name => 'Render check category')
@@ -34,7 +34,7 @@ class DelegatedActionsTest < WktimePagesTestCase
   end
 
   teardown do
-    Setting.plugin_redmine_wktime = @previous_settings
+    Setting.plugin_erpmine = @previous_settings
   end
 
   def pages

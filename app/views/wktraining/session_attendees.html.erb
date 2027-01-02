@@ -1,8 +1,13 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: "wktraining/tabs", locals: { :current => 'catalog' } %>
 <div class="rhr-topbar">
-  <div><h2><%= @session_row.training&.name %></h2><div class="rhr-muted rhr-small"><%= @session_row.starts_at %> &middot; <%= @attendees.size %> <%= l(:label_wk_attendees) %></div></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_wk_training_sessions), { controller: 'wktraining', action: 'sessions' } %> / <%= l(:label_wk_attendees) %>
+    </nav>
+    <h2><%= @session_row.training&.name %></h2><div class="rhr-muted rhr-small"><%= @session_row.starts_at %> &middot; <%= @attendees.size %> <%= l(:label_wk_attendees) %></div>
+  </div>
   <div class="rhr-actions"><%= wk_btn(l(:label_wk_training_sessions), { controller: 'wktraining', action: 'sessions' }, icon: :chevron) %></div>
 </div>
 
@@ -19,6 +24,18 @@
 </div>
 
 <div class="rhr-card">
+  <%= form_tag({ controller: 'wktraining', action: 'session_attendees', id: @session_row.id }, :method => :get, :class => 'rhr-filters', :role => 'search', :style => 'margin-bottom:12px;') do %>
+    <div class="rhr-field">
+      <label for="rtr-att-q"><%= l(:label_wk_search) %></label>
+      <%= search_field_tag 'q', @q, :id => 'rtr-att-q' %>
+    </div>
+    <div class="rhr-field">
+      <label for="rtr-att-status"><%= l(:field_status) %></label>
+      <%= select_tag 'status', options_for_select([[l(:label_wk_all), '']] + WkTrainingSessionAttendee::STATUSES.map { |x| [l("label_wk_attendee_status_#{x}"), x] }, @attendee_status.to_s), :id => 'rtr-att-status' %>
+    </div>
+    <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+    <%= link_to l(:button_clear), { controller: 'wktraining', action: 'session_attendees', id: @session_row.id }, :class => 'rhr-btn' %>
+  <% end %>
   <% if @attendees.any? %>
     <table class="rhr-table">
       <thead><tr><th scope="col"><%= l(:label_employee) %></th><th scope="col" style="width:140px;"><%= l(:field_status) %></th><th scope="col" style="width:130px;"><%= l(:label_date) %></th><th scope="col"><%= l(:field_wk_description) %></th><th scope="col" class="actions"></th></tr></thead>

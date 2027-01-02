@@ -1,4 +1,4 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
   <div><h1><%= l(:label_wk_organization) %></h1></div>
@@ -11,11 +11,11 @@
     <div class="rhr-fields">
       <div class="rhr-field">
         <label for="item_name"><%= l(:label_wk_name) %></label>
-        <%= text_field_tag 'item[name]', @location.name, :id => 'item_name', :required => true, :maxlength => 150 %>
+        <%= text_field_tag 'item[name]', @location.name, :id => 'item_name', :required => !@location.persisted?, :readonly => @location.persisted?, :maxlength => 150 %>
       </div>
       <div class="rhr-field">
         <label for="item_code"><%= l(:label_wk_code) %></label>
-        <%= text_field_tag 'item[code]', @location.code, :id => 'item_code', :required => true, :maxlength => 30 %>
+        <%= text_field_tag 'item[code]', @location.code, :id => 'item_code', :required => !@location.persisted?, :readonly => @location.persisted?, :maxlength => 30 %>
       </div>
       <div class="rhr-field">
         <label for="item_country_code"><%= l(:label_wk_country_code_field) %></label>

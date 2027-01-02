@@ -57,7 +57,7 @@ class WkbrandingController < WkbaseController
   # The plugin setting that turns the logo on for the HR pages (General tab of
   # the plugin settings); it is on unless it was switched off.
   def self.show_logo?
-    raw = (Setting.plugin_redmine_wktime || {})['wktime_show_logo']
+    raw = (Setting.plugin_erpmine || {})['wktime_show_logo']
     raw.to_s != '0'
   end
 
@@ -65,11 +65,11 @@ class WkbrandingController < WkbaseController
 
   # Stored in the plugin settings, the way Redmine keeps plugin configuration.
   def settings
-    raw = (Setting.plugin_redmine_wktime || {})['hr_branding']
+    raw = (Setting.plugin_erpmine || {})['hr_branding']
     raw.is_a?(Hash) ? raw : {}
   end
 
   def write(values)
-    Setting.plugin_redmine_wktime = (Setting.plugin_redmine_wktime || {}).merge('hr_branding' => values)
+    Setting.plugin_erpmine = (Setting.plugin_erpmine || {}).merge('hr_branding' => values)
   end
 end

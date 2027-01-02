@@ -138,8 +138,11 @@ class WkcrmactivityController < WkcrmController
     crmActivity.parent_type = params[:related_to].to_s
     crmActivity.interview_type_id = params[:interview_type] || nil
     if isChecked('crm_save_geo_location')
-      crmActivity.latitude = params[:latitude]
-      crmActivity.longitude = params[:longitude]
+      lat_val, lon_val = WktimeHelper.parse_lat_lon(params[:latitude], params[:longitude])
+      if lat_val && lon_val
+        crmActivity.latitude = lat_val
+        crmActivity.longitude = lon_val
+      end
     end
     crmActivity.device_id = params[:device_id] if params[:device_id].present?
     if params.key?(:activity_reminder_on)

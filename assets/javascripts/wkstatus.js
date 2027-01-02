@@ -11,7 +11,7 @@ $(document).ready(function(){
 	var timeWarnMsg = document.getElementById('label_time_warn');
 	var issueWarnMsg = document.getElementById('label_issue_warn');
 
-	$('#project-jump').after($('#clockINOUT'));
+	$('#project-jump').after($('#clockINOUT').addClass('wk-docked'));
 	$('#clockINOUT').click(function(){
 		var name = $('#clockin').is(':visible') ? 'start' : 'end';
 		signAttendance(name);
@@ -62,7 +62,7 @@ $(document).ready(function(){
 	// });
 
 	//Time Tracking
-		$("#project-jump").after($("#issueLog"));
+		$("#project-jump").after($("#issueLog").addClass('wk-docked'));
 	observeSearchfield('issues-quick-search', null, $('#issues-quick-search').data('automcomplete-url'));
 	$('#issueLog span').on('click', function(){
 		const clock_action = $('#g_clock_action').val();
@@ -98,7 +98,7 @@ $(document).ready(function(){
 	});
 
 	//Notification
-	$("#project-jump").after($("#notification"));
+	$("#project-jump").after($("#notification").addClass('wk-docked'));
 	$("#notification").attr('title','notification');
 
 	//mark read notification
@@ -283,11 +283,11 @@ function save_issue_log(ele){
 		data: data,
 		success: function(resMsg){
 			if(resMsg == 'finish'){
-				$('#issueImg img').prop('src','/plugin_assets/redmine_wktime/images/finish.png');
+				$('#issueImg img').prop('src','/plugin_assets/erpmine/images/finish.png');
 				$('#g_clock_action').val('S');
 			}
 			else if(resMsg == 'start'){
-				$('#issueImg img').prop('src','/plugin_assets/redmine_wktime/images/start.png');
+				$('#issueImg img').prop('src','/plugin_assets/erpmine/images/start.png');
 				$('#issue-content .quick-search').show();
 				$('#g_clock_action').val('');
 			}

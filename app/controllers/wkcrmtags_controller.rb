@@ -29,8 +29,10 @@ class WkcrmtagsController < WkcrmController
       render_403
       return
     end
+    @q = params[:q].to_s.strip
     counts = WkCrmTagging.group(:tag_id).count
     @tags = WkCrmTag.order(:name).map { |tag| { :tag => tag, :count => counts[tag.id].to_i } }
+    @tags = @tags.select { |row| row[:tag].name.to_s.downcase.include?(@q.downcase) } if @q.present?
   end
 
   def create

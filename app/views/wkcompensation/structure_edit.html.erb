@@ -1,69 +1,377 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<div class="rhr-topbar">
-  <div>
-    <nav class="rhr-breadcrumbs" aria-label="Breadcrumbs">
-      <%= link_to l(:label_wk_compensation), { controller: 'wkcompensation', action: 'index' } %> /
-      <%= link_to l(:label_wk_comp_structures), { controller: 'wkcompensation', action: 'structures' } %> /
-      <%= @structure.new_record? ? l(:label_wk_new_structure) : @structure.code %>
-    </nav>
+<%
+  curr_val = @structure.currency.presence || WkExCurrencyRate.default_currency_iso
+  currencies = (WkExCurrencyRate.configured_iso_codes + [curr_val]).uniq
+  status_val = @structure.status.presence || 'active'
+%>
+
+<style>
+  .wkss-wrap {
+    margin: 4px 0 32px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #0f172a;
+  }
+  .wkss-bc {
+    font-size: 13px;
+    color: #64748b;
+    margin: 2px 0 8px;
+  }
+  .wkss-bc a { color: #1d4ed8; text-decoration: none; font-weight: 500; }
+  .wkss-bc a:hover { text-decoration: underline; }
+  .wkss-title {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 0 0 16px;
+  }
+  .wkss-title svg { width: 28px; height: 28px; color: #1d4ed8; flex-shrink: 0; }
+  .wkss-title h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 26px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.15;
+  }
+  .wkss-card {
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 12px;
+    padding: 18px 22px 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    margin-bottom: 16px;
+  }
+  .wkss-card-head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 0 0 14px;
+  }
+  .wkss-card-head svg { width: 21px; height: 21px; color: #1d4ed8; flex-shrink: 0; }
+  .wkss-card-head h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.25;
+  }
+  .wkss-grid-5 {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 0.9fr 0.9fr 0.9fr;
+    gap: 14px 18px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 960px) {
+    .wkss-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .wkss-grid-5 { grid-template-columns: 1fr; }
+  }
+  .wkss-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .wkss-field label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    width: auto;
+    float: none;
+    line-height: 1.25;
+  }
+  .wkss-req { color: #dc2626; margin-left: 2px; }
+  .wkss-field input[type="text"],
+  .wkss-field select,
+  .wkss-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 14px;
+    padding: 0 11px;
+  }
+  .wkss-field input[type="text"],
+  .wkss-field select { height: 38px; }
+  .wkss-field textarea {
+    min-height: 58px;
+    padding: 8px 11px;
+    resize: vertical;
+  }
+  .wkss-field input:focus,
+  .wkss-field select:focus,
+  .wkss-field textarea:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+  }
+  .wkss-status-wrap {
+    position: relative;
+  }
+  .wkss-status-dot {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #16a34a;
+    pointer-events: none;
+  }
+  .wkss-status-dot--archived { background: #94a3b8; }
+  .wkss-status-wrap select { padding-left: 26px; }
+  .wkss-hint {
+    font-size: 13px;
+    color: #475569;
+    margin: -6px 0 12px;
+  }
+  .wkss-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #dbe4f0;
+    border-radius: 9px;
+  }
+  table.wkss-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 13.5px;
+    background: #fff;
+    min-width: 780px;
+  }
+  table.wkss-table thead th {
+    background: #f1f5f9;
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-bottom: 1px solid #dbe4f0;
+    text-align: center;
+    white-space: nowrap;
+  }
+  table.wkss-table thead th.wkss-th-left { text-align: left; }
+  table.wkss-table tbody td {
+    padding: 9px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: middle;
+  }
+  table.wkss-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkss-table tbody tr:hover td { background: #f8fbff; }
+  .wkss-use-cell { text-align: center; width: 58px; }
+  .wkss-use-cell input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: #1d4ed8;
+    cursor: pointer;
+  }
+  .wkss-comp-cell {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    margin: 0;
+    width: auto;
+    float: none;
+  }
+  .wkss-code-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    color: #0f172a;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .wkss-comp-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+  }
+  .wkss-comp-meta {
+    font-size: 12.5px;
+    color: #475569;
+    line-height: 1.25;
+  }
+  table.wkss-table td input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 13.5px;
+  }
+  table.wkss-table td input[type="text"]:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+  }
+  .wkss-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 2px;
+  }
+  button.wkss-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 40px;
+    padding: 0 22px;
+    border-radius: 8px;
+    border: 1px solid #1d4ed8 !important;
+    background: #1d4ed8 !important;
+    background-color: #1d4ed8 !important;
+    color: #fff !important;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.wkss-save:hover {
+    border-color: #1e40af !important;
+    background: #1e40af !important;
+    background-color: #1e40af !important;
+  }
+  a.wkss-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 40px;
+    padding: 0 20px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a !important;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  a.wkss-cancel:hover { background: #f8fafc; border-color: #94a3b8; }
+</style>
+
+<div class="wkss-wrap">
+  <nav class="wkss-bc" aria-label="Breadcrumbs">
+    <%= link_to l(:label_wk_compensation), { controller: 'wkcompensation', action: 'index' } %> /
+    <%= link_to l(:label_wk_comp_structures), { controller: 'wkcompensation', action: 'structures' } %> /
+    <%= @structure.new_record? ? l(:label_wk_new_structure) : @structure.code %>
+  </nav>
+
+  <div class="wkss-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
     <h1><%= @structure.new_record? ? l(:label_wk_new_structure) : @structure.name %></h1>
   </div>
-</div>
-<%= form_tag({ controller: 'wkcompensation', action: 'structure_save', id: @structure.id }, :method => :post, :class => 'rhr-form') do %>
-  <section class="rhr-card">
-    <fieldset class="rhr-fieldset">
-      <legend><%= l(:label_wk_salary_structure) %></legend>
-      <div class="rhr-fields">
-        <div class="rhr-field"><label for="ss_code" class="rhr-required"><%= l(:label_wk_code) %></label>
-          <%= text_field_tag 'structure[code]', @structure.code, :id => 'ss_code', :required => true, :maxlength => 30 %></div>
-        <div class="rhr-field"><label for="ss_name" class="rhr-required"><%= l(:field_wk_policy_name) %></label>
-          <%= text_field_tag 'structure[name]', @structure.name, :id => 'ss_name', :required => true, :maxlength => 100 %></div>
-        <div class="rhr-field"><label for="ss_currency" class="rhr-required"><%= l(:label_wk_comp_currency) %></label>
-          <%= text_field_tag 'structure[currency]', @structure.currency.presence || 'EUR', :id => 'ss_currency', :required => true, :maxlength => 3 %></div>
-        <div class="rhr-field"><label for="ss_country"><%= l(:field_wk_country) %></label>
-          <%= text_field_tag 'structure[country_code]', @structure.country_code, :id => 'ss_country', :maxlength => 2 %></div>
-        <div class="rhr-field"><label for="ss_status"><%= l(:field_status) %></label>
-          <%= select_tag 'structure[status]', options_for_select([['Active', 'active'], ['Archived', 'archived']], @structure.status.presence || 'active'), :id => 'ss_status' %></div>
-        <div class="rhr-field rhr-field--wide"><label for="ss_desc"><%= l(:field_wk_description) %></label>
-          <%= text_area_tag 'structure[description]', @structure.description, :id => 'ss_desc', :rows => 2 %></div>
-      </div>
-    </fieldset>
-  </section>
 
-  <section class="rhr-card">
-    <h2 class="rhr-card-title"><%= l(:label_wk_comp_structure_components) %></h2>
-    <p class="rhr-small rhr-muted"><%= l(:label_wk_comp_structure_components_hint) %></p>
-    <div class="rhr-table-wrap">
-      <table class="rhr-table">
-        <caption class="rhr-visually-hidden"><%= l(:label_wk_comp_structure_components) %></caption>
-        <thead><tr>
-          <th scope="col" style="width:70px;"><%= l(:label_wk_comp_use) %></th>
-          <th scope="col"><%= l(:label_wk_comp_pay_component) %></th>
-          <th scope="col" style="width:130px;"><%= l(:field_wk_amount) %></th>
-          <th scope="col" style="width:110px;"><%= l(:field_wk_comp_percent) %></th>
-          <th scope="col" style="width:240px;"><%= l(:field_wk_comp_formula) %></th>
-        </tr></thead>
-        <tbody>
-          <% @components.each_with_index do |c, idx| %>
-            <% line = @lines_by_component[c.id] %>
-            <% used = line.present? && line.use.to_s != 'no' && line.use.to_s != '' %>
+  <%= form_tag({ controller: 'wkcompensation', action: 'structure_save', id: @structure.id }, :method => :post) do %>
+    <section class="wkss-card">
+      <div class="wkss-card-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <h2><%= l(:label_wk_salary_structure) %></h2>
+      </div>
+      <div class="wkss-grid-5">
+        <div class="wkss-field">
+          <label for="ss_code"><%= l(:label_wk_code) %><span class="wkss-req" aria-hidden="true">*</span></label>
+          <%= text_field_tag 'structure[code]', @structure.code, :id => 'ss_code', :required => true, :maxlength => 30 %>
+        </div>
+        <div class="wkss-field">
+          <label for="ss_name"><%= l(:field_wk_policy_name) %><span class="wkss-req" aria-hidden="true">*</span></label>
+          <%= text_field_tag 'structure[name]', @structure.name, :id => 'ss_name', :required => true, :maxlength => 100 %>
+        </div>
+        <div class="wkss-field">
+          <label for="ss_currency"><%= l(:label_wk_comp_currency) %><span class="wkss-req" aria-hidden="true">*</span></label>
+          <%= select_tag 'structure[currency]', options_for_select(currencies, curr_val), :id => 'ss_currency', :required => true %>
+        </div>
+        <div class="wkss-field">
+          <label for="ss_country"><%= l(:field_wk_country) %></label>
+          <%= text_field_tag 'structure[country_code]', @structure.country_code, :id => 'ss_country', :maxlength => 2 %>
+        </div>
+        <div class="wkss-field">
+          <label for="ss_status"><%= l(:field_status) %></label>
+          <div class="wkss-status-wrap">
+            <span id="wkss-status-dot" class="wkss-status-dot<%= status_val == 'archived' ? ' wkss-status-dot--archived' : '' %>" aria-hidden="true"></span>
+            <%= select_tag 'structure[status]', options_for_select([['Active', 'active'], ['Archived', 'archived']], status_val), :id => 'ss_status', :onchange => "var d=document.getElementById('wkss-status-dot'); if(d){d.className='wkss-status-dot'+(this.value==='archived'?' wkss-status-dot--archived':'');}" %>
+          </div>
+        </div>
+      </div>
+      <div class="wkss-field">
+        <label for="ss_desc"><%= l(:field_wk_description) %></label>
+        <%= text_area_tag 'structure[description]', @structure.description, :id => 'ss_desc', :rows => 2 %>
+      </div>
+    </section>
+
+    <section class="wkss-card">
+      <div class="wkss-card-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="15" x2="12" y2="15"/></svg>
+        <h2><%= l(:label_wk_comp_structure_components) %></h2>
+      </div>
+      <p class="wkss-hint"><%= l(:label_wk_comp_structure_components_hint) %></p>
+      <div class="wkss-table-wrap">
+        <table class="wkss-table">
+          <caption class="rhr-visually-hidden"><%= l(:label_wk_comp_structure_components) %></caption>
+          <thead>
             <tr>
-              <td><%= hidden_field_tag "lines[#{idx}][component_id]", c.id %>
-                <%= check_box_tag "lines[#{idx}][use]", '1', used, :id => "ss_use_#{idx}" %></td>
-              <td><label for="ss_use_<%= idx %>"><code><%= c.code %></code> <%= c.name %></label><br>
-                <span class="rhr-small rhr-muted"><%= l("label_wk_comp_kind_#{c.kind}").to_s.capitalize %> &middot; <%= c.calculation %></span></td>
-              <td><%= text_field_tag "lines[#{idx}][amount]", line&.amount, :id => "lines_#{idx}_amount", :size => 10 %></td>
-              <td><%= text_field_tag "lines[#{idx}][percent]", line&.percent, :id => "lines_#{idx}_percent", :size => 6 %></td>
-              <td><%= text_field_tag "lines[#{idx}][formula]", line&.formula, :id => "lines_#{idx}_formula", :maxlength => 4000 %></td>
+              <th scope="col" style="width:58px;"><%= l(:label_wk_comp_use) %></th>
+              <th scope="col" class="wkss-th-left"><%= l(:label_wk_comp_pay_component) %></th>
+              <th scope="col" style="width:150px;"><%= l(:field_wk_amount) %></th>
+              <th scope="col" style="width:130px;"><%= l(:field_wk_comp_percent) %></th>
+              <th scope="col" style="width:260px;"><%= l(:field_wk_comp_formula) %></th>
             </tr>
-          <% end %>
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            <% @components.each_with_index do |c, idx| %>
+              <% line = @lines_by_component[c.id] %>
+              <% used = line.present? && line.use.to_s != 'no' && line.use.to_s != '' %>
+              <tr>
+                <td class="wkss-use-cell">
+                  <%= hidden_field_tag "lines[#{idx}][component_id]", c.id %>
+                  <%= check_box_tag "lines[#{idx}][use]", '1', used, :id => "ss_use_#{idx}" %>
+                </td>
+                <td>
+                  <label class="wkss-comp-cell" for="ss_use_<%= idx %>">
+                    <span class="wkss-code-chip"><%= c.code %></span>
+                    <span>
+                      <span class="wkss-comp-name" style="display:block;"><%= c.name %></span>
+                      <span class="wkss-comp-meta" style="display:block;"><%= l("label_wk_comp_kind_#{c.kind}").to_s.capitalize %> &middot; <%= c.calculation %></span>
+                    </span>
+                  </label>
+                </td>
+                <td><%= text_field_tag "lines[#{idx}][amount]", line&.amount, :id => "lines_#{idx}_amount" %></td>
+                <td><%= text_field_tag "lines[#{idx}][percent]", line&.percent, :id => "lines_#{idx}_percent" %></td>
+                <td><%= text_field_tag "lines[#{idx}][formula]", line&.formula, :id => "lines_#{idx}_formula", :maxlength => 4000 %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="wkss-foot">
+      <button type="submit" class="wkss-save">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span><%= l(:button_save) %></span>
+      </button>
+      <%= link_to({ controller: 'wkcompensation', action: 'structures' }, :class => 'wkss-cancel') do %>
+        <span aria-hidden="true">&times;</span><span><%= l(:button_cancel) %></span>
+      <% end %>
     </div>
-    <div class="rhr-form-actions">
-      <button type="submit" class="rhr-btn rhr-btn--primary" name=""><%= l(:button_save) %></button>
-      <%= link_to l(:button_cancel), { controller: 'wkcompensation', action: 'structures' }, class: 'rhr-btn rhr-btn--ghost' %>
-    </div>
-  </section>
-<% end %>
+  <% end %>
+</div>

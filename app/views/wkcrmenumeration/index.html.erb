@@ -1,31 +1,61 @@
-<%= title l(:label_enumerations) %>
-<%= render partial: "wkcrmenumeration/render_settings_tabs" %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-
-<%= form_tag({:controller => "wkcrmenumeration", :action => 'index'}, :method => :get, :id => 'query_form') do %>
-  <%= hidden_field_tag "searchlist", controller_name %>
-  <%= hidden_field_tag('tab', "wkcrmenumeration") %>
-  <% enumerationName = session[controller_name].try(:[], :enumname) %>
-  <% enumerationType = session[controller_name].try(:[], :enumType) %>
-  <div class="wk-filter-bar">
-    <label><%= l(:field_name) %></label>
-    <%= text_field_tag 'enumname', enumerationName, size: 24 %>
-    <label><%= l(:field_type) %></label>
-    <%= h select_tag('enumType', options_for_select(enumType.invert, :selected => enumerationType.nil? ? "" : enumerationType)) %>
-    <div class="wk-filter-actions">
-      <%= submit_tag l(:button_apply), class: "small", name: nil %>
-      <%= link_to sprite_icon('reload', l(:button_clear)), {tab: controller_name, clear: true}, class: 'icon icon-reload' %>
-      <%= link_to sprite_icon('add', l(:label_new_enumeration)), url_for(:controller => controller_name, :action => 'edit', :enum_id => ""), class: 'icon icon-add wk-new-link' %>
+<% html_title l(:label_enumerations) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<% enumerationName = session[controller_name].try(:[], :enumname) %>
+<% enumerationType = session[controller_name].try(:[], :enumType) %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line>
+        <line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line>
+      </svg>
+      <div>
+        <h1><%= l(:label_enumerations) %></h1>
+        <p class="wkinv-subtitle">Manage dropdown values for leads, accounts, locations, and HR.</p>
+      </div>
+    </div>
+    <div class="wkinv-actions">
+      <%= link_to url_for(:controller => controller_name, :action => 'edit', :enum_id => ""),
+                  class: 'wkinv-btn-new',
+                  data: { wkcrm_modal: '1', wkcrm_title: l(:label_new_enumeration), wkcrm_list_path: "/#{controller_name}" } do %>
+        <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span><span><%= l(:label_new_enumeration) %></span>
+      <% end %>
     </div>
   </div>
-<% end %>
+  <%= render partial: "wkcrmenumeration/render_settings_tabs" %>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 14px;margin:0 0 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;color:#334155;">
+    <span>Shared lookup table: HR types (<code>DP</code>, <code>JG</code>, <code>PS</code>, <code>CC</code>, <code>LE</code>, <code>SK</code>) are also managed in HR Organization.</span>
+    <%= link_to 'HR Organization →', '/wkorg/departments', style: 'color:#1d4ed8;font-weight:600;text-decoration:none;white-space:nowrap;' %>
+  </div>
 
-<% if @crmenum.present? %>
-  <%= render :partial => 'wkcrmenumeration/enum_list' %>
-  <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
-  <% other_formats_links do |f| %>
-    <%= f.link_to_with_query_parameters 'CSV', {} %>
+  <%= form_tag({:controller => "wkcrmenumeration", :action => 'index'}, :method => :get, :id => 'query_form', :class => 'wkinv-filter-card') do %>
+    <%= hidden_field_tag "searchlist", controller_name %>
+    <%= hidden_field_tag('tab', "wkcrmenumeration") %>
+    <div class="wkinv-filter-row">
+      <div class="wkinv-f">
+        <label for="enumname"><%= l(:field_name) %></label>
+        <%= text_field_tag 'enumname', enumerationName, size: 24, id: 'enumname', placeholder: 'Name...' %>
+      </div>
+      <div class="wkinv-f">
+        <label for="enumType"><%= l(:field_type) %></label>
+        <%= select_tag('enumType', options_for_select(enumType.invert, :selected => enumerationType.nil? ? "" : enumerationType), id: 'enumType') %>
+      </div>
+      <button type="submit" class="wkinv-btn-apply">&#10003; <%= l(:button_apply) %></button>
+      <%= link_to({tab: controller_name, clear: true}, class: 'wkinv-btn-clear') do %><span>&#8635; <%= l(:button_clear) %></span><% end %>
+    </div>
   <% end %>
-<% else %>
-  <p class="nodata"><%= l(:label_no_data) %></p>
-<% end %>
+
+  <% if @crmenum.present? %>
+    <%= render :partial => 'wkcrmenumeration/enum_list' %>
+    <div class="wkinv-footer-row">
+      <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+      <% other_formats_links do |f| %>
+        <%= f.link_to_with_query_parameters 'CSV', {} %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="wkinv-empty-card"><p class="nodata" style="margin:0;"><%= l(:label_no_data) %></p></div>
+  <% end %>
+</div>
+<%= render partial: 'wkbase/crm_modal' %>

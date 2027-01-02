@@ -1,5 +1,5 @@
 <% html_title l(:label_wk_holiday_setup) %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <%= render partial: "wkholidayadmin/tabs" %>
 
@@ -233,11 +233,14 @@
         <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
       </svg>
       <div>
+        <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+          <%= link_to 'HR (Admin)', { controller: 'wkleaveadmin', action: 'index' } %> / <%= l(:label_wk_holiday_setup) %>
+        </nav>
         <h1><%= l(:label_wk_holiday_setup) %></h1>
         <p class="wkhs-subtitle">Manage holiday calendars, holidays and approvals.</p>
       </div>
     </div>
-    <%= link_to '/wkholidayadmin/calendars/new', class: 'wkhs-btn-primary' do %>
+    <%= link_to '/wkholidayadmin/calendars/new', class: 'wkhs-btn-primary', data: { wkhcd_open: '1', wkhcd_mode: 'new' } do %>
       <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
       <span><%= l(:label_wk_new_holiday_calendar) %></span>
     <% end %>
@@ -394,3 +397,4 @@
     </section>
   </div>
 </div>
+<%= render partial: 'wkpublicholiday/calendar_dialog', locals: { return_to: 'holiday_index', locations: @locations } %>

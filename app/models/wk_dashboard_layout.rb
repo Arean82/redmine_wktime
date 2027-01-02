@@ -82,7 +82,7 @@ class WkDashboardLayout < ApplicationRecord
   WIDGET_LIBRARY = WIDGETS.values.flatten.uniq.freeze
 
   def self.custom_definitions
-    raw = (::Setting.plugin_redmine_wktime || {})[SETTING_KEY]
+    raw = (::Setting.plugin_erpmine || {})[SETTING_KEY]
     raw = (JSON.parse(raw) rescue []) if raw.is_a?(String)
     Array(raw).select { |entry| entry.is_a?(Hash) && entry['key'].present? }.map do |entry|
       { 'key' => entry['key'].to_s, 'label' => entry['label'].to_s.presence || entry['key'].to_s,
@@ -115,14 +115,14 @@ class WkDashboardLayout < ApplicationRecord
     entries = entries.reject { |entry| entry['key'] == key }
     entries << { 'key' => key, 'label' => name,
                  'widgets' => Array(widgets).map(&:to_s).select { |w| WIDGET_LIBRARY.include?(w) } }
-    setting = (::Setting.plugin_redmine_wktime || {}).merge(SETTING_KEY => entries.to_json)
-    ::Setting.plugin_redmine_wktime = setting
+    setting = (::Setting.plugin_erpmine || {}).merge(SETTING_KEY => entries.to_json)
+    ::Setting.plugin_erpmine = setting
     key
   end
 
   def self.delete_custom_dashboard(key)
     entries = custom_definitions.reject { |entry| entry['key'] == key.to_s }
-    ::Setting.plugin_redmine_wktime = (::Setting.plugin_redmine_wktime || {}).merge(SETTING_KEY => entries.to_json)
+    ::Setting.plugin_erpmine = (::Setting.plugin_erpmine || {}).merge(SETTING_KEY => entries.to_json)
     where(:dashboard => key.to_s).delete_all
     true
   end

@@ -1,9 +1,18 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 <div class="rhr-topbar">
   <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_internal_jobs) %>
+    </nav>
     <h1><%= l(:label_wk_internal_jobs) %></h1>
   </div>
 </div>
+<%= form_tag({ controller: 'wkrecruitment', action: 'jobs' }, :method => :get, :class => 'rhr-card rhr-filters', :role => 'search') do %>
+  <div class="rhr-field"><label for="rj-q"><%= l(:label_wk_search) %></label><%= search_field_tag 'q', @q, :id => 'rj-q' %></div>
+  <button type="submit" class="rhr-btn rhr-btn--primary"><%= l(:button_apply) %></button>
+  <%= link_to l(:button_clear), { controller: 'wkrecruitment', action: 'jobs' }, :class => 'rhr-btn' %>
+<% end %>
 <p class="rhr-muted"><%= l(:label_wk_internal_jobs_hint) %></p>
 
 <section class="rhr-card" aria-labelledby="rjob-open">

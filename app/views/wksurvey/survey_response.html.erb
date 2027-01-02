@@ -1,5 +1,25 @@
-<%= title controller.surveyResponseLabel %>
-<div class="autoscroll">
-	<%= render :partial => 'survey_response_list' %>
+<% html_title controller.surveyResponseLabel %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+      <div>
+        <h1><%= controller.surveyResponseLabel %></h1>
+        <% if @survey.present? %>
+          <p class="wkinv-subtitle"><%= @survey.name %></p>
+        <% end %>
+      </div>
+    </div>
+    <div class="wkinv-actions">
+      <%= link_to l(:button_back), { controller: controller_name, action: 'index' }, class: 'wkinv-btn-sec' %>
+    </div>
+  </div>
+  <%= render :partial => 'survey_response_list' %>
+  <div class="wkinv-footer-row">
     <span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>
+  </div>
 </div>

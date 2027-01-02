@@ -1,47 +1,48 @@
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<%= form_tag({:controller => controller_name, :action => 'update'}, :method => :post, :id => 'query_form') do %>
-  <% addressObj = @locEntry.blank? ? nil : @locEntry.address %>
-  <% logoDD = WkLocation.getLogoDD(params[:location_id]).collect {|l| [l.filename, l.id]} %>
-  <% logoDD.unshift(["",""]) %>
-  <%= h hidden_field_tag('location_id', @locEntry.blank? ? "" : @locEntry.id) %>
-  <%= h hidden_field_tag('address_id', @locEntry.blank? ? "" : @locEntry.address_id) %>
-  <div style="display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start;">
-    <div class="wk-edit-card">
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-form-wrap">
+  <h2 class="wkinv-form-heading"><%= l(:label_location_detail) %></h2>
+  <%= form_tag({:controller => controller_name, :action => 'update'}, :method => :post, :id => 'query_form') do %>
+    <% addressObj = @locEntry.blank? ? nil : @locEntry.address %>
+    <% logoDD = WkLocation.getLogoDD(params[:location_id]).collect { |l| [l.filename, l.id] } %>
+    <% logoDD.unshift(["", ""]) %>
+    <%= hidden_field_tag('location_id', @locEntry.blank? ? "" : @locEntry.id) %>
+    <%= hidden_field_tag('address_id', @locEntry.blank? ? "" : @locEntry.address_id) %>
+    <div class="wkinv-form-card">
       <h3><%= l(:label_location_detail) %></h3>
-      <div class="wk-edit-row">
-        <label><%= l(:field_name) %> <span style="color:red;">*</span></label>
-        <%= h text_field_tag("location_name", @locEntry.blank? ? "" : @locEntry.name, size: 22) %>
-      </div>
-      <div class="wk-edit-row">
-        <label><%= l(:label_location_type) %></label>
-        <%= h select_tag('location_type', options_for_select(options_for_enum_select('LT', @locEntry.blank? ? nil : @locEntry.location_type_id, true))) %>
-      </div>
-      <div class="wk-edit-row">
-        <label><%= l(:field_parent_location) %></label>
-        <% candidates = @locEntry ? @locEntry.allowed_parents : WkLocation.all
-           loc_ids = WkLocation.accessible_location_ids
-           candidates = candidates.where(id: (loc_ids + [@locEntry&.parent_id].compact).uniq) if loc_ids %>
-        <%= select_tag('parent_id', options_for_select([['', '']] + candidates.order(:name).pluck(:name, :id), @locEntry&.parent_id)) %>
-      </div>
-      <div class="wk-edit-row">
-        <label><%= l(:field_is_default) %></label>
-        <%= check_box_tag('defaultValue', 1, @locEntry.blank? ? false : @locEntry.is_default) %>
-      </div>
-      <div class="wk-edit-row">
-        <label><%= l(:label_main_location) %></label>
-        <%= check_box_tag('defaultMain', 1, @locEntry.blank? ? false : @locEntry.is_main) %>
-      </div>
-      <div class="wk-edit-row">
-        <label><%= l(:label_wk_header_logo) %></label>
-        <%= h select_tag('attachment_id', options_for_select(logoDD, @locEntry && @locEntry.attachment_id)) %>
+      <div class="wkinv-form-grid">
+        <div class="wkinv-ff">
+          <label for="location_name"><%= l(:field_name) %> <span style="color:#dc2626;">*</span></label>
+          <%= text_field_tag("location_name", @locEntry.blank? ? "" : @locEntry.name, id: 'location_name', required: true) %>
+        </div>
+        <div class="wkinv-ff">
+          <label for="location_type"><%= l(:label_location_type) %></label>
+          <%= select_tag('location_type', options_for_select(options_for_enum_select('LT', @locEntry.blank? ? nil : @locEntry.location_type_id, true)), id: 'location_type') %>
+        </div>
+        <div class="wkinv-ff">
+          <label for="parent_id"><%= l(:field_parent_location) %></label>
+          <% candidates = @locEntry ? @locEntry.allowed_parents : WkLocation.all
+             loc_ids = WkLocation.accessible_location_ids
+             candidates = candidates.where(id: (loc_ids + [@locEntry&.parent_id].compact).uniq) if loc_ids %>
+          <%= select_tag('parent_id', options_for_select([['', '']] + candidates.order(:name).pluck(:name, :id), @locEntry&.parent_id), id: 'parent_id') %>
+        </div>
+        <div class="wkinv-ff">
+          <label for="attachment_id"><%= l(:label_wk_header_logo) %></label>
+          <%= select_tag('attachment_id', options_for_select(logoDD, @locEntry && @locEntry.attachment_id), id: 'attachment_id') %>
+        </div>
+        <div class="wkinv-ff" style="flex-direction:row;align-items:center;gap:18px;padding-top:20px;grid-column: span 2;">
+          <label class="wkinv-chk"><%= check_box_tag('defaultValue', 1, @locEntry.blank? ? false : @locEntry.is_default) %> <%= l(:field_is_default) %></label>
+          <label class="wkinv-chk"><%= check_box_tag('defaultMain', 1, @locEntry.blank? ? false : @locEntry.is_main) %> <%= l(:label_main_location) %></label>
+        </div>
       </div>
     </div>
-    <div>
+    <div class="wkinv-form-card">
       <%= render partial: "wklead/contact_info", locals: { address: addressObj, :disable => false, showDefault: true, ipCountry: true } %>
     </div>
-  </div>
-  <%= render partial: "wkdocument/attachment_form", locals: { container: @locEntry, container_type: "WkLocation", deletable: hasSettingPerm } %>
-  <div style="margin-top:12px;">
-    <%= submit_tag l(:button_save), id: 'wkaccount_save' %>
-  </div>
-<% end %>
+    <%= render partial: "wkdocument/attachment_form", locals: { container: @locEntry, container_type: "WkLocation", deletable: hasSettingPerm } %>
+    <div class="wkinv-form-actions">
+      <%= link_to l(:button_cancel), { controller: 'wklocation', action: 'index' }, class: 'wkinv-btn-cancel' %>
+      <%= submit_tag l(:button_save), id: 'wkaccount_save', class: 'wkinv-btn-save' %>
+    </div>
+  <% end %>
+</div>

@@ -1,5 +1,5 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <% html_title l(:label_wkdevices) %>
 <%# _render_hr_tabs also sets grpUrl, the endpoint grpChanged (index.js) uses to
     reload the member dropdown when the group selection changes. %>
@@ -9,7 +9,12 @@
    user_id = controller.getSession(:user_id) %>
 
 <div class="rhr-topbar">
-  <div><h1><%= l(:label_wkdevices) %></h1></div>
+  <div>
+    <nav class="rhr-breadcrumbs" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+      <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wkdevices) %>
+    </nav>
+    <h1><%= l(:label_wkdevices) %></h1>
+  </div>
 </div>
 
 <div class="rhr-card">

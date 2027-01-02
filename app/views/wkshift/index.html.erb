@@ -1,8 +1,21 @@
-<%= title l(:field_shift) %>
-<div class="contextual">
-    <%= actions_dropdown do %>
-      <%= link_to l(:label_scheduling), url_for(:controller => "wkscheduling", :action => "index", :tab => "wkscheduling") %>
-    <% end %>
+<% html_title l(:field_shift) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline>
+      </svg>
+      <div>
+        <h1><%= l(:field_shift) %></h1>
+        <p class="wkinv-subtitle">Configure work shifts, start/end times, and staff requirements.</p>
+      </div>
+    </div>
+    <div class="wkinv-actions">
+      <%= link_to l(:label_scheduling), url_for(:controller => "wkscheduling", :action => "index", :tab => "wkscheduling"), class: 'wkinv-btn-sec' %>
+    </div>
+  </div>
+  <%= render partial: "wkattendance/render_hr_tabs" %>
+  <%= render :partial => 'wkshift/shift_index' %>
 </div>
-<%= render partial: "wkattendance/render_hr_tabs" %>
-<%= render :partial => 'wkshift/shift_index'%>

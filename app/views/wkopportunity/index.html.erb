@@ -1,5 +1,5 @@
 <% html_title l(:label_opportunity_plural) %>
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <style>
   .wkop-wrap {
     margin: 6px 0 24px;
@@ -107,6 +107,7 @@
     gap: 8px;
     margin-top: 12px;
   }
+  button.wkop-btn-apply,
   a.wkop-btn-apply {
     display: inline-flex;
     align-items: center;
@@ -121,7 +122,9 @@
     font-weight: 600;
     text-decoration: none;
     box-sizing: border-box;
+    cursor: pointer;
   }
+  button.wkop-btn-apply:hover,
   a.wkop-btn-apply:hover {
     background: #1e40af;
     border-color: #1e40af;
@@ -171,7 +174,7 @@
 <div class="wkop-wrap">
   <div class="wkop-topbar">
     <div class="wkop-heading">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M11 17a2 2 0 1 0 4 0"></path>
         <path d="M3 11l4-4 4 4"></path>
         <path d="M21 11l-4-4-4 4"></path>
@@ -182,7 +185,9 @@
         <p class="wkop-subtitle">Track and manage sales opportunities.</p>
       </div>
     </div>
-    <%= link_to url_for(:controller => controller_name, :action => 'edit'), :class => 'wkop-btn-new' do %>
+    <%= link_to url_for(:controller => controller_name, :action => 'edit'),
+                :class => 'wkop-btn-new',
+                :data => { wkcrm_modal: '1', wkcrm_title: l(:label_new_item, l(:label_opportunity)), wkcrm_list_path: '/wkopportunity' } do %>
       <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
       <span><%= l(:label_new_item, l(:label_opportunity)) %></span>
     <% end %>
@@ -220,9 +225,7 @@
         </div>
       </div>
       <div class="wkop-filter-actions">
-        <%= link_to '#', data: { wk_action: 'submit-form-id', wk_form: 'query_form' }, :class => 'wkop-btn-apply' do %>
-          <span>&#10003; <%= l(:button_apply) %></span>
-        <% end %>
+        <button type="submit" class="wkop-btn-apply">&#10003; <%= l(:button_apply) %></button>
         <%= link_to({ tab: controller_name, clear: true }, :class => 'wkop-btn-clear') do %>
           <span>&#8635; <%= l(:button_clear) %></span>
         <% end %>
@@ -254,3 +257,4 @@
     <p class="nodata"><%= l(:label_no_data) %></p>
   <% end %>
 </div>
+<%= render partial: 'wkbase/crm_modal' %>

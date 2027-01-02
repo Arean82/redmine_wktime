@@ -1,18 +1,82 @@
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
 
-  <div class="rhr-topbar">
-    <div>
-      <h1><%= l(:label_wk_reports_heading) %></h1>
+<style>
+  .wkhri-wrap {
+    margin: 4px 0 32px;
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    color: var(--rhr-text, #1b2230);
+  }
+  .wkhri-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 0 0 18px;
+  }
+  .wkhri-head-left { display: flex; align-items: center; gap: 14px; }
+  .wkhri-head-icon {
+    width: 46px; height: 46px; border-radius: 12px;
+    background: var(--rhr-primary-soft, #e8edfb); color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .wkhri-head-icon svg { width: 22px; height: 22px; }
+  .wkhri-head h1 { margin: 0 !important; padding: 0 !important; border: 0 !important; font-size: 24px !important; font-weight: 800 !important; color: var(--rhr-text, #1b2230) !important; line-height: 1.15 !important; }
+  .wkhri-sub { margin: 3px 0 0; font-size: 13px; color: var(--rhr-text-muted, #556070); }
+  .wkhri-cat { margin: 0 0 22px; }
+  .wkhri-cat-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--rhr-text-muted, #556070); margin: 0 0 10px !important; border: 0 !important; padding: 0 !important; }
+  .wkhri-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .wkhri-card {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 15px 17px; border-radius: 12px;
+    background: var(--rhr-surface, #fff); border: 1px solid var(--rhr-border, #d9dee6);
+    box-shadow: var(--rhr-shadow, 0 1px 3px rgba(16, 24, 40, 0.05));
+    text-decoration: none; color: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .wkhri-card:hover { border-color: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 45%, var(--rhr-border, #d9dee6)); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); text-decoration: none; }
+  .wkhri-ico {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--rhr-primary-soft, #e8edfb); color: var(--rhr-primary, #2f4fbf);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .wkhri-ico svg { width: 18px; height: 18px; }
+  .wkhri-title { font-size: 14.5px; font-weight: 700; color: var(--rhr-text, #1b2230); margin: 0 0 3px; }
+  .wkhri-note { font-size: 12px; color: var(--rhr-text-muted, #556070); margin: 0; line-height: 1.4; }
+</style>
+
+<div class="wkhri-wrap">
+  <div class="wkhri-head">
+    <div class="wkhri-head-left">
+      <div class="wkhri-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_reports_heading) %></h1>
+        <p class="wkhri-sub"><%= @reports.size %> <%= l(:label_wk_reports) %> available</p>
+      </div>
     </div>
   </div>
 
-  <div class="rhr-grid">
-    <% @reports.each do |r| %>
-      <section class="rhr-card" aria-labelledby="rhr-rep-<%= r.slug %>">
-        <h2 id="rhr-rep-<%= r.slug %>"><%= link_to r.title, { controller: 'wkhrreport', action: 'show', slug: r.slug } %></h2>
-        <% if r.note.present? %>
-          <p class="rhr-small rhr-muted"><%= r.note.length > 180 ? "#{r.note[0, 177]}..." : r.note %></p>
+  <% @reports.group_by { |r| r.category.presence || 'General' }.each do |category, list| %>
+    <section class="wkhri-cat">
+      <h2 class="wkhri-cat-title"><%= category %></h2>
+      <div class="wkhri-grid">
+        <% list.each do |r| %>
+          <%= link_to({ controller: 'wkhrreport', action: 'show', slug: r.slug }, :class => 'wkhri-card') do %>
+            <div class="wkhri-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            </div>
+            <div>
+              <div class="wkhri-title"><%= r.title %></div>
+              <% if r.note.present? %>
+                <p class="wkhri-note"><%= r.note.length > 130 ? "#{r.note[0, 127]}..." : r.note %></p>
+              <% end %>
+            </div>
+          <% end %>
         <% end %>
-      </section>
-    <% end %>
-  </div>
+      </div>
+    </section>
+  <% end %>
+</div>

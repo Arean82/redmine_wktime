@@ -1,5 +1,30 @@
-<%= title l(:label_shipment) %>
-<%= render partial: "wkproduct/render_inventory_tabs" %>
-<%= render partial: 'wkshipment/shipment_index'%>
-
+<% html_title l(:label_shipment) %>
+<%= stylesheet_link_tag 'wk-modern', :plugin => "erpmine" %>
+<%= render partial: 'wkbase/modern_page_styles' %>
+<div class="wkinv-wrap">
+  <div class="wkinv-topbar">
+    <div class="wkinv-heading">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="1" y="3" width="15" height="13"></rect>
+        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+        <circle cx="5.5" cy="18.5" r="2.5"></circle>
+        <circle cx="18.5" cy="18.5" r="2.5"></circle>
+      </svg>
+      <div>
+        <h1><%= l(:label_shipment) %></h1>
+        <p class="wkinv-subtitle">Record incoming supplier shipments, serial numbers, and inventory receipts.</p>
+      </div>
+    </div>
+    <div class="wkinv-actions">
+      <%= link_to url_for(:controller => controller_name, :action => 'edit'),
+                  :class => 'wkinv-btn-new',
+                  :data => { wkcrm_modal: '1', wkcrm_title: l(:label_new_shipment), wkcrm_list_path: "/#{controller_name}" } do %>
+        <span aria-hidden="true" style="font-size:16px;line-height:1;">+</span>
+        <span><%= l(:label_new_shipment) %></span>
+      <% end %>
+    </div>
+  </div>
+  <%= render partial: "wkproduct/render_inventory_tabs" %>
+  <%= render partial: 'wkshipment/shipment_index' %>
+</div>
 <%= hidden_field_tag 'back_url', url_for(controller: params[:controller], action: params[:action]) %>

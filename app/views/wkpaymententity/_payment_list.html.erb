@@ -1,38 +1,88 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<div class="autoscroll">
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-<table class="wk-list-table">
-  <thead>
-         <tr>
-				<%= sort_header_tag('id', :caption => l(:label_txn_payment), class: "lbl-txt-align") %>
-				<%= sort_header_tag('type', :caption => l(:field_type), class: "lbl-txt-align") %>
-				<%= sort_header_tag('name', :caption => l(:field_name), class: "lbl-txt-align") %>
-				<%= sort_header_tag('payment_date', :caption => l(:label_payment_date), class: "lbl-txt-align") %>
-				<%= sort_header_tag('payment_type', :caption => l(:label_payment_type), class: "lbl-txt-align") %>
-				<%= sort_header_tag('original_amount', :caption => l(:field_original_amount), class: "lbl-txt-align") %>
-				<%= sort_header_tag('amount', :caption => l(:field_amount), class: "lbl-txt-align") %>
-				<th scope="col"></th>
-         </tr>
-  </thead>
-   <tbody>
-	<% @payment_entries.each do |entry| %>
-		<tr>
-		    <td class="lbl-txt-align"><%=h entry.id  %></td>
-			<td class="lbl-txt-align"><%=h personTypeLabelHash[entry.entity_type] %></td>
-			<td class="lbl-txt-align"><%= link_to entry&.parent&.name, {:controller => controller_name, :action => 'edit', :payment_id => entry.id, :tab => controller_name, id: entry.id}, :title => l(:button_edit) %></td>
-			<td class="lbl-txt-align"><%=h entry.payment_date.strftime("%Y-%m-%d") %></td>
-			<td class="lbl-txt-align colorcode-bg-setup col-status-<%= entry.payment_type_id %>"><%=h getPayTypeHash[entry.payment_type_id] %></td>
-			<td class="lbl-txt-align"><%= entry.payment_items[0].original_currency unless entry.payment_items[0].blank?%> <%=h html_hours("%.2f" % entry.payment_original_amount) unless entry.payment_original_amount.blank?   %></td>
-			<td class="lbl-txt-align"><%= entry.payment_items[0].currency unless entry.payment_items[0].blank?%> <%=h html_hours("%.2f" % entry.payment_amount) unless entry.payment_amount.blank?   %></td>
-			<td class="lbl-txt-align">
-				<%= link_to sprite_icon('edit'), {:controller => controller_name, :action => 'edit', :payment_id => entry.id, :tab => controller_name, id: entry.id}, :title => l(:button_edit) %>
-				 |
-				<%= link_to sprite_icon('del'), {action: "destroy", id: entry.id, tab: controller_name}, data: {confirm: l(:text_are_you_sure)},
-						method: :delete, title: l(:button_delete) %>
-			</td>
-		</tr>
-	<% end %>
-   <tbody>
-</table>
+<% list_path = "/#{controller_name}" %>
+<style>
+  .wkp-table-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .wkp-table-scroll { overflow-x: auto; }
+  table.wkp-table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13px; }
+  table.wkp-table thead th {
+    background: #dceafe; color: #1e3a8a; font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.02em; text-align: left;
+    padding: 11px 14px; border-bottom: 1px solid #cbd5e1; white-space: nowrap;
+  }
+  table.wkp-table thead th a { color: #1e3a8a; text-decoration: none; }
+  table.wkp-table thead th a:hover { text-decoration: underline; }
+  table.wkp-table thead th a.sort { display: inline-flex; align-items: center; gap: 4px; padding: 0 18px 0 0; background-repeat: no-repeat !important; background-position: right center !important; background-color: transparent !important; }
+  table.wkp-table thead th a.sort:has(svg) { background-image: none !important; padding: 0 !important; }
+  table.wkp-table thead th a.sort svg.icon-svg { width: 14px; height: 14px; flex-shrink: 0; }
+  table.wkp-table tbody td { padding: 11px 14px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: middle; }
+  table.wkp-table tbody tr:last-child td { border-bottom: 0; }
+  table.wkp-table tbody tr:hover td { background: #f8fafc; }
+  .wkp-num { text-align: right; white-space: nowrap; }
+  .wkp-name-link { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+  .wkp-name-link:hover { color: #1e40af; text-decoration: underline; }
+  .wkp-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; background: #eff6ff; color: #1e40af; }
+  .wkp-pill--neutral { background: #f1f5f9; color: #334155; }
+  .wkp-row-actions { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  a.wkp-act-edit {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    border-radius: 6px; background: #eff6ff; border: 1px solid #dbeafe; color: #1d4ed8; text-decoration: none;
+  }
+  a.wkp-act-edit:hover { background: #dbeafe; }
+  a.wkp-act-del {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    border-radius: 6px; background: #fef2f2; border: 1px solid #fee2e2; color: #dc2626; text-decoration: none;
+  }
+  a.wkp-act-del:hover { background: #fee2e2; }
+</style>
+
+<div class="wkp-table-card">
+  <div class="wkp-table-scroll">
+    <table class="wkp-table">
+      <thead>
+        <tr>
+          <%= sort_header_tag('id', :caption => l(:label_txn_payment)) %>
+          <%= sort_header_tag('type', :caption => l(:field_type)) %>
+          <%= sort_header_tag('name', :caption => l(:field_name)) %>
+          <%= sort_header_tag('payment_date', :caption => l(:label_payment_date)) %>
+          <%= sort_header_tag('payment_type', :caption => l(:label_payment_type)) %>
+          <%= sort_header_tag('original_amount', :caption => l(:field_original_amount)) %>
+          <%= sort_header_tag('amount', :caption => l(:field_amount)) %>
+          <th scope="col" style="width:80px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @payment_entries.each do |entry| %>
+          <%
+            first_item = entry.payment_items[0]
+            edit_url = { :controller => controller_name, :action => 'edit', :payment_id => entry.id, :tab => controller_name, id: entry.id }
+            edit_title = "#{l(:button_edit)}: ##{entry.id} #{entry&.parent&.name}"
+          %>
+          <tr>
+            <td><strong>#<%= entry.id %></strong></td>
+            <td><span class="wkp-pill wkp-pill--neutral"><%= personTypeLabelHash[entry.entity_type] %></span></td>
+            <td><%= link_to entry&.parent&.name.to_s, edit_url, :title => l(:button_edit), :class => 'wkp-name-link', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: list_path } %></td>
+            <td><%= entry.payment_date.strftime("%Y-%m-%d") %></td>
+            <td><span class="wkp-pill col-status-<%= entry.payment_type_id %>"><%= getPayTypeHash[entry.payment_type_id] %></span></td>
+            <td class="wkp-num"><%= first_item&.original_currency %> <%= html_hours("%.2f" % entry.payment_original_amount) unless entry.payment_original_amount.blank? %></td>
+            <td class="wkp-num"><%= first_item&.currency %> <%= html_hours("%.2f" % entry.payment_amount) unless entry.payment_amount.blank? %></td>
+            <td>
+              <div class="wkp-row-actions">
+                <%= link_to(edit_url, :title => l(:button_edit), :class => 'wkp-act-edit', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: list_path }) do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
+                <% end %>
+                <%= link_to({ action: "destroy", id: entry.id, tab: controller_name }, data: { confirm: l(:text_are_you_sure) }, method: :delete, title: l(:button_delete), class: 'wkp-act-del') do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  </svg>
+                <% end %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
 </div>
-<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>

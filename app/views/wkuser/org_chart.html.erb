@@ -1,21 +1,476 @@
-<%= stylesheet_link_tag 'wk-modern', plugin: 'redmine_wktime' %>
+<%= stylesheet_link_tag 'wk-modern', plugin: 'erpmine' %>
 <%= render partial: "wkattendance/render_hr_tabs" %>
-<div class="rhr-topbar">
-  <div><h1><%= l(:label_wk_org_chart) %></h1></div>
-  <div class="rhr-actions">
-    <%= link_to({ controller: 'wkuser', action: 'directory' }, class: 'rhr-btn') do %><%= rhr_icon(:people) %><span><%= l(:label_wk_directory) %></span><% end %>
-    <%= link_to({ controller: 'wkorg', action: 'index', type: 'DP' }, class: 'rhr-btn') do %><%= rhr_icon(:org) %><span><%= l(:label_wk_organization) %></span><% end %>
+
+<style>
+  .wkoc-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 13px 18px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    border-bottom: 1px solid var(--rhr-border, #d9dee6);
+  }
+  .wkoc-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .wkoc-stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    white-space: nowrap;
+  }
+  .wkoc-stat-pill svg {
+    width: 14px;
+    height: 14px;
+    color: var(--rhr-primary, #2f4fbf);
+  }
+  .wkoc-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .wkoc-search {
+    position: relative;
+    width: 240px;
+    max-width: 100%;
+  }
+  .wkoc-search svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    color: var(--rhr-text-muted, #556070);
+    pointer-events: none;
+  }
+  .wkoc-search input {
+    width: 100% !important;
+    height: 34px !important;
+    padding: 0 10px 0 32px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 13px !important;
+  }
+  .wkoc-search input:focus {
+    outline: none !important;
+    border-color: var(--rhr-focus, #2f4fbf) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--rhr-focus, #2f4fbf) 18%, transparent) !important;
+  }
+  .wkoc-ctrl-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .wkoc-ctrl-btn:hover { background: var(--rhr-surface-hover, #eef1f6) !important; }
+  .wkoc-ctrl-btn.is-active {
+    background: var(--rhr-primary, #2f4fbf) !important;
+    border-color: var(--rhr-primary, #2f4fbf) !important;
+    color: var(--rhr-on-primary, #fff) !important;
+  }
+  .wkoc-seg {
+    display: inline-flex;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd);
+    background: var(--rhr-surface, #fff);
+  }
+  .wkoc-seg button {
+    border: 0 !important;
+    border-radius: 0 !important;
+    height: 32px !important;
+    min-height: 32px !important;
+  }
+  .wkoc-seg button + button {
+    border-left: 1px solid var(--rhr-border, #d9dee6) !important;
+  }
+
+  /* Canvas */
+  .wkoc-canvas {
+    padding: 28px 24px 32px;
+    overflow-x: auto;
+    background: var(--rhr-bg, #f5f6f8);
+    min-height: 280px;
+  }
+
+  /* Cards */
+  .wkoc-card {
+    display: inline-flex;
+    flex-direction: column;
+    min-width: 216px;
+    max-width: 248px;
+    text-align: left;
+    background: var(--rhr-surface, #fff);
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(16, 24, 40, 0.06);
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  }
+  .wkoc-card:hover {
+    border-color: var(--rhr-primary, #2f4fbf);
+    box-shadow: 0 4px 12px rgba(16, 24, 40, 0.1);
+  }
+  .wkoc-node.is-match > .wkoc-card {
+    border: 2px solid var(--rhr-primary, #2f4fbf);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--rhr-primary, #2f4fbf) 18%, transparent);
+  }
+  .wkoc-node.is-dim > .wkoc-card { opacity: 0.35; }
+  .wkoc-card-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 13px 14px;
+  }
+  .wkoc-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wkoc-avatar--0 { background: var(--rhr-primary-soft, #e8edfb); color: var(--rhr-primary, #2f4fbf); }
+  .wkoc-avatar--1 { background: #efe9fe; color: #6d28d9; }
+  .wkoc-avatar--2 { background: var(--rhr-success-bg, #e3f4ea); color: var(--rhr-success-fg, #17663a); }
+  .wkoc-avatar--3 { background: var(--rhr-warning-bg, #fdf1dc); color: var(--rhr-warning-fg, #8a4b00); }
+  .wkoc-info { min-width: 0; flex: 1 1 auto; }
+  a.wkoc-name {
+    display: block;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--rhr-text, #1b2230) !important;
+    text-decoration: none !important;
+    line-height: 1.25;
+  }
+  a.wkoc-name:hover {
+    color: var(--rhr-primary, #2f4fbf) !important;
+    text-decoration: underline !important;
+  }
+  .wkoc-role {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--rhr-text-muted, #556070);
+    line-height: 1.3;
+  }
+  .wkoc-dept {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 6px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--rhr-primary-soft, #e8edfb);
+    color: var(--rhr-primary, #2f4fbf);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .wkoc-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px 7px 14px;
+    border-top: 1px solid var(--rhr-border, #d9dee6);
+    background: var(--rhr-surface-2, #f0f2f5);
+  }
+  .wkoc-reports {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wkoc-reports svg { width: 13px; height: 13px; }
+  button.wkoc-toggle {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 24px !important;
+    height: 24px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    cursor: pointer;
+  }
+  button.wkoc-toggle svg {
+    width: 14px;
+    height: 14px;
+    transition: transform 0.15s ease;
+  }
+  .wkoc-node.is-collapsed > .wkoc-card button.wkoc-toggle svg { transform: rotate(-90deg); }
+  .wkoc-node.is-collapsed > .wkoc-children { display: none; }
+
+  /* Visual Chart mode (top-down org chart with CSS connectors) */
+  .wkoc-canvas--chart .wkoc-tree,
+  .wkoc-canvas--chart .wkoc-children {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .wkoc-canvas--chart .wkoc-tree { gap: 28px; }
+  .wkoc-canvas--chart .wkoc-children {
+    position: relative;
+    padding-top: 26px;
+  }
+  .wkoc-canvas--chart .wkoc-children::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    border-left: 2px solid var(--rhr-border-strong, #b9c1cd);
+    height: 26px;
+  }
+  .wkoc-canvas--chart .wkoc-node {
+    position: relative;
+    text-align: center;
+    padding: 0 12px;
+  }
+  .wkoc-canvas--chart .wkoc-children > .wkoc-node {
+    padding-top: 24px;
+  }
+  .wkoc-canvas--chart .wkoc-children > .wkoc-node::before,
+  .wkoc-canvas--chart .wkoc-children > .wkoc-node::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 50%;
+    border-top: 2px solid var(--rhr-border-strong, #b9c1cd);
+    width: 50%;
+    height: 24px;
+  }
+  .wkoc-canvas--chart .wkoc-children > .wkoc-node::after {
+    right: auto;
+    left: 50%;
+    border-left: 2px solid var(--rhr-border-strong, #b9c1cd);
+  }
+  .wkoc-canvas--chart .wkoc-children > .wkoc-node:only-child::before,
+  .wkoc-canvas--chart .wkoc-children > .wkoc-node:only-child::after {
+    display: none;
+  }
+  .wkoc-canvas--chart .wkoc-children > .wkoc-node:only-child {
+    padding-top: 0;
+  }
+  .wkoc-canvas--chart .wkoc-children > .wkoc-node:first-child::before,
+  .wkoc-canvas--chart .wkoc-children > .wkoc-node:last-child::after {
+    border: 0 none;
+  }
+  .wkoc-canvas--chart .wkoc-children > .wkoc-node:last-child::before {
+    border-right: 2px solid var(--rhr-border-strong, #b9c1cd);
+    border-radius: 0 6px 0 0;
+  }
+  .wkoc-canvas--chart .wkoc-children > .wkoc-node:first-child::after {
+    border-radius: 6px 0 0 0;
+  }
+
+  /* Compact List / Tree mode */
+  .wkoc-canvas--list .wkoc-tree,
+  .wkoc-canvas--list .wkoc-children {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .wkoc-canvas--list .wkoc-children {
+    margin-top: 10px;
+    padding-left: 34px;
+    border-left: 2px solid var(--rhr-border, #d9dee6);
+    margin-left: 22px;
+  }
+  .wkoc-canvas--list .wkoc-card {
+    max-width: 560px;
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .wkoc-canvas--list .wkoc-card-foot {
+    border-top: 0;
+    border-left: 1px solid var(--rhr-border, #d9dee6);
+    gap: 10px;
+    align-self: stretch;
+  }
+</style>
+
+<div class="wko-wrap">
+  <nav class="wko-crumb" aria-label="<%= l(:label_wk_breadcrumbs) %>">
+    <%= link_to l(:label_hr), '/wkuser/directory' %> / <%= l(:label_wk_organization) %>
+  </nav>
+
+  <div class="wko-head">
+    <div class="wko-head-left">
+      <div class="wko-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="3" width="6" height="5" rx="1"/>
+          <rect x="3" y="16" width="6" height="5" rx="1"/>
+          <rect x="15" y="16" width="6" height="5" rx="1"/>
+          <path d="M12 8v4"/><path d="M6 16v-4h12v4"/>
+        </svg>
+      </div>
+      <div>
+        <h1><%= l(:label_wk_organization) %></h1>
+        <div class="wko-sub">Manage departments, positions, locations, job grades, cost centers and skills.</div>
+      </div>
+    </div>
+  </div>
+
+  <%= render partial: 'wkorg/tabs' %>
+
+  <div class="wko-card">
+    <div class="wkoc-toolbar">
+      <div class="wkoc-meta">
+        <span class="wkoc-stat-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span><%= l(:label_wk_people_count, :count => @users.size) %></span>
+        </span>
+        <% if @dept_count.to_i > 0 %>
+          <span class="wkoc-stat-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span><%= @dept_count %> <%= l(:label_wk_departments).downcase %></span>
+          </span>
+        <% end %>
+      </div>
+
+      <div class="wkoc-controls">
+        <div class="wkoc-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="search" id="wkoc-search" placeholder="Search people, role, dept..." aria-label="Search org chart">
+        </div>
+        <button type="button" class="wkoc-ctrl-btn" id="wkoc-expand-all">Expand all</button>
+        <button type="button" class="wkoc-ctrl-btn" id="wkoc-collapse-all">Collapse all</button>
+        <div class="wkoc-seg" role="group" aria-label="View mode">
+          <button type="button" class="wkoc-ctrl-btn is-active" data-wkoc-mode="chart">Chart</button>
+          <button type="button" class="wkoc-ctrl-btn" data-wkoc-mode="list">List</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="wkoc-canvas wkoc-canvas--chart" id="wkoc-canvas">
+      <% roots = (@by_manager[nil] || []) + (@by_manager[0] || []) %>
+      <% if roots.any? %>
+        <ul class="wkoc-tree" aria-label="<%= l(:label_wk_org_chart) %>">
+          <% roots.each do |root| %>
+            <%= render partial: 'wkuser/org_node', locals: { user: root } %>
+          <% end %>
+        </ul>
+      <% else %>
+        <div class="wko-empty"><%= l(:label_no_data) %></div>
+      <% end %>
+    </div>
   </div>
 </div>
-<div class="rhr-card" style="padding:0">
-  <% roots = (@by_manager[nil] || []) + (@by_manager[0] || []) %>
-  <% if roots.any? %>
-    <ul class="rhr-tree" aria-label="<%= l(:label_wk_org_chart) %>">
-      <% roots.each do |root| %>
-        <%= render partial: 'wkuser/org_node', locals: { user: root } %>
-      <% end %>
-    </ul>
-  <% else %>
-    <p class="nodata"><%= l(:label_no_data) %></p>
-  <% end %>
-</div>
+
+<script>
+  (function() {
+    var canvas = document.getElementById('wkoc-canvas');
+    if (!canvas) return;
+
+    canvas.addEventListener('click', function(e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-wkoc-toggle]') : null;
+      if (!btn) return;
+      var node = btn.closest('.wkoc-node');
+      if (!node) return;
+      var collapsed = node.classList.toggle('is-collapsed');
+      btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    });
+
+    var expandBtn = document.getElementById('wkoc-expand-all');
+    var collapseBtn = document.getElementById('wkoc-collapse-all');
+    if (expandBtn) {
+      expandBtn.addEventListener('click', function() {
+        canvas.querySelectorAll('.wkoc-node.is-collapsed').forEach(function(n) {
+          n.classList.remove('is-collapsed');
+          var b = n.querySelector(':scope > .wkoc-card [data-wkoc-toggle]');
+          if (b) b.setAttribute('aria-expanded', 'true');
+        });
+      });
+    }
+    if (collapseBtn) {
+      collapseBtn.addEventListener('click', function() {
+        canvas.querySelectorAll('.wkoc-node').forEach(function(n) {
+          if (n.querySelector(':scope > .wkoc-children')) {
+            n.classList.add('is-collapsed');
+            var b = n.querySelector(':scope > .wkoc-card [data-wkoc-toggle]');
+            if (b) b.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+    }
+
+    document.querySelectorAll('[data-wkoc-mode]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var mode = btn.dataset.wkocMode;
+        canvas.classList.toggle('wkoc-canvas--chart', mode === 'chart');
+        canvas.classList.toggle('wkoc-canvas--list', mode === 'list');
+        document.querySelectorAll('[data-wkoc-mode]').forEach(function(b) {
+          b.classList.toggle('is-active', b === btn);
+        });
+      });
+    });
+
+    var searchEl = document.getElementById('wkoc-search');
+    if (searchEl) {
+      searchEl.addEventListener('input', function() {
+        var q = searchEl.value.trim().toLowerCase();
+        var nodes = canvas.querySelectorAll('.wkoc-node');
+        nodes.forEach(function(n) {
+          if (!q) {
+            n.classList.remove('is-match', 'is-dim');
+            return;
+          }
+          var hit = (n.dataset.search || '').indexOf(q) >= 0;
+          n.classList.toggle('is-match', hit);
+          n.classList.toggle('is-dim', !hit);
+          if (hit) {
+            var p = n.parentElement;
+            while (p && p !== canvas) {
+              if (p.classList.contains('wkoc-node')) p.classList.remove('is-collapsed');
+              p = p.parentElement;
+            }
+          }
+        });
+      });
+    }
+  })();
+</script>

@@ -33,8 +33,8 @@
 	%>
 
 	<% if isSupervisor() || validateERPPermission('A_TE_PRVLG') %>
-		<% if isSupervisor() %>
 		<tr>
+		<% if isSupervisor() %>
 			<th scope="row"><%= radio_button_tag 'filter_type', '6', check, 
 			:data => { :wk_action => 'set-disabled', :wk_disable => 'group_id,project_id,user_id', :wk_enable => '.reportersDD' } %>
 			<%=l(:label_reporters)%></th>

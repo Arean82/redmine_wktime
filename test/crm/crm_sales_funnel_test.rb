@@ -67,8 +67,8 @@ class CrmSalesFunnelPagesTest < WktimePagesTestCase
     @reader = sign_in(create_test_user('crm_funnel_reader'))
     grant_erp_permission(@reader, 'B_CRM_PRVLG', 'CRM')
     grant_erp_permission(@reader, 'V_REPORT', 'CRM')
-    settings = Setting.plugin_redmine_wktime.to_h
-    Setting.plugin_redmine_wktime = settings.merge('wktime_enable_crm_module' => '1')
+    settings = Setting.plugin_erpmine.to_h
+    Setting.plugin_erpmine = settings.merge('wktime_enable_crm_module' => '1')
     @stage = WkCrmEnumeration.create!(:enum_type => 'SS', :name => 'Funnel Web Stage')
     account = WkAccount.new(:name => 'Funnel Web Account', :account_type => 'A', :assigned_user_id => @reader.id)
     account.save(:validate => false)

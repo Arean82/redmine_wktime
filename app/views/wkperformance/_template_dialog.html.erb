@@ -1,0 +1,444 @@
+<%
+  create_url = url_for(controller: 'wkperformance', action: 'template_save')
+  update_base_url = url_for(controller: 'wkperformance', action: 'template_save', id: '__ID__')
+%>
+<style>
+  dialog.wkpt-dlg {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    width: min(760px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100vh - 36px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    z-index: 10000;
+  }
+  dialog.wkpt-dlg *, dialog.wkpt-dlg *::before, dialog.wkpt-dlg *::after { box-sizing: border-box; }
+  dialog.wkpt-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkpt-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkpt-dlg::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px); }
+
+  .wkpt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--rhr-primary, #2f4fbf);
+    color: var(--rhr-on-primary, #fff);
+    flex: 0 0 auto;
+  }
+  .wkpt-head h2 {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 17.5px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-on-primary, #fff) !important;
+    line-height: 1.2 !important;
+  }
+  .wkpt-close {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--rhr-on-primary, #fff);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .wkpt-close:hover { background: rgba(255, 255, 255, 0.16); }
+
+  .wkpt-body {
+    display: block;
+    padding: 18px 20px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    scrollbar-gutter: stable;
+  }
+  .wkpt-section {
+    border: 1px solid var(--rhr-border, #d9dee6);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 0 0 14px;
+    flex: 0 0 auto;
+  }
+  .wkpt-section:last-child { margin-bottom: 0; }
+  .wkpt-sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--rhr-border, #e5e9f0);
+    background: color-mix(in srgb, var(--rhr-primary, #2f4fbf) 8%, var(--rhr-surface, #fff));
+  }
+  .wkpt-sec-title {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: var(--rhr-text, #1b2230) !important;
+  }
+  .wkpt-sec-body { padding: 14px; }
+  .wkpt-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+  }
+  .wkpt-q-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 10px 12px;
+    align-items: end;
+  }
+  @media (max-width: 640px) {
+    .wkpt-grid, .wkpt-q-grid { grid-template-columns: 1fr; }
+  }
+  .wkpt-span-2 { grid-column: span 2; }
+  .wkpt-span-full { grid-column: 1 / -1; }
+  @media (max-width: 640px) { .wkpt-span-2 { grid-column: auto; } }
+  .wkpt-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .wkpt-f label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--rhr-text, #1b2230);
+    margin: 0 !important;
+  }
+  .wkpt-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkpt-hint { font-size: 11.5px; color: var(--rhr-text-muted, #556070); }
+  .wkpt-f input[type="text"],
+  .wkpt-f input[type="number"],
+  .wkpt-f select,
+  .wkpt-f textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 7px 10px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important;
+    border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important;
+    color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+  }
+  .wkpt-f input:disabled {
+    background: var(--rhr-surface-alt, #f1f5f9) !important;
+    color: var(--rhr-text-muted, #64748b) !important;
+    cursor: not-allowed;
+  }
+  .wkpt-f textarea { resize: vertical; min-height: 58px; }
+  .wkpt-checks { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+  .wkpt-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--rhr-text, #1b2230);
+    cursor: pointer;
+    margin: 0 !important;
+  }
+  .wkpt-q-row {
+    border: 1px solid var(--rhr-border, #e5e9f0);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: var(--rhr-surface-alt, #f8fafc);
+  }
+  .wkpt-q-row:last-child { margin-bottom: 0; }
+  .wkpt-q-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--rhr-text-muted, #556070);
+  }
+  .wkpt-q-remove {
+    padding: 3px 8px;
+    font-size: 12px;
+    border-radius: 6px;
+    border: 1px solid var(--rhr-border-strong, #cbd5e1);
+    background: var(--rhr-surface, #fff);
+    color: var(--rhr-danger-fg, #a12222);
+    cursor: pointer;
+  }
+  .wkpt-q-remove:hover { background: #fef2f2; }
+  .wkpt-foot {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--rhr-border, #e5e9f0);
+    background: var(--rhr-surface-alt, #f8fafc);
+    flex: 0 0 auto;
+  }
+</style>
+
+<dialog id="wkpt-template-dialog" class="wkpt-dlg" aria-labelledby="wkpt-dlg-title">
+  <div class="wkpt-head">
+    <h2 id="wkpt-dlg-title"><%= l(:label_wk_new_template) %></h2>
+    <button type="button" class="wkpt-close" id="wkpt-dlg-close" aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <%= form_tag(create_url, :method => :post, :id => 'wkpt-template-form',
+               :data => { :create_url => create_url, :update_base_url => update_base_url }) do %>
+    <%= hidden_field_tag '_method', 'post', :id => 'wkpt-http-method' %>
+    <div class="wkpt-body">
+      <div class="wkpt-section">
+        <div class="wkpt-sec-head"><h3 class="wkpt-sec-title"><%= l(:label_wk_perf_template) %></h3></div>
+        <div class="wkpt-sec-body wkpt-grid">
+          <div class="wkpt-f wkpt-span-2">
+            <label for="wkpt-name"><%= l(:field_wk_policy_name) %><span class="wkpt-req" id="wkpt-name-req">*</span></label>
+            <%= text_field_tag 'template[name]', nil, :id => 'wkpt-name', :required => true, :maxlength => 120 %>
+            <span class="wkpt-hint" id="wkpt-name-hint" style="display:none;">Name cannot be changed after creation.</span>
+          </div>
+          <div class="wkpt-f wkpt-span-2">
+            <label for="wkpt-desc"><%= l(:field_wk_description) %></label>
+            <%= text_area_tag 'template[description]', nil, :id => 'wkpt-desc', :rows => 2 %>
+          </div>
+          <div class="wkpt-f">
+            <label for="wkpt-max-rating"><%= l(:label_wk_perf_max_rating) %></label>
+            <%= number_field_tag 'template[max_rating]', 5, :id => 'wkpt-max-rating', :min => 1, :max => 10 %>
+          </div>
+          <div class="wkpt-f">
+            <label for="wkpt-rating-labels"><%= l(:label_wk_perf_rating_labels) %></label>
+            <%= text_field_tag 'template[rating_labels]', nil, :id => 'wkpt-rating-labels', :placeholder => 'e.g. Poor, Fair, Good, Great, Outstanding' %>
+          </div>
+          <div class="wkpt-span-2 wkpt-checks">
+            <label class="wkpt-check" for="wkpt-self">
+              <%= hidden_field_tag 'template[include_self]', '0', :id => nil %>
+              <%= check_box_tag 'template[include_self]', '1', true, :id => 'wkpt-self' %>
+              <span><%= l(:label_wk_perf_self) %></span>
+            </label>
+            <label class="wkpt-check" for="wkpt-manager">
+              <%= hidden_field_tag 'template[include_manager]', '0', :id => nil %>
+              <%= check_box_tag 'template[include_manager]', '1', true, :id => 'wkpt-manager' %>
+              <span><%= l(:label_wk_perf_manager) %></span>
+            </label>
+            <label class="wkpt-check" for="wkpt-peers">
+              <%= hidden_field_tag 'template[include_peers]', '0', :id => nil %>
+              <%= check_box_tag 'template[include_peers]', '1', false, :id => 'wkpt-peers' %>
+              <span><%= l(:label_wk_perf_peers) %></span>
+            </label>
+            <label class="wkpt-check" for="wkpt-active">
+              <%= hidden_field_tag 'template[active]', '0', :id => nil %>
+              <%= check_box_tag 'template[active]', '1', true, :id => 'wkpt-active' %>
+              <span><%= l(:label_wk_leave_type_status_active) %></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="wkpt-section">
+        <div class="wkpt-sec-head">
+          <h3 class="wkpt-sec-title"><%= l(:label_wk_perf_questions) %></h3>
+          <button type="button" class="rhr-btn rhr-btn--sm" id="wkpt-add-q"><%= wk_icon(:plus) %><span>Add question</span></button>
+        </div>
+        <div class="wkpt-sec-body" id="wkpt-questions-list"></div>
+      </div>
+    </div>
+    <div class="wkpt-foot">
+      <button type="button" class="rhr-btn rhr-btn--ghost" id="wkpt-dlg-cancel"><%= l(:button_cancel) %></button>
+      <button type="submit" class="rhr-btn rhr-btn--primary" id="wkpt-dlg-submit"><%= l(:label_wk_create) %></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+(function() {
+  var dlg = document.getElementById('wkpt-template-dialog');
+  var form = document.getElementById('wkpt-template-form');
+  var list = document.getElementById('wkpt-questions-list');
+  if (!dlg || !form || !list) return;
+
+  var titleEl = document.getElementById('wkpt-dlg-title');
+  var submitEl = document.getElementById('wkpt-dlg-submit');
+  var methodEl = document.getElementById('wkpt-http-method');
+  var nameEl = document.getElementById('wkpt-name');
+  var nameReq = document.getElementById('wkpt-name-req');
+  var nameHint = document.getElementById('wkpt-name-hint');
+  var qSeq = 0;
+
+  var newTitle = <%= raw l(:label_wk_new_template).to_json %>;
+  var editPrefix = <%= raw (l(:button_edit) + ': ').to_json %>;
+  var createLabel = <%= raw l(:label_wk_create).to_json %>;
+  var saveLabel = <%= raw l(:button_save).to_json %>;
+  var kindOptions = <%= raw WkPerformanceTemplateQuestion::KINDS.to_json %>;
+  var answeredByOptions = <%= raw WkPerformanceTemplateQuestion::ANSWERED_BY.to_json %>;
+  var lblSection = <%= raw l(:label_wk_perf_section).to_json %>;
+  var lblPrompt = <%= raw l(:label_wk_perf_question).to_json %>;
+  var lblKind = <%= raw l(:label_wk_perf_answer_type).to_json %>;
+  var lblAnsweredBy = <%= raw l(:label_wk_perf_answered_by).to_json %>;
+  var lblWeight = <%= raw l(:label_wk_perf_weight).to_json %>;
+  var lblRequired = <%= raw l(:label_wk_perf_required).to_json %>;
+  var lblRemove = <%= raw l(:label_wk_remove).to_json %>;
+
+  function makeEl(tag, className, text) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined && text !== null) el.textContent = text;
+    return el;
+  }
+
+  function makeField(labelText, inputEl, extraClass) {
+    var wrap = makeEl('div', 'wkpt-f' + (extraClass ? ' ' + extraClass : ''));
+    var lbl = makeEl('label', null, labelText);
+    if (inputEl.id) lbl.htmlFor = inputEl.id;
+    wrap.appendChild(lbl);
+    wrap.appendChild(inputEl);
+    return wrap;
+  }
+
+  function makeSelect(name, options, value, id) {
+    var sel = makeEl('select');
+    sel.name = name;
+    if (id) sel.id = id;
+    for (var i = 0; i < options.length; i++) {
+      var opt = makeEl('option', null, options[i]);
+      opt.value = options[i];
+      if (options[i] === value) opt.selected = true;
+      sel.appendChild(opt);
+    }
+    return sel;
+  }
+
+  function renumberRows() {
+    var rows = list.querySelectorAll('.wkpt-q-row');
+    for (var i = 0; i < rows.length; i++) {
+      var label = rows[i].querySelector('.wkpt-q-num');
+      if (label) label.textContent = lblPrompt + ' #' + (i + 1);
+    }
+  }
+
+  function addQuestionRow(q) {
+    var idx = qSeq++;
+    var data = q || {};
+    var row = makeEl('div', 'wkpt-q-row');
+
+    var top = makeEl('div', 'wkpt-q-top');
+    top.appendChild(makeEl('span', 'wkpt-q-num', lblPrompt));
+    var rm = makeEl('button', 'wkpt-q-remove', lblRemove);
+    rm.type = 'button';
+    rm.addEventListener('click', function() {
+      row.parentNode.removeChild(row);
+      renumberRows();
+    });
+    top.appendChild(rm);
+    row.appendChild(top);
+
+    var grid = makeEl('div', 'wkpt-grid');
+    grid.style.marginBottom = '10px';
+    var sec = makeEl('input');
+    sec.type = 'text';
+    sec.id = 'wkpt-q-sec-' + idx;
+    sec.name = 'questions[' + idx + '][section_title]';
+    sec.value = data.section_title || '';
+    grid.appendChild(makeField(lblSection, sec, 'wkpt-span-2'));
+
+    var prompt = makeEl('input');
+    prompt.type = 'text';
+    prompt.id = 'wkpt-q-prompt-' + idx;
+    prompt.name = 'questions[' + idx + '][prompt]';
+    prompt.value = data.prompt || '';
+    grid.appendChild(makeField(lblPrompt, prompt, 'wkpt-span-2'));
+    row.appendChild(grid);
+
+    var qgrid = makeEl('div', 'wkpt-q-grid');
+    qgrid.appendChild(makeField(lblKind, makeSelect('questions[' + idx + '][kind]', kindOptions, data.kind || 'text', 'wkpt-q-kind-' + idx)));
+    qgrid.appendChild(makeField(lblAnsweredBy, makeSelect('questions[' + idx + '][answered_by]', answeredByOptions, data.answered_by || 'all', 'wkpt-q-ab-' + idx)));
+
+    var weight = makeEl('input');
+    weight.type = 'number';
+    weight.min = '1';
+    weight.id = 'wkpt-q-w-' + idx;
+    weight.name = 'questions[' + idx + '][weight]';
+    weight.value = (data.weight !== undefined && data.weight !== null) ? String(data.weight) : '1';
+    qgrid.appendChild(makeField(lblWeight, weight));
+
+    var reqWrap = makeEl('label', 'wkpt-check');
+    reqWrap.style.paddingBottom = '7px';
+    var reqCb = makeEl('input');
+    reqCb.type = 'checkbox';
+    reqCb.name = 'questions[' + idx + '][required]';
+    reqCb.value = '1';
+    reqCb.checked = !!data.required;
+    reqWrap.appendChild(reqCb);
+    reqWrap.appendChild(makeEl('span', null, lblRequired));
+    qgrid.appendChild(reqWrap);
+
+    row.appendChild(qgrid);
+    list.appendChild(row);
+    renumberRows();
+  }
+
+  function openTemplateDialog(data) {
+    var isEdit = !!(data && data.id);
+    if (isEdit) {
+      form.action = form.dataset.updateBaseUrl.replace('__ID__', encodeURIComponent(data.id));
+      methodEl.value = 'patch';
+      titleEl.textContent = editPrefix + (data.name || '');
+      submitEl.textContent = saveLabel;
+      nameEl.disabled = true;
+      nameEl.required = false;
+      nameReq.style.display = 'none';
+      nameHint.style.display = '';
+    } else {
+      form.action = form.dataset.createUrl;
+      methodEl.value = 'post';
+      titleEl.textContent = newTitle;
+      submitEl.textContent = createLabel;
+      nameEl.disabled = false;
+      nameEl.required = true;
+      nameReq.style.display = '';
+      nameHint.style.display = 'none';
+    }
+    var d = data || {};
+    nameEl.value = d.name || '';
+    document.getElementById('wkpt-desc').value = d.description || '';
+    document.getElementById('wkpt-max-rating').value = (d.max_rating !== undefined && d.max_rating !== null) ? d.max_rating : 5;
+    document.getElementById('wkpt-rating-labels').value = d.rating_labels || '';
+    document.getElementById('wkpt-self').checked = (d.include_self !== undefined) ? !!d.include_self : true;
+    document.getElementById('wkpt-manager').checked = (d.include_manager !== undefined) ? !!d.include_manager : true;
+    document.getElementById('wkpt-peers').checked = !!d.include_peers;
+    document.getElementById('wkpt-active').checked = (d.active !== undefined) ? !!d.active : true;
+
+    list.innerHTML = '';
+    qSeq = 0;
+    var qs = Array.isArray(d.questions) && d.questions.length > 0 ? d.questions : [{}];
+    for (var i = 0; i < qs.length; i++) {
+      addQuestionRow(qs[i]);
+    }
+    var body = dlg.querySelector('.wkpt-body');
+    if (body) body.scrollTop = 0;
+    dlg.showModal();
+  }
+
+  document.getElementById('wkpt-add-q').addEventListener('click', function() { addQuestionRow({}); });
+  document.addEventListener('click', function(e) {
+    var openBtn = e.target.closest('[data-wkpt-open]');
+    if (openBtn) {
+      e.preventDefault();
+      var payload = null;
+      if (openBtn.dataset.template) {
+        try { payload = JSON.parse(openBtn.dataset.template); } catch (_) { payload = null; }
+      }
+      openTemplateDialog(payload);
+    }
+  });
+  document.getElementById('wkpt-dlg-close').addEventListener('click', function() { dlg.close(); });
+  document.getElementById('wkpt-dlg-cancel').addEventListener('click', function() { dlg.close(); });
+  dlg.addEventListener('click', function(e) { if (e.target === dlg) dlg.close(); });
+})();
+</script>

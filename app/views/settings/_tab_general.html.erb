@@ -68,3 +68,16 @@
 			<label for="wktime_show_logo"> <%= l(:label_wk_branding_show_on_pages) %></label>
 		</p>
 	</fieldset>
+	<fieldset class="wk-form-card">
+		<legend>Geolocation &amp; Maps</legend>
+		<p style="font-size:12.5px;color:#475569;margin:0 0 8px;">
+			Maps use OpenStreetMap (no API key required). Manage module GPS capture in each tab:
+		</p>
+		<div style="display:flex;flex-wrap:wrap;gap:8px;">
+			<%= link_to 'Time & Expense', '/settings/plugin/erpmine?tab=wktime_settings', style: 'padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;text-decoration:none;font-size:12.5px;' %>
+			<%= link_to 'Attendance', '/settings/plugin/erpmine?tab=attendance', style: 'padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;text-decoration:none;font-size:12.5px;' %>
+			<%= link_to 'Inventory', '/settings/plugin/erpmine?tab=inventory', style: 'padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;text-decoration:none;font-size:12.5px;' %>
+			<%= link_to 'CRM', '/settings/plugin/erpmine?tab=crm', style: 'padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;text-decoration:none;font-size:12.5px;' %>
+			<%= link_to 'Locations & Map', '/wklocation?tab=wklocation', style: 'padding:4px 10px;border:1px solid #bfdbfe;border-radius:6px;background:#eff6ff;color:#1d4ed8;text-decoration:none;font-size:12.5px;font-weight:600;' %>
+		</div>
+	</fieldset>

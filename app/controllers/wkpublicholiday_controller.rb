@@ -20,19 +20,25 @@ class WkpublicholidayController < WkbaseController
                            :calendar_save, :calendar_destroy, :calendar_assign,
                            :assignment_end, :calendar_archive,
                            :categories, :category_new, :category_edit,
-                           :category_save, :category_destroy].freeze
+                           :category_save, :category_destroy,
+                           :holiday_list].freeze
 
   menu_item :wkhradmin, :only => HOLIDAY_ADMIN_ACTIONS
   menu_item :wkattendance, :except => HOLIDAY_ADMIN_ACTIONS
 
   before_action :check_holiday_setup_perm, :only => [:calendar_show, :calendar_new, :calendar_edit,
                                                      :calendar_assign, :assignment_end, :calendar_archive,
-                                                     :category_new, :category_edit]
+                                                     :category_new, :category_edit,
+                                                     :holiday_list]
 
   # Holiday setup pages belong to the HR administrators: the same gate the
   # calendar and category forms already apply when they are saved.
   def check_holiday_setup_perm
     render_403 unless validateERPPermission('A_ATTEND') || validateERPPermission('A_EMP')
+  end
+
+  def holiday_list
+    index
   end
 
 	def index
@@ -430,7 +436,14 @@ class WkpublicholidayController < WkbaseController
 		else
 			flash[:error] = calendar.errors.full_messages.join('<br>')
 		end
-		redirect_to action: 'calendars'
+		rt = params[:return_to].to_s
+		if rt == 'calendar_show' && calendar.persisted?
+			redirect_to action: 'calendar_show', id: calendar.id
+		elsif rt == 'holiday_index'
+			redirect_to controller: 'wkholidayadmin', action: 'index'
+		else
+			redirect_to action: 'calendars'
+		end
 	end
 
 	def calendar_destroy

@@ -1,115 +1,127 @@
-<%= stylesheet_link_tag 'wk-time', :plugin => "redmine_wktime" %>
-<%= javascript_include_tag 'invoice', :plugin => "redmine_wktime" %>
-<% hash_status = { 'o'  => l(:label_open_issues), 'c' =>  l(:label_closed_issues) }
-	if params[:controller] == 'wksupplierinvoice'
-		hash_status.merge!({'f' => l(:label_fullfilled), 'd' => l(:label_delivered)})
-	end
+<%= stylesheet_link_tag 'wk-time', :plugin => "erpmine" %>
+<%= javascript_include_tag 'invoice', :plugin => "erpmine" %>
+<%
+  hash_status = { 'o' => l(:label_open_issues), 'c' => l(:label_closed_issues) }
+  if params[:controller] == 'wksupplierinvoice'
+    hash_status.merge!({ 'f' => l(:label_fullfilled), 'd' => l(:label_delivered) })
+  end
 %>
 
-	<%= form_tag({:controller => controller_name, :action => 'update'}, :method => :post, :id => 'query_form') do %>
-	<%=h hidden_field_tag("parent_id",  @invoice&.parent_id )  %>
-	<%=h hidden_field_tag("parent_type",  @invoice&.parent_type )  %>
-	<%=h hidden_field_tag("inv_end_date",  @invoice&.end_date )  %>
-	<%=h hidden_field_tag("inv_start_date",  @invoice&.start_date )  %>
-	<%=h hidden_field_tag("invoice_type",  controller.getInvoiceType )  %>
-	<%=h hidden_field_tag("rfq_id",  (@rfqObj.blank? ? (@rfgQuoteEntry.blank? ? '' : @rfgQuoteEntry.rfq_id) : @rfqObj.id) )  %>
-	<%=h hidden_field_tag("rfq_quote_id",  (@rfgQuoteEntry.blank? ? '' : @rfgQuoteEntry.id) )  %>
-	<%=h hidden_field_tag("po_id", @poObj.blank? ? '' : @poObj.id )  %>
-	<%=h hidden_field_tag("po_quote_id",  @rfqQuotObj.blank? ? (@poObj.blank? ? '' : @poObj.quote_id) : @rfqQuotObj.quote_id )  %>
-	<%=h hidden_field_tag("si_id", @siObj.blank? ? "" : @siObj.id )  %>
-	<%=h hidden_field_tag("si_inv_id",  @poId.blank? ? (@siObj.blank? ? "" : @siObj.purchase_order_id) : @poId )  %>
-	<%=h hidden_field_tag("saved_field_status",  @invoice&.status )  %>
-	<%=h hidden_field_tag("field_status",  @invoice&.status )  %>
-	<table>
-		<tr><th scope="row" align="left"><%= controller.getLabelInvNum %></th>
-			<td style="width: 200px;">
-				<%= ": " %>
-				<% if !@invoice.blank? %>
-					<% if @invoice.invoice_number.blank? && controller.isInvGenUnbilledLink  %>
-						<span style="color:Purple;"><b><%= l(:label_unbilled) %></b></span>
-					<% elsif controller.editInvNumber %>
-						<%= text_field_tag "inv_number", @invoice.blank? ? "" : @invoice.invoice_number, :style => "width:150px;" %>
-					<% else %>
-						<%= @invoice.invoice_number %>
-					<% end %>
+<%= form_tag({ :controller => controller_name, :action => 'update' }, :method => :post, :id => 'query_form') do %>
+  <%= hidden_field_tag "parent_id", @invoice&.parent_id %>
+  <%= hidden_field_tag "parent_type", @invoice&.parent_type %>
+  <%= hidden_field_tag "inv_end_date", @invoice&.end_date %>
+  <%= hidden_field_tag "inv_start_date", @invoice&.start_date %>
+  <%= hidden_field_tag "invoice_type", controller.getInvoiceType %>
+  <%= hidden_field_tag "rfq_id", (@rfqObj.blank? ? (@rfgQuoteEntry.blank? ? '' : @rfgQuoteEntry.rfq_id) : @rfqObj.id) %>
+  <%= hidden_field_tag "rfq_quote_id", (@rfgQuoteEntry.blank? ? '' : @rfgQuoteEntry.id) %>
+  <%= hidden_field_tag "po_id", @poObj.blank? ? '' : @poObj.id %>
+  <%= hidden_field_tag "po_quote_id", @rfqQuotObj.blank? ? (@poObj.blank? ? '' : @poObj.quote_id) : @rfqQuotObj.quote_id %>
+  <%= hidden_field_tag "si_id", @siObj.blank? ? "" : @siObj.id %>
+  <%= hidden_field_tag "si_inv_id", @poId.blank? ? (@siObj.blank? ? "" : @siObj.purchase_order_id) : @poId %>
+  <%= hidden_field_tag "saved_field_status", @invoice&.status %>
+  <%= hidden_field_tag "field_status", @invoice&.status %>
 
-				<% end %>
-			</td>
-			<th scope="col" align="left"><%= controller.getDateLbl %></th>
-			<td style="width: 200px;"><%= ": "%> <%=h date_field_tag('inv_date', (@invoice.blank? ? Date.today.to_s : @invoice.invoice_date.to_s), :size => 10, :required => true, :disabled => @preBilling) %> <%= calendar_for('inv_date') %></td>
-			<% unless @invoice&.new_record? %>
-				<th scope="col" align="left" style="width:20px;"><%= l(:field_status) %></th>
-				<td><%= ": "%>
-				<%=h select_tag('field_status',options_for_select(hash_status.invert, :selected => @invoice.blank? ? hash_status.invert : @invoice.status ), :disabled => @preBilling) %>  </td>
-			<% end %>
+  <section class="wkoe-ord-card">
+    <div class="wkoe-ord-card-head">
+      <span><%= controller.getHeaderLabel %></span>
+    </div>
+    <div class="wkoe-ord-card-body">
+      <div class="wkoe-ord-grid">
+        <div class="wkoe-ord-f">
+          <label><%= controller.getLabelInvNum %></label>
+          <% if !@invoice.blank? && @invoice.invoice_number.blank? && controller.isInvGenUnbilledLink %>
+            <div class="wkoe-ord-val" style="color:#6d28d9;font-weight:700;"><%= l(:label_unbilled) %></div>
+          <% elsif controller.editInvNumber %>
+            <%= text_field_tag "inv_number", @invoice.blank? ? "" : @invoice.invoice_number %>
+          <% else %>
+            <div class="wkoe-ord-val"><strong><%= @invoice&.invoice_number.presence || '—' %></strong></div>
+          <% end %>
+        </div>
 
-		</tr>
-		<%# projectName = (@invoiceItem.blank? ? (@projectsDD.blank? ? '' : @projectsDD[0][0].to_s) : @invoiceItem[0].project.name)   %>
-		<tr>
-		<!--	<th align="left"><%#= l(:label_project_name) %></th>
-			<td style="width: 200px;"> <%#= ': ' + projectName  %> </td> -->
+        <div class="wkoe-ord-f">
+          <label for="inv_date"><%= controller.getDateLbl %> <span style="color:#dc2626;">*</span></label>
+          <%= date_field_tag('inv_date', (@invoice.blank? ? Date.today.to_s : @invoice.invoice_date.to_s), :id => 'inv_date', :required => true, :disabled => @preBilling) %>
+        </div>
 
-			<th scope="row" align="left"><%= controller.getAccountLbl %></th>
-			<td style="width: 200px;"> <%= ': ' + (@invoice.blank? ? '' : @invoice.parent.name) %> </td>
+        <% unless @invoice&.new_record? %>
+          <div class="wkoe-ord-f">
+            <label for="field_status"><%= l(:field_status) %></label>
+            <%= select_tag('field_status', options_for_select(hash_status.invert, :selected => @invoice.blank? ? hash_status.invert : @invoice.status), :id => 'field_status', :disabled => @preBilling) %>
+          </div>
+        <% end %>
 
-			<th scope="col" align="left" style="width:80px;"><%= l(:field_status_modified_by) %></th>
-			<td> <%= ': ' + (@invoice.blank? ? User.current.to_s : @invoice&.modifier&.name.to_s) %> </td>
+        <div class="wkoe-ord-f">
+          <label><%= controller.getAccountLbl %></label>
+          <div class="wkoe-ord-val"><%= @invoice.blank? ? '—' : @invoice.parent&.name.to_s %></div>
+        </div>
 
-			<% if controller.getInvoiceType == 'PO' %>
-				<th scope="col" align="left" style="width:80px;"><%= l(:label_confirmation_number) %></th>
-				<td> <%= ": " %><%= text_field_tag "confirm_num", @invoice&.confirm_num || '', :style => "width:150px;" %> </td>
-			<% end %>
-		</tr>
-		<% if controller.addQuoteFields %>
-			<tr>
-				<th scope="row" align="left"><%= l(:label_rfq_name) %></th>
-				<td style="width: 200px;"> <%= ': ' + (@rfqObj.blank? ? (@invoice.blank? ? '' : @invoice.rfq_quote.rfq.name) : @rfqObj.name) %> </td>
-				<% unless @invoice&.new_record? %>
-					<th scope="col" align="left" ><label  id="lbl_winning_note" style="display:none;"><%= l(:label_won_note) %></label></th>
-					<td rowspan= "2" colspan="8" align="left" ><%= text_area_tag 'winning_note', (@rfgQuoteEntry.blank? ? (@invoice.blank? ? '' : (@invoice.rfq_quote.blank? ? '' : @invoice.rfq_quote.winning_note)) : @rfgQuoteEntry.winning_note), :maxlength => 255, :style => "width:605px; height:80px;display:none;" %></td>
-				<% end %>
-			</tr>
-			<% unless @invoice&.new_record? %>
-				<tr>
-					<th scope="row" align="left"><label><%= l(:label_winning_quote) %></label></th>
-					<td><%= check_box_tag('quote_won', 1, (@invoice.blank? ? false : (@invoice.rfq_quote.blank? ? false : @invoice.rfq_quote.is_won)), :data => { :wk_action => 'call', :wk_fn => 'showWinningNote', :wk_arg => 'none' } ) %></td>
-				</tr>
-			<% end %>
-		<% end %>
-		<% if controller.getInvoiceType == 'I' %>
-			<tr>
-				<th scope="row" align="left"><%= l(:label_recurring_invoice) %></th>
-				<td style="width: 200px;">
-					<%= hidden_field_tag('is_recurring', '0') %>
-					<%= check_box_tag('is_recurring', '1', (!@invoice.blank? && @invoice.is_recurring)) %>
-				</td>
-				<th scope="col" align="left"><%= l(:label_recurrence_interval) %></th>
-				<td>
-					<%= select_tag('recurrence_interval', options_for_select(WkInvoice::RECURRENCE_INTERVALS.map { |i| [l(:"label_recurrence_#{i}"), i] }, @invoice&.recurrence_interval)) %>
-				</td>
-			</tr>
-		<% end %>
-		<% if controller.addDescription %>
-			<tr>
-				<th scope="row" align="left"><label><%= l(:field_description) %></label></th>
-				<td rowspan="1" colspan="8"><%= text_area_tag 'description', @invoice&.description || '', maxlength: 255, style: "width:600px; height:75px;" %></td>
-			</tr>
-		<% end %>
-	</table>
+        <div class="wkoe-ord-f">
+          <label><%= l(:field_status_modified_by) %></label>
+          <div class="wkoe-ord-val"><%= @invoice.blank? ? User.current.to_s : @invoice&.modifier&.name.to_s.presence || '—' %></div>
+        </div>
 
-	<%= render partial: 'wkbase/custom_field_values', locals: { object: @invoice, prefix: 'wk_invoice' } %>
+        <% if controller.getInvoiceType == 'PO' %>
+          <div class="wkoe-ord-f">
+            <label for="confirm_num"><%= l(:label_confirmation_number) %></label>
+            <%= text_field_tag "confirm_num", @invoice&.confirm_num || '', :id => 'confirm_num' %>
+          </div>
+        <% end %>
 
-	<% if !@invoiceItem.blank? %>
-		<% if !@invoiceItem[0].blank? %>
-			<%= render :partial => 'edit_order_items' %>
-		<% end %>
-	<% else %>
-		<% if !@invoice.blank?  %>
-			<%= render :partial => 'edit_order_items' %>
-		<% else  %>
-			<br/>
-			<h2 ><%= controller.getItemLabel  %></h2> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-			<label><b><%= l(:label_no_data) %></b></label>
-		<% end %>
-	<% end %>
+        <% if controller.addQuoteFields %>
+          <div class="wkoe-ord-f">
+            <label><%= l(:label_rfq_name) %></label>
+            <div class="wkoe-ord-val"><%= @rfqObj.blank? ? (@invoice.blank? ? '—' : @invoice.rfq_quote&.rfq&.name.to_s) : @rfqObj.name %></div>
+          </div>
+          <% unless @invoice&.new_record? %>
+            <div class="wkoe-ord-f">
+              <label for="quote_won"><%= l(:label_winning_quote) %></label>
+              <label style="display:inline-flex;align-items:center;gap:8px;font-weight:500;height:35px;">
+                <%= check_box_tag('quote_won', 1, (@invoice.blank? ? false : (@invoice.rfq_quote.blank? ? false : @invoice.rfq_quote.is_won)), :id => 'quote_won', :data => { :wk_action => 'call', :wk_fn => 'showWinningNote', :wk_arg => 'none' }) %>
+                <span>Mark as winning quote</span>
+              </label>
+            </div>
+            <div class="wkoe-ord-f wkoe-ord-span-3" id="lbl_winning_note" style="display:none;">
+              <label for="winning_note"><%= l(:label_won_note) %></label>
+              <%= text_area_tag 'winning_note', (@rfgQuoteEntry.blank? ? (@invoice.blank? ? '' : (@invoice.rfq_quote.blank? ? '' : @invoice.rfq_quote.winning_note)) : @rfgQuoteEntry.winning_note), :id => 'winning_note', :maxlength => 255, :style => "display:none;" %>
+            </div>
+          <% end %>
+        <% end %>
+
+        <% if controller.getInvoiceType == 'I' %>
+          <div class="wkoe-ord-f">
+            <label for="is_recurring"><%= l(:label_recurring_invoice) %></label>
+            <label style="display:inline-flex;align-items:center;gap:8px;font-weight:500;height:35px;">
+              <%= hidden_field_tag('is_recurring', '0') %>
+              <%= check_box_tag('is_recurring', '1', (!@invoice.blank? && @invoice.is_recurring), :id => 'is_recurring') %>
+              <span>Recurring</span>
+            </label>
+          </div>
+          <div class="wkoe-ord-f">
+            <label for="recurrence_interval"><%= l(:label_recurrence_interval) %></label>
+            <%= select_tag('recurrence_interval', options_for_select(WkInvoice::RECURRENCE_INTERVALS.map { |i| [l(:"label_recurrence_#{i}"), i] }, @invoice&.recurrence_interval), :id => 'recurrence_interval') %>
+          </div>
+        <% end %>
+
+        <% if controller.addDescription %>
+          <div class="wkoe-ord-f wkoe-ord-span-3">
+            <label for="description"><%= l(:field_description) %></label>
+            <%= text_area_tag 'description', @invoice&.description || '', :id => 'description', :maxlength => 255 %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <%= render partial: 'wkbase/custom_field_values', locals: { object: @invoice, prefix: 'wk_invoice' } %>
+
+  <% if !@invoiceItem.blank? && !@invoiceItem[0].blank? %>
+    <%= render :partial => 'edit_order_items' %>
+  <% elsif !@invoice.blank? %>
+    <%= render :partial => 'edit_order_items' %>
+  <% else %>
+    <div class="wkoe-ord-empty">
+      <strong><%= controller.getItemLabel %></strong> &mdash; <%= l(:label_no_data) %>
+    </div>
+  <% end %>
 <% end %>

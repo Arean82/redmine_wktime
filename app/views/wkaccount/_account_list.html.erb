@@ -1,38 +1,86 @@
-<div class="autoscroll">
-<%= stylesheet_link_tag 'wk-modern', :plugin => "redmine_wktime" %>
-	<table class="wk-list-table">
-		<thead>
-			<tr>
-			  <%= sort_header_tag('acc_number', :caption => l(:label_account_number), :class => "lbl-txt-align") %>
-			  <%= sort_header_tag('acc_name', :caption => l(:field_name), :class => "lbl-txt-align") %>
-				<%= sort_header_tag('location_name', :caption => l(:field_location), :class => "lbl-txt-align") %>
-				<th scope="col" class="lbl-txt-align"><%= l(:label_address) %></th>
-				<th scope="col" class="lbl-txt-align"><%= l(:label_work_phone) %></th>
-				<%= sort_header_tag('country', :caption => l(:label_country), :class => "lbl-txt-align") %>
-				<%= sort_header_tag('city', :caption => l(:label_city), :class => "lbl-txt-align") %>
-				<th scope="col"></th>
-			</tr>
-		</thead>
-		<tbody>
-			<% @account_entries.each do |entry| %>
-				<tr>
-					  <td class="lbl-txt-align"><%=h entry.account_number %></td>
-					  <td class="lbl-txt-align"><%= link_to entry.name, {:action => 'edit', :account_id => entry.id, :address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit) %></td>
-					  <td class="lbl-txt-align"><%=h entry.location_id.blank? ? "" : entry.location.name %></td>
-					  <td class="lbl-txt-align"><%=h entry.address.blank? ? "" : entry.address.address1 %></td>
-					  <td class="lbl-txt-align"><%=h entry.address.blank? ? "" : entry.address.work_phone %></td>
-					<!--  <td class="lbl-txt-align"><%=h entry.address.blank? ? "" : entry.address.email %></td> -->
-					  <td class="lbl-txt-align"><%=h entry.address.blank? ? "" : entry.address.country %></td>
-					  <td class="lbl-txt-align"><%=h entry.address.blank? ? "" : entry.address.city %></td>
-					  <td align="center">
-						  <%= link_to sprite_icon('edit'), {:action => 'edit', :account_id => entry.id, :address_id => entry&.address&.id, id: entry.id}, :title => l(:button_edit) %>
-						  <% if controller.deletePermission %>
-							<%= link_to sprite_icon('del'), {:action => 'destroy', :tab => controller.controller_name, id: entry.id}, :data => {:confirm => l(:text_are_you_sure)}, :method => :delete, :title => l(:button_delete) %>
-						   <% end %>
-					  </td>
-				</tr>
-			<% end %>
-		</tbody>
-	</table>
+<% list_path = "/#{controller_name}" %>
+<style>
+  .wka-table-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .wka-table-scroll { overflow-x: auto; }
+  table.wka-table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13px; }
+  table.wka-table thead th {
+    background: #dceafe; color: #1e3a8a; font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.02em; text-align: left;
+    padding: 11px 14px; border-bottom: 1px solid #cbd5e1; white-space: nowrap;
+  }
+  table.wka-table thead th a { color: #1e3a8a; text-decoration: none; }
+  table.wka-table thead th a:hover { text-decoration: underline; }
+  table.wka-table thead th a.sort { display: inline-flex; align-items: center; gap: 4px; padding: 0 18px 0 0; background-repeat: no-repeat !important; background-position: right center !important; background-color: transparent !important; }
+  table.wka-table thead th a.sort:has(svg) { background-image: none !important; padding: 0 !important; }
+  table.wka-table thead th a.sort svg.icon-svg { width: 14px; height: 14px; flex-shrink: 0; }
+  table.wka-table tbody td { padding: 11px 14px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: middle; }
+  table.wka-table tbody tr:last-child td { border-bottom: 0; }
+  table.wka-table tbody tr:hover td { background: #f8fafc; }
+  .wka-name-link { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+  .wka-name-link:hover { color: #1e40af; text-decoration: underline; }
+  .wka-row-actions { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  a.wka-act-edit {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    border-radius: 6px; background: #eff6ff; border: 1px solid #dbeafe; color: #1d4ed8; text-decoration: none;
+  }
+  a.wka-act-edit:hover { background: #dbeafe; }
+  a.wka-act-del {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    border-radius: 6px; background: #fef2f2; border: 1px solid #fee2e2; color: #dc2626; text-decoration: none;
+  }
+  a.wka-act-del:hover { background: #fee2e2; }
+</style>
+
+<div class="wka-table-card">
+  <div class="wka-table-scroll">
+    <table class="wka-table">
+      <thead>
+        <tr>
+          <%= sort_header_tag('acc_number', :caption => l(:label_account_number)) %>
+          <%= sort_header_tag('acc_name', :caption => l(:field_name)) %>
+          <%= sort_header_tag('location_name', :caption => l(:field_location)) %>
+          <th scope="col"><%= l(:label_address) %></th>
+          <th scope="col"><%= l(:label_work_phone) %></th>
+          <%= sort_header_tag('country', :caption => l(:label_country)) %>
+          <%= sort_header_tag('city', :caption => l(:label_city)) %>
+          <th scope="col" style="width:80px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @account_entries.each do |entry| %>
+          <%
+            edit_url = { :action => 'edit', :account_id => entry.id, :address_id => entry&.address&.id, id: entry.id }
+            edit_title = "#{l(:button_edit)}: #{entry.name}"
+          %>
+          <tr>
+            <td><strong><%= entry.account_number.presence || '—' %></strong></td>
+            <td><%= link_to entry.name, edit_url, :title => l(:button_edit), :class => 'wka-name-link', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: list_path } %></td>
+            <td><%= entry.location_id.blank? ? '—' : entry.location&.name %></td>
+            <td><%= entry.address&.address1.presence || '—' %></td>
+            <td><%= entry.address&.work_phone.presence || '—' %></td>
+            <td><%= entry.address&.country.presence || '—' %></td>
+            <td><%= entry.address&.city.presence || '—' %></td>
+            <td>
+              <div class="wka-row-actions">
+                <%= link_to(edit_url, :title => l(:button_edit), :class => 'wka-act-edit', :data => { wkcrm_modal: '1', wkcrm_title: edit_title, wkcrm_list_path: list_path }) do %>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
+                <% end %>
+                <% if controller.deletePermission %>
+                  <%= link_to({ :action => 'destroy', :tab => controller.controller_name, id: entry.id }, :data => { :confirm => l(:text_are_you_sure) }, :method => :delete, :title => l(:button_delete), :class => 'wka-act-del') do %>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    </svg>
+                  <% end %>
+                <% end %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
 </div>
-<span class="pagination"><%= pagination_links_full @entry_pages, @entry_count %></span>

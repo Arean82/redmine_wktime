@@ -12,11 +12,11 @@ class ProfilePageTest < WktimePagesTestCase
   end
 
   def with_plugin_settings(values)
-    previous = Setting.plugin_redmine_wktime
-    Setting.plugin_redmine_wktime = (previous || {}).merge(values)
+    previous = Setting.plugin_erpmine
+    Setting.plugin_erpmine = (previous || {}).merge(values)
     yield
   ensure
-    Setting.plugin_redmine_wktime = previous || {}
+    Setting.plugin_erpmine = previous || {}
   end
 
   %w[left top].each do |layout|

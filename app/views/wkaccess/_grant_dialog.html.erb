@@ -1,0 +1,203 @@
+<%
+  dlg_principals = local_assigns[:principals] || @principals || []
+  dlg_roles = local_assigns[:roles] || @roles || []
+  dlg_departments = local_assigns[:departments] || @departments || []
+  dlg_locations = local_assigns[:locations] || @locations || []
+  create_url = url_for(controller: 'wkaccess', action: 'assignment_save')
+  update_base_url = url_for(controller: 'wkaccess', action: 'assignment_save', id: '__ID__')
+%>
+<style>
+  dialog.wkag-dlg {
+    padding: 0; border: 0; border-radius: 12px;
+    width: min(600px, calc(100vw - 32px)); max-width: 100%; max-height: calc(100vh - 36px);
+    overflow: hidden; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    background: var(--rhr-surface, #fff); color: var(--rhr-text, #1b2230);
+    font-family: var(--rhr-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    z-index: 10000;
+  }
+  dialog.wkag-dlg *, dialog.wkag-dlg *::before, dialog.wkag-dlg *::after { box-sizing: border-box; }
+  dialog.wkag-dlg[open] { display: flex !important; flex-direction: column !important; }
+  dialog.wkag-dlg form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0; }
+  dialog.wkag-dlg::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px); }
+  .wkag-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; background: var(--rhr-primary, #2f4fbf); color: var(--rhr-on-primary, #fff); flex: 0 0 auto;
+  }
+  .wkag-head h2 { margin: 0 !important; padding: 0 !important; border: 0 !important; font-size: 17.5px !important; font-weight: 700 !important; color: var(--rhr-on-primary, #fff) !important; }
+  .wkag-close { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--rhr-on-primary, #fff); font-size: 24px; line-height: 1; cursor: pointer; }
+  .wkag-close:hover { background: rgba(255, 255, 255, 0.16); }
+  .wkag-body { display: block; padding: 18px 20px; overflow-y: auto; overflow-x: hidden; flex: 1 1 auto; min-height: 0; scrollbar-gutter: stable; }
+  .wkag-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+  @media (max-width: 560px) { .wkag-grid { grid-template-columns: 1fr; } }
+  .wkag-span-2 { grid-column: span 2; }
+  @media (max-width: 560px) { .wkag-span-2 { grid-column: auto; } }
+  .wkag-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .wkag-f label { font-size: 12.5px; font-weight: 700; color: var(--rhr-text, #1b2230); margin: 0 !important; }
+  .wkag-req { color: var(--rhr-danger-fg, #a12222); margin-left: 2px; }
+  .wkag-hint { font-size: 11.5px; color: var(--rhr-text-muted, #556070); }
+  .wkag-f select,
+  .wkag-f input[type="date"] {
+    width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 7px 10px !important;
+    border: 1px solid var(--rhr-border-strong, #b9c1cd) !important; border-radius: 7px !important;
+    background: var(--rhr-surface, #fff) !important; color: var(--rhr-text, #1b2230) !important;
+    font-family: inherit !important; font-size: 13px !important;
+  }
+  .wkag-f select:disabled {
+    background: var(--rhr-surface-alt, #f1f5f9) !important;
+    color: var(--rhr-text-muted, #64748b) !important;
+    cursor: not-allowed;
+  }
+  .wkag-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; margin-top: 6px; cursor: pointer; }
+  .wkag-foot {
+    display: flex; justify-content: flex-end; align-items: center; gap: 10px;
+    padding: 12px 20px; border-top: 1px solid var(--rhr-border, #e5e9f0);
+    background: var(--rhr-surface-alt, #f8fafc); flex: 0 0 auto;
+  }
+</style>
+
+<dialog id="wkag-grant-dialog" class="wkag-dlg" aria-labelledby="wkag-dlg-title">
+  <div class="wkag-head">
+    <h2 id="wkag-dlg-title"><%= l(:label_wk_grant_access) %></h2>
+    <button type="button" class="wkag-close" id="wkag-dlg-close" aria-label="<%= l(:button_close) %>">&times;</button>
+  </div>
+  <%= form_tag(create_url, method: :post, id: 'wkag-grant-form',
+               data: { create_url: create_url, update_base_url: update_base_url }) do %>
+    <%= hidden_field_tag '_method', 'post', id: 'wkag-http-method' %>
+    <div class="wkag-body">
+      <div class="wkag-grid">
+        <div class="wkag-f wkag-span-2">
+          <label for="grant_principal_id"><%= l(:label_wk_user_or_group) %><span class="wkag-req" id="wkag-principal-req">*</span></label>
+          <%= select_tag 'assignment[principal_id]', options_for_select(dlg_principals.map { |p| [p.name, p.id] }), id: 'grant_principal_id', required: true, include_blank: true %>
+          <span class="wkag-hint" id="wkag-principal-hint" style="display:none;">User or group cannot be changed after creation.</span>
+        </div>
+        <div class="wkag-f">
+          <label for="grant_access_role_id"><%= l(:label_wk_role) %><span class="wkag-req">*</span></label>
+          <%= select_tag 'assignment[role_id]', options_from_collection_for_select(dlg_roles, :id, :name), id: 'grant_access_role_id', required: true %>
+        </div>
+        <div class="wkag-f">
+          <label for="grant_scope_kind"><%= l(:label_wk_scope) %></label>
+          <%= select_tag 'assignment[scope]',
+                         options_for_select(WkHrRoleAssignment::SCOPES.map { |value| [WkHrRoleAssignment::SCOPE_LABELS[value], value] }),
+                         id: 'grant_scope_kind' %>
+        </div>
+        <div class="wkag-f wkag-span-2" id="wkag-dept-wrap" style="display:none;">
+          <label for="grant_department_id"><%= l(:field_department) %></label>
+          <%= select_tag 'assignment[department_id]', options_for_select([[l(:label_wk_all), '']] + dlg_departments), id: 'grant_department_id' %>
+          <label class="wkag-check" for="grant_include_subdepartments">
+            <%= hidden_field_tag 'assignment[include_subdepartments]', '0', id: nil %>
+            <%= check_box_tag 'assignment[include_subdepartments]', '1', true, id: 'grant_include_subdepartments' %>
+            <span><%= l(:label_wk_including_subdepartments) %></span>
+          </label>
+        </div>
+        <div class="wkag-f wkag-span-2" id="wkag-loc-wrap" style="display:none;">
+          <label for="grant_location_id"><%= l(:field_location) %></label>
+          <%= select_tag 'assignment[location_id]', options_for_select([[l(:label_wk_all), '']] + dlg_locations), id: 'grant_location_id' %>
+        </div>
+        <div class="wkag-f">
+          <label for="grant_starts_on"><%= l(:label_wk_starts_on) %></label>
+          <%= date_field_tag 'assignment[valid_from]', nil, id: 'grant_starts_on' %>
+        </div>
+        <div class="wkag-f">
+          <label for="grant_ends_on"><%= l(:label_wk_ends_on) %></label>
+          <%= date_field_tag 'assignment[valid_to]', nil, id: 'grant_ends_on' %>
+        </div>
+      </div>
+      <p class="rhr-small rhr-muted" style="margin:12px 0 0;"><%= l(:label_wk_grant_scope_note) %></p>
+    </div>
+    <div class="wkag-foot">
+      <button type="button" class="rhr-btn rhr-btn--ghost" id="wkag-dlg-cancel"><%= l(:button_cancel) %></button>
+      <button type="submit" class="rhr-btn rhr-btn--primary" id="wkag-dlg-submit"><%= l(:label_wk_grant) %></button>
+    </div>
+  <% end %>
+</dialog>
+
+<script>
+(function() {
+  var dlg = document.getElementById('wkag-grant-dialog');
+  var form = document.getElementById('wkag-grant-form');
+  var openBtn = document.getElementById('wkag-open-grant');
+  var titleEl = document.getElementById('wkag-dlg-title');
+  var submitEl = document.getElementById('wkag-dlg-submit');
+  var methodEl = document.getElementById('wkag-http-method');
+  var principalEl = document.getElementById('grant_principal_id');
+  var principalReq = document.getElementById('wkag-principal-req');
+  var principalHint = document.getElementById('wkag-principal-hint');
+  var roleEl = document.getElementById('grant_access_role_id');
+  var scopeSel = document.getElementById('grant_scope_kind');
+  var deptWrap = document.getElementById('wkag-dept-wrap');
+  var locWrap = document.getElementById('wkag-loc-wrap');
+  var deptSel = document.getElementById('grant_department_id');
+  var locSel = document.getElementById('grant_location_id');
+  var subCb = document.getElementById('grant_include_subdepartments');
+  var fromEl = document.getElementById('grant_starts_on');
+  var toEl = document.getElementById('grant_ends_on');
+  if (!dlg || !form || !scopeSel) return;
+
+  var newTitle = <%= raw l(:label_wk_grant_access).to_json %>;
+  var editPrefix = <%= raw (l(:button_edit) + ': ').to_json %>;
+  var grantLabel = <%= raw l(:label_wk_grant).to_json %>;
+  var saveLabel = <%= raw l(:button_save).to_json %>;
+
+  function syncScope() {
+    var val = scopeSel.value;
+    deptWrap.style.display = (val === 'department') ? '' : 'none';
+    locWrap.style.display = (val === 'location') ? '' : 'none';
+    if (val !== 'department' && deptSel) deptSel.value = '';
+    if (val !== 'location' && locSel) locSel.value = '';
+  }
+
+  function openGrantDialog(data) {
+    var isEdit = !!(data && data.id);
+    if (isEdit) {
+      form.action = form.dataset.updateBaseUrl.replace('__ID__', encodeURIComponent(data.id));
+      methodEl.value = 'patch';
+      titleEl.textContent = editPrefix + (data.grantee_name || '');
+      submitEl.textContent = saveLabel;
+      principalEl.disabled = true;
+      principalEl.required = false;
+      principalReq.style.display = 'none';
+      principalHint.style.display = '';
+    } else {
+      form.action = form.dataset.createUrl;
+      methodEl.value = 'post';
+      titleEl.textContent = newTitle;
+      submitEl.textContent = grantLabel;
+      principalEl.disabled = false;
+      principalEl.required = true;
+      principalReq.style.display = '';
+      principalHint.style.display = 'none';
+    }
+    var d = data || {};
+    principalEl.value = d.principal_id ? String(d.principal_id) : '';
+    if (d.role_id) roleEl.value = String(d.role_id);
+    scopeSel.value = d.scope || scopeSel.options[0].value;
+    syncScope();
+    if (d.scope === 'department' && d.scope_id) deptSel.value = String(d.scope_id);
+    if (d.scope === 'location' && d.scope_id) locSel.value = String(d.scope_id);
+    subCb.checked = (d.include_subdepartments !== undefined) ? !!d.include_subdepartments : true;
+    fromEl.value = d.valid_from || '';
+    toEl.value = d.valid_to || '';
+    dlg.showModal();
+  }
+
+  scopeSel.addEventListener('change', syncScope);
+  if (openBtn) {
+    openBtn.addEventListener('click', function() { openGrantDialog(null); });
+  }
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-wkag-open]');
+    if (btn) {
+      e.preventDefault();
+      var payload = null;
+      if (btn.dataset.assignment) {
+        try { payload = JSON.parse(btn.dataset.assignment); } catch (_) { payload = null; }
+      }
+      openGrantDialog(payload);
+    }
+  });
+  document.getElementById('wkag-dlg-close').addEventListener('click', function() { dlg.close(); });
+  document.getElementById('wkag-dlg-cancel').addEventListener('click', function() { dlg.close(); });
+  dlg.addEventListener('click', function(e) { if (e.target === dlg) dlg.close(); });
+  syncScope();
+})();
+</script>
